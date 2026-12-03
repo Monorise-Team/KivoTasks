@@ -28,10 +28,12 @@ export type AggregateTeam = {
 
 export type TeamAvgAggregateOutputType = {
   nextIssueNumber: number | null
+  coreVersion: number | null
 }
 
 export type TeamSumAggregateOutputType = {
   nextIssueNumber: number | null
+  coreVersion: number | null
 }
 
 export type TeamMinAggregateOutputType = {
@@ -43,6 +45,7 @@ export type TeamMinAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   archivedAt: Date | null
+  coreVersion: number | null
 }
 
 export type TeamMaxAggregateOutputType = {
@@ -54,6 +57,7 @@ export type TeamMaxAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   archivedAt: Date | null
+  coreVersion: number | null
 }
 
 export type TeamCountAggregateOutputType = {
@@ -65,16 +69,19 @@ export type TeamCountAggregateOutputType = {
   createdAt: number
   updatedAt: number
   archivedAt: number
+  coreVersion: number
   _all: number
 }
 
 
 export type TeamAvgAggregateInputType = {
   nextIssueNumber?: true
+  coreVersion?: true
 }
 
 export type TeamSumAggregateInputType = {
   nextIssueNumber?: true
+  coreVersion?: true
 }
 
 export type TeamMinAggregateInputType = {
@@ -86,6 +93,7 @@ export type TeamMinAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   archivedAt?: true
+  coreVersion?: true
 }
 
 export type TeamMaxAggregateInputType = {
@@ -97,6 +105,7 @@ export type TeamMaxAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   archivedAt?: true
+  coreVersion?: true
 }
 
 export type TeamCountAggregateInputType = {
@@ -108,6 +117,7 @@ export type TeamCountAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   archivedAt?: true
+  coreVersion?: true
   _all?: true
 }
 
@@ -206,6 +216,7 @@ export type TeamGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   archivedAt: Date | null
+  coreVersion: number
   _count: TeamCountAggregateOutputType | null
   _avg: TeamAvgAggregateOutputType | null
   _sum: TeamSumAggregateOutputType | null
@@ -240,6 +251,7 @@ export type TeamWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   archivedAt?: Prisma.DateTimeNullableFilter<"Team"> | Date | string | null
+  coreVersion?: Prisma.IntFilter<"Team"> | number
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
@@ -254,6 +266,7 @@ export type TeamOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  coreVersion?: Prisma.SortOrder
   workflowStates?: Prisma.WorkflowStateOrderByRelationAggregateInput
   labels?: Prisma.LabelOrderByRelationAggregateInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
@@ -273,6 +286,7 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   archivedAt?: Prisma.DateTimeNullableFilter<"Team"> | Date | string | null
+  coreVersion?: Prisma.IntFilter<"Team"> | number
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
@@ -287,6 +301,7 @@ export type TeamOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  coreVersion?: Prisma.SortOrder
   _count?: Prisma.TeamCountOrderByAggregateInput
   _avg?: Prisma.TeamAvgOrderByAggregateInput
   _max?: Prisma.TeamMaxOrderByAggregateInput
@@ -306,6 +321,7 @@ export type TeamScalarWhereWithAggregatesInput = {
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Team"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Team"> | Date | string
   archivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Team"> | Date | string | null
+  coreVersion?: Prisma.IntWithAggregatesFilter<"Team"> | number
 }
 
 export type TeamCreateInput = {
@@ -317,6 +333,7 @@ export type TeamCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -331,6 +348,7 @@ export type TeamUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -345,6 +363,7 @@ export type TeamUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -359,6 +378,7 @@ export type TeamUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -373,6 +393,7 @@ export type TeamCreateManyInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
 }
 
 export type TeamUpdateManyMutationInput = {
@@ -384,6 +405,7 @@ export type TeamUpdateManyMutationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type TeamUncheckedUpdateManyInput = {
@@ -395,6 +417,7 @@ export type TeamUncheckedUpdateManyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type TeamOrganizationIdIdCompoundUniqueInput = {
@@ -416,10 +439,12 @@ export type TeamCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
+  coreVersion?: Prisma.SortOrder
 }
 
 export type TeamAvgOrderByAggregateInput = {
   nextIssueNumber?: Prisma.SortOrder
+  coreVersion?: Prisma.SortOrder
 }
 
 export type TeamMaxOrderByAggregateInput = {
@@ -431,6 +456,7 @@ export type TeamMaxOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
+  coreVersion?: Prisma.SortOrder
 }
 
 export type TeamMinOrderByAggregateInput = {
@@ -442,10 +468,12 @@ export type TeamMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
+  coreVersion?: Prisma.SortOrder
 }
 
 export type TeamSumOrderByAggregateInput = {
   nextIssueNumber?: Prisma.SortOrder
+  coreVersion?: Prisma.SortOrder
 }
 
 export type TeamScalarRelationFilter = {
@@ -516,6 +544,7 @@ export type TeamCreateWithoutWorkflowStatesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
 }
@@ -529,6 +558,7 @@ export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
 }
@@ -558,6 +588,7 @@ export type TeamUpdateWithoutWorkflowStatesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
 }
@@ -571,6 +602,7 @@ export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
 }
@@ -584,6 +616,7 @@ export type TeamCreateWithoutLabelsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
 }
@@ -597,6 +630,7 @@ export type TeamUncheckedCreateWithoutLabelsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
 }
@@ -626,6 +660,7 @@ export type TeamUpdateWithoutLabelsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
 }
@@ -639,6 +674,7 @@ export type TeamUncheckedUpdateWithoutLabelsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
 }
@@ -652,6 +688,7 @@ export type TeamCreateWithoutIssuesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
 }
@@ -665,6 +702,7 @@ export type TeamUncheckedCreateWithoutIssuesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  coreVersion?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
 }
@@ -694,6 +732,7 @@ export type TeamUpdateWithoutIssuesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
 }
@@ -707,6 +746,7 @@ export type TeamUncheckedUpdateWithoutIssuesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
 }
@@ -769,6 +809,7 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   createdAt?: boolean
   updatedAt?: boolean
   archivedAt?: boolean
+  coreVersion?: boolean
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
   issues?: boolean | Prisma.Team$issuesArgs<ExtArgs>
@@ -784,6 +825,7 @@ export type TeamSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   createdAt?: boolean
   updatedAt?: boolean
   archivedAt?: boolean
+  coreVersion?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -795,6 +837,7 @@ export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   createdAt?: boolean
   updatedAt?: boolean
   archivedAt?: boolean
+  coreVersion?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectScalar = {
@@ -806,9 +849,10 @@ export type TeamSelectScalar = {
   createdAt?: boolean
   updatedAt?: boolean
   archivedAt?: boolean
+  coreVersion?: boolean
 }
 
-export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt", ExtArgs["result"]["team"]>
+export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt" | "coreVersion", ExtArgs["result"]["team"]>
 export type TeamInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
@@ -846,6 +890,10 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     createdAt: Date
     updatedAt: Date
     archivedAt: Date | null
+    /**
+     * Wersja jednostki Core ostatnio zastosowana z kanału zdarzeń (`organization.unit.*`, K-12).
+     */
+    coreVersion: number
   }, ExtArgs["result"]["team"]>
   composites: {}
 }
@@ -1280,6 +1328,7 @@ export interface TeamFieldRefs {
   readonly createdAt: Prisma.FieldRef<"Team", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Team", 'DateTime'>
   readonly archivedAt: Prisma.FieldRef<"Team", 'DateTime'>
+  readonly coreVersion: Prisma.FieldRef<"Team", 'Int'>
 }
     
 

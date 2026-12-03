@@ -14,9 +14,11 @@ import { KIVOTASKS_PERMISSIONS } from "@kivotasks/contracts";
 import type { Tx } from "@kivotasks/db";
 import { applyAbsenceApprovedInTx, applyAbsenceCancelledInTx } from "./absences-store";
 import { config } from "./config";
+import { invalidateDirectoryNamesCache } from "./core-directory";
 import { getMachineCoreClient } from "./core";
 import { getDb } from "./db";
 import { invalidatePermissionCache } from "./permissions";
+import { applyUnitChangeInTx } from "./teams-sync";
 
 const CORE_EVENT_CONSUMER_NAME = "kivotasks";
 const CORE_FEED_CURSOR_ID = "core";
@@ -86,6 +88,16 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
           accountId: event.resourceId,
         });
       },
+      "organization.unit.created": (event, { tx }) => applyUnitEvent(tx, event),
+      "organization.unit.updated": (event, { tx }) => applyUnitEvent(tx, event),
+      "organization.unit.archived": (event, { tx }) => applyUnitEvent(tx, event),
+      // Członkowie są sprawdzani w Core na żywo przy przypisywaniu; czyścimy tylko pamięć nazw katalogu
+      "organization.unit.member.added": async (event) => {
+        if (event.organizationId) invalidateDirectoryNamesCache(event.organizationId);
+      },
+      "organization.unit.member.removed": async (event) => {
+        if (event.organizationId) invalidateDirectoryNamesCache(event.organizationId);
+      },
       "hirahr.absence.approved": async (event, { tx }) => {
         if (!event.organizationId || event.source !== "hirahr" || event.resourceType !== "absence") {
           return;
@@ -114,6 +126,30 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
       },
     },
   });
+}
+
+/** Zdarzenie jednostki Core z danymi potrzebnymi zespołowi (K-12). */
+interface UnitEventLike {
+  readonly organizationId: string | null;
+  readonly source: string;
+  readonly resourceType: string;
+  readonly resourceId: string;
+  readonly resourceVersion: number;
+  readonly data: { readonly name: string; readonly status: string };
+}
+
+async function applyUnitEvent(tx: EventFeedTx, event: UnitEventLike): Promise<void> {
+  if (!event.organizationId || event.source !== "core" || event.resourceType !== "unit") {
+    return;
+  }
+  await applyUnitChangeInTx(tx, {
+    organizationId: event.organizationId,
+    unitId: event.resourceId,
+    name: event.data.name,
+    status: event.data.status,
+    resourceVersion: event.resourceVersion,
+  });
+  invalidateDirectoryNamesCache(event.organizationId);
 }
 
 /**
