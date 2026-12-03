@@ -15,6 +15,7 @@ import {
   type WorkflowState,
   type WorkflowStatesList,
 } from "@kivotasks/contracts";
+import { findRelevantAbsencesByEmployee } from "./absences-store";
 import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { listTeamMembersWithAccount, listUserCoreUnits, tryFetchCoreUnitNamesOnce } from "./core-directory";
@@ -142,11 +143,26 @@ export async function updateTeam(caller: Caller, teamId: string, rawInput: unkno
   return updated;
 }
 
-/** Zwraca członków zespołu posiadających aktywne konto (z katalogu produktu MonoriseCore). */
+/**
+ * Zwraca członków zespołu posiadających aktywne konto (z katalogu produktu MonoriseCore)
+ * wraz z bieżącą albo nadchodzącą (w ciągu 14 dni) nieobecnością zsynchronizowaną z HiraHR.
+ */
 export async function listTeamMembers(caller: Caller, teamId: string): Promise<TeamMembersList> {
   await requireTeamAccess(caller, teamId, "read");
   const members = await listTeamMembersWithAccount(caller.organizationId, teamId);
-  return { members };
+  if (members.length === 0) {
+    return { members: [] };
+  }
+  const absences = await findRelevantAbsencesByEmployee(
+    caller,
+    members.map((member) => member.employeeId),
+  );
+  return {
+    members: members.map((member) => ({
+      ...member,
+      absence: absences.get(member.employeeId) ?? null,
+    })),
+  };
 }
 
 // ── Statusy obiegu zadań ────────────────────────────────────────────────────

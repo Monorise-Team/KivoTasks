@@ -18,6 +18,7 @@ afterAll(async () => {
 
 async function cleanupTenant(actor: Actor): Promise<void> {
   await withUser(getDb(), actor, async (tx) => {
+    await tx.employeeAbsence.deleteMany({});
     await tx.$executeRaw`DELETE FROM "public"."issue_attachments"`;
     await tx.$executeRaw`DELETE FROM "public"."inbox_items"`;
     await tx.$executeRaw`DELETE FROM "public"."comment_reactions"`;
@@ -116,6 +117,18 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           storageKey: `organizations/${tenantId}/issues/${issue1.id}/attachments/${attachmentId}`,
           quotaBytes: 1_000_000,
         });
+        await withUser(db, actor, (tx) =>
+          tx.employeeAbsence.create({
+            data: {
+              organizationId: tenantId,
+              resourceId: uuidv7(),
+              employeeId: uuidv7(),
+              startDate: new Date("2026-12-07T00:00:00.000Z"),
+              endDate: new Date("2026-12-11T00:00:00.000Z"),
+              resourceVersion: 1,
+            },
+          }),
+        );
       },
       readAsTenant: async (tenantId) => {
         const actor = actorFor(tenantId);
@@ -147,6 +160,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.$queryRaw<{ id: string; organizationId: string }[]>`
             SELECT "id"::text AS "id", "organization_id"::text AS "organizationId" FROM "public"."issue_attachments"
           `),
+          ...(await tx.employeeAbsence.findMany({ select: { resourceId: true, organizationId: true } })),
         ]);
         return allRows;
       },

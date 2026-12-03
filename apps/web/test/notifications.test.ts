@@ -171,7 +171,7 @@ describe("pomocniki powiadomień o przypisaniu zadania (notifications)", () => {
   });
 
   it("odczytuje nazwę osoby przypisującej najpierw z sesji BFF, a potem z katalogu członków zespołu", () => {
-    const members = [{ accountId: ANNA_ID, employeeId: "emp-1", firstName: "Anna", lastName: "Nowak" }];
+    const members = [{ accountId: ANNA_ID, employeeId: "emp-1", firstName: "Anna", lastName: "Nowak", absence: null }];
     const session = { profile: { name: "Anna z Sesji", email: "anna@acme.test" } } as unknown as Session;
 
     expect(resolveAssignmentActorName({ accountId: ANNA_ID, session }, members)).toBe("Anna z Sesji");

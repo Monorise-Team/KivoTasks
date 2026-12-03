@@ -62,6 +62,7 @@ function createFakeEventDb(initialCursor?: string): FakeEventDb {
             return data;
           },
         },
+        $executeRaw: (async () => 0) as unknown as EventFeedTx["$executeRaw"],
       };
       try {
         return await fn(tx);
