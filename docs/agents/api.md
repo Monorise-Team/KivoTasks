@@ -127,6 +127,7 @@ Testy bez bazy danych (działają z atrapą `createFakeCore` z `@monorise-team/t
 - `apps/web/test/core-machine.test.ts`, `core-registration.test.ts`, `core-resilience.test.ts`: token maszynowy, rejestracja manifestu i ról, ponawianie żądań i stronicowanie katalogu.
 - `apps/web/test/event-feed.test.ts`: odbiór zdarzeń z Core, deduplikacja, kursor i konfiguracja `KIVOTASKS_EVENT_FEED_INTERVAL_MS`.
 - `apps/web/test/absences-helpers.test.ts`: okno 14 dni, wybór bieżącej vs nadchodzącej nieobecności oraz neutralne płciowo etykiety UI („Nieobecność do DD.MM”).
+- `apps/web/test/teams-sync.test.ts`: testy integracji K-12 na prawdziwym PostgreSQL (`organization.unit.*` zmienia nazwę i archiwizację zespołu, starsza wersja jednostki i jednostka bez zespołu niczego nie zmieniają).
 - `apps/web/test/absences-api.test.ts`: testy integracji K-05 na prawdziwym PostgreSQL z `createFakeCore` + `appendEvent` (`hirahr.absence.approved`, `hirahr.absence.cancelled`, kolejność `resourceVersion` z tombstone, izolacja firm oraz `absence` w `/api/v1/teams/{teamId}/members`).
 - `apps/web/test/hosts.test.ts`, `app-views.test.ts`, `issue-views.test.ts`: routing po hoście, parsowanie tras (w tym `/inbox` i `/teams/[key]/members`), skróty klawiszowe (w tym `g n`), tablica Kanban i logika widoków.
 

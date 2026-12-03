@@ -125,7 +125,8 @@ export const TeamScalarFieldEnum = {
   nextIssueNumber: 'nextIssueNumber',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  archivedAt: 'archivedAt'
+  archivedAt: 'archivedAt',
+  coreVersion: 'coreVersion'
 } as const
 
 export type TeamScalarFieldEnum = (typeof TeamScalarFieldEnum)[keyof typeof TeamScalarFieldEnum]
