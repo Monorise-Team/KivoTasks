@@ -58,7 +58,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [searchFocusHolder, setSearchFocusHolder] = useState<{ fn: (() => void) | null }>({ fn: null });
 
   const routeTeamKey =
-    route.kind === "team-issues" || route.kind === "team-board" || route.kind === "team-settings"
+    route.kind === "team-issues" ||
+    route.kind === "team-board" ||
+    route.kind === "team-members" ||
+    route.kind === "team-settings"
       ? route.teamKey
       : null;
 

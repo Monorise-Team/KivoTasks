@@ -270,11 +270,18 @@ export const TeamCandidatesList = z.object({
 });
 export type TeamCandidatesList = z.infer<typeof TeamCandidatesList>;
 
+export const MemberAbsence = z.object({
+  startDate: DateOnlyString,
+  endDate: DateOnlyString,
+});
+export type MemberAbsence = z.infer<typeof MemberAbsence>;
+
 export const TeamMember = z.object({
   accountId: z.string(),
   employeeId: z.string(),
   firstName: z.string(),
   lastName: z.string(),
+  absence: MemberAbsence.nullable(),
 });
 export type TeamMember = z.infer<typeof TeamMember>;
 

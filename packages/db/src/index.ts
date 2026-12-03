@@ -49,6 +49,16 @@ function assertUuid(value: string, label: string): string {
 }
 
 /**
+ * Ustawia zmienną lokalną transakcji `app.organization_id` dla operacji systemowych przypisanych
+ * do firmy (np. odbiorca kanału zdarzeń Core bez zalogowanej osoby). Wartość znika po zakończeniu
+ * transakcji, więc nie przecieka między połączeniami z puli.
+ */
+export async function setTransactionOrganization(tx: Pick<Tx, "$executeRaw">, organizationId: string): Promise<void> {
+  const validOrganizationId = assertUuid(organizationId, "organizationId");
+  await tx.$executeRaw`SELECT set_config('app.organization_id', ${validOrganizationId}, true)`;
+}
+
+/**
  * Działanie w imieniu osoby z firmy. Ustawia zmienne transakcji `app.organization_id` i `app.account_id`,
  * z których korzystają polityki RLS; po transakcji wartości znikają, więc nie przeciekają między
  * połączeniami z puli.

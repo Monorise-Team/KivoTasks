@@ -30,9 +30,11 @@ import {
   KIVOTASKS_PERMISSIONS,
   KIVOTASKS_ROLE_TEMPLATES,
   Me,
+  MemberAbsence,
   STORAGE_USAGE_STATES,
   StorageUsage,
   TeamKey,
+  TeamMember,
   UpdateInboxItemInput,
   UpdateIssueCommentInput,
 } from "../src/index.js";
@@ -351,5 +353,35 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(UpdateInboxItemInput.parse({ read: true })).toEqual({ read: true });
     expect(UpdateInboxItemInput.parse({ archived: true })).toEqual({ archived: true });
     expect(() => UpdateInboxItemInput.parse({})).toThrow();
+  });
+
+  it("waliduje schemat nieobecności członka zespołu (MemberAbsence i TeamMember)", () => {
+    expect(MemberAbsence.parse({ startDate: "2026-12-07", endDate: "2026-12-11" })).toEqual({
+      startDate: "2026-12-07",
+      endDate: "2026-12-11",
+    });
+    expect(() => MemberAbsence.parse({ startDate: "2026-02-31", endDate: "2026-03-01" })).toThrow();
+
+    expect(
+      TeamMember.parse({
+        accountId: SAMPLE_UUID,
+        employeeId: SAMPLE_UUID,
+        firstName: "Anna",
+        lastName: "Nowak",
+        absence: { startDate: "2026-12-07", endDate: "2026-12-11" },
+      }),
+    ).toMatchObject({
+      firstName: "Anna",
+      absence: { startDate: "2026-12-07", endDate: "2026-12-11" },
+    });
+    expect(
+      TeamMember.parse({
+        accountId: SAMPLE_UUID,
+        employeeId: SAMPLE_UUID,
+        firstName: "Jan",
+        lastName: "Kowalski",
+        absence: null,
+      }).absence,
+    ).toBeNull();
   });
 });

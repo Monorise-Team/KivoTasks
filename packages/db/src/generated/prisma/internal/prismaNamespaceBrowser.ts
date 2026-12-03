@@ -66,7 +66,8 @@ export const ModelName = {
   IssueEvent: 'IssueEvent',
   IssueAttachment: 'IssueAttachment',
   IssueSubscriber: 'IssueSubscriber',
-  InboxItem: 'InboxItem'
+  InboxItem: 'InboxItem',
+  EmployeeAbsence: 'EmployeeAbsence'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -302,6 +303,21 @@ export const InboxItemScalarFieldEnum = {
 } as const
 
 export type InboxItemScalarFieldEnum = (typeof InboxItemScalarFieldEnum)[keyof typeof InboxItemScalarFieldEnum]
+
+
+export const EmployeeAbsenceScalarFieldEnum = {
+  organizationId: 'organizationId',
+  resourceId: 'resourceId',
+  employeeId: 'employeeId',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  resourceVersion: 'resourceVersion',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EmployeeAbsenceScalarFieldEnum = (typeof EmployeeAbsenceScalarFieldEnum)[keyof typeof EmployeeAbsenceScalarFieldEnum]
 
 
 export const SortOrder = {

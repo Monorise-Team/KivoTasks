@@ -412,7 +412,8 @@ export const ModelName = {
   IssueEvent: 'IssueEvent',
   IssueAttachment: 'IssueAttachment',
   IssueSubscriber: 'IssueSubscriber',
-  InboxItem: 'InboxItem'
+  InboxItem: 'InboxItem',
+  EmployeeAbsence: 'EmployeeAbsence'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -428,7 +429,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1616,6 +1617,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    EmployeeAbsence: {
+      payload: Prisma.$EmployeeAbsencePayload<ExtArgs>
+      fields: Prisma.EmployeeAbsenceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.EmployeeAbsenceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.EmployeeAbsenceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>
+        }
+        findFirst: {
+          args: Prisma.EmployeeAbsenceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.EmployeeAbsenceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>
+        }
+        findMany: {
+          args: Prisma.EmployeeAbsenceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>[]
+        }
+        create: {
+          args: Prisma.EmployeeAbsenceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>
+        }
+        createMany: {
+          args: Prisma.EmployeeAbsenceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.EmployeeAbsenceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>[]
+        }
+        delete: {
+          args: Prisma.EmployeeAbsenceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>
+        }
+        update: {
+          args: Prisma.EmployeeAbsenceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>
+        }
+        deleteMany: {
+          args: Prisma.EmployeeAbsenceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.EmployeeAbsenceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.EmployeeAbsenceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>[]
+        }
+        upsert: {
+          args: Prisma.EmployeeAbsenceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$EmployeeAbsencePayload>
+        }
+        aggregate: {
+          args: Prisma.EmployeeAbsenceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateEmployeeAbsence>
+        }
+        groupBy: {
+          args: Prisma.EmployeeAbsenceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EmployeeAbsenceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.EmployeeAbsenceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.EmployeeAbsenceCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1872,6 +1947,21 @@ export const InboxItemScalarFieldEnum = {
 } as const
 
 export type InboxItemScalarFieldEnum = (typeof InboxItemScalarFieldEnum)[keyof typeof InboxItemScalarFieldEnum]
+
+
+export const EmployeeAbsenceScalarFieldEnum = {
+  organizationId: 'organizationId',
+  resourceId: 'resourceId',
+  employeeId: 'employeeId',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  resourceVersion: 'resourceVersion',
+  cancelledAt: 'cancelledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EmployeeAbsenceScalarFieldEnum = (typeof EmployeeAbsenceScalarFieldEnum)[keyof typeof EmployeeAbsenceScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2213,6 +2303,7 @@ export type GlobalOmitConfig = {
   issueAttachment?: Prisma.IssueAttachmentOmit
   issueSubscriber?: Prisma.IssueSubscriberOmit
   inboxItem?: Prisma.InboxItemOmit
+  employeeAbsence?: Prisma.EmployeeAbsenceOmit
 }
 
 /* Types for Logging */

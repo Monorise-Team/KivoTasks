@@ -22,6 +22,7 @@ import {
   insertMentionToken,
   type ActiveMentionQuery,
 } from "../mention-autocomplete";
+import { MemberAbsenceBadge } from "./IssueBadges";
 
 export interface CommentEditorProps {
   readonly value: string;
@@ -259,6 +260,7 @@ export function CommentEditor({
                 >
                   <Avatar name={name} seed={member.accountId} size="sm" />
                   <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{name}</span>
+                  <MemberAbsenceBadge absence={member.absence} />
                 </button>
               );
             })}

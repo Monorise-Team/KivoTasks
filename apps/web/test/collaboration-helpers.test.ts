@@ -388,8 +388,8 @@ describe("bezpieczny Markdown (brak surowego HTML, linki z rel=noopener noreferr
 
 describe("autouzupełnianie @ i neutralne komunikaty aktywności oraz skrzynki", () => {
   const members: TeamMember[] = [
-    { accountId: ANNA_ID, employeeId: "e-1", firstName: "Anna", lastName: "Nowak" },
-    { accountId: JAN_ID, employeeId: "e-2", firstName: "Jan", lastName: "Łącki" },
+    { accountId: ANNA_ID, employeeId: "e-1", firstName: "Anna", lastName: "Nowak", absence: null },
+    { accountId: JAN_ID, employeeId: "e-2", firstName: "Jan", lastName: "Łącki", absence: null },
   ];
 
   it("wykrywa frazę po @, ignoruje e-mail, filtruje z polskimi znakami i wstawia token wzmianki", () => {

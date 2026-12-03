@@ -303,6 +303,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           keywords: [team.key, team.name, "tablica", "board"],
           onSelect: () => navigate(APP_PATHS.teamBoard(team.key)),
         },
+        {
+          id: `team-members-${team.id}`,
+          label: `Członkowie: ${team.key} · ${team.name}`,
+          description: "Lista członków zespołu i nieobecności",
+          icon: <Users size={16} aria-hidden />,
+          keywords: [team.key, team.name, "czlonkowie", "members", "nieobecnosci"],
+          onSelect: () => navigate(APP_PATHS.teamMembers(team.key)),
+        },
       ];
       if (canManageTeam(me.capabilities, team.id, capabilityOverrides)) {
         items.push({
@@ -520,7 +528,10 @@ function SidebarTeamsList({
 }) {
   const { collapsed } = useSidebar();
   const activeTeamKey =
-    route.kind === "team-issues" || route.kind === "team-board" || route.kind === "team-settings"
+    route.kind === "team-issues" ||
+    route.kind === "team-board" ||
+    route.kind === "team-members" ||
+    route.kind === "team-settings"
       ? route.teamKey.toUpperCase()
       : null;
 
@@ -530,6 +541,7 @@ function SidebarTeamsList({
         const isCurrentTeam = activeTeamKey === team.key.toUpperCase();
         const issuesHref = APP_PATHS.teamIssues(team.key);
         const boardHref = APP_PATHS.teamBoard(team.key);
+        const membersHref = APP_PATHS.teamMembers(team.key);
         const settingsHref = APP_PATHS.teamSettings(team.key);
 
         return (
@@ -553,6 +565,13 @@ function SidebarTeamsList({
                   label="Tablica"
                   active={route.kind === "team-board"}
                   onClick={onLinkClick(boardHref)}
+                />
+                <SidebarLink
+                  href={membersHref}
+                  icon={<Users aria-hidden />}
+                  label="Członkowie"
+                  active={route.kind === "team-members"}
+                  onClick={onLinkClick(membersHref)}
                 />
                 {canManageTeamFor(team.id) ? (
                   <SidebarLink

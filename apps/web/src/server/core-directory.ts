@@ -140,6 +140,7 @@ export async function listTeamMembersWithAccount(organizationId: string, teamId:
           employeeId: employee.id,
           firstName: employee.firstName,
           lastName: employee.lastName,
+          absence: null,
         });
       }
     }

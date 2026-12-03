@@ -355,6 +355,7 @@ export {
   type Label,
   type LabelsList,
   type Me,
+  type MemberAbsence,
   type PaginatedResult,
   type SearchIssuesResult,
   type StorageUsage,

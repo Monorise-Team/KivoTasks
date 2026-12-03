@@ -3,12 +3,16 @@ import {
   coreEvents,
   createEventConsumer,
   createEventFeedPoller,
+  defineEventCatalog,
+  hirahrEvents,
   type EventConsumer,
   type EventFeedPoller,
   type FeedPage,
 } from "@monorise-team/events";
 import type { CoreClient } from "@monorise-team/sdk";
 import { KIVOTASKS_PERMISSIONS } from "@kivotasks/contracts";
+import type { Tx } from "@kivotasks/db";
+import { applyAbsenceApprovedInTx, applyAbsenceCancelledInTx } from "./absences-store";
 import { config } from "./config";
 import { getMachineCoreClient } from "./core";
 import { getDb } from "./db";
@@ -18,12 +22,16 @@ const CORE_EVENT_CONSUMER_NAME = "kivotasks";
 const CORE_FEED_CURSOR_ID = "core";
 const DEFAULT_FEED_LIMIT = 100;
 
+/** Połączony katalog zdarzeń obsługiwanych przez KivoTasks (Core oraz nieobecności HiraHR, ADR-0105). */
+export const kivoTasksEventCatalog = defineEventCatalog([...coreEvents.definitions, ...hirahrEvents.definitions]);
+
 /** Minimalny podzbiór klienta transakcji potrzebny odbiorcy zdarzeń (ułatwia wstrzyknięcie atrapy w testach). */
 export interface EventFeedTx {
   processedEvent: {
     findUnique(args: { where: { consumer_eventId: { consumer: string; eventId: string } } }): Promise<unknown | null>;
     create(args: { data: { consumer: string; eventId: string; processedAt: Date } }): Promise<unknown>;
   };
+  $executeRaw: Tx["$executeRaw"];
 }
 
 /** Minimalny podzbiór klienta bazy danych potrzebny kanałowi zdarzeń Core (bez danych firmowych i bez RLS). */
@@ -49,13 +57,14 @@ export interface CreateCoreEventPollerOptions {
 
 /**
  * Tworzy idempotentnego odbiorcę zdarzeń z MonoriseCore (`@monorise-team/events`).
- * Zapisuje przetworzone identyfikatory w `processed_events`, a po zdarzeniu zmiany uprawnień
- * natychmiast unieważnia pamięć podręczną migawek uprawnień dla firmy i konta.
+ * Zapisuje przetworzone identyfikatory w `processed_events`, po `organization.permissions.changed`
+ * natychmiast unieważnia pamięć podręczną uprawnień, a po `hirahr.absence.approved` / `cancelled`
+ * (integracja K-05, ADR-0105) aktualizuje tabelę `employee_absences` według `resourceVersion`.
  */
 export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
-  return createEventConsumer<EventFeedTx, typeof coreEvents.definitions>({
+  return createEventConsumer<EventFeedTx, typeof kivoTasksEventCatalog.definitions>({
     consumer: CORE_EVENT_CONSUMER_NAME,
-    catalog: coreEvents,
+    catalog: kivoTasksEventCatalog,
     transaction: (work) => db.$transaction(work),
     processed: {
       isProcessed: async (tx, consumer, eventId) =>
@@ -75,6 +84,32 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         invalidatePermissionCache({
           organizationId: event.organizationId ?? undefined,
           accountId: event.resourceId,
+        });
+      },
+      "hirahr.absence.approved": async (event, { tx }) => {
+        if (!event.organizationId || event.source !== "hirahr" || event.resourceType !== "absence") {
+          return;
+        }
+        await applyAbsenceApprovedInTx(tx, {
+          organizationId: event.organizationId,
+          resourceId: event.resourceId,
+          employeeId: event.data.employeeId,
+          startDate: event.data.startDate,
+          endDate: event.data.endDate,
+          resourceVersion: event.resourceVersion,
+        });
+      },
+      "hirahr.absence.cancelled": async (event, { tx }) => {
+        if (!event.organizationId || event.source !== "hirahr" || event.resourceType !== "absence") {
+          return;
+        }
+        await applyAbsenceCancelledInTx(tx, {
+          organizationId: event.organizationId,
+          resourceId: event.resourceId,
+          employeeId: event.data.employeeId,
+          startDate: event.data.startDate,
+          endDate: event.data.endDate,
+          resourceVersion: event.resourceVersion,
         });
       },
     },

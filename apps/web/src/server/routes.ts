@@ -396,7 +396,8 @@ export const ROUTES = {
     summary: "Członkowie zespołu z aktywnym kontem",
     description:
       "Zwraca członków jednostki Core przypisanych do zespołu, którzy mają aktywne konto Monorise " +
-      "(`listProductDirectoryUnitMembers` i `listProductDirectoryEmployees` przez token maszynowy Core).",
+      "(`listProductDirectoryUnitMembers` i `listProductDirectoryEmployees` przez token maszynowy Core), " +
+      "wraz z bieżącą albo nadchodzącą (w ciągu 14 dni) nieobecnością z HiraHR (bez rodzaju nieobecności).",
     auth: "user",
     successStatus: 200,
     envelope: true,

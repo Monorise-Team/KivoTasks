@@ -44,6 +44,7 @@ import {
   PRIORITY_FILTER_OPTIONS,
   formatDueDate,
   formatMemberName,
+  formatMemberOptionLabel,
   formatPriorityLabel,
   isIssueOverdue,
 } from "../issue-ui";
@@ -398,7 +399,7 @@ function TeamBoardSurface({ team }: { team: Team }) {
             <option value="none">Nieprzypisane</option>
             {members.map((member) => (
               <option key={member.accountId} value={member.accountId}>
-                {formatMemberName(member)}
+                {formatMemberOptionLabel(member)}
               </option>
             ))}
           </Select>

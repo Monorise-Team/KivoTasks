@@ -4041,7 +4041,7 @@
         ],
         "operationId": "listTeamMembers",
         "summary": "Członkowie zespołu z aktywnym kontem",
-        "description": "Zwraca członków jednostki Core przypisanych do zespołu, którzy mają aktywne konto Monorise (`listProductDirectoryUnitMembers` i `listProductDirectoryEmployees` przez token maszynowy Core).",
+        "description": "Zwraca członków jednostki Core przypisanych do zespołu, którzy mają aktywne konto Monorise (`listProductDirectoryUnitMembers` i `listProductDirectoryEmployees` przez token maszynowy Core), wraz z bieżącą albo nadchodzącą (w ciągu 14 dni) nieobecnością z HiraHR (bez rodzaju nieobecności).",
         "security": [
           {
             "bearerAuth": []
@@ -6618,13 +6618,38 @@
           },
           "lastName": {
             "type": "string"
+          },
+          "absence": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "startDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "endDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "startDate",
+                  "endDate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "accountId",
           "employeeId",
           "firstName",
-          "lastName"
+          "lastName",
+          "absence"
         ]
       },
       "TeamMembersList": {
