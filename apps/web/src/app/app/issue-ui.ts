@@ -11,6 +11,7 @@ import {
   type IssuePriorityValue,
   type IssueRelationViewType,
   type IssueSort,
+  type MemberAbsence,
   type TeamMember,
   type WorkflowState,
   type WorkflowStateCategory,
@@ -150,6 +151,49 @@ export function isColorToken(value: string): value is ColorToken {
 
 export function formatMemberName(member: Pick<TeamMember, "firstName" | "lastName">): string {
   return `${member.firstName} ${member.lastName}`.trim();
+}
+
+export function formatAbsenceShortDate(dateYmd: string, todayYmd = todayDateOnlyString()): string {
+  const parts = dateYmd.split("-");
+  if (parts.length !== 3) return dateYmd;
+  const [year, month, day] = parts;
+  if (!year || !month || !day) return dateYmd;
+  return year === todayYmd.slice(0, 4) ? `${day}.${month}` : `${day}.${month}.${year}`;
+}
+
+export function isMemberAbsenceCurrent(absence: MemberAbsence, todayYmd = todayDateOnlyString()): boolean {
+  return absence.startDate <= todayYmd && absence.endDate >= todayYmd;
+}
+
+/**
+ * Formatuje neutralny płciowo opis bieżącej lub nadchodzącej nieobecności osoby (bez rodzaju nieobecności),
+ * np. „Nieobecność do 11.12” albo „Nieobecność od 07.12 do 11.12”.
+ */
+export function formatMemberAbsenceLabel(
+  absence: MemberAbsence | null | undefined,
+  todayYmd = todayDateOnlyString(),
+): string | null {
+  if (!absence) return null;
+  if (absence.endDate < todayYmd) return null;
+  if (isMemberAbsenceCurrent(absence, todayYmd)) {
+    return `Nieobecność do ${formatAbsenceShortDate(absence.endDate, todayYmd)}`;
+  }
+  const startLabel = formatAbsenceShortDate(absence.startDate, todayYmd);
+  if (absence.startDate === absence.endDate) {
+    return `Nieobecność ${startLabel}`;
+  }
+  const endLabel = formatAbsenceShortDate(absence.endDate, todayYmd);
+  return `Nieobecność od ${startLabel} do ${endLabel}`;
+}
+
+/** Etykieta członka zespołu w listach wyboru (np. „Anna Nowak (Nieobecność do 11.12)”). */
+export function formatMemberOptionLabel(
+  member: Pick<TeamMember, "firstName" | "lastName" | "absence">,
+  todayYmd = todayDateOnlyString(),
+): string {
+  const name = formatMemberName(member);
+  const absenceLabel = formatMemberAbsenceLabel(member.absence, todayYmd);
+  return absenceLabel ? `${name} (${absenceLabel})` : name;
 }
 
 export function todayDateOnlyString(now = new Date()): string {

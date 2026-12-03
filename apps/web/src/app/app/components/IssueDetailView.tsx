@@ -69,6 +69,7 @@ import {
   LINEAR_PRIORITY_OPTIONS,
   formatDateTime,
   formatMemberName,
+  formatMemberOptionLabel,
   formatPriorityLabel,
   isIssueOverdue,
   orderPaletteSearchResults,
@@ -76,7 +77,7 @@ import {
 import { useKivoTasks } from "../KivoTasksContext";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
-import { ColorDot, LabelPill, PriorityIcon, StateIcon } from "./IssueBadges";
+import { ColorDot, LabelPill, MemberAbsenceBadge, PriorityIcon, StateIcon } from "./IssueBadges";
 import { MarkdownContent } from "./MarkdownContent";
 
 export function IssueDetailView({ identifier }: { identifier: string }) {
@@ -639,8 +640,10 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     }
   };
 
-  const assigneeMissingFromMembers =
-    Boolean(issue.assigneeAccountId) && !members.some((member) => member.accountId === issue.assigneeAccountId);
+  const assigneeMember = issue.assigneeAccountId
+    ? (members.find((member) => member.accountId === issue.assigneeAccountId) ?? null)
+    : null;
+  const assigneeMissingFromMembers = Boolean(issue.assigneeAccountId) && !assigneeMember;
 
   return (
     <div className="flex flex-col gap-5">
@@ -1195,7 +1198,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 ) : null}
                 {members.map((member) => (
                   <option key={member.accountId} value={member.accountId}>
-                    {formatMemberName(member)}
+                    {formatMemberOptionLabel(member)}
                   </option>
                 ))}
               </Select>
@@ -1206,6 +1209,11 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                   : "Nieprzypisane"}
               </p>
             )}
+            {assigneeMember?.absence ? (
+              <div>
+                <MemberAbsenceBadge absence={assigneeMember.absence} />
+              </div>
+            ) : null}
           </div>
 
           {/* Etykiety (wiele) */}

@@ -11,7 +11,8 @@ import {
   computeKeyboardBoardStep,
   resolveDropSiblingIndex,
 } from "@/app/app/board-logic";
-import { LabelPill, PriorityIcon, TeamHeader } from "@/app/app/components/IssueBadges";
+import { LabelPill, MemberAbsenceBadge, PriorityIcon, TeamHeader } from "@/app/app/components/IssueBadges";
+import { TeamMembersListRows } from "@/app/app/components/TeamMembersView";
 import {
   DEFAULT_ISSUE_LIST_FILTERS,
   computeStateReorderUpdates,
@@ -394,6 +395,7 @@ describe("renderowanie elementów UI i ukrywanie akcji według uprawnień", () =
     expect(readOnlyHtml).toContain("Magazyn");
     expect(readOnlyHtml).toContain("Lista");
     expect(readOnlyHtml).toContain("Tablica");
+    expect(readOnlyHtml).toContain("Członkowie");
     expect(readOnlyHtml).not.toContain("Nowe zadanie");
     expect(readOnlyHtml).not.toContain("Ustawienia");
 
@@ -417,5 +419,48 @@ describe("renderowanie elementów UI i ukrywanie akcji według uprawnień", () =
 
     const prioHtml = renderToStaticMarkup(createElement(PriorityIcon, { priority: 1, showLabel: true }));
     expect(prioHtml).toContain("Pilny");
+  });
+
+  it("renderuje neutralny opis nieobecności w odznace oraz na liście członków zespołu", () => {
+    const currentBadgeHtml = renderToStaticMarkup(
+      createElement(MemberAbsenceBadge, {
+        absence: { startDate: "2026-12-07", endDate: "2026-12-11" },
+        todayYmd: "2026-12-08",
+      }),
+    );
+    expect(currentBadgeHtml).toContain("Nieobecność do 11.12");
+
+    const upcomingBadgeHtml = renderToStaticMarkup(
+      createElement(MemberAbsenceBadge, {
+        absence: { startDate: "2026-12-14", endDate: "2026-12-18" },
+        todayYmd: "2026-12-08",
+      }),
+    );
+    expect(upcomingBadgeHtml).toContain("Nieobecność od 14.12 do 18.12");
+
+    const membersHtml = renderToStaticMarkup(
+      createElement(TeamMembersListRows, {
+        todayYmd: "2026-12-08",
+        members: [
+          {
+            accountId: "acc-1",
+            employeeId: "emp-1",
+            firstName: "Anna",
+            lastName: "Nowak",
+            absence: { startDate: "2026-12-07", endDate: "2026-12-11" },
+          },
+          {
+            accountId: "acc-2",
+            employeeId: "emp-2",
+            firstName: "Jan",
+            lastName: "Kowalski",
+            absence: null,
+          },
+        ],
+      }),
+    );
+    expect(membersHtml).toContain("Anna Nowak");
+    expect(membersHtml).toContain("Nieobecność do 11.12");
+    expect(membersHtml).toContain("Jan Kowalski");
   });
 });

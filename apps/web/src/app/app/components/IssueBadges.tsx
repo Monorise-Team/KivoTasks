@@ -4,6 +4,7 @@ import {
   COLOR_TOKENS,
   type ColorToken,
   type IssueLabelSummary,
+  type MemberAbsence,
   type Team,
   type WorkflowStateCategory,
 } from "@kivotasks/client";
@@ -22,11 +23,18 @@ import {
   SignalHigh,
   SignalLow,
   SignalMedium,
+  Users,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { APP_PATHS } from "../app-views";
-import { COLOR_TOKEN_LABELS, formatPriorityLabel, getColorTokenStyle } from "../issue-ui";
+import {
+  COLOR_TOKEN_LABELS,
+  formatMemberAbsenceLabel,
+  formatPriorityLabel,
+  getColorTokenStyle,
+  isMemberAbsenceCurrent,
+} from "../issue-ui";
 
 export function PriorityIcon({
   priority,
@@ -163,6 +171,25 @@ export function ColorPicker({
   );
 }
 
+export function MemberAbsenceBadge({
+  absence,
+  todayYmd,
+  className,
+}: {
+  absence: MemberAbsence | null | undefined;
+  todayYmd?: string;
+  className?: string;
+}) {
+  const label = formatMemberAbsenceLabel(absence, todayYmd);
+  if (!label || !absence) return null;
+  const current = isMemberAbsenceCurrent(absence, todayYmd);
+  return (
+    <Badge tone={current ? "warning" : "neutral"} className={cn("shrink-0", className)}>
+      {label}
+    </Badge>
+  );
+}
+
 export function TeamHeader({
   team,
   activeTab,
@@ -171,7 +198,7 @@ export function TeamHeader({
   onNewIssue,
 }: {
   team: Team;
-  activeTab: "list" | "board" | "settings";
+  activeTab: "list" | "board" | "members" | "settings";
   canWrite: boolean;
   canManage: boolean;
   onNewIssue: () => void;
@@ -208,6 +235,14 @@ export function TeamHeader({
           >
             <Kanban aria-hidden />
             Tablica
+          </Link>
+          <Link
+            href={APP_PATHS.teamMembers(team.key)}
+            aria-current={activeTab === "members" ? "page" : undefined}
+            className={tabClass(activeTab === "members")}
+          >
+            <Users aria-hidden />
+            Członkowie
           </Link>
           {canManage ? (
             <Link

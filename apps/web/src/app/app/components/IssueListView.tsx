@@ -38,6 +38,7 @@ import {
   flattenGroupedIssues,
   formatDueDate,
   formatMemberName,
+  formatMemberOptionLabel,
   formatPriorityLabel,
   groupIssuesByCategory,
   groupIssuesByState,
@@ -518,7 +519,7 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
                 <option value="none">Nieprzypisane</option>
                 {members.map((member) => (
                   <option key={member.accountId} value={member.accountId}>
-                    {formatMemberName(member)}
+                    {formatMemberOptionLabel(member)}
                   </option>
                 ))}
               </Select>

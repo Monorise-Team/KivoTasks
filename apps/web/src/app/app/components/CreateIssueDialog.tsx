@@ -8,13 +8,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { APP_PATHS, formatApiError } from "../app-views";
 import {
   LINEAR_PRIORITY_OPTIONS,
-  formatMemberName,
+  formatMemberOptionLabel,
   formatPriorityLabel,
   getColorTokenStyle,
   resolveDefaultWorkflowStateId,
 } from "../issue-ui";
 import { useKivoTasks, type CreateIssueDefaults } from "../KivoTasksContext";
-import { ColorDot } from "./IssueBadges";
+import { ColorDot, MemberAbsenceBadge } from "./IssueBadges";
 
 export interface CreateIssueDialogProps {
   open: boolean;
@@ -163,6 +163,9 @@ function CreateIssueForm({
   const labels = currentMeta?.labels ?? [];
   const members = currentMeta?.members ?? [];
   const metaError = currentMeta?.error ?? null;
+  const selectedAssignee = assigneeAccountId
+    ? (members.find((member) => member.accountId === assigneeAccountId) ?? null)
+    : null;
 
   const toggleLabel = (labelId: string) => {
     setSelectedLabelIds((prev) => (prev.includes(labelId) ? prev.filter((id) => id !== labelId) : [...prev, labelId]));
@@ -315,19 +318,26 @@ function CreateIssueForm({
           ))}
         </Select>
 
-        <Select
-          label="Osoba przypisana"
-          value={assigneeAccountId}
-          disabled={submitting || metaLoading}
-          onChange={(event) => setAssigneeAccountId(event.target.value)}
-        >
-          <option value="">Nieprzypisane</option>
-          {members.map((member) => (
-            <option key={member.accountId} value={member.accountId}>
-              {formatMemberName(member)}
-            </option>
-          ))}
-        </Select>
+        <div className="flex flex-col gap-1.5">
+          <Select
+            label="Osoba przypisana"
+            value={assigneeAccountId}
+            disabled={submitting || metaLoading}
+            onChange={(event) => setAssigneeAccountId(event.target.value)}
+          >
+            <option value="">Nieprzypisane</option>
+            {members.map((member) => (
+              <option key={member.accountId} value={member.accountId}>
+                {formatMemberOptionLabel(member)}
+              </option>
+            ))}
+          </Select>
+          {selectedAssignee?.absence ? (
+            <div>
+              <MemberAbsenceBadge absence={selectedAssignee.absence} />
+            </div>
+          ) : null}
+        </div>
 
         <TextField
           label="Termin"

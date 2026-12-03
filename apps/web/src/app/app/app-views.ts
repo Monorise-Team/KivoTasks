@@ -17,6 +17,7 @@ export const APP_PATHS = {
   appearance: "/appearance",
   teamIssues: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}`,
   teamBoard: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/board`,
+  teamMembers: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/members`,
   teamSettings: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/settings`,
   issueDetail: (identifier: string) => `/issue/${encodeURIComponent(identifier.toUpperCase())}`,
 } as const;
@@ -27,6 +28,7 @@ export type AppRouteMatch =
   | { kind: "teams" }
   | { kind: "team-issues"; teamKey: string }
   | { kind: "team-board"; teamKey: string }
+  | { kind: "team-members"; teamKey: string }
   | { kind: "team-settings"; teamKey: string }
   | { kind: "issue-detail"; identifier: string }
   | { kind: "appearance" }
@@ -120,6 +122,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
     }
     if (segments.length === 3 && segments[2] === "board") {
       return { kind: "team-board", teamKey };
+    }
+    if (segments.length === 3 && segments[2] === "members") {
+      return { kind: "team-members", teamKey };
     }
     if (segments.length === 3 && segments[2] === "settings") {
       return { kind: "team-settings", teamKey };

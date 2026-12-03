@@ -113,6 +113,9 @@ export function TeamsDirectoryView() {
                   <Button asChild variant="secondary" size="sm" icon={<Kanban aria-hidden />}>
                     <Link href={APP_PATHS.teamBoard(team.key)}>Tablica</Link>
                   </Button>
+                  <Button asChild variant="secondary" size="sm" icon={<Users aria-hidden />}>
+                    <Link href={APP_PATHS.teamMembers(team.key)}>Członkowie</Link>
+                  </Button>
                   {canManage ? (
                     <Button asChild variant="ghost" size="sm" icon={<Settings aria-hidden />}>
                       <Link href={APP_PATHS.teamSettings(team.key)}>Ustawienia</Link>

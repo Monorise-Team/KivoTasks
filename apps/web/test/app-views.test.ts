@@ -54,6 +54,7 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(parseAppRoute("/teams")).toEqual({ kind: "teams" });
     expect(parseAppRoute("/teams/mag")).toEqual({ kind: "team-issues", teamKey: "MAG" });
     expect(parseAppRoute("/app/teams/mag/board")).toEqual({ kind: "team-board", teamKey: "MAG" });
+    expect(parseAppRoute("/teams/mag/members")).toEqual({ kind: "team-members", teamKey: "MAG" });
     expect(parseAppRoute("/teams/MAG/settings")).toEqual({ kind: "team-settings", teamKey: "MAG" });
     expect(parseAppRoute("/issue/MAG-12")).toEqual({ kind: "issue-detail", identifier: "MAG-12" });
     expect(parseAppRoute("/appearance")).toEqual({ kind: "appearance" });
