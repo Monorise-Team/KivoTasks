@@ -124,3 +124,11 @@ export type IssueSubscriber = Prisma.IssueSubscriberModel
  * Powiadomienie w skrzynce KivoTasks (przypisanie, wzmianka albo nowy komentarz).
  */
 export type InboxItem = Prisma.InboxItemModel
+/**
+ * Model EmployeeAbsence
+ * Zatwierdzona lub anulowana (tombstone) nieobecność pracownika z HiraHR (integracja K-05, ADR-0105).
+ * Przechowuje wyłącznie identyfikator pracownika Core i daty włącznie (nigdy rodzaju nieobecności).
+ * Kolejność zmian wyznacza `resourceVersion` per `(organizationId, resourceId)`: opóźnione starsze
+ * zdarzenie `hirahr.absence.approved` nie może przywrócić wcześniej anulowanej nieobecności.
+ */
+export type EmployeeAbsence = Prisma.EmployeeAbsenceModel

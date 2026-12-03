@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { createDb, Prisma, uuidv7, withUser, type Actor } from "../src/index.js";
+import { createDb, Prisma, setTransactionOrganization, uuidv7, withUser, type Actor } from "../src/index.js";
 
 // Rola aplikacji (kivo_tasks_app): RLS obowiązuje ją zawsze. Lokalnie: pnpm db:up && pnpm db:migrate.
 const url =
@@ -27,6 +27,7 @@ const DOMAIN_TABLES = [
   "issue_subscribers",
   "inbox_items",
   "issue_attachments",
+  "employee_absences",
 ] as const;
 
 function expectForeignKeyError(error: unknown): void {
@@ -39,6 +40,7 @@ function expectForeignKeyError(error: unknown): void {
 afterAll(async () => {
   for (const actor of [anna, celina]) {
     await withUser(db, actor, async (tx) => {
+      await tx.employeeAbsence.deleteMany({});
       await tx.$executeRaw`DELETE FROM "public"."issue_attachments"`;
       await tx.$executeRaw`DELETE FROM "public"."inbox_items"`;
       await tx.$executeRaw`DELETE FROM "public"."comment_reactions"`;
@@ -946,6 +948,88 @@ describe("RLS i uprawnienia roli aplikacji kivo_tasks_app", () => {
             sizeBytes: 64,
             sha256: "INVALID",
             storageKey: `organizations/${acme}/issues/${acmeIssueAId}/attachments/${uuidv7()}`,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+
+    // ── Tabela integracji K-05: employee_absences (RLS, setTransactionOrganization i ograniczenia CHECK) ──
+    const acmeEmployeeId = uuidv7();
+    const acmeAbsenceId = uuidv7();
+    await db.$transaction(async (tx) => {
+      await setTransactionOrganization(tx, acme);
+      await tx.employeeAbsence.create({
+        data: {
+          organizationId: acme,
+          resourceId: acmeAbsenceId,
+          employeeId: acmeEmployeeId,
+          startDate: new Date("2026-12-07T00:00:00.000Z"),
+          endDate: new Date("2026-12-11T00:00:00.000Z"),
+          resourceVersion: 1,
+        },
+      });
+    });
+
+    // Brak kontekstu -> 0 wierszy; inna firma (Globex) -> 0 wierszy; ta sama firma (Bartek) -> 1 wiersz
+    expect(await db.employeeAbsence.count()).toBe(0);
+    expect(await withUser(db, celina, (tx) => tx.employeeAbsence.count())).toBe(0);
+    expect(await withUser(db, bartek, (tx) => tx.employeeAbsence.count())).toBe(1);
+
+    // Zapis z cudzym organization_id odrzucony przez RLS WITH CHECK
+    await expect(
+      withUser(db, celina, (tx) =>
+        tx.employeeAbsence.create({
+          data: {
+            organizationId: acme,
+            resourceId: uuidv7(),
+            employeeId: acmeEmployeeId,
+            startDate: new Date("2026-12-10T00:00:00.000Z"),
+            endDate: new Date("2026-12-12T00:00:00.000Z"),
+            resourceVersion: 1,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+
+    // Ograniczenia CHECK: end_date >= start_date, resource_version >= 0 oraz niepusty resource_id
+    await expect(
+      withUser(db, anna, (tx) =>
+        tx.employeeAbsence.create({
+          data: {
+            organizationId: acme,
+            resourceId: uuidv7(),
+            employeeId: acmeEmployeeId,
+            startDate: new Date("2026-12-12T00:00:00.000Z"),
+            endDate: new Date("2026-12-10T00:00:00.000Z"),
+            resourceVersion: 1,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, anna, (tx) =>
+        tx.employeeAbsence.create({
+          data: {
+            organizationId: acme,
+            resourceId: uuidv7(),
+            employeeId: acmeEmployeeId,
+            startDate: new Date("2026-12-10T00:00:00.000Z"),
+            endDate: new Date("2026-12-12T00:00:00.000Z"),
+            resourceVersion: -1,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, anna, (tx) =>
+        tx.employeeAbsence.create({
+          data: {
+            organizationId: acme,
+            resourceId: "",
+            employeeId: acmeEmployeeId,
+            startDate: new Date("2026-12-10T00:00:00.000Z"),
+            endDate: new Date("2026-12-12T00:00:00.000Z"),
+            resourceVersion: 1,
           },
         }),
       ),
