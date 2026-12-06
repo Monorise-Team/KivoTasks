@@ -30,6 +30,14 @@ import * as issueRelationById from "@/app/api/v1/issues/[issueId]/relations/[rel
 import * as issueSubscription from "@/app/api/v1/issues/[issueId]/subscription/route";
 import * as issues from "@/app/api/v1/issues/route";
 import * as me from "@/app/api/v1/me/route";
+import * as projectById from "@/app/api/v1/projects/[projectId]/route";
+import * as projectMembers from "@/app/api/v1/projects/[projectId]/members/route";
+import * as projectMemberById from "@/app/api/v1/projects/[projectId]/members/[accountId]/route";
+import * as projectMilestones from "@/app/api/v1/projects/[projectId]/milestones/route";
+import * as projectMilestoneById from "@/app/api/v1/projects/[projectId]/milestones/[milestoneId]/route";
+import * as projectUpdates from "@/app/api/v1/projects/[projectId]/updates/route";
+import * as projectUpdateById from "@/app/api/v1/projects/[projectId]/updates/[updateId]/route";
+import * as projects from "@/app/api/v1/projects/route";
 import * as search from "@/app/api/v1/search/route";
 import * as storage from "@/app/api/v1/storage/route";
 import * as teamById from "@/app/api/v1/teams/[teamId]/route";
@@ -134,6 +142,19 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "DELETE /api/v1/attachments/{attachmentId}": adapt(attachmentById.DELETE),
   "GET /api/v1/storage": adapt(storage.GET),
   "GET /api/v1/calendar/days-off": adapt(calendarDaysOff.GET),
+  "GET /api/v1/projects": adapt(projects.GET),
+  "POST /api/v1/projects": adapt(projects.POST),
+  "GET /api/v1/projects/{projectId}": adapt(projectById.GET),
+  "PATCH /api/v1/projects/{projectId}": adapt(projectById.PATCH),
+  "POST /api/v1/projects/{projectId}/members": adapt(projectMembers.POST),
+  "DELETE /api/v1/projects/{projectId}/members/{accountId}": adapt(projectMemberById.DELETE),
+  "POST /api/v1/projects/{projectId}/milestones": adapt(projectMilestones.POST),
+  "PATCH /api/v1/projects/{projectId}/milestones/{milestoneId}": adapt(projectMilestoneById.PATCH),
+  "DELETE /api/v1/projects/{projectId}/milestones/{milestoneId}": adapt(projectMilestoneById.DELETE),
+  "GET /api/v1/projects/{projectId}/updates": adapt(projectUpdates.GET),
+  "POST /api/v1/projects/{projectId}/updates": adapt(projectUpdates.POST),
+  "PATCH /api/v1/projects/{projectId}/updates/{updateId}": adapt(projectUpdateById.PATCH),
+  "DELETE /api/v1/projects/{projectId}/updates/{updateId}": adapt(projectUpdateById.DELETE),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -315,6 +336,31 @@ await defineProductContractTests({
     // Trasa `/storage` zwraca zużycie miejsca firmy po sprawdzeniu dostępu do produktu (bez osobnego uprawnienia roli)
     { method: "GET", path: "/api/v1/storage", skipPermissionCheck: true },
     { method: "GET", path: "/api/v1/calendar/days-off?year=2026" },
+    { method: "GET", path: "/api/v1/projects" },
+    { method: "POST", path: "/api/v1/projects", body: { name: "Projekt testowy", teamIds: [DUMMY_UUID_1] } },
+    { method: "GET", path: `/api/v1/projects/${DUMMY_UUID_1}` },
+    { method: "PATCH", path: `/api/v1/projects/${DUMMY_UUID_1}`, body: { name: "Zmieniony projekt" } },
+    { method: "POST", path: `/api/v1/projects/${DUMMY_UUID_1}/members`, body: { accountId: DUMMY_UUID_2 } },
+    { method: "DELETE", path: `/api/v1/projects/${DUMMY_UUID_1}/members/${DUMMY_UUID_2}` },
+    { method: "POST", path: `/api/v1/projects/${DUMMY_UUID_1}/milestones`, body: { name: "Etap 1" } },
+    {
+      method: "PATCH",
+      path: `/api/v1/projects/${DUMMY_UUID_1}/milestones/${DUMMY_UUID_2}`,
+      body: { name: "Etap 1b" },
+    },
+    { method: "DELETE", path: `/api/v1/projects/${DUMMY_UUID_1}/milestones/${DUMMY_UUID_2}` },
+    { method: "GET", path: `/api/v1/projects/${DUMMY_UUID_1}/updates` },
+    {
+      method: "POST",
+      path: `/api/v1/projects/${DUMMY_UUID_1}/updates`,
+      body: { health: "ON_TRACK", body: "Wszystko zgodnie z planem" },
+    },
+    {
+      method: "PATCH",
+      path: `/api/v1/projects/${DUMMY_UUID_1}/updates/${DUMMY_UUID_2}`,
+      body: { health: "AT_RISK" },
+    },
+    { method: "DELETE", path: `/api/v1/projects/${DUMMY_UUID_1}/updates/${DUMMY_UUID_2}` },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {
@@ -353,6 +399,8 @@ describe("OpenAPI KivoTasks API", () => {
         "labelId",
         "priority",
         "parentId",
+        "projectId",
+        "projectMilestoneId",
         "q",
         "includeCompleted",
         "sort",

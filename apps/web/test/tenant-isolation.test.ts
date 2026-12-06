@@ -11,6 +11,7 @@ import { ApiFailure } from "@/server/api";
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "@/server/db";
 import { prismaIssuesStore } from "@/server/issues-store-prisma";
+import { prismaProjectsStore } from "@/server/projects-store-prisma";
 
 afterAll(async () => {
   await getDb().$disconnect();
@@ -30,6 +31,11 @@ async function cleanupTenant(actor: Actor): Promise<void> {
     await tx.issueLabel.deleteMany({});
     await tx.issue.updateMany({ where: { parentId: { not: null } }, data: { parentId: null } });
     await tx.issue.deleteMany({});
+    await tx.projectUpdate.deleteMany({});
+    await tx.projectMilestone.deleteMany({});
+    await tx.projectMember.deleteMany({});
+    await tx.projectTeam.deleteMany({});
+    await tx.project.deleteMany({});
     await tx.label.deleteMany({});
     await tx.workflowState.deleteMany({});
     await tx.team.deleteMany({});
@@ -63,6 +69,28 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           name: "Pilne",
           color: "red",
         });
+        const project = await prismaProjectsStore.createProject(actor, {
+          name: "Projekt firmy A",
+          description: "Opis poufny projektu",
+          color: "blue",
+          status: "STARTED",
+          leadAccountId: actor.accountId,
+          startDate: "2026-12-01",
+          targetDate: "2026-12-31",
+          teamIds: [team.id],
+          memberAccountIds: [actor.accountId],
+        });
+        const milestone = await prismaProjectsStore.createProjectMilestone(actor, {
+          projectId: project.id,
+          name: "Etap 1",
+          description: "Pierwszy etap",
+          targetDate: "2026-12-15",
+        });
+        await prismaProjectsStore.createProjectUpdate(actor, {
+          projectId: project.id,
+          health: "ON_TRACK",
+          body: "Poufna aktualizacja firmy A",
+        });
         const issue1 = await prismaIssuesStore.createIssue(actor, {
           teamId: team.id,
           title: "Zadanie 1 firmy A",
@@ -74,6 +102,8 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           dueDate: "2026-12-01",
           estimate: 3,
           parentId: null,
+          projectId: project.id,
+          projectMilestoneId: milestone?.id ?? null,
         });
         const issue2 = await prismaIssuesStore.createIssue(actor, {
           teamId: team.id,
@@ -161,6 +191,11 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
             SELECT "id"::text AS "id", "organization_id"::text AS "organizationId" FROM "public"."issue_attachments"
           `),
           ...(await tx.employeeAbsence.findMany({ select: { resourceId: true, organizationId: true } })),
+          ...(await tx.project.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.projectTeam.findMany({ select: { projectId: true, teamId: true, organizationId: true } })),
+          ...(await tx.projectMember.findMany({ select: { projectId: true, accountId: true, organizationId: true } })),
+          ...(await tx.projectMilestone.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.projectUpdate.findMany({ select: { id: true, organizationId: true } })),
         ]);
         return allRows;
       },

@@ -115,6 +115,8 @@ function makeIssue(overrides: {
     dueDate: overrides.dueDate ?? null,
     estimate: null,
     parentId: null,
+    project: null,
+    milestone: null,
     sortOrder: overrides.sortOrder ?? overrides.number * 1000,
     labels: [],
     startedAt: null,
