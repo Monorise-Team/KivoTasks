@@ -13,8 +13,11 @@ export const APP_PATHS = {
   root: "/",
   inbox: "/inbox",
   myIssues: "/my-issues",
+  projects: "/projects",
   teams: "/teams",
   appearance: "/appearance",
+  projectDetail: (projectId: string) => `/projects/${encodeURIComponent(projectId)}`,
+  projectIssues: (projectId: string) => `/projects/${encodeURIComponent(projectId)}/issues`,
   teamIssues: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}`,
   teamBoard: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/board`,
   teamMembers: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/members`,
@@ -25,6 +28,9 @@ export const APP_PATHS = {
 export type AppRouteMatch =
   | { kind: "inbox" }
   | { kind: "my-issues" }
+  | { kind: "projects" }
+  | { kind: "project-detail"; projectId: string }
+  | { kind: "project-issues"; projectId: string }
   | { kind: "teams" }
   | { kind: "team-issues"; teamKey: string }
   | { kind: "team-board"; teamKey: string }
@@ -107,6 +113,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   if (normalized === "/inbox") {
     return { kind: "inbox" };
   }
+  if (normalized === "/projects") {
+    return { kind: "projects" };
+  }
   if (normalized === "/teams") {
     return { kind: "teams" };
   }
@@ -115,6 +124,15 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   }
 
   const segments = normalized.split("/").filter(Boolean);
+  if (segments[0] === "projects" && segments[1]) {
+    const projectId = safeDecodeSegment(segments[1]);
+    if (segments.length === 2) {
+      return { kind: "project-detail", projectId };
+    }
+    if (segments.length === 3 && segments[2] === "issues") {
+      return { kind: "project-issues", projectId };
+    }
+  }
   if (segments[0] === "teams" && segments[1]) {
     const teamKey = safeDecodeSegment(segments[1]).toUpperCase();
     if (segments.length === 2) {
@@ -212,6 +230,10 @@ export function canManageTeam(
 
 export function canCreateTeams(capabilities: Capabilities): boolean {
   return capabilities.hasProductAccess && capabilities.createTeams;
+}
+
+export function canManageProjects(capabilities: Capabilities): boolean {
+  return capabilities.hasProductAccess && capabilities.manageProjects;
 }
 
 /** Buduje bezpieczny parametr `returnTo` do logowania (tylko ścieżka względna tej samej aplikacji). */

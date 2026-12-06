@@ -24,6 +24,8 @@ import {
   type CommandPaletteItem,
 } from "@monorise-team/ui";
 import {
+  FolderKanban,
+  FolderPlus,
   Inbox,
   Kanban,
   Keyboard,
@@ -73,10 +75,13 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     me,
     teams,
     currentTeamKey,
+    activeProjectCreateDefaults,
     capabilityOverrides,
     inboxUnreadCount,
     busy,
+    canManageProjects,
     openCreateIssue,
+    openCreateProject,
     refreshSession,
     signOut,
   } = useKivoTasks();
@@ -109,6 +114,17 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
 
   const handleNewIssue = useCallback(() => {
     if (!canWrite || teams.length === 0) return;
+    if (
+      (route.kind === "project-detail" || route.kind === "project-issues") &&
+      activeProjectCreateDefaults &&
+      activeProjectCreateDefaults.projectId === route.projectId
+    ) {
+      openCreateIssue({
+        teamId: activeProjectCreateDefaults.teamId,
+        projectId: activeProjectCreateDefaults.projectId,
+      });
+      return;
+    }
     const activeTeam = currentTeamKey
       ? teams.find((team) => team.key.toUpperCase() === currentTeamKey.toUpperCase())
       : undefined;
@@ -116,7 +132,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       teamId: activeTeam?.id,
       defaultAssignToMe: route.kind === "my-issues",
     });
-  }, [canWrite, teams, currentTeamKey, openCreateIssue, route.kind]);
+  }, [canWrite, teams, currentTeamKey, activeProjectCreateDefaults, openCreateIssue, route]);
 
   const handleToggleThemeMode = useCallback(() => {
     setAppearance({ mode: resolvedMode === "dark" ? "light" : "dark" });
@@ -147,6 +163,10 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       {
         shortcut: "g i",
         handler: () => navigate(APP_PATHS.myIssues),
+      },
+      {
+        shortcut: "g p",
+        handler: () => navigate(APP_PATHS.projects),
       },
       {
         shortcut: "g t",
@@ -205,6 +225,18 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             },
           ]
         : []),
+      ...(canManageProjects
+        ? [
+            {
+              id: "action-new-project",
+              label: "Nowy projekt",
+              icon: <FolderPlus size={16} aria-hidden />,
+              keywords: ["nowy", "utworz", "dodaj", "projekt", "project"],
+              disabled: teams.length === 0,
+              onSelect: openCreateProject,
+            },
+          ]
+        : []),
       {
         id: "action-toggle-theme",
         label: resolvedMode === "dark" ? "Przełącz na tryb jasny" : "Przełącz na tryb ciemny",
@@ -254,6 +286,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         shortcut: "g i",
         keywords: ["zadania", "moje", "lista", "issues"],
         onSelect: () => navigate(APP_PATHS.myIssues),
+      },
+      {
+        id: "go-projects",
+        label: "Przejdź do projektów",
+        icon: <FolderKanban size={16} aria-hidden />,
+        shortcut: "g p",
+        keywords: ["projekty", "projects", "kamienie", "milestones"],
+        onSelect: () => navigate(APP_PATHS.projects),
       },
       {
         id: "go-teams",
@@ -335,8 +375,10 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     return groups;
   }, [
     canWrite,
+    canManageProjects,
     teams,
     handleNewIssue,
+    openCreateProject,
     resolvedMode,
     handleToggleThemeMode,
     busy,
@@ -357,7 +399,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     [canWrite, teams.length, boardTeamKey],
   );
 
-  const isBoardRoute = route.kind === "team-board";
+  const isBoardRoute = route.kind === "team-board" || route.kind === "project-issues";
 
   return (
     <AppShell>
@@ -393,6 +435,13 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             label="Moje zadania"
             active={route.kind === "my-issues"}
             onClick={handleLinkClick(APP_PATHS.myIssues)}
+          />
+          <SidebarLink
+            href={APP_PATHS.projects}
+            icon={<FolderKanban aria-hidden />}
+            label="Projekty"
+            active={route.kind === "projects" || route.kind === "project-detail" || route.kind === "project-issues"}
+            onClick={handleLinkClick(APP_PATHS.projects)}
           />
           <SidebarLink
             href={APP_PATHS.teams}

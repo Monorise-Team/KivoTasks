@@ -1,6 +1,14 @@
 "use client";
 
-import { ApiError, type IssueDetail, type Label, type TeamMember, type WorkflowState } from "@kivotasks/client";
+import {
+  ApiError,
+  type IssueDetail,
+  type Label,
+  type ProjectMilestone,
+  type ProjectSummary,
+  type TeamMember,
+  type WorkflowState,
+} from "@kivotasks/client";
 import { Banner, Button, Checkbox, Dialog, Select, TextArea, TextField, cn, useToast } from "@monorise-team/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,6 +24,7 @@ import {
   resolveDefaultWorkflowStateId,
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks, type CreateIssueDefaults } from "../KivoTasksContext";
+import { filterAssignableProjectsForTeam, resolveProjectSelectionChange, sortProjectMilestones } from "../project-ui";
 import { ColorDot, MemberAbsenceBadge } from "./IssueBadges";
 
 export interface CreateIssueDialogProps {
@@ -83,7 +92,7 @@ function CreateIssueForm({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const { client, me, teams, markTeamWriteDenied, bumpIssuesRevision } = useKivoTasks();
+  const { client, me, teams, markTeamWriteDenied, bumpIssuesRevision, bumpProjectsRevision } = useKivoTasks();
 
   const initialTeamId = useMemo(() => {
     if (defaults.teamId && teams.some((team) => team.id === defaults.teamId)) {
@@ -100,6 +109,12 @@ function CreateIssueForm({
   const [assigneeAccountId, setAssigneeAccountId] = useState("");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState("");
+  const [projectId, setProjectId] = useState(defaults.projectId ?? "");
+  const [projectMilestoneId, setProjectMilestoneId] = useState(defaults.projectMilestoneId ?? "");
+  const [allProjects, setAllProjects] = useState<readonly ProjectSummary[]>([]);
+  const [milestonesByProjectId, setMilestonesByProjectId] = useState<ReadonlyMap<string, readonly ProjectMilestone[]>>(
+    () => new Map(),
+  );
   const companyDaysOffByDate = useCompanyDaysOffForDates([dueDate]);
   const dueDateDayOff = findCompanyDayOff(dueDate, companyDaysOffByDate);
   const [openAfterCreate, setOpenAfterCreate] = useState(false);
@@ -175,11 +190,79 @@ function CreateIssueForm({
     setSelectedLabelIds((prev) => (prev.includes(labelId) ? prev.filter((id) => id !== labelId) : [...prev, labelId]));
   };
 
+  useEffect(() => {
+    let cancelled = false;
+    client.projects
+      .list({ includeArchived: false })
+      .then((res) => {
+        if (cancelled) return;
+        setAllProjects(res.projects);
+      })
+      .catch(() => {
+        // Pole projektu jest opcjonalne; błąd nie blokuje utworzenia zadania
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+
+  const assignableProjects = useMemo(() => filterAssignableProjectsForTeam(allProjects, teamId), [allProjects, teamId]);
+
+  useEffect(() => {
+    if (!projectId || milestonesByProjectId.has(projectId)) return;
+    let cancelled = false;
+    client.projects
+      .get(projectId)
+      .then((detail) => {
+        if (cancelled) return;
+        setMilestonesByProjectId((prev) => {
+          const next = new Map(prev);
+          next.set(projectId, sortProjectMilestones(detail.milestones));
+          return next;
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMilestonesByProjectId((prev) => {
+          const next = new Map(prev);
+          next.set(projectId, []);
+          return next;
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, projectId, milestonesByProjectId]);
+
+  const activeProjectMilestones = useMemo(
+    () => (projectId ? (milestonesByProjectId.get(projectId) ?? []) : []),
+    [projectId, milestonesByProjectId],
+  );
+  const milestonesLoading = Boolean(projectId) && !milestonesByProjectId.has(projectId);
+
   const handleTeamChange = (nextTeamId: string) => {
     setTeamId(nextTeamId);
     setStateId("");
     setAssigneeAccountId("");
     setSelectedLabelIds([]);
+    if (projectId) {
+      const nextAssignable = filterAssignableProjectsForTeam(allProjects, nextTeamId);
+      if (!nextAssignable.some((project) => project.id === projectId)) {
+        setProjectId("");
+        setProjectMilestoneId("");
+      }
+    }
+    setSubmitError(null);
+  };
+
+  const handleProjectChange = (nextProjectId: string) => {
+    const resolved = resolveProjectSelectionChange(
+      projectId || null,
+      nextProjectId || null,
+      projectMilestoneId || null,
+    );
+    setProjectId(resolved.projectId ?? "");
+    setProjectMilestoneId(resolved.projectMilestoneId ?? "");
     setSubmitError(null);
   };
 
@@ -215,9 +298,12 @@ function CreateIssueForm({
         labelIds: selectedLabelIds,
         dueDate: dueDate || null,
         parentId: defaults.parentId ?? null,
+        projectId: projectId || null,
+        projectMilestoneId: projectId && projectMilestoneId ? projectMilestoneId : null,
       });
 
       bumpIssuesRevision();
+      if (projectId) bumpProjectsRevision();
       onCreated?.(created);
       onOpenChange(false);
 
@@ -358,6 +444,44 @@ function CreateIssueForm({
           {formatCompanyDayOffHint(dueDateDayOff)}
         </p>
       ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Select
+          label="Projekt"
+          value={projectId}
+          disabled={submitting || assignableProjects.length === 0}
+          onChange={(event) => handleProjectChange(event.target.value)}
+        >
+          <option value="">{assignableProjects.length === 0 ? "Brak projektów zespołu" : "Brak projektu"}</option>
+          {assignableProjects.map((project) => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </Select>
+
+        <Select
+          label="Kamień milowy"
+          value={projectMilestoneId}
+          disabled={submitting || !projectId || milestonesLoading || activeProjectMilestones.length === 0}
+          onChange={(event) => setProjectMilestoneId(event.target.value)}
+        >
+          <option value="">
+            {!projectId
+              ? "Najpierw wybierz projekt"
+              : milestonesLoading
+                ? "Wczytywanie kamieni…"
+                : activeProjectMilestones.length === 0
+                  ? "Brak kamieni milowych"
+                  : "Bez kamienia"}
+          </option>
+          {activeProjectMilestones.map((milestone) => (
+            <option key={milestone.id} value={milestone.id}>
+              {milestone.name}
+            </option>
+          ))}
+        </Select>
+      </div>
 
       {labels.length > 0 ? (
         <div className="flex flex-col gap-1.5">

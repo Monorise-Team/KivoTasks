@@ -9,7 +9,14 @@ export interface CreateIssueDefaults {
   readonly teamId?: string;
   readonly stateId?: string;
   readonly parentId?: string;
+  readonly projectId?: string;
+  readonly projectMilestoneId?: string;
   readonly defaultAssignToMe?: boolean;
+}
+
+export interface ActiveProjectCreateDefaults {
+  readonly teamId: string;
+  readonly projectId: string;
 }
 
 export interface KivoTasksContextValue {
@@ -19,8 +26,10 @@ export interface KivoTasksContextValue {
   readonly teamsLoading: boolean;
   readonly teamsError: string | null;
   readonly currentTeamKey: string | null;
+  readonly activeProjectCreateDefaults: ActiveProjectCreateDefaults | null;
   readonly capabilityOverrides: TeamCapabilityOverrides;
   readonly issuesRevision: number;
+  readonly projectsRevision: number;
   readonly inboxUnreadCount: number;
   readonly todayYmd: string;
   readonly companyDaysOffByDate: ReadonlyMap<string, CompanyDayOff>;
@@ -30,14 +39,18 @@ export interface KivoTasksContextValue {
   readonly canWriteTeam: (teamId?: string | null) => boolean;
   readonly canManageTeamById: (teamId?: string | null) => boolean;
   readonly canCreateTeam: boolean;
+  readonly canManageProjects: boolean;
   readonly markTeamWriteDenied: (teamId: string) => void;
   readonly markTeamManageDenied: (teamId: string) => void;
   readonly reloadTeams: () => Promise<void>;
   readonly upsertTeam: (team: Team) => void;
   readonly openCreateIssue: (defaults?: CreateIssueDefaults) => void;
+  readonly openCreateProject: () => void;
   readonly setActiveIssueTeamKey: (teamKey: string | null) => void;
+  readonly setActiveProjectCreateDefaults: (defaults: ActiveProjectCreateDefaults | null) => void;
   readonly registerSearchFocus: (focusFn: (() => void) | null) => void;
   readonly bumpIssuesRevision: () => void;
+  readonly bumpProjectsRevision: () => void;
   readonly refreshInboxUnreadCount: () => Promise<void>;
   readonly setInboxUnreadCount: (next: number | ((prev: number) => number)) => void;
   readonly refreshSession: () => Promise<void>;

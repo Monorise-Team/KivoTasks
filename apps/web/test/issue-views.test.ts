@@ -17,6 +17,7 @@ import {
   LabelPill,
   MemberAbsenceBadge,
   PriorityIcon,
+  ProjectBadge,
   TeamHeader,
 } from "@/app/app/components/IssueBadges";
 import { TeamMembersListRows } from "@/app/app/components/TeamMembersView";
@@ -177,11 +178,13 @@ describe("grupowanie listy zadań i filtry w zapytaniu URL", () => {
   it("parsuje i serializuje filtry listy do URL oraz odrzuca niepoprawne parametry", () => {
     const stateUuid = STATE_PROGRESS.id;
     const labelUuid = "01950000-0000-7000-8000-000000000501";
+    const projectUuid = "01950000-0000-7000-8000-000000000701";
     const serialized = serializeIssueListFilters({
       ...DEFAULT_ISSUE_LIST_FILTERS,
       stateId: stateUuid,
       assignee: "me",
       labelId: labelUuid,
+      projectId: projectUuid,
       priority: "1",
       q: "faktura",
       includeCompleted: true,
@@ -192,6 +195,7 @@ describe("grupowanie listy zadań i filtry w zapytaniu URL", () => {
     expect(parsed.stateId).toBe(stateUuid);
     expect(parsed.assignee).toBe("me");
     expect(parsed.labelId).toBe(labelUuid);
+    expect(parsed.projectId).toBe(projectUuid);
     expect(parsed.priority).toBe("1");
     expect(parsed.q).toBe("faktura");
     expect(parsed.includeCompleted).toBe(true);
@@ -203,6 +207,7 @@ describe("grupowanie listy zadań i filtry w zapytaniu URL", () => {
       stateId: stateUuid,
       assignee: "me",
       labelId: labelUuid,
+      projectId: projectUuid,
       priority: 1,
       q: "faktura",
       includeCompleted: true,
@@ -210,8 +215,11 @@ describe("grupowanie listy zadań i filtry w zapytaniu URL", () => {
       limit: 50,
     });
 
+    const noProject = parseIssueListFilters(new URLSearchParams("projectId=none"));
+    expect(noProject.projectId).toBe("none");
+
     const dirty = parseIssueListFilters(
-      new URLSearchParams("stateId=nie-uuid&priority=99&sort=invalid&assignee=unknown"),
+      new URLSearchParams("stateId=nie-uuid&projectId=nie-uuid&priority=99&sort=invalid&assignee=unknown"),
     );
     expect(dirty).toEqual(DEFAULT_ISSUE_LIST_FILTERS);
   });
@@ -332,6 +340,7 @@ describe("obsługa skrótów klawiszowych (czysta mapa skrótów)", () => {
     expect(resolveShortcutAction("/", baseContext)).toEqual({ type: "focus-search" });
     expect(resolveShortcutAction("g n", baseContext)).toEqual({ type: "go-inbox" });
     expect(resolveShortcutAction("g i", baseContext)).toEqual({ type: "go-my-issues" });
+    expect(resolveShortcutAction("g p", baseContext)).toEqual({ type: "go-projects" });
     expect(resolveShortcutAction("g t", baseContext)).toEqual({ type: "go-teams" });
     expect(resolveShortcutAction("g b", baseContext)).toEqual({ type: "go-board", teamKey: "MAG" });
     expect(resolveShortcutAction("g w", baseContext)).toEqual({ type: "go-appearance" });
@@ -370,6 +379,7 @@ describe("obsługa skrótów klawiszowych (czysta mapa skrótów)", () => {
     expect(allShortcuts).not.toContain("g b");
     expect(allShortcuts).toContain("g n");
     expect(allShortcuts).toContain("g i");
+    expect(allShortcuts).toContain("g p");
     expect(allShortcuts).toContain("g t");
   });
 });
@@ -434,6 +444,12 @@ describe("renderowanie elementów UI i ukrywanie akcji według uprawnień", () =
 
     const prioHtml = renderToStaticMarkup(createElement(PriorityIcon, { priority: 1, showLabel: true }));
     expect(prioHtml).toContain("Pilny");
+
+    const projectBadgeHtml = renderToStaticMarkup(
+      createElement(ProjectBadge, { project: { name: "Nowy magazyn w Gdańsku", color: "teal" } }),
+    );
+    expect(projectBadgeHtml).toContain("Nowy magazyn w Gdańsku");
+    expect(projectBadgeHtml).toContain("bg-teal-600");
   });
 
   it("renderuje neutralny opis nieobecności w odznace oraz na liście członków zespołu", () => {

@@ -9,7 +9,6 @@ import {
   type WorkflowState,
 } from "@kivotasks/client";
 import {
-  Avatar,
   Badge,
   Banner,
   Button,
@@ -27,7 +26,7 @@ import {
   cn,
   useToast,
 } from "@monorise-team/ui";
-import { ArrowDown, ArrowRightLeft, ArrowUp, Check, GripVertical, Plus, Users, X } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, ArrowUp, Check, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { APP_PATHS, findTeamByKey, formatApiError } from "../app-views";
@@ -40,16 +39,10 @@ import {
   resolveDropSiblingIndex,
   type BoardMovePlan,
 } from "../board-logic";
-import {
-  PRIORITY_FILTER_OPTIONS,
-  findCompanyDayOff,
-  formatMemberName,
-  formatMemberOptionLabel,
-  formatPriorityLabel,
-  isIssueOverdue,
-} from "../issue-ui";
+import { PRIORITY_FILTER_OPTIONS, formatMemberName, formatMemberOptionLabel, formatPriorityLabel } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
-import { DueDateChip, LabelPill, PriorityIcon, StateIcon, TeamHeader } from "./IssueBadges";
+import { BoardCard } from "./BoardCard";
+import { StateIcon, TeamHeader } from "./IssueBadges";
 
 export function TeamBoardView({ teamKey }: { teamKey: string }) {
   const { teams, teamsLoading } = useKivoTasks();
@@ -533,151 +526,92 @@ function TeamBoardSurface({ team }: { team: Team }) {
                       const assigneeName = issue.assigneeAccountId
                         ? (memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba")
                         : null;
-                      const overdue = isIssueOverdue(issue, todayYmd);
-                      const dayOff = findCompanyDayOff(issue.dueDate, companyDaysOffByDate);
+
+                      const actionMenu = canWrite ? (
+                        <Menu>
+                          <MenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              iconOnly
+                              disabled={isPending}
+                              aria-label={`Przenieś zadanie ${issue.identifier}`}
+                              title="Przenieś do…"
+                            >
+                              <ArrowRightLeft aria-hidden />
+                            </Button>
+                          </MenuTrigger>
+                          <MenuContent align="end">
+                            <MenuLabel>Przenieś do…</MenuLabel>
+                            {columns.map((targetCol) => {
+                              const isCurrent = targetCol.state.id === issue.stateId;
+                              return (
+                                <MenuItem
+                                  key={targetCol.state.id}
+                                  disabled={isCurrent}
+                                  icon={
+                                    isCurrent ? (
+                                      <Check aria-hidden />
+                                    ) : (
+                                      <StateIcon category={targetCol.state.category} color={targetCol.state.color} />
+                                    )
+                                  }
+                                  onSelect={() => {
+                                    const plan = computeBoardMoveToStateEnd(issues, issue.id, targetCol.state.id);
+                                    void executeMove(plan);
+                                  }}
+                                >
+                                  {targetCol.state.name}
+                                </MenuItem>
+                              );
+                            })}
+                            <MenuSeparator />
+                            <MenuLabel>Kolejność w kolumnie</MenuLabel>
+                            <MenuItem
+                              disabled={cardIndex === 0}
+                              icon={<ArrowUp aria-hidden />}
+                              onSelect={() => {
+                                const plan = computeKeyboardBoardStep(issues, issue.id, "up");
+                                void executeMove(plan);
+                              }}
+                            >
+                              Przenieś wyżej
+                            </MenuItem>
+                            <MenuItem
+                              disabled={cardIndex === column.issues.length - 1}
+                              icon={<ArrowDown aria-hidden />}
+                              onSelect={() => {
+                                const plan = computeKeyboardBoardStep(issues, issue.id, "down");
+                                void executeMove(plan);
+                              }}
+                            >
+                              Przenieś niżej
+                            </MenuItem>
+                          </MenuContent>
+                        </Menu>
+                      ) : undefined;
 
                       return (
-                        <div key={issue.id} className="flex flex-col gap-1.5">
-                          {showTopLine ? <div className="h-0.5 rounded-full bg-accent" aria-hidden /> : null}
-                          <div
-                            draggable={canWrite && !isPending}
-                            onDragStart={(event) => handleCardDragStart(event, issue.id)}
-                            onDragEnd={handleDragEnd}
-                            onDragOver={(event) => handleCardDragOver(event, column.state.id, cardIndex)}
-                            onDrop={(event) => {
-                              event.stopPropagation();
-                              handleDropOnColumn(event, column.state.id, column.issues);
-                            }}
-                            className={cn(
-                              "flex flex-col gap-2 rounded-row border border-border-primary bg-bg-primary/90 p-3 shadow-xs transition-colors",
-                              canWrite && !isPending && "cursor-grab active:cursor-grabbing hover:border-accent/45",
-                              isDragging && "opacity-45",
-                              isPending && "opacity-65",
-                            )}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5">
-                                {canWrite ? <GripVertical className="size-3.5 text-text-tertiary" aria-hidden /> : null}
-                                <PriorityIcon priority={issue.priority} />
-                                <span className="font-mono text-xs font-medium text-text-tertiary tabular-nums">
-                                  {issue.identifier}
-                                </span>
-                              </div>
-
-                              {canWrite ? (
-                                <Menu>
-                                  <MenuTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="xs"
-                                      iconOnly
-                                      disabled={isPending}
-                                      aria-label={`Przenieś zadanie ${issue.identifier}`}
-                                      title="Przenieś do…"
-                                    >
-                                      <ArrowRightLeft aria-hidden />
-                                    </Button>
-                                  </MenuTrigger>
-                                  <MenuContent align="end">
-                                    <MenuLabel>Przenieś do…</MenuLabel>
-                                    {columns.map((targetCol) => {
-                                      const isCurrent = targetCol.state.id === issue.stateId;
-                                      return (
-                                        <MenuItem
-                                          key={targetCol.state.id}
-                                          disabled={isCurrent}
-                                          icon={
-                                            isCurrent ? (
-                                              <Check aria-hidden />
-                                            ) : (
-                                              <StateIcon
-                                                category={targetCol.state.category}
-                                                color={targetCol.state.color}
-                                              />
-                                            )
-                                          }
-                                          onSelect={() => {
-                                            const plan = computeBoardMoveToStateEnd(
-                                              issues,
-                                              issue.id,
-                                              targetCol.state.id,
-                                            );
-                                            void executeMove(plan);
-                                          }}
-                                        >
-                                          {targetCol.state.name}
-                                        </MenuItem>
-                                      );
-                                    })}
-                                    <MenuSeparator />
-                                    <MenuLabel>Kolejność w kolumnie</MenuLabel>
-                                    <MenuItem
-                                      disabled={cardIndex === 0}
-                                      icon={<ArrowUp aria-hidden />}
-                                      onSelect={() => {
-                                        const plan = computeKeyboardBoardStep(issues, issue.id, "up");
-                                        void executeMove(plan);
-                                      }}
-                                    >
-                                      Przenieś wyżej
-                                    </MenuItem>
-                                    <MenuItem
-                                      disabled={cardIndex === column.issues.length - 1}
-                                      icon={<ArrowDown aria-hidden />}
-                                      onSelect={() => {
-                                        const plan = computeKeyboardBoardStep(issues, issue.id, "down");
-                                        void executeMove(plan);
-                                      }}
-                                    >
-                                      Przenieś niżej
-                                    </MenuItem>
-                                  </MenuContent>
-                                </Menu>
-                              ) : null}
-                            </div>
-
-                            <Link
-                              href={APP_PATHS.issueDetail(issue.identifier)}
-                              className="line-clamp-2 text-sm leading-snug font-medium text-text-primary hover:text-link hover:underline"
-                            >
-                              {issue.title}
-                            </Link>
-
-                            {issue.labels.length > 0 ? (
-                              <div className="flex flex-wrap gap-1">
-                                {issue.labels.map((label) => (
-                                  <LabelPill key={label.id} label={label} />
-                                ))}
-                              </div>
-                            ) : null}
-
-                            {issue.dueDate || assigneeName ? (
-                              <div className="flex items-center justify-between gap-2 pt-0.5">
-                                {issue.dueDate ? (
-                                  <DueDateChip
-                                    dueDate={issue.dueDate}
-                                    overdue={overdue}
-                                    dayOff={dayOff}
-                                    todayYmd={todayYmd}
-                                    size="sm"
-                                  />
-                                ) : (
-                                  <span />
-                                )}
-
-                                {assigneeName ? (
-                                  <Avatar
-                                    name={assigneeName}
-                                    seed={issue.assigneeAccountId ?? assigneeName}
-                                    size="sm"
-                                    title={assigneeName}
-                                  />
-                                ) : null}
-                              </div>
-                            ) : null}
-                          </div>
-                          {showBottomLine ? <div className="h-0.5 rounded-full bg-accent" aria-hidden /> : null}
-                        </div>
+                        <BoardCard
+                          key={issue.id}
+                          issue={issue}
+                          todayYmd={todayYmd}
+                          companyDaysOffByDate={companyDaysOffByDate}
+                          assigneeName={assigneeName}
+                          draggable={canWrite}
+                          isDragging={isDragging}
+                          isPending={isPending}
+                          showTopLine={showTopLine}
+                          showBottomLine={showBottomLine}
+                          actionMenu={actionMenu}
+                          onDragStart={(event) => handleCardDragStart(event, issue.id)}
+                          onDragEnd={handleDragEnd}
+                          onDragOver={(event) => handleCardDragOver(event, column.state.id, cardIndex)}
+                          onDrop={(event) => {
+                            event.stopPropagation();
+                            handleDropOnColumn(event, column.state.id, column.issues);
+                          }}
+                        />
                       );
                     })
                   )}

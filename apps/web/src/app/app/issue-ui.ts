@@ -316,6 +316,7 @@ export interface IssueListFilters {
   readonly stateCategory: WorkflowStateCategory | "";
   readonly assignee: string;
   readonly labelId: string;
+  readonly projectId: string;
   readonly priority: string;
   readonly q: string;
   readonly includeCompleted: boolean;
@@ -328,6 +329,7 @@ export const DEFAULT_ISSUE_LIST_FILTERS: IssueListFilters = {
   stateCategory: "",
   assignee: "",
   labelId: "",
+  projectId: "",
   priority: "",
   q: "",
   includeCompleted: false,
@@ -346,6 +348,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
   const rawCategory = searchParams.get("stateCategory");
   const rawAssignee = searchParams.get("assignee");
   const rawLabelId = searchParams.get("labelId");
+  const rawProjectId = searchParams.get("projectId");
   const rawPriority = searchParams.get("priority");
   const rawQ = searchParams.get("q") ?? "";
   const rawIncludeCompleted = searchParams.get("includeCompleted");
@@ -357,6 +360,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
       : "";
 
   const assignee = rawAssignee === "me" || rawAssignee === "none" || isUuidParam(rawAssignee) ? rawAssignee : "";
+  const projectId = rawProjectId === "none" || isUuidParam(rawProjectId) ? rawProjectId : "";
 
   const priorityNum = rawPriority !== null && rawPriority !== "" ? Number(rawPriority) : Number.NaN;
   const priority = Number.isInteger(priorityNum) && priorityNum >= 0 && priorityNum <= 4 ? String(priorityNum) : "";
@@ -370,6 +374,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
     stateCategory,
     assignee,
     labelId: isUuidParam(rawLabelId) ? rawLabelId : "",
+    projectId,
     priority,
     q: rawQ.slice(0, 200),
     includeCompleted: rawIncludeCompleted === "true" || rawIncludeCompleted === "1",
@@ -384,6 +389,7 @@ export function serializeIssueListFilters(filters: IssueListFilters): string {
   if (filters.stateCategory) params.set("stateCategory", filters.stateCategory);
   if (filters.assignee) params.set("assignee", filters.assignee);
   if (filters.labelId) params.set("labelId", filters.labelId);
+  if (filters.projectId) params.set("projectId", filters.projectId);
   if (filters.priority !== "") params.set("priority", filters.priority);
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.includeCompleted) params.set("includeCompleted", "true");
@@ -398,6 +404,7 @@ export function hasActiveIssueFilters(filters: IssueListFilters): boolean {
     filters.stateCategory ||
     filters.assignee ||
     filters.labelId ||
+    filters.projectId ||
     filters.priority !== "" ||
     filters.q.trim() ||
     filters.includeCompleted,
@@ -409,6 +416,8 @@ export function toApiIssueListQuery(
   overrides: {
     readonly teamId?: string;
     readonly assignee?: IssueListQuery["assignee"];
+    readonly projectId?: IssueListQuery["projectId"];
+    readonly projectMilestoneId?: IssueListQuery["projectMilestoneId"];
     readonly limit?: number;
     readonly cursor?: string;
   } = {},
@@ -427,6 +436,12 @@ export function toApiIssueListQuery(
   if (effectiveAssignee) query.assignee = effectiveAssignee;
 
   if (filters.labelId) query.labelId = filters.labelId;
+
+  const effectiveProjectId = overrides.projectId ?? (filters.projectId || undefined);
+  if (effectiveProjectId) query.projectId = effectiveProjectId;
+
+  if (overrides.projectMilestoneId) query.projectMilestoneId = overrides.projectMilestoneId;
+
   if (filters.priority !== "") query.priority = Number(filters.priority);
   if (filters.q.trim()) query.q = filters.q.trim();
   if (filters.includeCompleted) query.includeCompleted = true;
