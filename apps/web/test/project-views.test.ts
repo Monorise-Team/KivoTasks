@@ -92,6 +92,7 @@ function makeIssue(overrides: {
     priority: 2,
     assigneeAccountId: null,
     creatorAccountId: ANNA_ID,
+    requesterAccountId: null,
     dueDate: null,
     estimate: null,
     parentId: null,

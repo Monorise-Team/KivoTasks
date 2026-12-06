@@ -1,11 +1,14 @@
 import "server-only";
 import {
   DEFAULT_WORKFLOW_STATES,
+  TRIAGE_REQUESTS_PER_HOUR,
+  TRIAGE_WORKFLOW_STATE,
   type AttachmentContentType,
   type ColorToken,
   type CommentReactionsResult,
   type InboxItem,
   type InboxItemKind,
+  type IntakeTeam,
   type IssueActivityItem,
   type IssueComment,
   type IssueDetail,
@@ -15,18 +18,18 @@ import {
   type IssueListItem,
   type IssueReference,
   type IssueRelationView,
-  type IssueSort,
   type IssueStateSummary,
   type IssueSubscription,
   type Label,
   type PaginatedResult,
   type Team,
+  type TeamTriageSettings,
   type UpdateLabelInput,
   type UpdateWorkflowStateInput,
   type WorkflowState,
   type WorkflowStateCategory,
 } from "@kivotasks/contracts";
-import { Prisma, uuidv7, withUser, type Tx } from "@kivotasks/db";
+import { Prisma, uuidv7, withUser, type Actor, type Tx } from "@kivotasks/db";
 import { ApiFailure } from "./api";
 import {
   aggregateCommentReactions,
@@ -46,16 +49,21 @@ import {
   encodeIssueCursor,
   formatDateOnly,
   formatIssueIdentifier,
+  normalizeRelationForStorage,
   parseDateOnly,
   toIssueRelationView,
   wouldCreateParentCycle,
   type IssueCursorPayload,
+  type IssueListOrder,
 } from "./issue-helpers";
 import type {
+  AcceptTriageStoreInput,
   AttachmentRecord,
   CommentLocation,
   CreateIssueAttachmentStoreInput,
   CreateIssueStoreInput,
+  CreateTriageIssueStoreInput,
+  DeclineTriageStoreInput,
   IssueLocation,
   IssueLookup,
   IssueRelationRecordInfo,
@@ -70,9 +78,15 @@ import type {
   UpdateIssueStoreInput,
   UpdateIssueStoreResult,
 } from "./issues-store";
-import type { TeamFilterScope } from "./permissions";
+import { PERMISSION_DENIED_MESSAGE, type TeamFilterScope } from "./permissions";
 import { lockTeamCycles } from "./cycles-store-prisma";
 import { lockProjectIssues } from "./projects-store-prisma";
+import {
+  redactIssueDetailForViewer,
+  redactIssueListItemForViewer,
+  REQUESTER_VISIBLE_EVENT_TYPES,
+  resolveIssueViewerAccess,
+} from "./triage-access";
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -89,6 +103,7 @@ function serializeTeam(row: {
   name: string;
   nextIssueNumber: number;
   cyclesEnabled: boolean;
+  triageEnabled: boolean;
   createdAt: Date;
   updatedAt: Date;
   archivedAt: Date | null;
@@ -100,6 +115,7 @@ function serializeTeam(row: {
     name: row.name,
     nextIssueNumber: row.nextIssueNumber,
     cyclesEnabled: row.cyclesEnabled,
+    triageEnabled: row.triageEnabled,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
@@ -226,6 +242,7 @@ function serializeIssueListItem(row: HydratedListRow): IssueListItem {
     priority: row.priority,
     assigneeAccountId: row.assigneeAccountId,
     creatorAccountId: row.creatorAccountId,
+    requesterAccountId: row.requesterAccountId,
     dueDate: formatDateOnly(row.dueDate),
     estimate: row.estimate,
     parentId: row.parentId,
@@ -283,7 +300,11 @@ async function hydrateIssueDetail(
     },
   });
 
-  if (!row || !teamAllowed(readableTeamIds, row.teamId)) {
+  if (!row) {
+    return null;
+  }
+  const viewerAccess = resolveIssueViewerAccess(row, readableTeamIds, viewerAccountId);
+  if (!viewerAccess) {
     return null;
   }
 
@@ -311,14 +332,18 @@ async function hydrateIssueDetail(
   `;
 
   const base = serializeIssueListItem(row);
-  return {
-    ...base,
-    description: row.description,
-    parent: row.parent && row.parent.deletedAt === null ? serializeIssueReference(row.parent) : null,
-    children: row.children.map((child) => serializeIssueReference(child)),
-    relations,
-    isSubscribed: subRows[0]?.exists === true,
-  };
+  return redactIssueDetailForViewer(
+    {
+      ...base,
+      description: row.description,
+      parent: row.parent && row.parent.deletedAt === null ? serializeIssueReference(row.parent) : null,
+      children: row.children.map((child) => serializeIssueReference(child)),
+      relations,
+      isSubscribed: subRows[0]?.exists === true,
+      viewerAccess,
+    },
+    viewerAccess,
+  );
 }
 
 async function hydrateIssuesInOrder(tx: Tx, orderedIds: readonly string[]): Promise<IssueListItem[]> {
@@ -376,10 +401,14 @@ function buildCursorCondition(cursor: IssueCursorPayload): Prisma.Sql {
     }
     case "manual":
       return Prisma.sql`(i."sort_order" > ${cursor.o} OR (i."sort_order" = ${cursor.o} AND i."id" > ${cursor.id}::uuid))`;
+    case "triage": {
+      const ts = new Date(cursor.c);
+      return Prisma.sql`(i."created_at" > ${ts} OR (i."created_at" = ${ts} AND i."id" > ${cursor.id}::uuid))`;
+    }
   }
 }
 
-function buildOrderByClause(sort: IssueSort): Prisma.Sql {
+function buildOrderByClause(sort: IssueListOrder): Prisma.Sql {
   switch (sort) {
     case "updated":
       return Prisma.sql`i."updated_at" DESC, i."id" DESC`;
@@ -391,7 +420,23 @@ function buildOrderByClause(sort: IssueSort): Prisma.Sql {
       return Prisma.sql`i."due_date" ASC NULLS LAST, i."updated_at" DESC, i."id" DESC`;
     case "manual":
       return Prisma.sql`i."sort_order" ASC, i."id" ASC`;
+    case "triage":
+      return Prisma.sql`i."created_at" ASC, i."id" ASC`;
   }
+}
+
+/**
+ * Warunek widoczności zadania we wpisach skrzynki powiadomień (ADR-0108):
+ * zespół zadania w `readableTeamIds` ALBO zalogowana osoba jest jego zgłaszającym.
+ */
+function buildInboxIssueVisibilityCondition(readableTeamIds: TeamFilterScope, recipientAccountId: string): Prisma.Sql {
+  if (readableTeamIds === "ALL") {
+    return Prisma.sql`TRUE`;
+  }
+  if (readableTeamIds.length === 0) {
+    return Prisma.sql`i."requester_account_id" = ${recipientAccountId}::uuid`;
+  }
+  return Prisma.sql`(i."team_id" = ANY(${readableTeamIds}::uuid[]) OR i."requester_account_id" = ${recipientAccountId}::uuid)`;
 }
 
 async function lockTeamStates(tx: Tx, teamId: string): Promise<void> {
@@ -443,6 +488,38 @@ async function lockDefaultState(tx: Tx, teamId: string): Promise<LockedState | n
     if (rows[0]) return rows[0];
   }
   return null;
+}
+
+/** Domyślny status anulowania zespołu przy odrzucaniu zgłoszenia triage (najniższa pozycja, FOR SHARE). */
+async function lockDefaultCanceledState(tx: Tx, teamId: string): Promise<LockedState | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const rows = await tx.$queryRaw<LockedState[]>`
+      SELECT "id"::text AS "id", "name", "category"::text AS "category"
+      FROM "public"."workflow_states"
+      WHERE "team_id" = ${teamId}::uuid
+        AND "archived_at" IS NULL
+        AND "category" = 'CANCELED'::"public"."WorkflowStateCategory"
+      ORDER BY "position" ASC, "created_at" ASC
+      LIMIT 1
+      FOR SHARE
+    `;
+    if (rows[0]) return rows[0];
+  }
+  return null;
+}
+
+/** Liczba aktywnych zgłoszeń oczekujących w aktywnym statusie kategorii TRIAGE zespołu. */
+async function countPendingTriageIssues(tx: Tx, teamId: string): Promise<number> {
+  const rows = await tx.$queryRaw<{ count: number }[]>`
+    SELECT COUNT(*)::int AS "count"
+    FROM "public"."issues" i
+    JOIN "public"."workflow_states" s ON s."id" = i."state_id"
+    WHERE i."team_id" = ${teamId}::uuid
+      AND i."deleted_at" IS NULL
+      AND s."category" = 'TRIAGE'::"public"."WorkflowStateCategory"
+      AND s."archived_at" IS NULL
+  `;
+  return rows[0]?.count ?? 0;
 }
 
 /** Blokuje FOR SHARE aktywne etykiety zespołu i zwraca ich listę (`id`, `name`). */
@@ -970,6 +1047,438 @@ const LABELS_OUTSIDE_TEAM = new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawn
   { field: "labelIds", message: "Wszystkie etykiety muszą należeć do tego samego zespołu" },
 ]);
 
+const TRIAGE_STATE_MANAGED_IN_SETTINGS_MESSAGE = "Status triage włącza się i wyłącza w ustawieniach triage zespołu";
+
+/**
+ * Wspólna transakcja aktualizacji zadania dla `PATCH /issues/{id}` oraz `POST /issues/{id}/triage/accept`.
+ * Dzięki jednemu kodowi walidacja i stosowanie `assigneeAccountId`, `priority`, `labelIds`, `cycleId`
+ * i `projectId` są identyczne w obu trasach.
+ */
+async function applyIssueUpdate(
+  actor: Actor,
+  issueId: string,
+  input: UpdateIssueStoreInput,
+  readableTeamIds: TeamFilterScope,
+  mode: "update" | "triage_accept",
+): Promise<UpdateIssueStoreResult | null> {
+  return withUser(getDb(), actor, async (tx) => {
+    if (input.projectId === null && input.projectMilestoneId !== undefined && input.projectMilestoneId !== null) {
+      throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+        { field: "projectMilestoneId", message: "Kamień milowy wymaga przypisania zadania do projektu" },
+      ]);
+    }
+
+    // Przy zmianie rodzica, projektu/kamienia lub cyklu bierzemy blokady doradcze przed FOR UPDATE OF i
+    // (kolejność: issue_hierarchy -> project_issues -> kivotasks:cycles -> issues), aby uniknąć zakleszczeń.
+    const needsHierarchyLock = input.parentId !== undefined && input.parentId !== null;
+    const touchesProjectOrMilestone = input.projectId !== undefined || input.projectMilestoneId !== undefined;
+    const touchesCycle = input.cycleId !== undefined;
+    let preProjectId: string | null | undefined;
+    let lockedProjectId: string | null = null;
+
+    if (needsHierarchyLock || touchesProjectOrMilestone || touchesCycle) {
+      const pre = await tx.$queryRaw<{ teamId: string; projectId: string | null; projectMilestoneId: string | null }[]>`
+        SELECT i."team_id"::text AS "teamId",
+               i."project_id"::text AS "projectId",
+               i."project_milestone_id"::text AS "projectMilestoneId"
+        FROM "public"."issues" i
+        JOIN "public"."teams" t ON t."id" = i."team_id"
+        WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
+      `;
+      if (pre.length === 0) return null;
+      if (needsHierarchyLock) {
+        await lockTeamIssueHierarchy(tx, pre[0]!.teamId);
+      }
+      if (touchesProjectOrMilestone) {
+        preProjectId = pre[0]!.projectId;
+        const preNext = computeNextProjectAndMilestone(
+          pre[0]!.projectId,
+          pre[0]!.projectMilestoneId,
+          input.projectId,
+          input.projectMilestoneId,
+        );
+        const preChangingProject = preNext.nextProjectId !== pre[0]!.projectId;
+        const preChangingMilestone = preNext.nextMilestoneId !== pre[0]!.projectMilestoneId;
+        if ((preChangingProject || preChangingMilestone) && preNext.nextProjectId !== null) {
+          lockedProjectId = preNext.nextProjectId;
+          await lockProjectIssues(tx, lockedProjectId, "SHARE");
+        }
+      }
+      if (touchesCycle) {
+        await lockTeamCycles(tx, pre[0]!.teamId, "SHARE");
+      }
+    }
+
+    // Blokada wiersza FOR UPDATE serializuje równoległe aktualizacje, rozpatrzenie triage i miękkie usunięcie;
+    // różnicę historii, zmiany etykiet oraz fan-out ASSIGNED liczymy wyłącznie z zablokowanego wiersza.
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT i."id"::text AS "id"
+      FROM "public"."issues" i
+      JOIN "public"."teams" t ON t."id" = i."team_id"
+      WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
+      FOR UPDATE OF i
+    `;
+    if (locked.length === 0) return null;
+
+    const existing = await tx.issue.findFirst({
+      where: { id: issueId, deletedAt: null, team: { archivedAt: null } },
+      include: {
+        state: { select: { id: true, name: true, category: true } },
+        parent: { select: { id: true, number: true, deletedAt: true, team: { select: { key: true } } } },
+        project: { select: { id: true, name: true } },
+        projectMilestone: { select: { id: true, name: true, projectId: true } },
+        cycle: { select: { id: true, number: true, name: true } },
+        issueLabels: {
+          where: { label: { archivedAt: null } },
+          include: { label: { select: { id: true, name: true } } },
+          orderBy: { label: { name: "asc" } },
+        },
+      },
+    });
+    if (!existing) return null;
+
+    if (mode === "triage_accept" && existing.state.category !== "TRIAGE") {
+      throw new ApiFailure(409, "CONFLICT", "Zgłoszenie zostało już rozpatrzone");
+    }
+
+    const now = new Date();
+    let nextStateSnapshot = { id: existing.state.id, name: existing.state.name };
+    let nextTimestamps: { startedAt: Date | null; completedAt: Date | null; canceledAt: Date | null } | undefined;
+    if (mode === "triage_accept") {
+      const targetState = input.stateId ? await lockActiveState(tx, existing.teamId, input.stateId, "SHARE") : null;
+      if (!targetState) {
+        throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+          { field: "stateId", message: "Wybrany status nie należy do tego zespołu" },
+        ]);
+      }
+      if (targetState.category === "TRIAGE") {
+        throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+          { field: "stateId", message: "Wybierz docelowy status spoza kolejki triage" },
+        ]);
+      }
+      nextStateSnapshot = { id: targetState.id, name: targetState.name };
+      nextTimestamps = computeStateTimestamps(
+        targetState.category,
+        {
+          startedAt: existing.startedAt,
+          completedAt: existing.completedAt,
+          canceledAt: existing.canceledAt,
+        },
+        now,
+      );
+    } else if (input.stateId !== undefined && input.stateId !== existing.stateId) {
+      const targetState = await lockActiveState(tx, existing.teamId, input.stateId, "SHARE");
+      if (!targetState) {
+        throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+          { field: "stateId", message: "Wybrany status nie należy do tego zespołu" },
+        ]);
+      }
+      nextStateSnapshot = { id: targetState.id, name: targetState.name };
+      if (targetState.category !== existing.state.category) {
+        nextTimestamps = computeStateTimestamps(
+          targetState.category,
+          {
+            startedAt: existing.startedAt,
+            completedAt: existing.completedAt,
+            canceledAt: existing.canceledAt,
+          },
+          now,
+        );
+      }
+    }
+
+    const existingParentSnapshot =
+      existing.parent && existing.parent.deletedAt === null
+        ? {
+            id: existing.parent.id,
+            identifier: formatIssueIdentifier(existing.parent.team.key, existing.parent.number),
+          }
+        : null;
+    let nextParentSnapshot = existingParentSnapshot;
+
+    if (input.parentId !== undefined) {
+      if (input.parentId === null) {
+        nextParentSnapshot = null;
+      } else {
+        if (input.parentId === issueId) {
+          throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+            { field: "parentId", message: "Zadanie nie może być swoim własnym zadaniem nadrzędnym" },
+          ]);
+        }
+        const parent = await tx.issue.findFirst({
+          where: { id: input.parentId, teamId: existing.teamId, deletedAt: null },
+          select: { id: true, number: true, team: { select: { key: true } } },
+        });
+        if (!parent) {
+          throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+            { field: "parentId", message: "Zadanie nadrzędne musi istnieć w tym samym zespole" },
+          ]);
+        }
+        const createsCycle = await wouldCreateParentCycle(issueId, input.parentId, async (id) => {
+          const row = await tx.issue.findFirst({
+            where: { id, teamId: existing.teamId, deletedAt: null },
+            select: { parentId: true },
+          });
+          return row?.parentId ?? null;
+        });
+        if (createsCycle) {
+          throw new ApiFailure(409, "CONFLICT", "Wybrane zadanie nadrzędne tworzy cykl w hierarchii zadań");
+        }
+        nextParentSnapshot = {
+          id: parent.id,
+          identifier: formatIssueIdentifier(parent.team.key, parent.number),
+        };
+      }
+    }
+
+    const existingLabelsSnapshot = existing.issueLabels.map((item) => ({
+      id: item.label.id,
+      name: item.label.name,
+    }));
+    let nextLabelsSnapshot = existingLabelsSnapshot;
+
+    if (input.labelIds !== undefined) {
+      const uniqueLabelIds = [...new Set(input.labelIds)];
+      const lockedLabels = await lockActiveLabels(tx, existing.teamId, uniqueLabelIds);
+      if (lockedLabels.length !== uniqueLabelIds.length) {
+        throw LABELS_OUTSIDE_TEAM;
+      }
+      nextLabelsSnapshot = lockedLabels;
+      await tx.issueLabel.deleteMany({ where: { issueId } });
+      if (uniqueLabelIds.length > 0) {
+        await tx.issueLabel.createMany({
+          data: uniqueLabelIds.map((labelId) => ({
+            issueId,
+            labelId,
+            organizationId: actor.organizationId,
+            teamId: existing.teamId,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    }
+
+    const existingDueDate = formatDateOnly(existing.dueDate);
+    const nextDueDate = input.dueDate !== undefined ? input.dueDate : existingDueDate;
+
+    const existingProjectSnapshot = existing.project ? { id: existing.project.id, name: existing.project.name } : null;
+    const existingMilestoneSnapshot = existing.projectMilestone
+      ? {
+          id: existing.projectMilestone.id,
+          name: existing.projectMilestone.name,
+          projectId: existing.projectMilestone.projectId,
+        }
+      : null;
+    let nextProjectId = existing.projectId;
+    let nextMilestoneId = existing.projectMilestoneId;
+    let nextProjectSnapshot = existingProjectSnapshot;
+    let nextMilestoneSnapshot = existingMilestoneSnapshot;
+    let projectOrMilestoneTouched = false;
+
+    if (touchesProjectOrMilestone) {
+      const computed = computeNextProjectAndMilestone(
+        existing.projectId,
+        existing.projectMilestoneId,
+        input.projectId,
+        input.projectMilestoneId,
+      );
+      const isChangingProject = computed.nextProjectId !== existing.projectId;
+      const isChangingMilestone = computed.nextMilestoneId !== existing.projectMilestoneId;
+      const needsValidationWithLock = (isChangingProject || isChangingMilestone) && computed.nextProjectId !== null;
+
+      // Jeżeli równoległa transakcja zmieniła `project_id` albo spowodowała brak wymaganej blokady `project_issues`,
+      // przerywamy żądanie konfliktem zamiast walidować bez blokady.
+      if (
+        (preProjectId !== undefined && existing.projectId !== preProjectId) ||
+        (needsValidationWithLock && lockedProjectId !== computed.nextProjectId)
+      ) {
+        throw new ApiFailure(409, "CONFLICT", "Zadanie zmieniło się w międzyczasie, spróbuj ponownie");
+      }
+
+      // Gdy ani projekt, ani kamień milowy faktycznie się nie zmieniają (no-op), pomijamy walidację
+      // (działa także dla zadania w zarchiwizowanym projekcie).
+      if (isChangingProject || isChangingMilestone) {
+        projectOrMilestoneTouched = true;
+        nextProjectId = computed.nextProjectId;
+        nextMilestoneId = computed.nextMilestoneId;
+
+        if (nextProjectId === null) {
+          if (nextMilestoneId !== null) {
+            throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+              { field: "projectMilestoneId", message: "Kamień milowy wymaga przypisania zadania do projektu" },
+            ]);
+          }
+          nextProjectSnapshot = null;
+          nextMilestoneSnapshot = null;
+        } else {
+          const validated = await validateIssueProjectAndMilestone(tx, {
+            teamId: existing.teamId,
+            projectId: nextProjectId,
+            milestoneId: nextMilestoneId,
+            readableTeamIds,
+          });
+          nextProjectSnapshot = validated.project;
+          nextMilestoneSnapshot = validated.milestone;
+        }
+      }
+    }
+
+    const existingCycleSnapshot = existing.cycle
+      ? { id: existing.cycle.id, number: existing.cycle.number, name: existing.cycle.name }
+      : null;
+    let nextCycleId = existing.cycleId;
+    let nextCycleSnapshot = existingCycleSnapshot;
+    let cycleTouched = false;
+
+    if (input.cycleId !== undefined && input.cycleId !== existing.cycleId) {
+      cycleTouched = true;
+      if (input.cycleId === null) {
+        nextCycleId = null;
+        nextCycleSnapshot = null;
+      } else {
+        const validatedCycle = await validateIssueCycle(tx, {
+          teamId: existing.teamId,
+          cycleId: input.cycleId,
+        });
+        nextCycleId = validatedCycle.id;
+        nextCycleSnapshot = validatedCycle;
+      }
+    }
+
+    await tx.issue.update({
+      where: { id: issueId },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.stateId !== undefined ? { stateId: input.stateId } : {}),
+        ...(input.priority !== undefined ? { priority: input.priority } : {}),
+        ...(input.assigneeAccountId !== undefined ? { assigneeAccountId: input.assigneeAccountId } : {}),
+        ...(input.dueDate !== undefined ? { dueDate: input.dueDate ? parseDateOnly(input.dueDate) : null } : {}),
+        ...(input.estimate !== undefined ? { estimate: input.estimate } : {}),
+        ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
+        ...(projectOrMilestoneTouched ? { projectId: nextProjectId, projectMilestoneId: nextMilestoneId } : {}),
+        ...(cycleTouched ? { cycleId: nextCycleId } : {}),
+        ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
+        ...(nextTimestamps
+          ? {
+              startedAt: nextTimestamps.startedAt,
+              completedAt: nextTimestamps.completedAt,
+              canceledAt: nextTimestamps.canceledAt,
+            }
+          : {}),
+      },
+    });
+
+    const rawEvents = buildIssueUpdateEvents(
+      {
+        title: existing.title,
+        description: existing.description,
+        state: { id: existing.state.id, name: existing.state.name },
+        priority: existing.priority,
+        assigneeAccountId: existing.assigneeAccountId,
+        labels: existingLabelsSnapshot,
+        dueDate: existingDueDate,
+        estimate: existing.estimate,
+        parent: existingParentSnapshot,
+        project: existingProjectSnapshot,
+        milestone: existingMilestoneSnapshot,
+        cycle: existingCycleSnapshot,
+      },
+      {
+        title: input.title !== undefined ? input.title : existing.title,
+        description: input.description !== undefined ? input.description : existing.description,
+        state: nextStateSnapshot,
+        priority: input.priority !== undefined ? input.priority : existing.priority,
+        assigneeAccountId: input.assigneeAccountId !== undefined ? input.assigneeAccountId : existing.assigneeAccountId,
+        labels: nextLabelsSnapshot,
+        dueDate: nextDueDate,
+        estimate: input.estimate !== undefined ? input.estimate : existing.estimate,
+        parent: nextParentSnapshot,
+        project: nextProjectSnapshot,
+        milestone: nextMilestoneSnapshot,
+        cycle: nextCycleSnapshot,
+      },
+    );
+
+    const pendingEvents =
+      mode === "triage_accept"
+        ? rawEvents.map((event) =>
+            event.type === "STATE_CHANGED" ? { ...event, type: "TRIAGE_ACCEPTED" as const } : event,
+          )
+        : rawEvents;
+
+    await insertIssueEvents(
+      tx,
+      pendingEvents.map((event) => ({
+        organizationId: actor.organizationId,
+        teamId: existing.teamId,
+        issueId,
+        actorAccountId: actor.accountId,
+        type: event.type,
+        before: event.before,
+        after: event.after,
+        createdAt: now,
+      })),
+    );
+
+    const inboxToInsert: {
+      organizationId: string;
+      recipientAccountId: string;
+      kind: InboxItemKind;
+      issueId: string;
+      actorAccountId: string;
+      commentId: string | null;
+      createdAt: Date;
+    }[] = [];
+
+    if (input.assigneeAccountId !== undefined) {
+      if (input.assigneeAccountId !== null && input.assigneeAccountId !== existing.assigneeAccountId) {
+        await ensureIssueSubscribers(tx, {
+          organizationId: actor.organizationId,
+          issueId,
+          accountIds: [input.assigneeAccountId],
+          createdAt: now,
+        });
+      }
+      const assignedRecipients = computeAssignmentInboxRecipients({
+        previousAssigneeAccountId: existing.assigneeAccountId,
+        nextAssigneeAccountId: input.assigneeAccountId,
+        actorAccountId: actor.accountId,
+      });
+      for (const recipientAccountId of assignedRecipients) {
+        inboxToInsert.push({
+          organizationId: actor.organizationId,
+          recipientAccountId,
+          kind: "ASSIGNED",
+          issueId,
+          actorAccountId: actor.accountId,
+          commentId: null,
+          createdAt: now,
+        });
+      }
+    }
+
+    if (mode === "triage_accept" && existing.requesterAccountId !== null) {
+      inboxToInsert.push({
+        organizationId: actor.organizationId,
+        recipientAccountId: existing.requesterAccountId,
+        kind: "TRIAGE_ACCEPTED",
+        issueId,
+        actorAccountId: actor.accountId,
+        commentId: null,
+        createdAt: now,
+      });
+    }
+
+    if (inboxToInsert.length > 0) {
+      await insertInboxItems(tx, inboxToInsert);
+    }
+
+    const detail = await hydrateIssueDetail(tx, issueId, readableTeamIds, actor.accountId);
+    return detail ? { issue: detail, previousAssigneeAccountId: existing.assigneeAccountId } : null;
+  });
+}
+
 export const prismaIssuesStore: IssuesStore = {
   async listTeams(actor, scope) {
     if (scope !== "ALL" && scope.length === 0) return [];
@@ -1080,6 +1589,548 @@ export const prismaIssuesStore: IssuesStore = {
     });
   },
 
+  // ── Triage (etap 3c-3a, ADR-0108) ─────────────────────────────────────────
+
+  async getTeamTriageSettings(actor, teamId): Promise<TeamTriageSettings | null> {
+    return withUser(getDb(), actor, async (tx) => {
+      const team = await tx.team.findFirst({
+        where: { id: teamId, archivedAt: null },
+        select: { id: true, triageEnabled: true },
+      });
+      if (!team) return null;
+      const activeTriageState = await tx.workflowState.findFirst({
+        where: { teamId, category: "TRIAGE", archivedAt: null },
+        select: { id: true },
+      });
+      const pendingCount = await countPendingTriageIssues(tx, teamId);
+      return {
+        enabled: team.triageEnabled,
+        stateId: activeTriageState?.id ?? null,
+        pendingCount,
+      };
+    });
+  },
+
+  async updateTeamTriageSettings(actor, teamId, enabled): Promise<TeamTriageSettings | null> {
+    return withUser(getDb(), actor, async (tx) => {
+      await lockTeamStates(tx, teamId);
+
+      const team = await tx.team.findFirst({
+        where: { id: teamId, archivedAt: null },
+        select: { id: true, triageEnabled: true },
+      });
+      if (!team) return null;
+
+      const now = new Date();
+
+      if (enabled) {
+        const activeTriage = await tx.workflowState.findFirst({
+          where: { teamId, category: "TRIAGE", archivedAt: null },
+          select: { id: true, position: true },
+        });
+
+        let triageStateId: string;
+        if (activeTriage) {
+          triageStateId = activeTriage.id;
+          const otherAtZero = await tx.workflowState.count({
+            where: { teamId, archivedAt: null, id: { not: activeTriage.id }, position: { lte: 0 } },
+          });
+          if (otherAtZero > 0) {
+            await tx.$executeRaw`
+              UPDATE "public"."workflow_states"
+              SET "position" = "position" + 1, "updated_at" = ${now}
+              WHERE "team_id" = ${teamId}::uuid
+                AND "archived_at" IS NULL
+                AND "id" <> ${activeTriage.id}::uuid
+            `;
+          }
+          if (activeTriage.position !== 0) {
+            await tx.workflowState.update({
+              where: { id: activeTriage.id },
+              data: { position: 0, updatedAt: now },
+            });
+          }
+        } else {
+          const activeAtZero = await tx.workflowState.count({
+            where: { teamId, archivedAt: null, position: { lte: 0 } },
+          });
+          if (activeAtZero > 0) {
+            await tx.$executeRaw`
+              UPDATE "public"."workflow_states"
+              SET "position" = "position" + 1, "updated_at" = ${now}
+              WHERE "team_id" = ${teamId}::uuid
+                AND "archived_at" IS NULL
+            `;
+          }
+
+          const archivedTriage = await tx.workflowState.findFirst({
+            where: { teamId, category: "TRIAGE", archivedAt: { not: null } },
+            orderBy: [{ archivedAt: "desc" }, { updatedAt: "desc" }],
+            select: { id: true },
+          });
+          if (archivedTriage) {
+            await tx.workflowState.update({
+              where: { id: archivedTriage.id },
+              data: { archivedAt: null, position: 0, updatedAt: now },
+            });
+            triageStateId = archivedTriage.id;
+          } else {
+            const created = await tx.workflowState.create({
+              data: {
+                id: uuidv7(now.getTime()),
+                organizationId: actor.organizationId,
+                teamId,
+                name: TRIAGE_WORKFLOW_STATE.name,
+                category: TRIAGE_WORKFLOW_STATE.category,
+                color: TRIAGE_WORKFLOW_STATE.color,
+                position: 0,
+                createdAt: now,
+                updatedAt: now,
+              },
+              select: { id: true },
+            });
+            triageStateId = created.id;
+          }
+        }
+
+        if (!team.triageEnabled) {
+          await tx.team.update({
+            where: { id: teamId },
+            data: { triageEnabled: true, updatedAt: now },
+          });
+        }
+
+        const pendingCount = await countPendingTriageIssues(tx, teamId);
+        return { enabled: true, stateId: triageStateId, pendingCount };
+      }
+
+      // Wyłączenie triage: FOR UPDATE na statusie TRIAGE serializuje z równoległymi zgłoszeniami (FOR SHARE)
+      const activeTriageRows = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id"::text AS "id"
+        FROM "public"."workflow_states"
+        WHERE "team_id" = ${teamId}::uuid
+          AND "category" = 'TRIAGE'::"public"."WorkflowStateCategory"
+          AND "archived_at" IS NULL
+        FOR UPDATE
+      `;
+
+      const pendingCount = await countPendingTriageIssues(tx, teamId);
+      if (pendingCount > 0) {
+        throw new ApiFailure(409, "CONFLICT", "Najpierw rozpatrz zgłoszenia w kolejce triage");
+      }
+
+      if (team.triageEnabled) {
+        await tx.team.update({
+          where: { id: teamId },
+          data: { triageEnabled: false, updatedAt: now },
+        });
+      }
+
+      if (activeTriageRows[0]) {
+        await tx.workflowState.update({
+          where: { id: activeTriageRows[0].id },
+          data: { archivedAt: now, updatedAt: now },
+        });
+      }
+
+      return { enabled: false, stateId: null, pendingCount: 0 };
+    });
+  },
+
+  async listIntakeTeams(actor, excludedTeamIds): Promise<IntakeTeam[]> {
+    return withUser(getDb(), actor, (tx) =>
+      tx.team.findMany({
+        where: {
+          archivedAt: null,
+          triageEnabled: true,
+          ...(excludedTeamIds.length > 0 ? { id: { notIn: [...excludedTeamIds] } } : {}),
+        },
+        select: { id: true, key: true, name: true },
+        orderBy: [{ name: "asc" }, { key: "asc" }, { id: "asc" }],
+      }),
+    );
+  },
+
+  async createTriageIssue(actor, input: CreateTriageIssueStoreInput): Promise<IssueDetail> {
+    return withUser(getDb(), actor, async (tx) => {
+      // Blokada na zgłaszającego pilnuje limitu godzinowego przy równoległych żądaniach
+      await tx.$executeRaw`
+        SELECT pg_advisory_xact_lock(hashtextextended('triage_rate:' || ${actor.accountId}::uuid::text, 0))
+      `;
+
+      const rateRows = await tx.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(*)::int AS "count"
+        FROM "public"."issues"
+        WHERE "organization_id" = ${actor.organizationId}::uuid
+          AND "requester_account_id" = ${actor.accountId}::uuid
+          AND "created_at" >= now() - interval '1 hour'
+      `;
+      if ((rateRows[0]?.count ?? 0) >= TRIAGE_REQUESTS_PER_HOUR) {
+        throw new ApiFailure(429, "RATE_LIMITED", "Za dużo zgłoszeń w ciągu godziny. Spróbuj ponownie później");
+      }
+
+      // FOR SHARE na statusie TRIAGE serializuje z równoległym wyłączeniem triage w ustawieniach zespołu
+      const stateRows = await tx.$queryRaw<LockedState[]>`
+        SELECT s."id"::text AS "id", s."name", s."category"::text AS "category"
+        FROM "public"."workflow_states" s
+        JOIN "public"."teams" t ON t."id" = s."team_id"
+        WHERE s."team_id" = ${input.teamId}::uuid
+          AND s."category" = 'TRIAGE'::"public"."WorkflowStateCategory"
+          AND s."archived_at" IS NULL
+          AND t."archived_at" IS NULL
+          AND t."triage_enabled" = true
+        FOR SHARE OF s
+      `;
+      const state = stateRows[0];
+      if (!state) {
+        if (!input.canReadTargetTeam) {
+          throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+        }
+        throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+      }
+
+      const allocated = await tx.$queryRaw<{ number: number; key: string }[]>`
+        UPDATE "public"."teams"
+        SET "next_issue_number" = "next_issue_number" + 1,
+            "updated_at" = CURRENT_TIMESTAMP
+        WHERE "id" = ${input.teamId}::uuid
+          AND "archived_at" IS NULL
+          AND "triage_enabled" = true
+        RETURNING ("next_issue_number" - 1) AS "number", "key"
+      `;
+      if (allocated.length === 0) {
+        if (!input.canReadTargetTeam) {
+          throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+        }
+        throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+      }
+      const number = allocated[0]!.number;
+      const teamKey = allocated[0]!.key;
+
+      const now = new Date();
+      const timestamps = computeStateTimestamps(
+        state.category,
+        { startedAt: null, completedAt: null, canceledAt: null },
+        now,
+      );
+      const id = uuidv7(now.getTime());
+
+      await tx.issue.create({
+        data: {
+          id,
+          organizationId: actor.organizationId,
+          teamId: input.teamId,
+          number,
+          title: input.title,
+          description: input.description,
+          stateId: state.id,
+          priority: input.priority,
+          assigneeAccountId: null,
+          creatorAccountId: actor.accountId,
+          requesterAccountId: actor.accountId,
+          dueDate: null,
+          estimate: null,
+          parentId: null,
+          projectId: null,
+          projectMilestoneId: null,
+          cycleId: null,
+          sortOrder: number * 1000,
+          startedAt: timestamps.startedAt,
+          completedAt: timestamps.completedAt,
+          canceledAt: timestamps.canceledAt,
+        },
+      });
+
+      await insertIssueEvents(tx, [
+        {
+          organizationId: actor.organizationId,
+          teamId: input.teamId,
+          issueId: id,
+          actorAccountId: actor.accountId,
+          type: "CREATED",
+          before: null,
+          after: {
+            identifier: formatIssueIdentifier(teamKey, number),
+            title: input.title,
+            stateId: state.id,
+            stateName: state.name,
+            priority: input.priority,
+            assigneeAccountId: null,
+          },
+          createdAt: now,
+        },
+      ]);
+
+      await ensureIssueSubscribers(tx, {
+        organizationId: actor.organizationId,
+        issueId: id,
+        accountIds: [actor.accountId],
+        createdAt: now,
+      });
+
+      const detail = await hydrateIssueDetail(tx, id, input.readableTeamIds, actor.accountId);
+      if (!detail) {
+        throw new ApiFailure(500, "INTERNAL_ERROR", "Nie udało się odczytać utworzonego zgłoszenia");
+      }
+      return detail;
+    });
+  },
+
+  async acceptTriageIssue(
+    actor,
+    issueId,
+    input: AcceptTriageStoreInput,
+    readableTeamIds: TeamFilterScope,
+  ): Promise<UpdateIssueStoreResult | null> {
+    return applyIssueUpdate(
+      actor,
+      issueId,
+      {
+        stateId: input.stateId,
+        assigneeAccountId: input.assigneeAccountId,
+        priority: input.priority,
+        labelIds: input.labelIds,
+        cycleId: input.cycleId,
+        projectId: input.projectId,
+      },
+      readableTeamIds,
+      "triage_accept",
+    );
+  },
+
+  async declineTriageIssue(
+    actor,
+    issueId,
+    input: DeclineTriageStoreInput,
+    readableTeamIds: TeamFilterScope,
+  ): Promise<IssueDetail | null> {
+    return withUser(getDb(), actor, async (tx) => {
+      type DuplicateTarget = { id: string; teamId: string; number: number; teamKey: string };
+      let duplicateTarget: DuplicateTarget | null = null;
+
+      const lockIssueForUpdate = async (): Promise<boolean> => {
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT i."id"::text AS "id"
+          FROM "public"."issues" i
+          JOIN "public"."teams" t ON t."id" = i."team_id"
+          WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
+          FOR UPDATE OF i
+        `;
+        return locked.length > 0;
+      };
+
+      const lockDuplicateForShare = async (duplicateId: string): Promise<DuplicateTarget> => {
+        const rows = await tx.$queryRaw<DuplicateTarget[]>`
+          SELECT i."id"::text AS "id",
+                 i."team_id"::text AS "teamId",
+                 i."number",
+                 t."key" AS "teamKey"
+          FROM "public"."issues" i
+          JOIN "public"."teams" t ON t."id" = i."team_id"
+          WHERE i."id" = ${duplicateId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
+          FOR SHARE OF i
+        `;
+        const row = rows[0];
+        if (!row || !teamAllowed(readableTeamIds, row.teamId)) {
+          throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
+        }
+        return row;
+      };
+
+      if (input.duplicateOfId !== undefined) {
+        if (input.duplicateOfId === issueId) {
+          throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
+        }
+        // Stała kolejność blokad po UUID zapobiega zakleszczeniom przy krzyżowych duplikatach
+        if (issueId < input.duplicateOfId) {
+          if (!(await lockIssueForUpdate())) return null;
+          duplicateTarget = await lockDuplicateForShare(input.duplicateOfId);
+        } else {
+          duplicateTarget = await lockDuplicateForShare(input.duplicateOfId);
+          if (!(await lockIssueForUpdate())) return null;
+        }
+      } else {
+        if (!(await lockIssueForUpdate())) return null;
+      }
+
+      const existing = await tx.issue.findFirst({
+        where: { id: issueId, deletedAt: null, team: { archivedAt: null } },
+        select: {
+          id: true,
+          teamId: true,
+          requesterAccountId: true,
+          startedAt: true,
+          completedAt: true,
+          canceledAt: true,
+          state: { select: { id: true, name: true, category: true } },
+        },
+      });
+      if (!existing) return null;
+
+      if (existing.state.category !== "TRIAGE") {
+        throw new ApiFailure(409, "CONFLICT", "Zgłoszenie zostało już rozpatrzone");
+      }
+
+      const canceledState = await lockDefaultCanceledState(tx, existing.teamId);
+      if (!canceledState) {
+        throw new ApiFailure(409, "CONFLICT", "Zespół nie ma statusu anulowania");
+      }
+
+      const now = new Date();
+      const timestamps = computeStateTimestamps(
+        "CANCELED",
+        {
+          startedAt: existing.startedAt,
+          completedAt: existing.completedAt,
+          canceledAt: existing.canceledAt,
+        },
+        now,
+      );
+
+      await tx.issue.update({
+        where: { id: issueId },
+        data: {
+          stateId: canceledState.id,
+          startedAt: timestamps.startedAt,
+          completedAt: timestamps.completedAt,
+          canceledAt: timestamps.canceledAt,
+          updatedAt: now,
+        },
+      });
+
+      if (duplicateTarget) {
+        const normalized = normalizeRelationForStorage(issueId, duplicateTarget.id, "DUPLICATE");
+        await tx.$executeRaw`
+          INSERT INTO "public"."issue_relations"
+            ("id", "organization_id", "issue_id", "related_issue_id", "type", "created_at")
+          VALUES
+            (${uuidv7(now.getTime())}::uuid, ${actor.organizationId}::uuid,
+             ${normalized.storedIssueId}::uuid, ${normalized.storedRelatedIssueId}::uuid,
+             ${normalized.storedType}::"public"."IssueRelationType", ${now})
+          ON CONFLICT ("issue_id", "related_issue_id", "type") DO NOTHING
+        `;
+      }
+
+      const inboxToInsert: {
+        organizationId: string;
+        recipientAccountId: string;
+        kind: InboxItemKind;
+        issueId: string;
+        actorAccountId: string;
+        commentId: string | null;
+        createdAt: Date;
+      }[] = [];
+
+      let createdCommentId: string | null = null;
+      if (input.comment !== undefined) {
+        const existingSubRows = await tx.$queryRaw<{ accountId: string }[]>`
+          SELECT "account_id"::text AS "accountId"
+          FROM "public"."issue_subscribers"
+          WHERE "issue_id" = ${issueId}::uuid
+        `;
+        const subscriberAccountIds = existingSubRows.map((row) => row.accountId);
+
+        const commentId = uuidv7(now.getTime());
+        await tx.$executeRaw`
+          INSERT INTO "public"."issue_comments"
+            ("id", "organization_id", "team_id", "issue_id", "author_account_id", "body", "created_at", "updated_at")
+          VALUES
+            (${commentId}::uuid, ${actor.organizationId}::uuid, ${existing.teamId}::uuid, ${issueId}::uuid,
+             ${actor.accountId}::uuid, ${input.comment}, ${now}, ${now})
+        `;
+        createdCommentId = commentId;
+
+        await insertCommentMentions(tx, {
+          organizationId: actor.organizationId,
+          commentId,
+          accountIds: input.mentionedAccountIds,
+          createdAt: now,
+        });
+
+        await ensureIssueSubscribers(tx, {
+          organizationId: actor.organizationId,
+          issueId,
+          accountIds: [actor.accountId, ...input.mentionedAccountIds],
+          createdAt: now,
+        });
+
+        const fanout = computeCommentInboxFanout({
+          authorAccountId: actor.accountId,
+          mentionedAccountIds: input.mentionedAccountIds,
+          subscriberAccountIds,
+        });
+        const requesterLower = existing.requesterAccountId?.toLowerCase() ?? null;
+
+        for (const recipientAccountId of fanout.mentionedRecipients) {
+          inboxToInsert.push({
+            organizationId: actor.organizationId,
+            recipientAccountId,
+            kind: "MENTIONED",
+            issueId,
+            actorAccountId: actor.accountId,
+            commentId,
+            createdAt: now,
+          });
+        }
+        // Zgłaszający dostaje TRIAGE_DECLINED z tym commentId zamiast osobnego COMMENTED
+        for (const recipientAccountId of fanout.commentedRecipients) {
+          if (requesterLower !== null && recipientAccountId.toLowerCase() === requesterLower) {
+            continue;
+          }
+          inboxToInsert.push({
+            organizationId: actor.organizationId,
+            recipientAccountId,
+            kind: "COMMENTED",
+            issueId,
+            actorAccountId: actor.accountId,
+            commentId,
+            createdAt: now,
+          });
+        }
+      }
+
+      await insertIssueEvents(tx, [
+        {
+          organizationId: actor.organizationId,
+          teamId: existing.teamId,
+          issueId,
+          actorAccountId: actor.accountId,
+          type: "TRIAGE_DECLINED",
+          before: { stateId: existing.state.id, stateName: existing.state.name },
+          after: {
+            stateId: canceledState.id,
+            stateName: canceledState.name,
+            reason: duplicateTarget ? "DUPLICATE" : "DECLINED",
+            duplicateOfId: duplicateTarget ? duplicateTarget.id : null,
+            duplicateOfIdentifier: duplicateTarget
+              ? formatIssueIdentifier(duplicateTarget.teamKey, duplicateTarget.number)
+              : null,
+            duplicateOfTeamId: duplicateTarget ? duplicateTarget.teamId : null,
+          },
+          createdAt: now,
+        },
+      ]);
+
+      if (existing.requesterAccountId !== null) {
+        inboxToInsert.push({
+          organizationId: actor.organizationId,
+          recipientAccountId: existing.requesterAccountId,
+          kind: "TRIAGE_DECLINED",
+          issueId,
+          actorAccountId: actor.accountId,
+          commentId: createdCommentId,
+          createdAt: now,
+        });
+      }
+
+      if (inboxToInsert.length > 0) {
+        await insertInboxItems(tx, inboxToInsert);
+      }
+
+      return hydrateIssueDetail(tx, issueId, readableTeamIds, actor.accountId);
+    });
+  },
+
   async listWorkflowStates(actor, teamId) {
     const rows = await withUser(getDb(), actor, (tx) =>
       tx.workflowState.findMany({
@@ -1124,6 +2175,10 @@ export const prismaIssuesStore: IssuesStore = {
       });
       if (!existing) return null;
 
+      if (existing.category === "TRIAGE" && input.category !== undefined) {
+        throw new ApiFailure(409, "CONFLICT", TRIAGE_STATE_MANAGED_IN_SETTINGS_MESSAGE);
+      }
+
       const leavingInitial =
         (existing.category === "BACKLOG" || existing.category === "UNSTARTED") &&
         input.category !== undefined &&
@@ -1167,6 +2222,10 @@ export const prismaIssuesStore: IssuesStore = {
       // FOR UPDATE czeka na transakcje, które właśnie przypisują ten status, więc liczenie poniżej je widzi
       const existing = await lockActiveState(tx, teamId, stateId, "UPDATE");
       if (!existing) return false;
+
+      if (existing.category === "TRIAGE") {
+        throw new ApiFailure(409, "CONFLICT", TRIAGE_STATE_MANAGED_IN_SETTINGS_MESSAGE);
+      }
 
       const activeIssuesCount = await tx.issue.count({
         where: { teamId, stateId, deletedAt: null },
@@ -1303,11 +2362,14 @@ export const prismaIssuesStore: IssuesStore = {
   },
 
   async listIssues(actor, params: ListIssuesStoreParams): Promise<PaginatedResult<IssueListItem>> {
-    if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
-      return { items: [], nextCursor: null };
-    }
-    if (params.teamId && !teamAllowed(params.readableTeamIds, params.teamId)) {
-      return { items: [], nextCursor: null };
+    const isRequesterMode = params.requesterAccountId !== undefined;
+    if (!isRequesterMode) {
+      if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
+        return { items: [], nextCursor: null };
+      }
+      if (params.teamId && !teamAllowed(params.readableTeamIds, params.teamId)) {
+        return { items: [], nextCursor: null };
+      }
     }
     if (params.q && params.q.length > 0 && !params.identifier && !params.tsQuery) {
       return { items: [], nextCursor: null };
@@ -1316,7 +2378,9 @@ export const prismaIssuesStore: IssuesStore = {
     return withUser(getDb(), actor, async (tx) => {
       const conditions: Prisma.Sql[] = [Prisma.sql`i."deleted_at" IS NULL`, Prisma.sql`t."archived_at" IS NULL`];
 
-      if (params.readableTeamIds !== "ALL") {
+      if (isRequesterMode) {
+        conditions.push(Prisma.sql`i."requester_account_id" = ${params.requesterAccountId!}::uuid`);
+      } else if (params.readableTeamIds !== "ALL") {
         conditions.push(Prisma.sql`i."team_id" = ANY(${params.readableTeamIds}::uuid[])`);
       }
       if (params.teamId) {
@@ -1327,6 +2391,11 @@ export const prismaIssuesStore: IssuesStore = {
       }
       if (params.stateCategory) {
         conditions.push(Prisma.sql`s."category" = ${params.stateCategory}::"public"."WorkflowStateCategory"`);
+      }
+      if (params.triage === true) {
+        conditions.push(Prisma.sql`s."category" = 'TRIAGE'::"public"."WorkflowStateCategory"`);
+      } else if (!isRequesterMode && !params.stateId && params.stateCategory !== "TRIAGE") {
+        conditions.push(Prisma.sql`s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"`);
       }
       if (
         !params.includeCompleted &&
@@ -1425,7 +2494,13 @@ export const prismaIssuesStore: IssuesStore = {
 
       const hasMore = idRows.length > params.limit;
       const pageIds = (hasMore ? idRows.slice(0, params.limit) : idRows).map((r) => r.id);
-      const items = await hydrateIssuesInOrder(tx, pageIds);
+      const hydrated = await hydrateIssuesInOrder(tx, pageIds);
+      const items = isRequesterMode
+        ? hydrated.map((item) => {
+            const viewerAccess = resolveIssueViewerAccess(item, params.readableTeamIds, actor.accountId);
+            return redactIssueListItemForViewer(item, viewerAccess ?? "REQUESTER");
+          })
+        : hydrated;
       const last = items[items.length - 1];
       const nextCursor = hasMore && last ? encodeIssueCursor(buildIssueCursorPayload(params.sort, last)) : null;
 
@@ -1602,7 +2677,7 @@ export const prismaIssuesStore: IssuesStore = {
         );
       }
 
-      const detail = await hydrateIssueDetail(tx, id, "ALL", actor.accountId);
+      const detail = await hydrateIssueDetail(tx, id, input.readableTeamIds ?? "ALL", actor.accountId);
       if (!detail) {
         throw new ApiFailure(500, "INTERNAL_ERROR", "Nie udało się odczytać utworzonego zadania");
       }
@@ -1614,16 +2689,27 @@ export const prismaIssuesStore: IssuesStore = {
     const row = await withUser(getDb(), actor, (tx) =>
       tx.issue.findFirst({
         where: { id: issueId, deletedAt: null, team: { archivedAt: null } },
-        select: { id: true, teamId: true, assigneeAccountId: true, team: { select: { name: true } } },
+        select: {
+          id: true,
+          teamId: true,
+          assigneeAccountId: true,
+          requesterAccountId: true,
+          team: { select: { name: true } },
+        },
       }),
     );
     return row
-      ? { id: row.id, teamId: row.teamId, teamName: row.team.name, assigneeAccountId: row.assigneeAccountId }
+      ? {
+          id: row.id,
+          teamId: row.teamId,
+          teamName: row.team.name,
+          assigneeAccountId: row.assigneeAccountId,
+          requesterAccountId: row.requesterAccountId,
+        }
       : null;
   },
 
   async findIssueDetail(actor, lookup: IssueLookup, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null> {
-    if (readableTeamIds !== "ALL" && readableTeamIds.length === 0) return null;
     return withUser(getDb(), actor, async (tx) => {
       let targetId: string;
       if (lookup.type === "id") {
@@ -1633,7 +2719,7 @@ export const prismaIssuesStore: IssuesStore = {
           where: { key: lookup.key, archivedAt: null },
           select: { id: true },
         });
-        if (!team || !teamAllowed(readableTeamIds, team.id)) return null;
+        if (!team) return null;
         const found = await tx.issue.findUnique({
           where: { teamId_number: { teamId: team.id, number: lookup.number } },
           select: { id: true, deletedAt: true },
@@ -1651,371 +2737,7 @@ export const prismaIssuesStore: IssuesStore = {
     input: UpdateIssueStoreInput,
     readableTeamIds: TeamFilterScope,
   ): Promise<UpdateIssueStoreResult | null> {
-    return withUser(getDb(), actor, async (tx) => {
-      if (input.projectId === null && input.projectMilestoneId !== undefined && input.projectMilestoneId !== null) {
-        throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-          { field: "projectMilestoneId", message: "Kamień milowy wymaga przypisania zadania do projektu" },
-        ]);
-      }
-
-      // Przy zmianie rodzica, projektu/kamienia lub cyklu bierzemy blokady doradcze przed FOR UPDATE OF i
-      // (kolejność: issue_hierarchy -> project_issues -> kivotasks:cycles -> issues), aby uniknąć zakleszczeń.
-      const needsHierarchyLock = input.parentId !== undefined && input.parentId !== null;
-      const touchesProjectOrMilestone = input.projectId !== undefined || input.projectMilestoneId !== undefined;
-      const touchesCycle = input.cycleId !== undefined;
-      let preProjectId: string | null | undefined;
-      let lockedProjectId: string | null = null;
-
-      if (needsHierarchyLock || touchesProjectOrMilestone || touchesCycle) {
-        const pre = await tx.$queryRaw<
-          { teamId: string; projectId: string | null; projectMilestoneId: string | null }[]
-        >`
-          SELECT i."team_id"::text AS "teamId",
-                 i."project_id"::text AS "projectId",
-                 i."project_milestone_id"::text AS "projectMilestoneId"
-          FROM "public"."issues" i
-          JOIN "public"."teams" t ON t."id" = i."team_id"
-          WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
-        `;
-        if (pre.length === 0) return null;
-        if (needsHierarchyLock) {
-          await lockTeamIssueHierarchy(tx, pre[0]!.teamId);
-        }
-        if (touchesProjectOrMilestone) {
-          preProjectId = pre[0]!.projectId;
-          const preNext = computeNextProjectAndMilestone(
-            pre[0]!.projectId,
-            pre[0]!.projectMilestoneId,
-            input.projectId,
-            input.projectMilestoneId,
-          );
-          const preChangingProject = preNext.nextProjectId !== pre[0]!.projectId;
-          const preChangingMilestone = preNext.nextMilestoneId !== pre[0]!.projectMilestoneId;
-          if ((preChangingProject || preChangingMilestone) && preNext.nextProjectId !== null) {
-            lockedProjectId = preNext.nextProjectId;
-            await lockProjectIssues(tx, lockedProjectId, "SHARE");
-          }
-        }
-        if (touchesCycle) {
-          await lockTeamCycles(tx, pre[0]!.teamId, "SHARE");
-        }
-      }
-
-      // Blokada wiersza FOR UPDATE serializuje równoległe aktualizacje i miękkie usunięcie tego samego zadania;
-      // różnicę historii, zmiany etykiet oraz fan-out ASSIGNED liczymy wyłącznie z zablokowanego wiersza.
-      const locked = await tx.$queryRaw<{ id: string }[]>`
-        SELECT i."id"::text AS "id"
-        FROM "public"."issues" i
-        JOIN "public"."teams" t ON t."id" = i."team_id"
-        WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
-        FOR UPDATE OF i
-      `;
-      if (locked.length === 0) return null;
-
-      const existing = await tx.issue.findFirst({
-        where: { id: issueId, deletedAt: null, team: { archivedAt: null } },
-        include: {
-          state: { select: { id: true, name: true, category: true } },
-          parent: { select: { id: true, number: true, deletedAt: true, team: { select: { key: true } } } },
-          project: { select: { id: true, name: true } },
-          projectMilestone: { select: { id: true, name: true, projectId: true } },
-          cycle: { select: { id: true, number: true, name: true } },
-          issueLabels: {
-            where: { label: { archivedAt: null } },
-            include: { label: { select: { id: true, name: true } } },
-            orderBy: { label: { name: "asc" } },
-          },
-        },
-      });
-      if (!existing) return null;
-
-      const now = new Date();
-      let nextStateSnapshot = { id: existing.state.id, name: existing.state.name };
-      let nextTimestamps: { startedAt: Date | null; completedAt: Date | null; canceledAt: Date | null } | undefined;
-      if (input.stateId !== undefined && input.stateId !== existing.stateId) {
-        const targetState = await lockActiveState(tx, existing.teamId, input.stateId, "SHARE");
-        if (!targetState) {
-          throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-            { field: "stateId", message: "Wybrany status nie należy do tego zespołu" },
-          ]);
-        }
-        nextStateSnapshot = { id: targetState.id, name: targetState.name };
-        if (targetState.category !== existing.state.category) {
-          nextTimestamps = computeStateTimestamps(
-            targetState.category,
-            {
-              startedAt: existing.startedAt,
-              completedAt: existing.completedAt,
-              canceledAt: existing.canceledAt,
-            },
-            now,
-          );
-        }
-      }
-
-      const existingParentSnapshot =
-        existing.parent && existing.parent.deletedAt === null
-          ? {
-              id: existing.parent.id,
-              identifier: formatIssueIdentifier(existing.parent.team.key, existing.parent.number),
-            }
-          : null;
-      let nextParentSnapshot = existingParentSnapshot;
-
-      if (input.parentId !== undefined) {
-        if (input.parentId === null) {
-          nextParentSnapshot = null;
-        } else {
-          if (input.parentId === issueId) {
-            throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-              { field: "parentId", message: "Zadanie nie może być swoim własnym zadaniem nadrzędnym" },
-            ]);
-          }
-          const parent = await tx.issue.findFirst({
-            where: { id: input.parentId, teamId: existing.teamId, deletedAt: null },
-            select: { id: true, number: true, team: { select: { key: true } } },
-          });
-          if (!parent) {
-            throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-              { field: "parentId", message: "Zadanie nadrzędne musi istnieć w tym samym zespole" },
-            ]);
-          }
-          const createsCycle = await wouldCreateParentCycle(issueId, input.parentId, async (id) => {
-            const row = await tx.issue.findFirst({
-              where: { id, teamId: existing.teamId, deletedAt: null },
-              select: { parentId: true },
-            });
-            return row?.parentId ?? null;
-          });
-          if (createsCycle) {
-            throw new ApiFailure(409, "CONFLICT", "Wybrane zadanie nadrzędne tworzy cykl w hierarchii zadań");
-          }
-          nextParentSnapshot = {
-            id: parent.id,
-            identifier: formatIssueIdentifier(parent.team.key, parent.number),
-          };
-        }
-      }
-
-      const existingLabelsSnapshot = existing.issueLabels.map((item) => ({
-        id: item.label.id,
-        name: item.label.name,
-      }));
-      let nextLabelsSnapshot = existingLabelsSnapshot;
-
-      if (input.labelIds !== undefined) {
-        const uniqueLabelIds = [...new Set(input.labelIds)];
-        const lockedLabels = await lockActiveLabels(tx, existing.teamId, uniqueLabelIds);
-        if (lockedLabels.length !== uniqueLabelIds.length) {
-          throw LABELS_OUTSIDE_TEAM;
-        }
-        nextLabelsSnapshot = lockedLabels;
-        await tx.issueLabel.deleteMany({ where: { issueId } });
-        if (uniqueLabelIds.length > 0) {
-          await tx.issueLabel.createMany({
-            data: uniqueLabelIds.map((labelId) => ({
-              issueId,
-              labelId,
-              organizationId: actor.organizationId,
-              teamId: existing.teamId,
-            })),
-            skipDuplicates: true,
-          });
-        }
-      }
-
-      const existingDueDate = formatDateOnly(existing.dueDate);
-      const nextDueDate = input.dueDate !== undefined ? input.dueDate : existingDueDate;
-
-      const existingProjectSnapshot = existing.project
-        ? { id: existing.project.id, name: existing.project.name }
-        : null;
-      const existingMilestoneSnapshot = existing.projectMilestone
-        ? {
-            id: existing.projectMilestone.id,
-            name: existing.projectMilestone.name,
-            projectId: existing.projectMilestone.projectId,
-          }
-        : null;
-      let nextProjectId = existing.projectId;
-      let nextMilestoneId = existing.projectMilestoneId;
-      let nextProjectSnapshot = existingProjectSnapshot;
-      let nextMilestoneSnapshot = existingMilestoneSnapshot;
-      let projectOrMilestoneTouched = false;
-
-      if (touchesProjectOrMilestone) {
-        const computed = computeNextProjectAndMilestone(
-          existing.projectId,
-          existing.projectMilestoneId,
-          input.projectId,
-          input.projectMilestoneId,
-        );
-        const isChangingProject = computed.nextProjectId !== existing.projectId;
-        const isChangingMilestone = computed.nextMilestoneId !== existing.projectMilestoneId;
-        const needsValidationWithLock = (isChangingProject || isChangingMilestone) && computed.nextProjectId !== null;
-
-        // Jeżeli równoległa transakcja zmieniła `project_id` albo spowodowała brak wymaganej blokady `project_issues`,
-        // przerywamy żądanie konfliktem zamiast walidować bez blokady.
-        if (
-          (preProjectId !== undefined && existing.projectId !== preProjectId) ||
-          (needsValidationWithLock && lockedProjectId !== computed.nextProjectId)
-        ) {
-          throw new ApiFailure(409, "CONFLICT", "Zadanie zmieniło się w międzyczasie, spróbuj ponownie");
-        }
-
-        // Gdy ani projekt, ani kamień milowy faktycznie się nie zmieniają (no-op), pomijamy walidację
-        // (działa także dla zadania w zarchiwizowanym projekcie).
-        if (isChangingProject || isChangingMilestone) {
-          projectOrMilestoneTouched = true;
-          nextProjectId = computed.nextProjectId;
-          nextMilestoneId = computed.nextMilestoneId;
-
-          if (nextProjectId === null) {
-            if (nextMilestoneId !== null) {
-              throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-                { field: "projectMilestoneId", message: "Kamień milowy wymaga przypisania zadania do projektu" },
-              ]);
-            }
-            nextProjectSnapshot = null;
-            nextMilestoneSnapshot = null;
-          } else {
-            const validated = await validateIssueProjectAndMilestone(tx, {
-              teamId: existing.teamId,
-              projectId: nextProjectId,
-              milestoneId: nextMilestoneId,
-              readableTeamIds,
-            });
-            nextProjectSnapshot = validated.project;
-            nextMilestoneSnapshot = validated.milestone;
-          }
-        }
-      }
-
-      const existingCycleSnapshot = existing.cycle
-        ? { id: existing.cycle.id, number: existing.cycle.number, name: existing.cycle.name }
-        : null;
-      let nextCycleId = existing.cycleId;
-      let nextCycleSnapshot = existingCycleSnapshot;
-      let cycleTouched = false;
-
-      if (input.cycleId !== undefined && input.cycleId !== existing.cycleId) {
-        cycleTouched = true;
-        if (input.cycleId === null) {
-          nextCycleId = null;
-          nextCycleSnapshot = null;
-        } else {
-          const validatedCycle = await validateIssueCycle(tx, {
-            teamId: existing.teamId,
-            cycleId: input.cycleId,
-          });
-          nextCycleId = validatedCycle.id;
-          nextCycleSnapshot = validatedCycle;
-        }
-      }
-
-      await tx.issue.update({
-        where: { id: issueId },
-        data: {
-          ...(input.title !== undefined ? { title: input.title } : {}),
-          ...(input.description !== undefined ? { description: input.description } : {}),
-          ...(input.stateId !== undefined ? { stateId: input.stateId } : {}),
-          ...(input.priority !== undefined ? { priority: input.priority } : {}),
-          ...(input.assigneeAccountId !== undefined ? { assigneeAccountId: input.assigneeAccountId } : {}),
-          ...(input.dueDate !== undefined ? { dueDate: input.dueDate ? parseDateOnly(input.dueDate) : null } : {}),
-          ...(input.estimate !== undefined ? { estimate: input.estimate } : {}),
-          ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
-          ...(projectOrMilestoneTouched ? { projectId: nextProjectId, projectMilestoneId: nextMilestoneId } : {}),
-          ...(cycleTouched ? { cycleId: nextCycleId } : {}),
-          ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
-          ...(nextTimestamps
-            ? {
-                startedAt: nextTimestamps.startedAt,
-                completedAt: nextTimestamps.completedAt,
-                canceledAt: nextTimestamps.canceledAt,
-              }
-            : {}),
-        },
-      });
-
-      const pendingEvents = buildIssueUpdateEvents(
-        {
-          title: existing.title,
-          description: existing.description,
-          state: { id: existing.state.id, name: existing.state.name },
-          priority: existing.priority,
-          assigneeAccountId: existing.assigneeAccountId,
-          labels: existingLabelsSnapshot,
-          dueDate: existingDueDate,
-          estimate: existing.estimate,
-          parent: existingParentSnapshot,
-          project: existingProjectSnapshot,
-          milestone: existingMilestoneSnapshot,
-          cycle: existingCycleSnapshot,
-        },
-        {
-          title: input.title !== undefined ? input.title : existing.title,
-          description: input.description !== undefined ? input.description : existing.description,
-          state: nextStateSnapshot,
-          priority: input.priority !== undefined ? input.priority : existing.priority,
-          assigneeAccountId:
-            input.assigneeAccountId !== undefined ? input.assigneeAccountId : existing.assigneeAccountId,
-          labels: nextLabelsSnapshot,
-          dueDate: nextDueDate,
-          estimate: input.estimate !== undefined ? input.estimate : existing.estimate,
-          parent: nextParentSnapshot,
-          project: nextProjectSnapshot,
-          milestone: nextMilestoneSnapshot,
-          cycle: nextCycleSnapshot,
-        },
-      );
-
-      await insertIssueEvents(
-        tx,
-        pendingEvents.map((event) => ({
-          organizationId: actor.organizationId,
-          teamId: existing.teamId,
-          issueId,
-          actorAccountId: actor.accountId,
-          type: event.type,
-          before: event.before,
-          after: event.after,
-          createdAt: now,
-        })),
-      );
-
-      if (input.assigneeAccountId !== undefined) {
-        if (input.assigneeAccountId !== null && input.assigneeAccountId !== existing.assigneeAccountId) {
-          await ensureIssueSubscribers(tx, {
-            organizationId: actor.organizationId,
-            issueId,
-            accountIds: [input.assigneeAccountId],
-            createdAt: now,
-          });
-        }
-        const assignedRecipients = computeAssignmentInboxRecipients({
-          previousAssigneeAccountId: existing.assigneeAccountId,
-          nextAssigneeAccountId: input.assigneeAccountId,
-          actorAccountId: actor.accountId,
-        });
-        if (assignedRecipients.length > 0) {
-          await insertInboxItems(
-            tx,
-            assignedRecipients.map((recipientAccountId) => ({
-              organizationId: actor.organizationId,
-              recipientAccountId,
-              kind: "ASSIGNED",
-              issueId,
-              actorAccountId: actor.accountId,
-              commentId: null,
-              createdAt: now,
-            })),
-          );
-        }
-      }
-
-      const detail = await hydrateIssueDetail(tx, issueId, readableTeamIds, actor.accountId);
-      return detail ? { issue: detail, previousAssigneeAccountId: existing.assigneeAccountId } : null;
-    });
+    return applyIssueUpdate(actor, issueId, input, readableTeamIds, "update");
   },
 
   async softDeleteIssue(actor, issueId) {
@@ -2659,10 +3381,12 @@ export const prismaIssuesStore: IssuesStore = {
   // ── Aktywność zadania (historia + komentarze chronologicznie, najstarsze pierwsze) ──
 
   async listIssueActivity(actor, params: ListIssueActivityStoreParams): Promise<PaginatedResult<IssueActivityItem>> {
-    if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
-      return { items: [], nextCursor: null };
-    }
     return withUser(getDb(), actor, async (tx) => {
+      const eventTypeFilter =
+        params.viewerAccess === "REQUESTER"
+          ? Prisma.sql`AND e."type" = ANY(${[...REQUESTER_VISIBLE_EVENT_TYPES]}::"public"."IssueEventType"[])`
+          : Prisma.empty;
+
       const cursorWhere = params.cursor
         ? (() => {
             const ts = new Date(params.cursor.t);
@@ -2683,6 +3407,7 @@ export const prismaIssuesStore: IssuesStore = {
           SELECT 'event'::text AS "kind", e."id", 0 AS "sort_rank", e."created_at"
           FROM "public"."issue_events" e
           WHERE e."issue_id" = ${params.issueId}::uuid
+            ${eventTypeFilter}
           UNION ALL
           SELECT 'comment'::text AS "kind", c."id", 1 AS "sort_rank", c."created_at"
           FROM "public"."issue_comments" c
@@ -2704,6 +3429,7 @@ export const prismaIssuesStore: IssuesStore = {
           resolvedRelatedTeamId: string | null;
           resolvedParentBeforeTeamId: string | null;
           resolvedParentAfterTeamId: string | null;
+          resolvedDuplicateOfTeamId: string | null;
           projectBeforeReadable: boolean;
           projectAfterReadable: boolean;
           milestoneBeforeReadable: boolean;
@@ -2773,6 +3499,7 @@ export const prismaIssuesStore: IssuesStore = {
                  rel_i."team_id"::text AS "resolvedRelatedTeamId",
                  pb_i."team_id"::text AS "resolvedParentBeforeTeamId",
                  pa_i."team_id"::text AS "resolvedParentAfterTeamId",
+                 dup_i."team_id"::text AS "resolvedDuplicateOfTeamId",
                  ${projectBeforeExpr} AS "projectBeforeReadable",
                  ${projectAfterExpr} AS "projectAfterReadable",
                  ${milestoneBeforeExpr} AS "milestoneBeforeReadable",
@@ -2787,6 +3514,9 @@ export const prismaIssuesStore: IssuesStore = {
           LEFT JOIN "public"."issues" pa_i
             ON e."type" = 'PARENT_CHANGED'::"public"."IssueEventType"
            AND pa_i."id" = NULLIF(e."after"->>'parentId', '')::uuid
+          LEFT JOIN "public"."issues" dup_i
+            ON e."type" = 'TRIAGE_DECLINED'::"public"."IssueEventType"
+           AND dup_i."id" = NULLIF(e."after"->>'duplicateOfId', '')::uuid
           WHERE e."id" = ANY(${eventIds}::uuid[])
         `;
         for (const row of eventRows) {
@@ -2794,6 +3524,7 @@ export const prismaIssuesStore: IssuesStore = {
             relatedIssueTeamId: row.resolvedRelatedTeamId,
             parentBeforeTeamId: row.resolvedParentBeforeTeamId,
             parentAfterTeamId: row.resolvedParentAfterTeamId,
+            duplicateOfTeamId: row.resolvedDuplicateOfTeamId,
             projectBeforeReadable: row.projectBeforeReadable,
             projectAfterReadable: row.projectAfterReadable,
             milestoneBeforeReadable: row.milestoneBeforeReadable,
@@ -2885,9 +3616,6 @@ export const prismaIssuesStore: IssuesStore = {
   // ── Skrzynka powiadomień ──────────────────────────────────────────────────
 
   async listInboxItems(actor, params: ListInboxStoreParams): Promise<PaginatedResult<InboxItem>> {
-    if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
-      return { items: [], nextCursor: null };
-    }
     return withUser(getDb(), actor, async (tx) => {
       const conditions: Prisma.Sql[] = [
         Prisma.sql`ii."recipient_account_id" = ${actor.accountId}::uuid`,
@@ -2895,10 +3623,8 @@ export const prismaIssuesStore: IssuesStore = {
         Prisma.sql`i."deleted_at" IS NULL`,
         Prisma.sql`t."archived_at" IS NULL`,
         Prisma.sql`(ii."comment_id" IS NULL OR c."deleted_at" IS NULL)`,
+        buildInboxIssueVisibilityCondition(params.readableTeamIds, actor.accountId),
       ];
-      if (params.readableTeamIds !== "ALL") {
-        conditions.push(Prisma.sql`i."team_id" = ANY(${params.readableTeamIds}::uuid[])`);
-      }
       if (params.filter === "unread") {
         conditions.push(Prisma.sql`ii."read_at" IS NULL`);
       }
@@ -2954,12 +3680,8 @@ export const prismaIssuesStore: IssuesStore = {
   },
 
   async getInboxUnreadCount(actor, readableTeamIds): Promise<number> {
-    if (readableTeamIds !== "ALL" && readableTeamIds.length === 0) {
-      return 0;
-    }
     return withUser(getDb(), actor, async (tx) => {
-      const teamFilter =
-        readableTeamIds === "ALL" ? Prisma.sql`TRUE` : Prisma.sql`i."team_id" = ANY(${readableTeamIds}::uuid[])`;
+      const visibilityFilter = buildInboxIssueVisibilityCondition(readableTeamIds, actor.accountId);
       const rows = await tx.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS "count"
         FROM "public"."inbox_items" ii
@@ -2972,21 +3694,15 @@ export const prismaIssuesStore: IssuesStore = {
           AND i."deleted_at" IS NULL
           AND t."archived_at" IS NULL
           AND (ii."comment_id" IS NULL OR c."deleted_at" IS NULL)
-          AND ${teamFilter}
+          AND ${visibilityFilter}
       `;
       return rows[0]?.count ?? 0;
     });
   },
 
   async updateInboxItem(actor, params: UpdateInboxItemStoreParams): Promise<InboxItem | null> {
-    if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
-      return null;
-    }
     return withUser(getDb(), actor, async (tx) => {
-      const teamFilter =
-        params.readableTeamIds === "ALL"
-          ? Prisma.sql`TRUE`
-          : Prisma.sql`i."team_id" = ANY(${params.readableTeamIds}::uuid[])`;
+      const visibilityFilter = buildInboxIssueVisibilityCondition(params.readableTeamIds, actor.accountId);
       const existingRows = await tx.$queryRaw<RawInboxRow[]>`
         SELECT ii."id"::text AS "id",
                ii."organization_id"::text AS "organizationId",
@@ -3019,7 +3735,7 @@ export const prismaIssuesStore: IssuesStore = {
           AND i."deleted_at" IS NULL
           AND t."archived_at" IS NULL
           AND (ii."comment_id" IS NULL OR c."deleted_at" IS NULL)
-          AND ${teamFilter}
+          AND ${visibilityFilter}
         FOR UPDATE OF ii
       `;
       const existing = existingRows[0];
@@ -3049,12 +3765,8 @@ export const prismaIssuesStore: IssuesStore = {
   },
 
   async markAllInboxRead(actor, readableTeamIds): Promise<number> {
-    if (readableTeamIds !== "ALL" && readableTeamIds.length === 0) {
-      return 0;
-    }
     return withUser(getDb(), actor, async (tx) => {
-      const teamFilter =
-        readableTeamIds === "ALL" ? Prisma.sql`TRUE` : Prisma.sql`i."team_id" = ANY(${readableTeamIds}::uuid[])`;
+      const visibilityFilter = buildInboxIssueVisibilityCondition(readableTeamIds, actor.accountId);
       const now = new Date();
       const updated = await tx.$executeRaw`
         UPDATE "public"."inbox_items" ii
@@ -3074,7 +3786,7 @@ export const prismaIssuesStore: IssuesStore = {
               WHERE c."id" = ii."comment_id" AND c."deleted_at" IS NULL
             )
           )
-          AND ${teamFilter}
+          AND ${visibilityFilter}
       `;
       return updated;
     });

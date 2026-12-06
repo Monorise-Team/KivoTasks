@@ -175,9 +175,27 @@ export type DateOnlyString = z.infer<typeof DateOnlyString>;
 /** Górna granica pozycji statusu (kolumna INTEGER w bazie, z zapasem na kolejne statusy). */
 export const WORKFLOW_STATE_POSITION_MAX = 1_000_000;
 
-export const WORKFLOW_STATE_CATEGORIES = ["BACKLOG", "UNSTARTED", "STARTED", "COMPLETED", "CANCELED"] as const;
+/**
+ * Kategorie statusów w kolejności obiegu. `TRIAGE` (etap 3c-3, ADR-0108) to kolejka zgłoszeń zespołu: co najwyżej
+ * jeden aktywny status tej kategorii w zespole, tworzony i archiwizowany przez ustawienia triage zespołu.
+ */
+export const WORKFLOW_STATE_CATEGORIES = [
+  "TRIAGE",
+  "BACKLOG",
+  "UNSTARTED",
+  "STARTED",
+  "COMPLETED",
+  "CANCELED",
+] as const;
 export const WorkflowStateCategory = z.enum(WORKFLOW_STATE_CATEGORIES);
 export type WorkflowStateCategory = z.infer<typeof WorkflowStateCategory>;
+
+/** Kategorie, które można wybrać przy tworzeniu i edycji statusu (status triage zarządzają ustawienia triage). */
+export const EDITABLE_WORKFLOW_STATE_CATEGORIES = ["BACKLOG", "UNSTARTED", "STARTED", "COMPLETED", "CANCELED"] as const;
+export const EditableWorkflowStateCategory = z.enum(EDITABLE_WORKFLOW_STATE_CATEGORIES, {
+  error: "Status triage włącza się w ustawieniach triage zespołu",
+});
+export type EditableWorkflowStateCategory = z.infer<typeof EditableWorkflowStateCategory>;
 
 export interface DefaultWorkflowStateDefinition {
   readonly name: string;
@@ -194,6 +212,12 @@ export const DEFAULT_WORKFLOW_STATES = [
   { name: "Zrobione", category: "COMPLETED", color: "green", position: 4 },
   { name: "Anulowane", category: "CANCELED", color: "red", position: 5 },
 ] as const satisfies readonly DefaultWorkflowStateDefinition[];
+
+/** Status kolejki triage tworzony przy pierwszym włączeniu triage (pozycja przed pierwszym statusem zespołu). */
+export const TRIAGE_WORKFLOW_STATE = { name: "Triage", category: "TRIAGE", color: "gray" } as const satisfies Omit<
+  DefaultWorkflowStateDefinition,
+  "position"
+>;
 
 export const ISSUE_PRIORITIES = [0, 1, 2, 3, 4] as const;
 export type IssuePriorityValue = (typeof ISSUE_PRIORITIES)[number];
@@ -233,6 +257,8 @@ export const Team = z.object({
   name: z.string(),
   nextIssueNumber: z.number().int(),
   cyclesEnabled: z.boolean(),
+  /** Zespół przyjmuje zgłoszenia od osób spoza zespołu do kolejki triage (ADR-0108). */
+  triageEnabled: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
   archivedAt: z.string().nullable(),
@@ -313,7 +339,7 @@ export type WorkflowStatesList = z.infer<typeof WorkflowStatesList>;
 
 export const CreateWorkflowStateInput = z.object({
   name: z.string().trim().min(1, "Nazwa statusu jest wymagana").max(40, "Nazwa statusu może mieć najwyżej 40 znaków"),
-  category: WorkflowStateCategory,
+  category: EditableWorkflowStateCategory,
   color: ColorToken,
   position: z.number().int().min(0).max(WORKFLOW_STATE_POSITION_MAX).optional(),
 });
@@ -326,7 +352,7 @@ export const UpdateWorkflowStateInput = z.object({
     .min(1, "Nazwa statusu nie może być pusta")
     .max(40, "Nazwa statusu może mieć najwyżej 40 znaków")
     .optional(),
-  category: WorkflowStateCategory.optional(),
+  category: EditableWorkflowStateCategory.optional(),
   color: ColorToken.optional(),
   position: z.number().int().min(0).max(WORKFLOW_STATE_POSITION_MAX).optional(),
 });
@@ -439,6 +465,8 @@ export const IssueListItem = z.object({
   priority: IssuePriority,
   assigneeAccountId: z.string().nullable(),
   creatorAccountId: z.string(),
+  /** Osoba spoza zespołu, która zgłosiła zadanie do triage (ADR-0108); `null` dla zwykłych zadań. */
+  requesterAccountId: z.string().nullable(),
   dueDate: z.string().nullable(),
   estimate: z.number().int().nullable(),
   parentId: z.string().nullable(),
@@ -458,12 +486,21 @@ export type IssueListItem = z.infer<typeof IssueListItem>;
 export const IssueList = z.array(IssueListItem);
 export type IssueList = z.infer<typeof IssueList>;
 
+/**
+ * Dostęp osoby oglądającej zadanie: `TEAM` z uprawnień do zespołu, `REQUESTER` tylko jako zgłaszający
+ * (ADR-0108: podgląd własnego zgłoszenia i komentowanie, bez etykiet, cyklu, projektu i zadań zespołu).
+ */
+export const ISSUE_VIEWER_ACCESS = ["TEAM", "REQUESTER"] as const;
+export const IssueViewerAccess = z.enum(ISSUE_VIEWER_ACCESS);
+export type IssueViewerAccess = z.infer<typeof IssueViewerAccess>;
+
 export const IssueDetail = IssueListItem.extend({
   description: z.string().nullable(),
   parent: IssueReference.nullable(),
   children: z.array(IssueReference),
   relations: z.array(IssueRelationView),
   isSubscribed: z.boolean(),
+  viewerAccess: IssueViewerAccess,
 });
 export type IssueDetail = z.infer<typeof IssueDetail>;
 
@@ -570,6 +607,10 @@ export const IssueListQuery = z.object({
   projectId: ProjectFilter.optional(),
   projectMilestoneId: ProjectMilestoneFilter.optional(),
   cycleId: CycleFilter.optional(),
+  /** Kolejka triage: tylko zadania w statusie kategorii `TRIAGE`, od najstarszego (ADR-0108). */
+  triage: BooleanQueryParam.optional(),
+  /** `me`: moje zgłoszenia do triage innych zespołów (także bez uprawnień do zespołu). */
+  requester: z.literal("me", { error: "Podaj 'me'" }).optional(),
   q: z.string().trim().max(200).optional(),
   includeCompleted: BooleanQueryParam.optional(),
   sort: IssueSort.default("updated"),
@@ -614,11 +655,20 @@ export const ISSUE_EVENT_TYPES = [
   "PROJECT_CHANGED",
   "MILESTONE_CHANGED",
   "CYCLE_CHANGED",
+  /** Zespół przyjął zgłoszenie (ADR-0108): `before`/`after` = `{ stateId, stateName }`. */
+  "TRIAGE_ACCEPTED",
+  /**
+   * Zespół odrzucił zgłoszenie (ADR-0108): `before` = `{ stateId, stateName }`, `after` = `{ stateId, stateName,
+   * reason: "DECLINED" | "DUPLICATE", duplicateOfId, duplicateOfIdentifier, duplicateOfTeamId }` (pola duplikatu
+   * `null` przy zwykłym odrzuceniu i ukryte, gdy osoba nie widzi zespołu duplikatu).
+   */
+  "TRIAGE_DECLINED",
 ] as const;
 export const IssueEventType = z.enum(ISSUE_EVENT_TYPES);
 export type IssueEventType = z.infer<typeof IssueEventType>;
 
-export const INBOX_ITEM_KINDS = ["ASSIGNED", "MENTIONED", "COMMENTED"] as const;
+/** `TRIAGE_ACCEPTED` i `TRIAGE_DECLINED` trafiają do zgłaszającego po rozpatrzeniu zgłoszenia (ADR-0108). */
+export const INBOX_ITEM_KINDS = ["ASSIGNED", "MENTIONED", "COMMENTED", "TRIAGE_ACCEPTED", "TRIAGE_DECLINED"] as const;
 export const InboxItemKind = z.enum(INBOX_ITEM_KINDS);
 export type InboxItemKind = z.infer<typeof InboxItemKind>;
 
@@ -794,6 +844,73 @@ export const InboxReadAllResult = z.object({
   updatedCount: z.number().int().min(0),
 });
 export type InboxReadAllResult = z.infer<typeof InboxReadAllResult>;
+
+// ── Triage (etap 3c-3, ADR-0108) ────────────────────────────────────────────
+
+/** Najwięcej zgłoszeń do triage innych zespołów na osobę w ciągu godziny (więcej daje `429`). */
+export const TRIAGE_REQUESTS_PER_HOUR = 30;
+
+/** Pola, które może podać zgłaszający spoza zespołu w `POST /issues`; pozostałe dają `422`. */
+export const TRIAGE_REQUEST_FIELDS = ["teamId", "title", "description", "priority"] as const;
+
+export const TeamTriageSettings = z.object({
+  enabled: z.boolean(),
+  /** Status kolejki triage zespołu (`null`, gdy triage nie był nigdy włączony albo jest wyłączony). */
+  stateId: z.string().nullable(),
+  /** Liczba zgłoszeń czekających w kolejce triage. */
+  pendingCount: z.number().int().min(0),
+});
+export type TeamTriageSettings = z.infer<typeof TeamTriageSettings>;
+
+export const UpdateTeamTriageSettingsInput = z.object({
+  enabled: z.boolean(),
+});
+export type UpdateTeamTriageSettingsInput = z.input<typeof UpdateTeamTriageSettingsInput>;
+
+/** Zespół, do którego można zgłosić sprawę spoza zespołu (tylko klucz i nazwa, ADR-0108). */
+export const IntakeTeam = z.object({
+  id: z.string(),
+  key: z.string(),
+  name: z.string(),
+});
+export type IntakeTeam = z.infer<typeof IntakeTeam>;
+
+export const IntakeTeamsList = z.object({
+  teams: z.array(IntakeTeam),
+});
+export type IntakeTeamsList = z.infer<typeof IntakeTeamsList>;
+
+export const AcceptTriageInput = z
+  .object({
+    /** Status docelowy w zespole zgłoszenia (nie kategorii `TRIAGE`). */
+    stateId: z.uuid("Podaj poprawny identyfikator statusu"),
+    assigneeAccountId: z.uuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
+    priority: IssuePriority.optional(),
+    labelIds: z.array(z.uuid("Podaj poprawny identyfikator etykiety")).max(50).optional(),
+    cycleId: z.uuid("Podaj poprawny identyfikator cyklu").nullable().optional(),
+    projectId: z.uuid("Podaj poprawny identyfikator projektu").nullable().optional(),
+  })
+  .strict();
+export type AcceptTriageInput = z.input<typeof AcceptTriageInput>;
+
+export const TRIAGE_DECLINE_REASONS = ["DECLINED", "DUPLICATE"] as const;
+export const TriageDeclineReason = z.enum(TRIAGE_DECLINE_REASONS);
+export type TriageDeclineReason = z.infer<typeof TriageDeclineReason>;
+
+export const DeclineTriageInput = z
+  .object({
+    /** Wyjaśnienie dla zgłaszającego, zapisane jako zwykły komentarz w zadaniu. */
+    comment: z
+      .string()
+      .trim()
+      .min(1, "Komentarz nie może być pusty")
+      .max(10_000, "Komentarz może mieć najwyżej 10 000 znaków")
+      .optional(),
+    /** Zadanie, którego to zgłoszenie jest duplikatem (powód `DUPLICATE` i relacja `DUPLICATE`). */
+    duplicateOfId: z.uuid("Podaj poprawny identyfikator zadania").optional(),
+  })
+  .strict();
+export type DeclineTriageInput = z.input<typeof DeclineTriageInput>;
 
 // ── Załączniki i limit miejsca (etap 2b) ────────────────────────────────────
 

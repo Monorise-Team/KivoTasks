@@ -10,6 +10,7 @@
 */
 
 export const WorkflowStateCategory = {
+  TRIAGE: 'TRIAGE',
   BACKLOG: 'BACKLOG',
   UNSTARTED: 'UNSTARTED',
   STARTED: 'STARTED',
@@ -47,7 +48,9 @@ export const IssueEventType = {
   ATTACHMENT_REMOVED: 'ATTACHMENT_REMOVED',
   PROJECT_CHANGED: 'PROJECT_CHANGED',
   MILESTONE_CHANGED: 'MILESTONE_CHANGED',
-  CYCLE_CHANGED: 'CYCLE_CHANGED'
+  CYCLE_CHANGED: 'CYCLE_CHANGED',
+  TRIAGE_ACCEPTED: 'TRIAGE_ACCEPTED',
+  TRIAGE_DECLINED: 'TRIAGE_DECLINED'
 } as const
 
 export type IssueEventType = (typeof IssueEventType)[keyof typeof IssueEventType]
@@ -77,7 +80,9 @@ export type ProjectHealth = (typeof ProjectHealth)[keyof typeof ProjectHealth]
 export const InboxItemKind = {
   ASSIGNED: 'ASSIGNED',
   MENTIONED: 'MENTIONED',
-  COMMENTED: 'COMMENTED'
+  COMMENTED: 'COMMENTED',
+  TRIAGE_ACCEPTED: 'TRIAGE_ACCEPTED',
+  TRIAGE_DECLINED: 'TRIAGE_DECLINED'
 } as const
 
 export type InboxItemKind = (typeof InboxItemKind)[keyof typeof InboxItemKind]

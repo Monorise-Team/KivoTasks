@@ -51,6 +51,11 @@ import {
   UpdateProjectInput,
   UpdateProjectMilestoneInput,
   UpdateProjectUpdateInput,
+  AcceptTriageInput,
+  DeclineTriageInput,
+  EDITABLE_WORKFLOW_STATE_CATEGORIES,
+  UpdateWorkflowStateInput,
+  WORKFLOW_STATE_CATEGORIES,
 } from "../src/index.js";
 
 /** Minimalny schemat żądania `PUT /core/v1/products/{productKey}/role-templates` zgodny z MonoriseCore. */
@@ -284,12 +289,13 @@ describe("schematy etapu 1a: zespoły, statusy, etykiety i zadania", () => {
 });
 
 describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
-  it("definiuje stały zestaw 6 emoji reakcji, 13 typów zdarzeń historii i 3 rodzaje wpisów skrzynki", () => {
+  it("definiuje stały zestaw 6 emoji reakcji, 20 typów zdarzeń historii i 5 rodzajów wpisów skrzynki", () => {
     expect(COMMENT_REACTION_EMOJIS).toEqual(["👍", "❤️", "🎉", "😄", "👀", "🚀"]);
     expect(CommentReactionEmoji.parse("🚀")).toBe("🚀");
     expect(() => CommentReactionEmoji.parse("🔥")).toThrow();
 
-    expect(ISSUE_EVENT_TYPES).toHaveLength(18);
+    expect(ISSUE_EVENT_TYPES).toHaveLength(20);
+    expect(ISSUE_EVENT_TYPES).toContain("TRIAGE_DECLINED");
     expect(ISSUE_EVENT_TYPES).toContain("CREATED");
     expect(ISSUE_EVENT_TYPES).toContain("DESCRIPTION_CHANGED");
     expect(ISSUE_EVENT_TYPES).toContain("RELATION_REMOVED");
@@ -298,7 +304,7 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(ISSUE_EVENT_TYPES).toContain("ATTACHMENT_REMOVED");
     expect(ISSUE_EVENT_TYPES).toContain("CYCLE_CHANGED");
 
-    expect(INBOX_ITEM_KINDS).toEqual(["ASSIGNED", "MENTIONED", "COMMENTED"]);
+    expect(INBOX_ITEM_KINDS).toEqual(["ASSIGNED", "MENTIONED", "COMMENTED", "TRIAGE_ACCEPTED", "TRIAGE_DECLINED"]);
   });
 
   it("waliduje kody błędów i schematy etapu 2b (załączniki i zużycie miejsca firmy)", () => {
@@ -543,5 +549,23 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
       projectId: SAMPLE_UUID,
       projectMilestoneId: SECOND_UUID,
     });
+  });
+});
+
+describe("schematy triage (etap 3c-3, ADR-0108)", () => {
+  it("dodaje kategorię TRIAGE przed BACKLOG, ale nie pozwala jej wybrać przy edycji statusów", () => {
+    expect(WORKFLOW_STATE_CATEGORIES[0]).toBe("TRIAGE");
+    expect(EDITABLE_WORKFLOW_STATE_CATEGORIES).not.toContain("TRIAGE");
+    expect(() => CreateWorkflowStateInput.parse({ name: "Kolejka", category: "TRIAGE", color: "gray" })).toThrow();
+    expect(() => UpdateWorkflowStateInput.parse({ category: "TRIAGE" })).toThrow();
+  });
+
+  it("przyjmuje tylko znane pola przy przyjęciu i odrzuceniu zgłoszenia", () => {
+    const stateId = "0c7b5b7e-5d3a-4c55-9d3b-2f7a4a3c8e11";
+    expect(AcceptTriageInput.parse({ stateId, priority: 2 })).toEqual({ stateId, priority: 2 });
+    expect(() => AcceptTriageInput.parse({ stateId, dueDate: "2026-12-24" })).toThrow();
+    expect(DeclineTriageInput.parse({ comment: "  Już naprawione  " })).toEqual({ comment: "Już naprawione" });
+    expect(() => DeclineTriageInput.parse({ reason: "DUPLICATE" })).toThrow();
+    expect(IssueListQuery.parse({ triage: "true", requester: "me" })).toMatchObject({ triage: true, requester: "me" });
   });
 });

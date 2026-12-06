@@ -20,6 +20,7 @@ import * as inbox from "@/app/api/v1/inbox/route";
 import * as inboxById from "@/app/api/v1/inbox/[itemId]/route";
 import * as inboxReadAll from "@/app/api/v1/inbox/read-all/route";
 import * as inboxUnreadCount from "@/app/api/v1/inbox/unread-count/route";
+import * as intakeTeams from "@/app/api/v1/intake-teams/route";
 import * as issueById from "@/app/api/v1/issues/[issueId]/route";
 import * as issueActivity from "@/app/api/v1/issues/[issueId]/activity/route";
 import * as issueAttachments from "@/app/api/v1/issues/[issueId]/attachments/route";
@@ -29,6 +30,8 @@ import * as commentReaction from "@/app/api/v1/issues/[issueId]/comments/[commen
 import * as issueRelations from "@/app/api/v1/issues/[issueId]/relations/route";
 import * as issueRelationById from "@/app/api/v1/issues/[issueId]/relations/[relationId]/route";
 import * as issueSubscription from "@/app/api/v1/issues/[issueId]/subscription/route";
+import * as issueTriageAccept from "@/app/api/v1/issues/[issueId]/triage/accept/route";
+import * as issueTriageDecline from "@/app/api/v1/issues/[issueId]/triage/decline/route";
 import * as issues from "@/app/api/v1/issues/route";
 import * as me from "@/app/api/v1/me/route";
 import * as projectById from "@/app/api/v1/projects/[projectId]/route";
@@ -49,6 +52,7 @@ import * as teamLabelById from "@/app/api/v1/teams/[teamId]/labels/[labelId]/rou
 import * as teamMembers from "@/app/api/v1/teams/[teamId]/members/route";
 import * as teamStates from "@/app/api/v1/teams/[teamId]/states/route";
 import * as teamStateById from "@/app/api/v1/teams/[teamId]/states/[stateId]/route";
+import * as teamTriageSettings from "@/app/api/v1/teams/[teamId]/triage-settings/route";
 import * as teamCandidates from "@/app/api/v1/teams/candidates/route";
 import * as teams from "@/app/api/v1/teams/route";
 import { resetMachineCoreTokenCache } from "@/server/core";
@@ -163,6 +167,11 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/teams/{teamId}/cycles": adapt(teamCycles.GET),
   "GET /api/v1/cycles/{cycleId}": adapt(cycleById.GET),
   "PATCH /api/v1/cycles/{cycleId}": adapt(cycleById.PATCH),
+  "GET /api/v1/teams/{teamId}/triage-settings": adapt(teamTriageSettings.GET),
+  "PUT /api/v1/teams/{teamId}/triage-settings": adapt(teamTriageSettings.PUT),
+  "GET /api/v1/intake-teams": adapt(intakeTeams.GET),
+  "POST /api/v1/issues/{issueId}/triage/accept": adapt(issueTriageAccept.POST),
+  "POST /api/v1/issues/{issueId}/triage/decline": adapt(issueTriageDecline.POST),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -378,6 +387,15 @@ await defineProductContractTests({
     { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/cycles` },
     { method: "GET", path: `/api/v1/cycles/${DUMMY_UUID_1}` },
     { method: "PATCH", path: `/api/v1/cycles/${DUMMY_UUID_1}`, body: { name: "Sprint 1" } },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/triage-settings` },
+    { method: "PUT", path: `/api/v1/teams/${DUMMY_UUID_1}/triage-settings`, body: { enabled: true } },
+    { method: "GET", path: "/api/v1/intake-teams" },
+    {
+      method: "POST",
+      path: `/api/v1/issues/${DUMMY_UUID_1}/triage/accept`,
+      body: { stateId: DUMMY_UUID_2 },
+    },
+    { method: "POST", path: `/api/v1/issues/${DUMMY_UUID_1}/triage/decline`, body: {} },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {
@@ -419,6 +437,8 @@ describe("OpenAPI KivoTasks API", () => {
         "projectId",
         "projectMilestoneId",
         "cycleId",
+        "triage",
+        "requester",
         "q",
         "includeCompleted",
         "sort",

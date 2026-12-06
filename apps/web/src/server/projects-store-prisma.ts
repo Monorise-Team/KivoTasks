@@ -221,6 +221,7 @@ async function loadProjectProgressMap(tx: Tx, projectIds: readonly string[]): Pr
     JOIN "public"."workflow_states" s ON s."id" = i."state_id"
     WHERE i."project_id" = ANY(${[...projectIds]}::uuid[])
       AND i."deleted_at" IS NULL
+      AND s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"
     GROUP BY i."project_id"
   `;
 
@@ -247,6 +248,7 @@ async function loadProjectAndMilestonesProgress(
     JOIN "public"."workflow_states" s ON s."id" = i."state_id"
     WHERE i."project_id" = ${projectId}::uuid
       AND i."deleted_at" IS NULL
+      AND s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"
     GROUP BY i."project_milestone_id"
   `;
 
@@ -999,6 +1001,7 @@ export const prismaProjectsStore = {
         WHERE i."project_id" = ${projectId}::uuid
           AND i."project_milestone_id" = ${milestoneId}::uuid
           AND i."deleted_at" IS NULL
+          AND s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"
       `;
 
       const counts = progressRows[0];

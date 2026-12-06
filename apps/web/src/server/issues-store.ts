@@ -6,17 +6,19 @@ import type {
   CommentReactionsResult,
   InboxFilter,
   InboxItem,
+  IntakeTeam,
   IssueActivityItem,
   IssueComment,
   IssueDetail,
   IssueListItem,
   IssueRelationType,
   IssueRelationView,
-  IssueSort,
   IssueSubscription,
+  IssueViewerAccess,
   Label,
   PaginatedResult,
   Team,
+  TeamTriageSettings,
   UpdateLabelInput,
   UpdateWorkflowStateInput,
   WorkflowState,
@@ -24,7 +26,7 @@ import type {
 } from "@kivotasks/contracts";
 import type { Actor } from "@kivotasks/db";
 import type { ActivityCursorPayload, TimeIdCursorPayload } from "./collaboration-helpers";
-import type { IssueCursorPayload } from "./issue-helpers";
+import type { IssueCursorPayload, IssueListOrder } from "./issue-helpers";
 import { prismaIssuesStore } from "./issues-store-prisma";
 import type { TeamFilterScope } from "./permissions";
 
@@ -68,6 +70,30 @@ export type ProjectStoreFilter = { type: "none" } | { type: "project"; projectId
 export type ProjectMilestoneStoreFilter = { type: "none" } | { type: "milestone"; milestoneId: string };
 export type CycleStoreFilter = { type: "none" } | { type: "cycle"; cycleId: string };
 
+export interface CreateTriageIssueStoreInput {
+  teamId: string;
+  title: string;
+  description: string | null;
+  priority: number;
+  readableTeamIds: TeamFilterScope;
+  canReadTargetTeam: boolean;
+}
+
+export interface AcceptTriageStoreInput {
+  stateId: string;
+  assigneeAccountId?: string | null;
+  priority?: number;
+  labelIds?: string[];
+  cycleId?: string | null;
+  projectId?: string | null;
+}
+
+export interface DeclineTriageStoreInput {
+  comment?: string;
+  mentionedAccountIds: string[];
+  duplicateOfId?: string;
+}
+
 export interface ListIssuesStoreParams {
   readableTeamIds: TeamFilterScope;
   teamId?: string;
@@ -80,11 +106,13 @@ export interface ListIssuesStoreParams {
   projectId?: ProjectStoreFilter;
   projectMilestoneId?: ProjectMilestoneStoreFilter;
   cycleId?: CycleStoreFilter;
+  triage?: boolean;
+  requesterAccountId?: string;
   q?: string;
   identifier?: { key: string; number: number } | null;
   tsQuery?: string | null;
   includeCompleted: boolean;
-  sort: IssueSort;
+  sort: IssueListOrder;
   limit: number;
   cursor?: IssueCursorPayload;
 }
@@ -101,6 +129,7 @@ export interface IssueLocation {
   teamId: string;
   teamName: string;
   assigneeAccountId: string | null;
+  requesterAccountId: string | null;
 }
 
 export interface IssueRelationRecordInfo {
@@ -128,6 +157,7 @@ export interface ListIssueCommentsStoreParams {
 export interface ListIssueActivityStoreParams {
   issueId: string;
   readableTeamIds: TeamFilterScope;
+  viewerAccess: IssueViewerAccess;
   limit: number;
   cursor?: ActivityCursorPayload;
 }
@@ -197,6 +227,24 @@ export interface IssuesStore {
   createTeamWithDefaultStates(actor: Actor, input: { id: string; key: string; name: string }): Promise<Team>;
   updateTeamKey(actor: Actor, teamId: string, key: string): Promise<Team | null>;
   updateTeamNames(actor: Actor, updates: readonly { id: string; name: string }[]): Promise<void>;
+
+  // Triage
+  getTeamTriageSettings(actor: Actor, teamId: string): Promise<TeamTriageSettings | null>;
+  updateTeamTriageSettings(actor: Actor, teamId: string, enabled: boolean): Promise<TeamTriageSettings | null>;
+  listIntakeTeams(actor: Actor, excludedTeamIds: readonly string[]): Promise<IntakeTeam[]>;
+  createTriageIssue(actor: Actor, input: CreateTriageIssueStoreInput): Promise<IssueDetail>;
+  acceptTriageIssue(
+    actor: Actor,
+    issueId: string,
+    input: AcceptTriageStoreInput,
+    readableTeamIds: TeamFilterScope,
+  ): Promise<UpdateIssueStoreResult | null>;
+  declineTriageIssue(
+    actor: Actor,
+    issueId: string,
+    input: DeclineTriageStoreInput,
+    readableTeamIds: TeamFilterScope,
+  ): Promise<IssueDetail | null>;
 
   // Workflow states
   listWorkflowStates(actor: Actor, teamId: string): Promise<WorkflowState[]>;

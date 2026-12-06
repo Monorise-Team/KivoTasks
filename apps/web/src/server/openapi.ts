@@ -32,6 +32,7 @@ import {
   InboxIssueSummary,
   InboxItem,
   InboxItemKind,
+  IntakeTeam,
   IssueActivityCommentItem,
   IssueActivityEventItem,
   IssueActivityItem,
@@ -51,6 +52,7 @@ import {
   IssueRelationView,
   IssueRelationViewType,
   IssueStateSummary,
+  IssueViewerAccess,
   Label,
   Me,
   ProjectHealth,
@@ -224,7 +226,9 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("IssueCycleSummary", IssueCycleSummary);
   register("IssueReference", IssueReference);
   register("IssueRelationView", IssueRelationView);
+  register("IssueViewerAccess", IssueViewerAccess);
   register("IssueListItem", IssueListItem);
+  register("IntakeTeam", IntakeTeam);
   register("CommentReactionEmoji", CommentReactionEmoji);
   register("CommentReactionSummary", CommentReactionSummary);
   register("IssueComment", IssueComment);

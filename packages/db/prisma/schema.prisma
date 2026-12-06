@@ -22,7 +22,10 @@ datasource db {
   schemas  = ["public", "auth"]
 }
 
+/// Kategoria statusu. TRIAGE (etap 3c-3, ADR-0108) to kolejka zgłoszeń zespołu: co najwyżej jeden aktywny status
+/// tej kategorii w zespole (częściowy indeks unikalny w migracji), zarządzany ustawieniami triage zespołu.
 enum WorkflowStateCategory {
+  TRIAGE
   BACKLOG
   UNSTARTED
   STARTED
@@ -59,6 +62,8 @@ enum IssueEventType {
   PROJECT_CHANGED
   MILESTONE_CHANGED
   CYCLE_CHANGED
+  TRIAGE_ACCEPTED
+  TRIAGE_DECLINED
 
   @@schema("public")
 }
@@ -88,6 +93,8 @@ enum InboxItemKind {
   ASSIGNED
   MENTIONED
   COMMENTED
+  TRIAGE_ACCEPTED
+  TRIAGE_DECLINED
 
   @@schema("public")
 }
@@ -161,6 +168,8 @@ model Team {
   cycleUpcomingCount Int             @default(2) @map("cycle_upcoming_count") @db.SmallInt
   /// Kolejny numer cyklu do przydzielenia pod blokadą zespołu.
   nextCycleNumber    Int             @default(1) @map("next_cycle_number")
+  /// Zespół przyjmuje zgłoszenia od osób spoza zespołu do kolejki triage (etap 3c-3, ADR-0108).
+  triageEnabled      Boolean         @default(false) @map("triage_enabled")
   workflowStates     WorkflowState[]
   labels             Label[]
   issues             Issue[]
@@ -235,6 +244,9 @@ model Issue {
   projectMilestoneId String?                  @map("project_milestone_id") @db.Uuid
   /// Cykl zespołu zadania (etap 3c-1); złożony klucz obcy pilnuje, że cykl należy do zespołu zadania.
   cycleId            String?                  @map("cycle_id") @db.Uuid
+  /// Osoba spoza zespołu, która zgłosiła zadanie do triage (etap 3c-3, ADR-0108). Widzi to jedno zadanie,
+  /// jego komentarze i historię nawet bez uprawnień do zespołu (wyjątek pilnuje serwis, RLS bez zmian).
+  requesterAccountId String?                  @map("requester_account_id") @db.Uuid
   sortOrder          Float                    @default(0) @map("sort_order")
   startedAt          DateTime?                @map("started_at") @db.Timestamptz(3)
   completedAt        DateTime?                @map("completed_at") @db.Timestamptz(3)
@@ -272,6 +284,7 @@ model Issue {
   @@index([organizationId, projectId, deletedAt])
   @@index([organizationId, projectMilestoneId])
   @@index([organizationId, cycleId, deletedAt])
+  @@index([organizationId, requesterAccountId, deletedAt])
   @@index([organizationId, priority, updatedAt])
   @@index([organizationId, dueDate])
   @@index([organizationId, updatedAt])
