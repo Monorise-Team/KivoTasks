@@ -25,7 +25,12 @@ import {
 import { CreateIssueDialog } from "./components/CreateIssueDialog";
 import { ProjectFormDialog } from "./components/ProjectFormDialog";
 import { todayDateOnlyString } from "./issue-ui";
-import { KivoTasksContext, type CreateIssueDefaults, type KivoTasksContextValue } from "./KivoTasksContext";
+import {
+  KivoTasksContext,
+  type ActiveProjectCreateDefaults,
+  type CreateIssueDefaults,
+  type KivoTasksContextValue,
+} from "./KivoTasksContext";
 import { KivoTasksShell } from "./KivoTasksShell";
 import { LoadErrorView, LoadingView, NoAccessView, SignedOutView } from "./SignedOutView";
 
@@ -105,6 +110,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [createDefaults, setCreateDefaults] = useState<CreateIssueDefaults>({});
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
   const [activeIssueTeamKey, setActiveIssueTeamKey] = useState<string | null>(null);
+  const [activeProjectCreateDefaults, setActiveProjectCreateDefaults] = useState<ActiveProjectCreateDefaults | null>(
+    null,
+  );
   const [issuesRevision, setIssuesRevision] = useState(0);
   const [projectsRevision, setProjectsRevision] = useState(0);
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
@@ -374,6 +382,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       teamsLoading,
       teamsError,
       currentTeamKey,
+      activeProjectCreateDefaults,
       capabilityOverrides,
       issuesRevision,
       projectsRevision,
@@ -394,6 +403,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       openCreateIssue,
       openCreateProject,
       setActiveIssueTeamKey,
+      setActiveProjectCreateDefaults,
       registerSearchFocus,
       bumpIssuesRevision,
       bumpProjectsRevision,
@@ -409,6 +419,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     teamsLoading,
     teamsError,
     currentTeamKey,
+    activeProjectCreateDefaults,
     capabilityOverrides,
     issuesRevision,
     projectsRevision,

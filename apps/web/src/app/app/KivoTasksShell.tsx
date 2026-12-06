@@ -75,6 +75,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     me,
     teams,
     currentTeamKey,
+    activeProjectCreateDefaults,
     capabilityOverrides,
     inboxUnreadCount,
     busy,
@@ -113,6 +114,17 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
 
   const handleNewIssue = useCallback(() => {
     if (!canWrite || teams.length === 0) return;
+    if (
+      (route.kind === "project-detail" || route.kind === "project-issues") &&
+      activeProjectCreateDefaults &&
+      activeProjectCreateDefaults.projectId === route.projectId
+    ) {
+      openCreateIssue({
+        teamId: activeProjectCreateDefaults.teamId,
+        projectId: activeProjectCreateDefaults.projectId,
+      });
+      return;
+    }
     const activeTeam = currentTeamKey
       ? teams.find((team) => team.key.toUpperCase() === currentTeamKey.toUpperCase())
       : undefined;
@@ -120,7 +132,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       teamId: activeTeam?.id,
       defaultAssignToMe: route.kind === "my-issues",
     });
-  }, [canWrite, teams, currentTeamKey, openCreateIssue, route.kind]);
+  }, [canWrite, teams, currentTeamKey, activeProjectCreateDefaults, openCreateIssue, route]);
 
   const handleToggleThemeMode = useCallback(() => {
     setAppearance({ mode: resolvedMode === "dark" ? "light" : "dark" });

@@ -14,6 +14,11 @@ export interface CreateIssueDefaults {
   readonly defaultAssignToMe?: boolean;
 }
 
+export interface ActiveProjectCreateDefaults {
+  readonly teamId: string;
+  readonly projectId: string;
+}
+
 export interface KivoTasksContextValue {
   readonly client: KivoTasksClient;
   readonly me: Me;
@@ -21,6 +26,7 @@ export interface KivoTasksContextValue {
   readonly teamsLoading: boolean;
   readonly teamsError: string | null;
   readonly currentTeamKey: string | null;
+  readonly activeProjectCreateDefaults: ActiveProjectCreateDefaults | null;
   readonly capabilityOverrides: TeamCapabilityOverrides;
   readonly issuesRevision: number;
   readonly projectsRevision: number;
@@ -41,6 +47,7 @@ export interface KivoTasksContextValue {
   readonly openCreateIssue: (defaults?: CreateIssueDefaults) => void;
   readonly openCreateProject: () => void;
   readonly setActiveIssueTeamKey: (teamKey: string | null) => void;
+  readonly setActiveProjectCreateDefaults: (defaults: ActiveProjectCreateDefaults | null) => void;
   readonly registerSearchFocus: (focusFn: (() => void) | null) => void;
   readonly bumpIssuesRevision: () => void;
   readonly bumpProjectsRevision: () => void;

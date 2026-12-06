@@ -40,6 +40,7 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
     issuesRevision,
     bumpProjectsRevision,
     openCreateIssue,
+    setActiveProjectCreateDefaults,
   } = useKivoTasks();
 
   const [manualReload, setManualReload] = useState(0);
@@ -117,6 +118,17 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
     () => project?.teams.find((team) => readableTeamIds.has(team.id) && canWriteTeam(team.id))?.id ?? null,
     [project, readableTeamIds, canWriteTeam],
   );
+
+  useEffect(() => {
+    if (project && project.archivedAt === null && firstWritableTeamId) {
+      setActiveProjectCreateDefaults({ teamId: firstWritableTeamId, projectId: project.id });
+    } else {
+      setActiveProjectCreateDefaults(null);
+    }
+    return () => {
+      setActiveProjectCreateDefaults(null);
+    };
+  }, [project, firstWritableTeamId, setActiveProjectCreateDefaults]);
 
   const handleToggleArchive = async (archived: boolean) => {
     if (!project || archiveBusy) return;
