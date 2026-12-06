@@ -117,7 +117,7 @@ export async function createTeam(caller: Caller, rawInput: unknown): Promise<Tea
  * Sprawdza widoczność zespołu (`404 NOT_FOUND` przed `403 PERMISSION_DENIED`),
  * a następnie opcjonalnie wymaga `teams.manage` dla tego zespołu.
  */
-async function requireTeamAccess(caller: Caller, teamId: string, mode: "read" | "manage"): Promise<Team> {
+export async function requireTeamAccess(caller: Caller, teamId: string, mode: "read" | "manage"): Promise<Team> {
   const snapshot = await requireAuthorizedSnapshot(caller);
   if (!canReadTeam(snapshot, teamId)) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");

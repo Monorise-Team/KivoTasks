@@ -26,6 +26,7 @@ import {
 import {
   getIssuesStore,
   type AssigneeStoreFilter,
+  type CycleStoreFilter,
   type IssueLookup,
   type ParentStoreFilter,
   type ProjectMilestoneStoreFilter,
@@ -108,6 +109,13 @@ export async function listIssues(
     projectMilestoneId = { type: "milestone", milestoneId: parsed.projectMilestoneId };
   }
 
+  let cycleId: CycleStoreFilter | undefined;
+  if (parsed.cycleId === "none") {
+    cycleId = { type: "none" };
+  } else if (parsed.cycleId !== undefined) {
+    cycleId = { type: "cycle", cycleId: parsed.cycleId };
+  }
+
   const trimmedQuery = parsed.q && parsed.q.length > 0 ? parsed.q : undefined;
   const identifier = trimmedQuery ? parseIssueIdentifier(trimmedQuery) : null;
   const tsQuery = trimmedQuery ? buildPrefixTsQuery(trimmedQuery) : null;
@@ -123,6 +131,7 @@ export async function listIssues(
     parentId,
     projectId,
     projectMilestoneId,
+    cycleId,
     q: trimmedQuery,
     identifier,
     tsQuery,
@@ -168,6 +177,7 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     parentId: input.parentId ?? null,
     projectId: input.projectId ?? null,
     projectMilestoneId: input.projectMilestoneId ?? null,
+    cycleId: input.cycleId ?? null,
     readableTeamIds: readableIssueTeamsFilter(snapshot),
   });
 
@@ -259,6 +269,7 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
       parentId: input.parentId,
       projectId: input.projectId,
       projectMilestoneId: input.projectMilestoneId,
+      cycleId: input.cycleId,
       sortOrder: input.sortOrder,
     },
     visibleTeams,

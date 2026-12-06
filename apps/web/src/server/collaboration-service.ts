@@ -230,7 +230,7 @@ export async function listIssueActivity(
   for (const item of page.items) {
     if (item.kind === "comment") {
       neededIds.add(item.comment.authorAccountId);
-    } else {
+    } else if (item.event.actorAccountId !== null) {
       neededIds.add(item.event.actorAccountId);
     }
   }
@@ -242,7 +242,11 @@ export async function listIssueActivity(
     }
     return {
       ...item,
-      event: { ...item.event, actorName: resolveDisplayName(item.event.actorAccountId, names, caller) },
+      event: {
+        ...item.event,
+        actorName:
+          item.event.actorAccountId === null ? null : resolveDisplayName(item.event.actorAccountId, names, caller),
+      },
     };
   });
 
