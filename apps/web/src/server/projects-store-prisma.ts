@@ -340,24 +340,24 @@ async function hydrateProjectDetail(tx: Tx, projectId: string): Promise<RawProje
   const row = rows[0];
   if (!row) return null;
 
-  const [teamsMap, memberRows, milestoneRows, progressBundle, latestUpdateRows] = await Promise.all([
-    loadTeamsByProject(tx, [projectId]),
-    tx.$queryRaw<{ accountId: string }[]>`
+  // Zapytania w jednej transakcji idą po kolei: równoległe zapytania na jednym połączeniu pg odradza (pg@9 ich nie obsłuży)
+  const teamsMap = await loadTeamsByProject(tx, [projectId]);
+  const memberRows = await tx.$queryRaw<{ accountId: string }[]>`
       SELECT "account_id"::text AS "accountId"
       FROM "public"."project_members"
       WHERE "project_id" = ${projectId}::uuid
       ORDER BY "created_at" ASC, "account_id" ASC
-    `,
-    tx.$queryRaw<
-      {
-        id: string;
-        projectId: string;
-        name: string;
-        description: string | null;
-        targetDate: Date | null;
-        sortOrder: number;
-      }[]
-    >`
+    `;
+  const milestoneRows = await tx.$queryRaw<
+    {
+      id: string;
+      projectId: string;
+      name: string;
+      description: string | null;
+      targetDate: Date | null;
+      sortOrder: number;
+    }[]
+  >`
       SELECT "id"::text AS "id",
              "project_id"::text AS "projectId",
              "name",
@@ -367,9 +367,9 @@ async function hydrateProjectDetail(tx: Tx, projectId: string): Promise<RawProje
       FROM "public"."project_milestones"
       WHERE "project_id" = ${projectId}::uuid
       ORDER BY "sort_order" ASC, "created_at" ASC, "id" ASC
-    `,
-    loadProjectAndMilestonesProgress(tx, projectId),
-    tx.$queryRaw<RawProjectUpdateRow[]>`
+    `;
+  const progressBundle = await loadProjectAndMilestonesProgress(tx, projectId);
+  const latestUpdateRows = await tx.$queryRaw<RawProjectUpdateRow[]>`
       SELECT "id"::text AS "id",
              "project_id"::text AS "projectId",
              "author_account_id"::text AS "authorAccountId",
@@ -382,8 +382,7 @@ async function hydrateProjectDetail(tx: Tx, projectId: string): Promise<RawProje
         AND "deleted_at" IS NULL
       ORDER BY "created_at" DESC, "id" DESC
       LIMIT 1
-    `,
-  ]);
+    `;
 
   const milestones: ProjectMilestone[] = milestoneRows.map((m) => ({
     id: m.id,
@@ -478,10 +477,8 @@ export const prismaProjectsStore = {
 
       if (rows.length === 0) return [];
       const projectIds = rows.map((row) => row.id);
-      const [teamsMap, progressMap] = await Promise.all([
-        loadTeamsByProject(tx, projectIds),
-        loadProjectProgressMap(tx, projectIds),
-      ]);
+      const teamsMap = await loadTeamsByProject(tx, projectIds);
+      const progressMap = await loadProjectProgressMap(tx, projectIds);
 
       return rows.map((row) => ({
         id: row.id,
