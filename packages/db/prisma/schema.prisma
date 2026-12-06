@@ -1,6 +1,7 @@
 // Baza kivo_tasks (ADR-0096, ADR-0103, ADR-0105): sesje przeglądarki, kanał zdarzeń Core, domena zadań (etap 1a),
 // domena współpracy (etap 2a: komentarze, wzmianki, reakcje, historia, obserwujący i skrzynka), załączniki (etap 2b)
-// oraz nieobecności pracowników z HiraHR (integracja K-05).
+// nieobecności pracowników z HiraHR (integracja K-05) oraz projekty ponad zespołami (etap 3a: zespoły i członkowie projektu,
+// kamienie milowe i aktualizacje).
 // Osoba, pracownik i firma pochodzą z MonoriseCore (sub, employee_id i org_id z tokenu), więc KivoTasks nie ma własnych kont.
 // Schemat "auth": sesje przeglądarki (BFF, @monorise-team/auth). Szukamy ich po skrócie identyfikatora z ciasteczka,
 // zanim wiadomo, czyja to sesja, więc są bez RLS; tokeny w środku są zaszyfrowane.
@@ -55,6 +56,29 @@ enum IssueEventType {
   DELETED
   ATTACHMENT_ADDED
   ATTACHMENT_REMOVED
+  PROJECT_CHANGED
+  MILESTONE_CHANGED
+
+  @@schema("public")
+}
+
+/// Status projektu jak w Linear (etap 3a, ADR-0103).
+enum ProjectStatus {
+  BACKLOG
+  PLANNED
+  STARTED
+  PAUSED
+  COMPLETED
+  CANCELED
+
+  @@schema("public")
+}
+
+/// Stan projektu podawany w aktualizacji projektu.
+enum ProjectHealth {
+  ON_TRACK
+  AT_RISK
+  OFF_TRACK
 
   @@schema("public")
 }
@@ -129,6 +153,7 @@ model Team {
   workflowStates  WorkflowState[]
   labels          Label[]
   issues          Issue[]
+  projectTeams    ProjectTeam[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, key])
@@ -178,41 +203,48 @@ model Label {
 
 /// Zadanie zespołu KivoTasks (identyfikator KEY-number, miękkie usuwanie przez deleted_at).
 model Issue {
-  id                String                   @id @db.Uuid
-  organizationId    String                   @map("organization_id") @db.Uuid
-  teamId            String                   @map("team_id") @db.Uuid
-  number            Int
-  title             String
-  description       String?
-  stateId           String                   @map("state_id") @db.Uuid
+  id                 String                   @id @db.Uuid
+  organizationId     String                   @map("organization_id") @db.Uuid
+  teamId             String                   @map("team_id") @db.Uuid
+  number             Int
+  title              String
+  description        String?
+  stateId            String                   @map("state_id") @db.Uuid
   /// Priorytet jak w Linear: 0 brak, 1 pilny, 2 wysoki, 3 średni, 4 niski.
-  priority          Int                      @default(0) @db.SmallInt
-  assigneeAccountId String?                  @map("assignee_account_id") @db.Uuid
-  creatorAccountId  String                   @map("creator_account_id") @db.Uuid
-  dueDate           DateTime?                @map("due_date") @db.Date
-  estimate          Int?                     @db.SmallInt
-  parentId          String?                  @map("parent_id") @db.Uuid
-  sortOrder         Float                    @default(0) @map("sort_order")
-  startedAt         DateTime?                @map("started_at") @db.Timestamptz(3)
-  completedAt       DateTime?                @map("completed_at") @db.Timestamptz(3)
-  canceledAt        DateTime?                @map("canceled_at") @db.Timestamptz(3)
-  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt         DateTime?                @map("deleted_at") @db.Timestamptz(3)
+  priority           Int                      @default(0) @db.SmallInt
+  assigneeAccountId  String?                  @map("assignee_account_id") @db.Uuid
+  creatorAccountId   String                   @map("creator_account_id") @db.Uuid
+  dueDate            DateTime?                @map("due_date") @db.Date
+  estimate           Int?                     @db.SmallInt
+  parentId           String?                  @map("parent_id") @db.Uuid
+  /// Projekt zadania (etap 3a). Zespół zadania musi należeć do zespołów projektu (pilnuje serwis).
+  projectId          String?                  @map("project_id") @db.Uuid
+  /// Kamień milowy projektu zadania; wymaga ustawionego projektu (CHECK w migracji).
+  projectMilestoneId String?                  @map("project_milestone_id") @db.Uuid
+  sortOrder          Float                    @default(0) @map("sort_order")
+  startedAt          DateTime?                @map("started_at") @db.Timestamptz(3)
+  completedAt        DateTime?                @map("completed_at") @db.Timestamptz(3)
+  canceledAt         DateTime?                @map("canceled_at") @db.Timestamptz(3)
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime?                @map("deleted_at") @db.Timestamptz(3)
   /// Kolumna generowana PostgreSQL (konfiguracja 'simple', tytuł waga A, opis waga B) z indeksem GIN.
-  searchVector      Unsupported("tsvector")? @map("search_vector")
-  team              Team                     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
-  state             WorkflowState            @relation(fields: [organizationId, teamId, stateId], references: [organizationId, teamId, id], onDelete: Restrict)
-  parent            Issue?                   @relation("IssueHierarchy", fields: [organizationId, teamId, parentId], references: [organizationId, teamId, id], onDelete: Restrict)
-  children          Issue[]                  @relation("IssueHierarchy")
-  issueLabels       IssueLabel[]
-  outgoingRelations IssueRelation[]          @relation("IssueOutgoingRelations")
-  incomingRelations IssueRelation[]          @relation("IssueIncomingRelations")
-  comments          IssueComment[]
-  events            IssueEvent[]
-  subscribers       IssueSubscriber[]
-  inboxItems        InboxItem[]
-  attachments       IssueAttachment[]
+  searchVector       Unsupported("tsvector")? @map("search_vector")
+  team               Team                     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
+  state              WorkflowState            @relation(fields: [organizationId, teamId, stateId], references: [organizationId, teamId, id], onDelete: Restrict)
+  parent             Issue?                   @relation("IssueHierarchy", fields: [organizationId, teamId, parentId], references: [organizationId, teamId, id], onDelete: Restrict)
+  project            Project?                 @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
+  /// Usunięcie kamienia najpierw czyści go w zadaniach w tej samej transakcji (serwis), stąd Restrict.
+  projectMilestone   ProjectMilestone?        @relation(fields: [organizationId, projectId, projectMilestoneId], references: [organizationId, projectId, id], onDelete: Restrict)
+  children           Issue[]                  @relation("IssueHierarchy")
+  issueLabels        IssueLabel[]
+  outgoingRelations  IssueRelation[]          @relation("IssueOutgoingRelations")
+  incomingRelations  IssueRelation[]          @relation("IssueIncomingRelations")
+  comments           IssueComment[]
+  events             IssueEvent[]
+  subscribers        IssueSubscriber[]
+  inboxItems         InboxItem[]
+  attachments        IssueAttachment[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, teamId, id])
@@ -221,6 +253,8 @@ model Issue {
   @@index([organizationId, stateId, deletedAt])
   @@index([organizationId, assigneeAccountId, deletedAt])
   @@index([organizationId, parentId, deletedAt])
+  @@index([organizationId, projectId, deletedAt])
+  @@index([organizationId, projectMilestoneId])
   @@index([organizationId, priority, updatedAt])
   @@index([organizationId, dueDate])
   @@index([organizationId, updatedAt])
@@ -424,5 +458,107 @@ model EmployeeAbsence {
   @@id([organizationId, resourceId])
   @@index([organizationId, employeeId, startDate, endDate], map: "employee_absences_org_employee_dates_idx")
   @@map("employee_absences")
+  @@schema("public")
+}
+
+/// Projekt ponad zespołami (etap 3a, ADR-0103): osoba prowadząca, członkowie, status, daty, kamienie milowe i aktualizacje.
+/// Projektów się nie usuwa, tylko archiwizuje (`archived_at`); zadania zachowują powiązanie.
+model Project {
+  id               String             @id @db.Uuid
+  organizationId   String             @map("organization_id") @db.Uuid
+  name             String
+  description      String?
+  color            String
+  status           ProjectStatus      @default(PLANNED)
+  leadAccountId    String?            @map("lead_account_id") @db.Uuid
+  startDate        DateTime?          @map("start_date") @db.Date
+  targetDate       DateTime?          @map("target_date") @db.Date
+  sortOrder        Float              @default(0) @map("sort_order")
+  creatorAccountId String             @map("creator_account_id") @db.Uuid
+  startedAt        DateTime?          @map("started_at") @db.Timestamptz(3)
+  completedAt      DateTime?          @map("completed_at") @db.Timestamptz(3)
+  canceledAt       DateTime?          @map("canceled_at") @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt       DateTime?          @map("archived_at") @db.Timestamptz(3)
+  teams            ProjectTeam[]
+  members          ProjectMember[]
+  milestones       ProjectMilestone[]
+  updates          ProjectUpdate[]
+  issues           Issue[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, sortOrder])
+  @@index([organizationId, status])
+  @@index([organizationId, leadAccountId])
+  @@map("projects")
+  @@schema("public")
+}
+
+/// Zespół projektu; projekt ma co najmniej jeden zespół (pilnuje serwis).
+model ProjectTeam {
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  teamId         String   @map("team_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  project        Project  @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+  team           Team     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
+
+  @@id([projectId, teamId])
+  @@index([organizationId, teamId])
+  @@map("project_teams")
+  @@schema("public")
+}
+
+/// Członek projektu (konto z MonoriseCore); osoba prowadząca jest członkiem automatycznie.
+model ProjectMember {
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  project        Project  @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([projectId, accountId])
+  @@index([organizationId, accountId])
+  @@map("project_members")
+  @@schema("public")
+}
+
+/// Kamień milowy projektu z opcjonalną datą docelową.
+model ProjectMilestone {
+  id             String    @id @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  name           String
+  description    String?
+  targetDate     DateTime? @map("target_date") @db.Date
+  sortOrder      Float     @default(0) @map("sort_order")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project        Project   @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+  issues         Issue[]
+
+  @@unique([organizationId, projectId, id])
+  @@index([organizationId, projectId, sortOrder])
+  @@map("project_milestones")
+  @@schema("public")
+}
+
+/// Aktualizacja projektu ze stanem (zgodnie z planem, zagrożony, opóźniony) i treścią w Markdown.
+model ProjectUpdate {
+  id              String        @id @db.Uuid
+  organizationId  String        @map("organization_id") @db.Uuid
+  projectId       String        @map("project_id") @db.Uuid
+  authorAccountId String        @map("author_account_id") @db.Uuid
+  health          ProjectHealth
+  body            String
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  editedAt        DateTime?     @map("edited_at") @db.Timestamptz(3)
+  deletedAt       DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  project         Project       @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([organizationId, projectId, createdAt, id], map: "project_updates_org_project_created_idx")
+  @@map("project_updates")
   @@schema("public")
 }
