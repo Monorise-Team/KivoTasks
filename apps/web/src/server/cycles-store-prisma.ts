@@ -700,8 +700,10 @@ export const prismaCyclesStore = {
         });
 
         await lockCycleOrganization(tx, actor.organizationId);
+        // Liczymy również zarchiwizowane zespoły z `cyclesEnabled`, bo po przywróceniu z archiwum
+        // firma nadal musi figurować w `cycle_organizations` (zadanie w tle pomija zarchiwizowane zespoły).
         const remainingEnabledTeams = await tx.team.count({
-          where: { cyclesEnabled: true, archivedAt: null },
+          where: { cyclesEnabled: true },
         });
         if (remainingEnabledTeams === 0) {
           await tx.$executeRaw`

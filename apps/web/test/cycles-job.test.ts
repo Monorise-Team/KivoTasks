@@ -307,7 +307,11 @@ describe("zadanie w tle cykli (runCyclesJobOnce)", () => {
     // W nocy na 21.12 w Europe/Warsaw (2026-12-20T23:15:00Z = 2026-12-21 00:15 CET)
     const nightOfDec21 = new Date("2026-12-20T23:15:00.000Z");
     currentNow = nightOfDec21;
-    const firstRun = await runCyclesJobOnce({ now: nightOfDec21, core: stubTimeZoneCore });
+    const firstRun = await runCyclesJobOnce({
+      now: nightOfDec21,
+      core: stubTimeZoneCore,
+      organizationIds: [org.id],
+    });
     expect(firstRun).toMatchObject({
       organizationsProcessed: 1,
       organizationsSkipped: 0,
@@ -379,7 +383,11 @@ describe("zadanie w tle cykli (runCyclesJobOnce)", () => {
     expect(inbox.body.data).toEqual([]);
 
     // Idempotentność: ponowne uruchomienie tego samego dnia niczego nie zmienia
-    const secondRun = await runCyclesJobOnce({ now: new Date("2026-12-21T06:00:00.000Z"), core: stubTimeZoneCore });
+    const secondRun = await runCyclesJobOnce({
+      now: new Date("2026-12-21T06:00:00.000Z"),
+      core: stubTimeZoneCore,
+      organizationIds: [org.id],
+    });
     expect(secondRun).toMatchObject({ organizationsProcessed: 1, teamsSynced: 1 });
     const activeAfterSecond = (
       await call(teamCyclesRoute.GET, `/teams/${unitId}/cycles?status=active`, { token: annaToken }, { teamId: unitId })
@@ -424,7 +432,7 @@ describe("zadanie w tle cykli (runCyclesJobOnce)", () => {
     // Skok o 3 miesiące do środy 2027-03-10 -> brak pustych cykli pomiędzy 17.01 a 08.03
     const marchNow = new Date("2027-03-10T08:00:00.000Z");
     currentNow = marchNow;
-    await runCyclesJobOnce({ now: marchNow, core: stubTimeZoneCore });
+    await runCyclesJobOnce({ now: marchNow, core: stubTimeZoneCore, organizationIds: [org.id] });
 
     const active = (
       await call(teamCyclesRoute.GET, `/teams/${unitId}/cycles?status=active`, { token: annaToken }, { teamId: unitId })
@@ -504,7 +512,11 @@ describe("zadanie w tle cykli (runCyclesJobOnce)", () => {
 
     const dec21 = new Date("2026-12-21T08:00:00.000Z");
     currentNow = dec21;
-    const summary = await runCyclesJobOnce({ now: dec21, core: stubTimeZoneCore });
+    const summary = await runCyclesJobOnce({
+      now: dec21,
+      core: stubTimeZoneCore,
+      organizationIds: [acmeOrg.org.id, betaOrg.org.id],
+    });
     expect(summary).toEqual({
       organizationsProcessed: 1,
       organizationsSkipped: 1,

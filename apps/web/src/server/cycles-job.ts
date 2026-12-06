@@ -9,6 +9,8 @@ export interface RunCyclesJobOnceOptions {
   readonly db?: PrismaClient;
   readonly now?: Date;
   readonly core?: OrganizationTimeZoneCoreClient;
+  /** Ogranicza przebieg do tych firm (testy, ręczne uruchomienie). */
+  readonly organizationIds?: readonly string[];
 }
 
 export interface CyclesJobRunSummary {
@@ -43,6 +45,9 @@ export async function runCyclesJobOnce(options: RunCyclesJobOnceOptions = {}): P
   const now = options.now ?? getCyclesNow();
 
   const organizations = await db.cycleOrganization.findMany({
+    ...(options.organizationIds !== undefined
+      ? { where: { organizationId: { in: [...options.organizationIds] } } }
+      : {}),
     select: { organizationId: true },
     orderBy: { organizationId: "asc" },
   });
@@ -131,6 +136,7 @@ export function createCyclesJobRunner(options: CreateCyclesJobRunnerOptions = {}
       db: override?.db ?? options.db,
       core: override?.core ?? options.core,
       now,
+      ...(override?.organizationIds !== undefined ? { organizationIds: override.organizationIds } : {}),
     }).finally(() => {
       if (inFlight === promise) {
         inFlight = null;

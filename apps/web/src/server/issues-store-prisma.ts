@@ -588,7 +588,9 @@ async function validateIssueProjectAndMilestone(
 
 /**
  * Waliduje cykl przypisywany do zadania (wewnątrz transakcji z blokadą `kivotasks:cycles` `SHARE`
- * i odczytem cyklu `FOR SHARE`, aby zadanie w tle nie zamknęło go równolegle):
+ * i odczytem cyklu `FOR SHARE`, aby zadanie w tle nie zamknęło go równolegle; odczyt `teams` bez
+ * `FOR SHARE`, bo `lockTeamCycles(..., "SHARE")` już serializuje ze zmianą ustawień, a `createIssue`
+ * chwilę później aktualizuje `teams.next_issue_number` — `FOR SHARE` groziłoby zakleszczeniem):
  * - cykle wyłączone w zespole -> 422 `cycleId`,
  * - cykl nie istnieje lub należy do innego zespołu -> 422 `cycleId`,
  * - cykl zamknięty (`completed_at IS NOT NULL`) -> 422 `cycleId`.
@@ -601,7 +603,6 @@ async function validateIssueCycle(
     SELECT "cycles_enabled" AS "cyclesEnabled"
     FROM "public"."teams"
     WHERE "id" = ${params.teamId}::uuid AND "archived_at" IS NULL
-    FOR SHARE
   `;
   const team = teamRows[0];
   if (!team || !team.cyclesEnabled) {

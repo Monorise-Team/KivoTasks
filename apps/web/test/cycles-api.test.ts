@@ -952,4 +952,40 @@ describe("integracja cykli z zadaniami, filtrami i historią CYCLE_CHANGED", () 
     );
     expect(assignClosed.status).toBe(422);
   });
+
+  it("dwa równoległe żądania POST /issues do tego samego otwartego cyklu nie powodują zakleszczenia i dostają różne numery", async () => {
+    await call(
+      teamCycleSettingsRoute.PUT,
+      `/teams/${unitMagazynId}/cycle-settings`,
+      {
+        method: "PUT",
+        body: { enabled: true, durationWeeks: 2, startWeekday: 1, upcomingCount: 1 },
+        token: ownerToken,
+      },
+      { teamId: unitMagazynId },
+    );
+    const cycles = (
+      await call(teamCyclesRoute.GET, `/teams/${unitMagazynId}/cycles`, { token: annaToken }, { teamId: unitMagazynId })
+    ).body.data as { id: string }[];
+    const openCycleId = cycles[0]!.id;
+
+    const [first, second] = await Promise.all([
+      call(issuesRoute.POST, "/issues", {
+        method: "POST",
+        body: { teamId: unitMagazynId, title: "Równoległe zadanie A", cycleId: openCycleId },
+        token: annaToken,
+      }),
+      call(issuesRoute.POST, "/issues", {
+        method: "POST",
+        body: { teamId: unitMagazynId, title: "Równoległe zadanie B", cycleId: openCycleId },
+        token: annaToken,
+      }),
+    ]);
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(first.body.data.number).not.toBe(second.body.data.number);
+    expect(first.body.data.cycle?.id).toBe(openCycleId);
+    expect(second.body.data.cycle?.id).toBe(openCycleId);
+  });
 });
