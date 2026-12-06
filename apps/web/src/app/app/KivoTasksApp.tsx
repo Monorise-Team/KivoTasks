@@ -21,12 +21,14 @@ import {
   formatApiError,
   parseAppRoute,
   resolveAccessDenialMessage,
+  teamKeyFromRoute,
 } from "./app-views";
 import { CreateIssueDialog } from "./components/CreateIssueDialog";
 import { ProjectFormDialog } from "./components/ProjectFormDialog";
 import { todayDateOnlyString } from "./issue-ui";
 import {
   KivoTasksContext,
+  type ActiveCycleCreateDefaults,
   type ActiveProjectCreateDefaults,
   type CreateIssueDefaults,
   type KivoTasksContextValue,
@@ -113,6 +115,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [activeProjectCreateDefaults, setActiveProjectCreateDefaults] = useState<ActiveProjectCreateDefaults | null>(
     null,
   );
+  const [activeCycleCreateDefaults, setActiveCycleCreateDefaults] = useState<ActiveCycleCreateDefaults | null>(null);
   const [issuesRevision, setIssuesRevision] = useState(0);
   const [projectsRevision, setProjectsRevision] = useState(0);
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
@@ -123,13 +126,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const calendarStore = useMemo(() => createSessionCalendarStore(client), [client]);
   const [searchFocusHolder, setSearchFocusHolder] = useState<{ fn: (() => void) | null }>({ fn: null });
 
-  const routeTeamKey =
-    route.kind === "team-issues" ||
-    route.kind === "team-board" ||
-    route.kind === "team-members" ||
-    route.kind === "team-settings"
-      ? route.teamKey
-      : null;
+  const routeTeamKey = teamKeyFromRoute(route);
 
   const resetCompanyDaysOffCache = useCallback(() => {
     calendarStore.reset();
@@ -383,6 +380,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       teamsError,
       currentTeamKey,
       activeProjectCreateDefaults,
+      activeCycleCreateDefaults,
       capabilityOverrides,
       issuesRevision,
       projectsRevision,
@@ -404,6 +402,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       openCreateProject,
       setActiveIssueTeamKey,
       setActiveProjectCreateDefaults,
+      setActiveCycleCreateDefaults,
       registerSearchFocus,
       bumpIssuesRevision,
       bumpProjectsRevision,
@@ -420,6 +419,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     teamsError,
     currentTeamKey,
     activeProjectCreateDefaults,
+    activeCycleCreateDefaults,
     capabilityOverrides,
     issuesRevision,
     projectsRevision,

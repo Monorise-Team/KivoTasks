@@ -22,6 +22,11 @@ export const APP_PATHS = {
   teamBoard: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/board`,
   teamMembers: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/members`,
   teamSettings: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/settings`,
+  teamCycles: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/cycles`,
+  cycleDetail: (key: string, cycleId: string) =>
+    `/teams/${encodeURIComponent(key.toUpperCase())}/cycles/${encodeURIComponent(cycleId)}`,
+  cycleBoard: (key: string, cycleId: string) =>
+    `/teams/${encodeURIComponent(key.toUpperCase())}/cycles/${encodeURIComponent(cycleId)}/board`,
   issueDetail: (identifier: string) => `/issue/${encodeURIComponent(identifier.toUpperCase())}`,
 } as const;
 
@@ -36,6 +41,9 @@ export type AppRouteMatch =
   | { kind: "team-board"; teamKey: string }
   | { kind: "team-members"; teamKey: string }
   | { kind: "team-settings"; teamKey: string }
+  | { kind: "team-cycles"; teamKey: string }
+  | { kind: "cycle-detail"; teamKey: string; cycleId: string }
+  | { kind: "cycle-board"; teamKey: string; cycleId: string }
   | { kind: "issue-detail"; identifier: string }
   | { kind: "appearance" }
   | { kind: "unknown" };
@@ -147,6 +155,18 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
     if (segments.length === 3 && segments[2] === "settings") {
       return { kind: "team-settings", teamKey };
     }
+    if (segments[2] === "cycles") {
+      if (segments.length === 3) {
+        return { kind: "team-cycles", teamKey };
+      }
+      const cycleId = segments[3] ? safeDecodeSegment(segments[3]) : "";
+      if (segments.length === 4 && cycleId) {
+        return { kind: "cycle-detail", teamKey, cycleId };
+      }
+      if (segments.length === 5 && cycleId && segments[4] === "board") {
+        return { kind: "cycle-board", teamKey, cycleId };
+      }
+    }
   }
 
   if (segments[0] === "issue" && segments[1] && segments.length === 2) {
@@ -154,6 +174,22 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   }
 
   return { kind: "unknown" };
+}
+
+/** Zwraca klucz zespołu z trasy widoku zespołu (lista, tablica, członkowie, ustawienia, cykle) albo `null`. */
+export function teamKeyFromRoute(route: AppRouteMatch): string | null {
+  switch (route.kind) {
+    case "team-issues":
+    case "team-board":
+    case "team-members":
+    case "team-settings":
+    case "team-cycles":
+    case "cycle-detail":
+    case "cycle-board":
+      return route.teamKey;
+    default:
+      return null;
+  }
 }
 
 /** Wyszukuje zespół po kluczu bez rozróżniania wielkości liter. */

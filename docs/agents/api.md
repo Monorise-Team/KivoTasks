@@ -120,6 +120,18 @@ Trasy logowania BFF (poza `/api/v1`, bez koperty JSON): `GET /api/auth/sign-in`,
 | `PATCH /api/v1/projects/{projectId}/updates/{updateId}`        | `user`           | Edycja własnej aktualizacji (wyłącznie autor); ustawia `editedAt` tylko przy faktycznej zmianie `health` lub `body`.                                                                                                                                |
 | `DELETE /api/v1/projects/{projectId}/updates/{updateId}`       | `user`           | Miękkie usunięcie aktualizacji (`204`; autor albo `projects.manage` na wszystkich zespołach projektu).                                                                                                                                              |
 
+### Cykle zespołu (etap 3c)
+
+| Metoda i ścieżka                            | Uwierzytelnienie | Opis                                                                                                                                                                                                                                    |
+| ------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/teams/{teamId}/cycle-settings` | `user`           | Ustawienia cykli zespołu (`enabled`, `durationWeeks` 1–8, `startWeekday` 1–7, `upcomingCount` 1–6); wymaga odczytu zadań w zespole.                                                                                                     |
+| `PUT /api/v1/teams/{teamId}/cycle-settings` | `user`           | Zmienia ustawienia (wymaga `teams.manage`): włączenie tworzy bieżący i przyszłe cykle, zmiana długości lub dnia startu przelicza przyszłe cykle, wyłączenie zamyka bieżący cykl dziś (nieukończone zadania bez cyklu) i usuwa przyszłe. |
+| `GET /api/v1/teams/{teamId}/cycles`         | `user`           | Cykle zespołu: `status=active` (bieżące i przyszłe, od najwcześniejszego) albo `completed` (od ostatnio zamkniętego, stronicowanie kursorowe `limit`, `cursor`) z postępem i liczbą przeniesionych zadań.                               |
+| `GET /api/v1/cycles/{cycleId}`              | `user`           | Szczegóły cyklu (`404`, gdy zespół cyklu jest niewidoczny).                                                                                                                                                                             |
+| `PATCH /api/v1/cycles/{cycleId}`            | `user`           | Własna nazwa cyklu (`name`, do 80 znaków; `null` przywraca „Cykl N”); wymaga `issues.write` w zespole cyklu.                                                                                                                            |
+
+Zadania przyjmują `cycleId` w `POST /api/v1/issues` i `PATCH /api/v1/issues/{issueId}` (tylko otwarty cykl tego samego zespołu przy włączonych cyklach, inaczej `422 VALIDATION_FAILED` z `field: "cycleId"`), a lista zadań filtruje po `cycleId=<uuid>|none`. Zmiany cyklu zapisują `CYCLE_CHANGED` w historii; wpisy automatu cykli mają `actorAccountId: null`.
+
 ## Katalog tras i OpenAPI 3.1
 
 - Jednym źródłem prawdy dla OpenAPI jest `apps/web/src/server/routes.ts` połączony ze schematami Zod z `packages/contracts/src/index.ts`.

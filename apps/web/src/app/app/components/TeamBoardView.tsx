@@ -2,6 +2,7 @@
 
 import {
   ApiError,
+  type Cycle,
   type IssueListItem,
   type Label,
   type Team,
@@ -28,7 +29,7 @@ import {
 } from "@monorise-team/ui";
 import { ArrowDown, ArrowRightLeft, ArrowUp, Check, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { APP_PATHS, findTeamByKey, formatApiError } from "../app-views";
 import {
   applyBoardMove,
@@ -86,7 +87,12 @@ interface DropIndicator {
   readonly slotIndex: number;
 }
 
-function TeamBoardSurface({ team }: { team: Team }) {
+/** Tablica jednego cyklu (strona cyklu): tablica zespołu zawężona do zadań cyklu, z nagłówkiem cyklu. */
+export function CycleBoard({ team, cycle, header }: { team: Team; cycle: Cycle; header: ReactNode }) {
+  return <TeamBoardSurface key={`${team.id}:${cycle.id}`} team={team} cycle={cycle} header={header} />;
+}
+
+function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; header?: ReactNode }) {
   const { toast } = useToast();
   const {
     client,
@@ -128,6 +134,9 @@ function TeamBoardSurface({ team }: { team: Team }) {
 
   const canWrite = canWriteTeam(team.id);
   const canManage = canManageTeamById(team.id);
+  const fixedCycleId = cycle?.id;
+  // Nowe zadanie ze strony otwartego cyklu trafia od razu do tego cyklu
+  const cycleDefaults = cycle && cycle.status !== "COMPLETED" ? { cycleId: cycle.id } : {};
 
   useEffect(() => {
     registerSearchFocus(() => {
@@ -170,13 +179,14 @@ function TeamBoardSurface({ team }: { team: Team }) {
       sort: "manual" as const,
       includeCompleted: true,
       limit: 100,
+      ...(fixedCycleId ? { cycleId: fixedCycleId } : {}),
       ...(assigneeFilter ? { assignee: assigneeFilter } : {}),
       ...(labelFilter ? { labelId: labelFilter } : {}),
       ...(priorityFilter !== "" ? { priority: Number(priorityFilter) } : {}),
       ...(searchQuery ? { q: searchQuery } : {}),
       ...(cursor ? { cursor } : {}),
     }),
-    [team.id, assigneeFilter, labelFilter, priorityFilter, searchQuery],
+    [team.id, fixedCycleId, assigneeFilter, labelFilter, priorityFilter, searchQuery],
   );
 
   const boardFetchKey = useMemo(
@@ -356,7 +366,9 @@ function TeamBoardSurface({ team }: { team: Team }) {
   if (!canRead) {
     return (
       <div className="flex flex-col gap-5">
-        <TeamHeader team={team} activeTab="board" canWrite={false} canManage={canManage} onNewIssue={() => {}} />
+        {header ?? (
+          <TeamHeader team={team} activeTab="board" canWrite={false} canManage={canManage} onNewIssue={() => {}} />
+        )}
         <Banner tone="warning" message="Twoja rola nie obejmuje podglądu zadań w tym zespole." />
       </div>
     );
@@ -364,13 +376,15 @@ function TeamBoardSurface({ team }: { team: Team }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <TeamHeader
-        team={team}
-        activeTab="board"
-        canWrite={canWrite}
-        canManage={canManage}
-        onNewIssue={() => openCreateIssue({ teamId: team.id })}
-      />
+      {header ?? (
+        <TeamHeader
+          team={team}
+          activeTab="board"
+          canWrite={canWrite}
+          canManage={canManage}
+          onNewIssue={() => openCreateIssue({ teamId: team.id })}
+        />
+      )}
 
       {/* Pasek filtrów tablicy */}
       <div className="flex flex-wrap items-center gap-2 rounded-card border border-border-primary bg-bg-secondary/50 p-3">
@@ -496,7 +510,7 @@ function TeamBoardSurface({ team }: { team: Team }) {
                       size="xs"
                       iconOnly
                       aria-label={`Dodaj zadanie w statusie ${column.state.name}`}
-                      onClick={() => openCreateIssue({ teamId: team.id, stateId: column.state.id })}
+                      onClick={() => openCreateIssue({ teamId: team.id, stateId: column.state.id, ...cycleDefaults })}
                     >
                       <Plus aria-hidden />
                     </Button>

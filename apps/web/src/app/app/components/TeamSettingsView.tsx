@@ -22,7 +22,7 @@ import {
   TextField,
   useToast,
 } from "@monorise-team/ui";
-import { ArrowDown, ArrowUp, CircleDot, KeyRound, Pencil, Plus, Tag, Trash2, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, CircleDot, KeyRound, Pencil, Plus, RefreshCcw, Tag, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -30,10 +30,18 @@ import { APP_PATHS, findTeamByKey, formatApiError, isValidTeamKey, normalizeTeam
 import { WORKFLOW_CATEGORY_LABELS, computeStateReorderUpdates } from "../issue-ui";
 import { useKivoTasks } from "../KivoTasksContext";
 import { ColorPicker, LabelPill, StateIcon, TeamHeader } from "./IssueBadges";
+import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
 
-type SettingsTabId = "general" | "states" | "labels";
+type SettingsTabId = "general" | "states" | "labels" | "cycles";
 
-export function TeamSettingsView({ teamKey }: { teamKey: string }) {
+const SETTINGS_TAB_IDS: readonly SettingsTabId[] = ["general", "states", "labels", "cycles"];
+
+/** Sekcja ustawień z adresu (np. `?tab=cycles` z zakładki „Cykle”); nieznana wartość otwiera „Ogólne”. */
+function parseSettingsTab(value: string | null | undefined): SettingsTabId {
+  return SETTINGS_TAB_IDS.find((id) => id === value) ?? "general";
+}
+
+export function TeamSettingsView({ teamKey, initialTab }: { teamKey: string; initialTab?: string }) {
   const { teams, teamsLoading } = useKivoTasks();
   const team = useMemo(() => findTeamByKey(teams, teamKey), [teams, teamKey]);
 
@@ -63,10 +71,16 @@ export function TeamSettingsView({ teamKey }: { teamKey: string }) {
     );
   }
 
-  return <TeamSettingsBody key={`${team.id}:${team.key}`} team={team} />;
+  return <TeamSettingsBody key={`${team.id}:${team.key}`} team={team} initialTab={parseSettingsTab(initialTab)} />;
 }
 
-function TeamSettingsBody({ team }: { team: NonNullable<ReturnType<typeof findTeamByKey>> }) {
+function TeamSettingsBody({
+  team,
+  initialTab,
+}: {
+  team: NonNullable<ReturnType<typeof findTeamByKey>>;
+  initialTab: SettingsTabId;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const {
@@ -79,7 +93,7 @@ function TeamSettingsBody({ team }: { team: NonNullable<ReturnType<typeof findTe
     bumpIssuesRevision,
   } = useKivoTasks();
 
-  const [activeTab, setActiveTab] = useState<SettingsTabId>("general");
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
 
   // Team key form
   const [teamKeyInput, setTeamKeyInput] = useState(team.key);
@@ -410,6 +424,7 @@ function TeamSettingsBody({ team }: { team: NonNullable<ReturnType<typeof findTe
     { id: "general", label: "Ogólne", icon: <KeyRound aria-hidden /> },
     { id: "states", label: "Statusy obiegu", icon: <CircleDot aria-hidden /> },
     { id: "labels", label: "Etykiety", icon: <Tag aria-hidden /> },
+    { id: "cycles", label: "Cykle", icon: <RefreshCcw aria-hidden /> },
   ];
 
   return (
@@ -647,7 +662,7 @@ function TeamSettingsBody({ team }: { team: NonNullable<ReturnType<typeof findTe
               </form>
             </SettingSection>
           </>
-        ) : (
+        ) : activeTab === "labels" ? (
           <>
             <SettingSection
               title="Etykiety zespołu"
@@ -776,6 +791,8 @@ function TeamSettingsBody({ team }: { team: NonNullable<ReturnType<typeof findTe
               </form>
             </SettingSection>
           </>
+        ) : (
+          <TeamCycleSettingsSection team={team} />
         )}
       </SettingsLayout>
 

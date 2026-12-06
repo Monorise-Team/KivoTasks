@@ -11,12 +11,19 @@ export interface CreateIssueDefaults {
   readonly parentId?: string;
   readonly projectId?: string;
   readonly projectMilestoneId?: string;
+  readonly cycleId?: string;
   readonly defaultAssignToMe?: boolean;
 }
 
 export interface ActiveProjectCreateDefaults {
   readonly teamId: string;
   readonly projectId: string;
+}
+
+/** Domyślne wartości nowego zadania na stronie cyklu (skrót `c` podstawia zespół i cykl). */
+export interface ActiveCycleCreateDefaults {
+  readonly teamId: string;
+  readonly cycleId: string;
 }
 
 export interface KivoTasksContextValue {
@@ -27,6 +34,7 @@ export interface KivoTasksContextValue {
   readonly teamsError: string | null;
   readonly currentTeamKey: string | null;
   readonly activeProjectCreateDefaults: ActiveProjectCreateDefaults | null;
+  readonly activeCycleCreateDefaults: ActiveCycleCreateDefaults | null;
   readonly capabilityOverrides: TeamCapabilityOverrides;
   readonly issuesRevision: number;
   readonly projectsRevision: number;
@@ -48,6 +56,7 @@ export interface KivoTasksContextValue {
   readonly openCreateProject: () => void;
   readonly setActiveIssueTeamKey: (teamKey: string | null) => void;
   readonly setActiveProjectCreateDefaults: (defaults: ActiveProjectCreateDefaults | null) => void;
+  readonly setActiveCycleCreateDefaults: (defaults: ActiveCycleCreateDefaults | null) => void;
   readonly registerSearchFocus: (focusFn: (() => void) | null) => void;
   readonly bumpIssuesRevision: () => void;
   readonly bumpProjectsRevision: () => void;

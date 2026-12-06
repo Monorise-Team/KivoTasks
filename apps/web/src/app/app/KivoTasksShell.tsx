@@ -34,6 +34,7 @@ import {
   Moon,
   Palette,
   Plus,
+  RefreshCcw,
   RefreshCw,
   Search,
   Settings,
@@ -48,9 +49,11 @@ import {
   canReadIssues,
   canWriteIssues,
   parseAppRoute,
+  teamKeyFromRoute,
   type AppRouteMatch,
 } from "./app-views";
 import { StateIcon } from "./components/IssueBadges";
+import { pickCurrentCycle } from "./cycle-ui";
 import { formatPriorityLabel, orderPaletteSearchResults } from "./issue-ui";
 import { useKivoTasks } from "./KivoTasksContext";
 import { buildShortcutHelpCategories } from "./shortcuts";
@@ -64,7 +67,7 @@ export interface KivoTasksShellProps {
 
 /**
  * Szkielet zalogowanej aplikacji KivoTasks: pasek boczny z zespołami, paleta poleceń `⌘K` z wyszukiwaniem
- * zadań `/api/v1/search`, globalne skróty (`c`, `/`, `g i`, `g t`, `g b`, `g w`, `?`) i karta treści.
+ * zadań `/api/v1/search`, globalne skróty (`c`, `/`, `g i`, `g t`, `g b`, `g c`, `g w`, `?`) i karta treści.
  */
 export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearch, children }: KivoTasksShellProps) {
   const router = useRouter();
@@ -75,7 +78,9 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     me,
     teams,
     currentTeamKey,
+    todayYmd,
     activeProjectCreateDefaults,
+    activeCycleCreateDefaults,
     capabilityOverrides,
     inboxUnreadCount,
     busy,
@@ -93,6 +98,15 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
   const canRead = canReadIssues(me.capabilities);
   const canWrite = canWriteIssues(me.capabilities);
   const boardTeamKey = currentTeamKey ?? teams[0]?.key ?? null;
+
+  // `g c` prowadzi do bieżącego cyklu bieżącego zespołu, a gdy ten nie ma cykli, do pierwszego zespołu z cyklami
+  const cyclesTeam = useMemo(() => {
+    const active = currentTeamKey
+      ? teams.find((team) => team.key.toUpperCase() === currentTeamKey.toUpperCase())
+      : undefined;
+    if (active?.cyclesEnabled) return active;
+    return teams.find((team) => team.cyclesEnabled) ?? null;
+  }, [teams, currentTeamKey]);
 
   const navigate = useCallback(
     (href: string) => {
@@ -115,6 +129,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
   const handleNewIssue = useCallback(() => {
     if (!canWrite || teams.length === 0) return;
     if (
+      (route.kind === "cycle-detail" || route.kind === "cycle-board") &&
+      activeCycleCreateDefaults &&
+      activeCycleCreateDefaults.cycleId === route.cycleId
+    ) {
+      openCreateIssue({ teamId: activeCycleCreateDefaults.teamId, cycleId: activeCycleCreateDefaults.cycleId });
+      return;
+    }
+    if (
       (route.kind === "project-detail" || route.kind === "project-issues") &&
       activeProjectCreateDefaults &&
       activeProjectCreateDefaults.projectId === route.projectId
@@ -132,7 +154,19 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       teamId: activeTeam?.id,
       defaultAssignToMe: route.kind === "my-issues",
     });
-  }, [canWrite, teams, currentTeamKey, activeProjectCreateDefaults, openCreateIssue, route]);
+  }, [canWrite, teams, currentTeamKey, activeProjectCreateDefaults, activeCycleCreateDefaults, openCreateIssue, route]);
+
+  const goToCurrentCycle = useCallback(async () => {
+    if (!cyclesTeam) return;
+    try {
+      const result = await client.cycles.list(cyclesTeam.id, { status: "active" });
+      const cycle = pickCurrentCycle(result.items, todayYmd);
+      navigate(cycle ? APP_PATHS.cycleDetail(cyclesTeam.key, cycle.id) : APP_PATHS.teamCycles(cyclesTeam.key));
+    } catch {
+      // Gdy nie da się pobrać cykli, pokazujemy zakładkę cykli z komunikatem błędu
+      navigate(APP_PATHS.teamCycles(cyclesTeam.key));
+    }
+  }, [client, cyclesTeam, todayYmd, navigate]);
 
   const handleToggleThemeMode = useCallback(() => {
     setAppearance({ mode: resolvedMode === "dark" ? "light" : "dark" });
@@ -182,11 +216,16 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         },
       },
       {
+        shortcut: "g c",
+        enabled: Boolean(cyclesTeam),
+        handler: () => void goToCurrentCycle(),
+      },
+      {
         shortcut: "g w",
         handler: () => navigate(APP_PATHS.appearance),
       },
     ],
-    [canWrite, teams.length, handleNewIssue, handleSlashShortcut, navigate, boardTeamKey],
+    [canWrite, teams.length, handleNewIssue, handleSlashShortcut, navigate, boardTeamKey, cyclesTeam, goToCurrentCycle],
   );
 
   useHotkeys(hotkeys, { ignoreWhenModalOpen: true });
@@ -315,6 +354,18 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             },
           ]
         : []),
+      ...(cyclesTeam
+        ? [
+            {
+              id: "go-current-cycle",
+              label: `Bieżący cykl zespołu ${cyclesTeam.key}`,
+              icon: <RefreshCcw size={16} aria-hidden />,
+              shortcut: "g c",
+              keywords: ["cykl", "cykle", "cycle", "sprint", "iteracja", cyclesTeam.key.toLowerCase()],
+              onSelect: () => void goToCurrentCycle(),
+            },
+          ]
+        : []),
       {
         id: "go-appearance",
         label: "Wygląd",
@@ -343,6 +394,18 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           keywords: [team.key, team.name, "tablica", "board"],
           onSelect: () => navigate(APP_PATHS.teamBoard(team.key)),
         },
+        ...(team.cyclesEnabled
+          ? [
+              {
+                id: `team-cycles-${team.id}`,
+                label: `Cykle: ${team.key} · ${team.name}`,
+                description: "Bieżący, przyszłe i zamknięte cykle zespołu",
+                icon: <RefreshCcw size={16} aria-hidden />,
+                keywords: [team.key, team.name, "cykle", "cycles", "sprint"],
+                onSelect: () => navigate(APP_PATHS.teamCycles(team.key)),
+              },
+            ]
+          : []),
         {
           id: `team-members-${team.id}`,
           label: `Członkowie: ${team.key} · ${team.name}`,
@@ -356,9 +419,9 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         items.push({
           id: `team-settings-${team.id}`,
           label: `Ustawienia: ${team.key} · ${team.name}`,
-          description: "Klucz zespołu, statusy obiegu i etykiety",
+          description: "Klucz zespołu, statusy obiegu, etykiety i cykle",
           icon: <Settings size={16} aria-hidden />,
-          keywords: [team.key, team.name, "ustawienia", "statusy", "etykiety"],
+          keywords: [team.key, team.name, "ustawienia", "statusy", "etykiety", "cykle"],
           onSelect: () => navigate(APP_PATHS.teamSettings(team.key)),
         });
       }
@@ -386,6 +449,8 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     signOut,
     navigate,
     boardTeamKey,
+    cyclesTeam,
+    goToCurrentCycle,
     me.capabilities,
     capabilityOverrides,
   ]);
@@ -395,11 +460,12 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       buildShortcutHelpCategories({
         canWriteIssues: canWrite && teams.length > 0,
         hasBoardTarget: Boolean(boardTeamKey),
+        hasCycleTarget: Boolean(cyclesTeam),
       }),
-    [canWrite, teams.length, boardTeamKey],
+    [canWrite, teams.length, boardTeamKey, cyclesTeam],
   );
 
-  const isBoardRoute = route.kind === "team-board" || route.kind === "project-issues";
+  const isBoardRoute = route.kind === "team-board" || route.kind === "cycle-board" || route.kind === "project-issues";
 
   return (
     <AppShell>
@@ -576,13 +642,7 @@ function SidebarTeamsList({
   onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { collapsed } = useSidebar();
-  const activeTeamKey =
-    route.kind === "team-issues" ||
-    route.kind === "team-board" ||
-    route.kind === "team-members" ||
-    route.kind === "team-settings"
-      ? route.teamKey.toUpperCase()
-      : null;
+  const activeTeamKey = teamKeyFromRoute(route)?.toUpperCase() ?? null;
 
   return (
     <SidebarAccordion title="Twoje zespoły" visibleCount={6}>
@@ -590,6 +650,7 @@ function SidebarTeamsList({
         const isCurrentTeam = activeTeamKey === team.key.toUpperCase();
         const issuesHref = APP_PATHS.teamIssues(team.key);
         const boardHref = APP_PATHS.teamBoard(team.key);
+        const cyclesHref = APP_PATHS.teamCycles(team.key);
         const membersHref = APP_PATHS.teamMembers(team.key);
         const settingsHref = APP_PATHS.teamSettings(team.key);
 
@@ -615,6 +676,17 @@ function SidebarTeamsList({
                   active={route.kind === "team-board"}
                   onClick={onLinkClick(boardHref)}
                 />
+                {team.cyclesEnabled ? (
+                  <SidebarLink
+                    href={cyclesHref}
+                    icon={<RefreshCcw aria-hidden />}
+                    label="Cykle"
+                    active={
+                      route.kind === "team-cycles" || route.kind === "cycle-detail" || route.kind === "cycle-board"
+                    }
+                    onClick={onLinkClick(cyclesHref)}
+                  />
+                ) : null}
                 <SidebarLink
                   href={membersHref}
                   icon={<Users aria-hidden />}
