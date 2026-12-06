@@ -159,6 +159,20 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
       const fileName = readString(before, "fileName");
       return fileName ? `${actor} usuwa załącznik ${fileName}` : `${actor} usuwa załącznik`;
     }
+    case "PROJECT_CHANGED": {
+      if (readBoolean(after, "redacted") === true) {
+        return `${actor} przypisuje projekt (projekt niedostępny)`;
+      }
+      const nextName = readString(after, "name");
+      return nextName ? `${actor} przypisuje projekt ${nextName}` : `${actor} odpina projekt`;
+    }
+    case "MILESTONE_CHANGED": {
+      if (readBoolean(after, "redacted") === true) {
+        return `${actor} ustawia kamień milowy (kamień milowy niedostępny)`;
+      }
+      const nextName = readString(after, "name");
+      return nextName ? `${actor} ustawia kamień milowy ${nextName}` : `${actor} odpina kamień milowy`;
+    }
   }
 }
 

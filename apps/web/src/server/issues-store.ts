@@ -40,6 +40,9 @@ export interface CreateIssueStoreInput {
   dueDate: string | null;
   estimate: number | null;
   parentId: string | null;
+  projectId?: string | null;
+  projectMilestoneId?: string | null;
+  readableTeamIds?: TeamFilterScope;
 }
 
 export interface UpdateIssueStoreInput {
@@ -52,11 +55,15 @@ export interface UpdateIssueStoreInput {
   dueDate?: string | null;
   estimate?: number | null;
   parentId?: string | null;
+  projectId?: string | null;
+  projectMilestoneId?: string | null;
   sortOrder?: number;
 }
 
 export type AssigneeStoreFilter = { type: "none" } | { type: "account"; accountId: string };
 export type ParentStoreFilter = { type: "none" } | { type: "issue"; issueId: string };
+export type ProjectStoreFilter = { type: "none" } | { type: "project"; projectId: string };
+export type ProjectMilestoneStoreFilter = { type: "none" } | { type: "milestone"; milestoneId: string };
 
 export interface ListIssuesStoreParams {
   readableTeamIds: TeamFilterScope;
@@ -67,6 +74,8 @@ export interface ListIssuesStoreParams {
   labelId?: string;
   priority?: number;
   parentId?: ParentStoreFilter;
+  projectId?: ProjectStoreFilter;
+  projectMilestoneId?: ProjectMilestoneStoreFilter;
   q?: string;
   identifier?: { key: string; number: number } | null;
   tsQuery?: string | null;
