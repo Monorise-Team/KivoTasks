@@ -13,6 +13,7 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as attachmentById from "@/app/api/v1/attachments/[attachmentId]/route";
 import * as attachmentContent from "@/app/api/v1/attachments/[attachmentId]/content/route";
+import * as calendarDaysOff from "@/app/api/v1/calendar/days-off/route";
 import * as health from "@/app/api/v1/health/route";
 import * as inbox from "@/app/api/v1/inbox/route";
 import * as inboxById from "@/app/api/v1/inbox/[itemId]/route";
@@ -132,6 +133,7 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/attachments/{attachmentId}/content": adapt(attachmentContent.GET),
   "DELETE /api/v1/attachments/{attachmentId}": adapt(attachmentById.DELETE),
   "GET /api/v1/storage": adapt(storage.GET),
+  "GET /api/v1/calendar/days-off": adapt(calendarDaysOff.GET),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -312,6 +314,7 @@ await defineProductContractTests({
     { method: "DELETE", path: `/api/v1/attachments/${DUMMY_UUID_1}` },
     // Trasa `/storage` zwraca zużycie miejsca firmy po sprawdzeniu dostępu do produktu (bez osobnego uprawnienia roli)
     { method: "GET", path: "/api/v1/storage", skipPermissionCheck: true },
+    { method: "GET", path: "/api/v1/calendar/days-off?year=2026" },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {

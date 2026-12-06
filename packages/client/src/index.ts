@@ -8,6 +8,7 @@ import {
   type ApiResponse,
   type CommentReactionEmoji,
   type CommentReactionsResult,
+  type CompanyDaysOff,
   type CreateIssueCommentInput,
   type CreateIssueInput,
   type CreateIssueRelationInput,
@@ -286,6 +287,10 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
     search: {
       issues: (q: string) => request<SearchIssuesResult>("GET", `/search?q=${encodeURIComponent(q)}`),
     },
+    calendar: {
+      daysOff: (year: number) =>
+        request<CompanyDaysOff>("GET", `/calendar/days-off?year=${encodeURIComponent(String(year))}`),
+    },
   };
 }
 
@@ -293,6 +298,7 @@ export {
   ATTACHMENT_CONTENT_TYPES,
   COLOR_TOKENS,
   COMMENT_REACTION_EMOJIS,
+  COMPANY_DAY_OFF_KINDS,
   DEFAULT_WORKFLOW_STATES,
   INBOX_FILTERS,
   INBOX_ITEM_KINDS,
@@ -311,6 +317,10 @@ export {
   type CommentReactionEmoji,
   type CommentReactionSummary,
   type CommentReactionsResult,
+  type CompanyDayOff,
+  type CompanyDayOffKind,
+  type CompanyDaysOff,
+  type CompanyDaysOffQuery,
   type CoreUnitType,
   type CreateIssueCommentInput,
   type CreateIssueInput,

@@ -795,4 +795,35 @@ export const StorageUsage = z.object({
 });
 export type StorageUsage = z.infer<typeof StorageUsage>;
 
+// ── Kalendarz dni wolnych firmy (K-05, ADR-0107) ────────────────────────────
+
+export const COMPANY_DAY_OFF_KINDS = ["STATUTORY", "COMPANY_DAY_OFF"] as const;
+export const CompanyDayOffKind = z.enum(COMPANY_DAY_OFF_KINDS);
+export type CompanyDayOffKind = z.infer<typeof CompanyDayOffKind>;
+
+export const CompanyDayOff = z.object({
+  date: DateOnlyString,
+  kind: CompanyDayOffKind,
+  name: z.string(),
+});
+export type CompanyDayOff = z.infer<typeof CompanyDayOff>;
+
+export const CompanyDaysOff = z.object({
+  year: z.number().int().min(2000).max(2100),
+  days: z.array(CompanyDayOff),
+});
+export type CompanyDaysOff = z.infer<typeof CompanyDaysOff>;
+
+export const CompanyDaysOffQuery = z.object({
+  year: z.union([
+    z.number().int().min(2000).max(2100),
+    z
+      .string()
+      .regex(/^\d{4}$/, "Podaj czterocyfrowy rok (2000-2100)")
+      .transform((value) => Number(value))
+      .pipe(z.number().int().min(2000).max(2100)),
+  ]),
+});
+export type CompanyDaysOffQuery = z.input<typeof CompanyDaysOffQuery>;
+
 export * from "./permissions.js";
