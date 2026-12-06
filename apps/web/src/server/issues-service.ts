@@ -23,7 +23,14 @@ import {
   normalizeRelationForStorage,
   parseIssueIdentifier,
 } from "./issue-helpers";
-import { getIssuesStore, type AssigneeStoreFilter, type IssueLookup, type ParentStoreFilter } from "./issues-store";
+import {
+  getIssuesStore,
+  type AssigneeStoreFilter,
+  type IssueLookup,
+  type ParentStoreFilter,
+  type ProjectMilestoneStoreFilter,
+  type ProjectStoreFilter,
+} from "./issues-store";
 import { notifyIssueAssigned, resolveAssignmentActorName, shouldNotifyIssueAssignment } from "./notifications";
 import {
   canReadTeam,
@@ -87,6 +94,20 @@ export async function listIssues(
     parentId = { type: "issue", issueId: parsed.parentId };
   }
 
+  let projectId: ProjectStoreFilter | undefined;
+  if (parsed.projectId === "none") {
+    projectId = { type: "none" };
+  } else if (parsed.projectId !== undefined) {
+    projectId = { type: "project", projectId: parsed.projectId };
+  }
+
+  let projectMilestoneId: ProjectMilestoneStoreFilter | undefined;
+  if (parsed.projectMilestoneId === "none") {
+    projectMilestoneId = { type: "none" };
+  } else if (parsed.projectMilestoneId !== undefined) {
+    projectMilestoneId = { type: "milestone", milestoneId: parsed.projectMilestoneId };
+  }
+
   const trimmedQuery = parsed.q && parsed.q.length > 0 ? parsed.q : undefined;
   const identifier = trimmedQuery ? parseIssueIdentifier(trimmedQuery) : null;
   const tsQuery = trimmedQuery ? buildPrefixTsQuery(trimmedQuery) : null;
@@ -100,6 +121,8 @@ export async function listIssues(
     labelId: parsed.labelId,
     priority: parsed.priority,
     parentId,
+    projectId,
+    projectMilestoneId,
     q: trimmedQuery,
     identifier,
     tsQuery,
@@ -143,6 +166,9 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     dueDate: input.dueDate ?? null,
     estimate: input.estimate ?? null,
     parentId: input.parentId ?? null,
+    projectId: input.projectId ?? null,
+    projectMilestoneId: input.projectMilestoneId ?? null,
+    readableTeamIds: readableIssueTeamsFilter(snapshot),
   });
 
   if (
@@ -231,6 +257,8 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
       dueDate: input.dueDate,
       estimate: input.estimate,
       parentId: input.parentId,
+      projectId: input.projectId,
+      projectMilestoneId: input.projectMilestoneId,
       sortOrder: input.sortOrder,
     },
     visibleTeams,

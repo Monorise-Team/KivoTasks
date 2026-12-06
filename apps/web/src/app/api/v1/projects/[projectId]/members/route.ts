@@ -1,0 +1,11 @@
+import { parseUuidParam, readJson, route } from "@/server/api";
+import { requireUser } from "@/server/auth";
+import { addProjectMember } from "@/server/projects-service";
+
+export const dynamic = "force-dynamic";
+
+export const POST = route<{ projectId: string }>(async ({ request, params }) => {
+  const caller = await requireUser(request);
+  const projectId = parseUuidParam(params.projectId, "projectId", "Niepoprawny identyfikator projektu");
+  return addProjectMember(caller, projectId, await readJson(request));
+});

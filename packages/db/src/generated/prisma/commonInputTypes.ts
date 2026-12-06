@@ -389,6 +389,40 @@ export type EnumInboxItemKindWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumInboxItemKindFilter<$PrismaModel>
 }
 
+export type EnumProjectStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectStatus | Prisma.EnumProjectStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectStatusFilter<$PrismaModel> | $Enums.ProjectStatus
+}
+
+export type EnumProjectStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectStatus | Prisma.EnumProjectStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProjectStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectStatusFilter<$PrismaModel>
+}
+
+export type EnumProjectHealthFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectHealth | Prisma.EnumProjectHealthFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectHealthFilter<$PrismaModel> | $Enums.ProjectHealth
+}
+
+export type EnumProjectHealthWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectHealth | Prisma.EnumProjectHealthFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectHealthWithAggregatesFilter<$PrismaModel> | $Enums.ProjectHealth
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectHealthFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectHealthFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -733,6 +767,40 @@ export type NestedEnumInboxItemKindWithAggregatesFilter<$PrismaModel = never> = 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumInboxItemKindFilter<$PrismaModel>
   _max?: Prisma.NestedEnumInboxItemKindFilter<$PrismaModel>
+}
+
+export type NestedEnumProjectStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectStatus | Prisma.EnumProjectStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectStatusFilter<$PrismaModel> | $Enums.ProjectStatus
+}
+
+export type NestedEnumProjectStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectStatus | Prisma.EnumProjectStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProjectStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumProjectHealthFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectHealth | Prisma.EnumProjectHealthFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectHealthFilter<$PrismaModel> | $Enums.ProjectHealth
+}
+
+export type NestedEnumProjectHealthWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProjectHealth | Prisma.EnumProjectHealthFieldRefInput<$PrismaModel>
+  in?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProjectHealth[] | Prisma.ListEnumProjectHealthFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProjectHealthWithAggregatesFilter<$PrismaModel> | $Enums.ProjectHealth
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProjectHealthFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProjectHealthFilter<$PrismaModel>
 }
 
 

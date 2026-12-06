@@ -67,7 +67,12 @@ export const ModelName = {
   IssueAttachment: 'IssueAttachment',
   IssueSubscriber: 'IssueSubscriber',
   InboxItem: 'InboxItem',
-  EmployeeAbsence: 'EmployeeAbsence'
+  EmployeeAbsence: 'EmployeeAbsence',
+  Project: 'Project',
+  ProjectTeam: 'ProjectTeam',
+  ProjectMember: 'ProjectMember',
+  ProjectMilestone: 'ProjectMilestone',
+  ProjectUpdate: 'ProjectUpdate'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -175,6 +180,8 @@ export const IssueScalarFieldEnum = {
   dueDate: 'dueDate',
   estimate: 'estimate',
   parentId: 'parentId',
+  projectId: 'projectId',
+  projectMilestoneId: 'projectMilestoneId',
   sortOrder: 'sortOrder',
   startedAt: 'startedAt',
   completedAt: 'completedAt',
@@ -319,6 +326,80 @@ export const EmployeeAbsenceScalarFieldEnum = {
 } as const
 
 export type EmployeeAbsenceScalarFieldEnum = (typeof EmployeeAbsenceScalarFieldEnum)[keyof typeof EmployeeAbsenceScalarFieldEnum]
+
+
+export const ProjectScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  description: 'description',
+  color: 'color',
+  status: 'status',
+  leadAccountId: 'leadAccountId',
+  startDate: 'startDate',
+  targetDate: 'targetDate',
+  sortOrder: 'sortOrder',
+  creatorAccountId: 'creatorAccountId',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  canceledAt: 'canceledAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  archivedAt: 'archivedAt'
+} as const
+
+export type ProjectScalarFieldEnum = (typeof ProjectScalarFieldEnum)[keyof typeof ProjectScalarFieldEnum]
+
+
+export const ProjectTeamScalarFieldEnum = {
+  organizationId: 'organizationId',
+  projectId: 'projectId',
+  teamId: 'teamId',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectTeamScalarFieldEnum = (typeof ProjectTeamScalarFieldEnum)[keyof typeof ProjectTeamScalarFieldEnum]
+
+
+export const ProjectMemberScalarFieldEnum = {
+  organizationId: 'organizationId',
+  projectId: 'projectId',
+  accountId: 'accountId',
+  createdAt: 'createdAt'
+} as const
+
+export type ProjectMemberScalarFieldEnum = (typeof ProjectMemberScalarFieldEnum)[keyof typeof ProjectMemberScalarFieldEnum]
+
+
+export const ProjectMilestoneScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  projectId: 'projectId',
+  name: 'name',
+  description: 'description',
+  targetDate: 'targetDate',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ProjectMilestoneScalarFieldEnum = (typeof ProjectMilestoneScalarFieldEnum)[keyof typeof ProjectMilestoneScalarFieldEnum]
+
+
+export const ProjectUpdateScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  projectId: 'projectId',
+  authorAccountId: 'authorAccountId',
+  health: 'health',
+  body: 'body',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  editedAt: 'editedAt',
+  deletedAt: 'deletedAt'
+} as const
+
+export type ProjectUpdateScalarFieldEnum = (typeof ProjectUpdateScalarFieldEnum)[keyof typeof ProjectUpdateScalarFieldEnum]
 
 
 export const SortOrder = {

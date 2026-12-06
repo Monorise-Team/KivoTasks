@@ -44,10 +44,33 @@ export const IssueEventType = {
   RELATION_REMOVED: 'RELATION_REMOVED',
   DELETED: 'DELETED',
   ATTACHMENT_ADDED: 'ATTACHMENT_ADDED',
-  ATTACHMENT_REMOVED: 'ATTACHMENT_REMOVED'
+  ATTACHMENT_REMOVED: 'ATTACHMENT_REMOVED',
+  PROJECT_CHANGED: 'PROJECT_CHANGED',
+  MILESTONE_CHANGED: 'MILESTONE_CHANGED'
 } as const
 
 export type IssueEventType = (typeof IssueEventType)[keyof typeof IssueEventType]
+
+
+export const ProjectStatus = {
+  BACKLOG: 'BACKLOG',
+  PLANNED: 'PLANNED',
+  STARTED: 'STARTED',
+  PAUSED: 'PAUSED',
+  COMPLETED: 'COMPLETED',
+  CANCELED: 'CANCELED'
+} as const
+
+export type ProjectStatus = (typeof ProjectStatus)[keyof typeof ProjectStatus]
+
+
+export const ProjectHealth = {
+  ON_TRACK: 'ON_TRACK',
+  AT_RISK: 'AT_RISK',
+  OFF_TRACK: 'OFF_TRACK'
+} as const
+
+export type ProjectHealth = (typeof ProjectHealth)[keyof typeof ProjectHealth]
 
 
 export const InboxItemKind = {

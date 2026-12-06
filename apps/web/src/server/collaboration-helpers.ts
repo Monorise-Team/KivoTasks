@@ -243,6 +243,17 @@ export interface IssueEventParentSnapshot {
   readonly identifier: string;
 }
 
+export interface IssueEventNamedSnapshot {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface IssueEventMilestoneSnapshot {
+  readonly id: string;
+  readonly name: string;
+  readonly projectId: string;
+}
+
 export interface IssueEventDiffSnapshot {
   readonly title: string;
   readonly description: string | null;
@@ -253,6 +264,8 @@ export interface IssueEventDiffSnapshot {
   readonly dueDate: string | null;
   readonly estimate: number | null;
   readonly parent: IssueEventParentSnapshot | null;
+  readonly project?: IssueEventNamedSnapshot | null;
+  readonly milestone?: IssueEventMilestoneSnapshot | null;
 }
 
 export interface PendingIssueEvent {
@@ -360,6 +373,30 @@ export function buildIssueUpdateEvents(
     });
   }
 
+  const beforeProject = before.project ?? null;
+  const afterProject = after.project ?? null;
+  if ((beforeProject?.id ?? null) !== (afterProject?.id ?? null)) {
+    events.push({
+      type: "PROJECT_CHANGED",
+      before: beforeProject ? { id: beforeProject.id, name: beforeProject.name } : null,
+      after: afterProject ? { id: afterProject.id, name: afterProject.name } : null,
+    });
+  }
+
+  const beforeMilestone = before.milestone ?? null;
+  const afterMilestone = after.milestone ?? null;
+  if ((beforeMilestone?.id ?? null) !== (afterMilestone?.id ?? null)) {
+    events.push({
+      type: "MILESTONE_CHANGED",
+      before: beforeMilestone
+        ? { id: beforeMilestone.id, name: beforeMilestone.name, projectId: beforeMilestone.projectId }
+        : null,
+      after: afterMilestone
+        ? { id: afterMilestone.id, name: afterMilestone.name, projectId: afterMilestone.projectId }
+        : null,
+    });
+  }
+
   return events;
 }
 
@@ -367,6 +404,10 @@ export interface IssueEventTeamRefs {
   readonly relatedIssueTeamId?: string | null;
   readonly parentBeforeTeamId?: string | null;
   readonly parentAfterTeamId?: string | null;
+  readonly projectBeforeReadable?: boolean;
+  readonly projectAfterReadable?: boolean;
+  readonly milestoneBeforeReadable?: boolean;
+  readonly milestoneAfterReadable?: boolean;
 }
 
 function readTeamIdField(payload: IssueEventPayload, key: string): string | null {
@@ -404,6 +445,16 @@ function redactParentPayload(payload: IssueEventPayload): IssueEventPayload {
   if ("title" in redacted) {
     redacted.title = null;
   }
+  return redacted;
+}
+
+function redactNamedRefPayload(payload: IssueEventPayload): IssueEventPayload {
+  if (!payload) return null;
+  const redacted: Record<string, unknown> = { ...payload };
+  redacted.id = null;
+  redacted.name = null;
+  delete redacted.projectId;
+  redacted.redacted = true;
   return redacted;
 }
 
@@ -459,6 +510,38 @@ export function redactIssueEvent<
       }
     }
 
+    return changed ? { ...event, before: nextBefore, after: nextAfter } : event;
+  }
+
+  if (event.type === "PROJECT_CHANGED") {
+    let nextBefore = event.before;
+    let nextAfter = event.after;
+    let changed = false;
+
+    if (event.before && refs?.projectBeforeReadable !== true) {
+      nextBefore = redactNamedRefPayload(event.before);
+      changed = true;
+    }
+    if (event.after && refs?.projectAfterReadable !== true) {
+      nextAfter = redactNamedRefPayload(event.after);
+      changed = true;
+    }
+    return changed ? { ...event, before: nextBefore, after: nextAfter } : event;
+  }
+
+  if (event.type === "MILESTONE_CHANGED") {
+    let nextBefore = event.before;
+    let nextAfter = event.after;
+    let changed = false;
+
+    if (event.before && refs?.milestoneBeforeReadable !== true) {
+      nextBefore = redactNamedRefPayload(event.before);
+      changed = true;
+    }
+    if (event.after && refs?.milestoneAfterReadable !== true) {
+      nextAfter = redactNamedRefPayload(event.after);
+      changed = true;
+    }
     return changed ? { ...event, before: nextBefore, after: nextAfter } : event;
   }
 

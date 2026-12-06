@@ -39,7 +39,9 @@ import {
   IssueEventType,
   IssueLabelSummary,
   IssueListItem,
+  IssueMilestoneSummary,
   IssuePriority,
+  IssueProjectSummary,
   IssueReference,
   IssueRelationDirection,
   IssueRelationView,
@@ -47,6 +49,14 @@ import {
   IssueStateSummary,
   Label,
   Me,
+  ProjectHealth,
+  ProjectMilestone,
+  ProjectPerson,
+  ProjectProgress,
+  ProjectStatus,
+  ProjectSummary,
+  ProjectTeamSummary,
+  ProjectUpdate,
   StorageUsageState,
   Team,
   TeamCandidate,
@@ -205,6 +215,8 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("Label", Label);
   register("IssueStateSummary", IssueStateSummary);
   register("IssueLabelSummary", IssueLabelSummary);
+  register("IssueProjectSummary", IssueProjectSummary);
+  register("IssueMilestoneSummary", IssueMilestoneSummary);
   register("IssueReference", IssueReference);
   register("IssueRelationView", IssueRelationView);
   register("IssueListItem", IssueListItem);
@@ -226,6 +238,14 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("StorageUsageState", StorageUsageState);
   register("CompanyDayOffKind", CompanyDayOffKind);
   register("CompanyDayOff", CompanyDayOff);
+  register("ProjectStatus", ProjectStatus);
+  register("ProjectHealth", ProjectHealth);
+  register("ProjectProgress", ProjectProgress);
+  register("ProjectPerson", ProjectPerson);
+  register("ProjectTeamSummary", ProjectTeamSummary);
+  register("ProjectMilestone", ProjectMilestone);
+  register("ProjectUpdate", ProjectUpdate);
+  register("ProjectSummary", ProjectSummary);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {

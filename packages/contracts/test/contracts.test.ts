@@ -2,6 +2,7 @@ import { permissionKeySchema, permissionManifestSchema } from "@monorise-team/pe
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
+  AddProjectMemberInput,
   ApiErrorResponse,
   ApiListMeta,
   apiListSuccessSchema,
@@ -17,6 +18,9 @@ import {
   CreateIssueInput,
   CreateIssueRelationInput,
   CreateLabelInput,
+  CreateProjectInput,
+  CreateProjectMilestoneInput,
+  CreateProjectUpdateInput,
   CreateTeamInput,
   CreateWorkflowStateInput,
   DEFAULT_WORKFLOW_STATES,
@@ -35,12 +39,18 @@ import {
   KIVOTASKS_ROLE_TEMPLATES,
   Me,
   MemberAbsence,
+  PROJECT_HEALTHS,
+  PROJECT_STATUSES,
+  ProjectListQuery,
   STORAGE_USAGE_STATES,
   StorageUsage,
   TeamKey,
   TeamMember,
   UpdateInboxItemInput,
   UpdateIssueCommentInput,
+  UpdateProjectInput,
+  UpdateProjectMilestoneInput,
+  UpdateProjectUpdateInput,
 } from "../src/index.js";
 
 /** Minimalny schemat żądania `PUT /core/v1/products/{productKey}/role-templates` zgodny z MonoriseCore. */
@@ -279,7 +289,7 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(CommentReactionEmoji.parse("🚀")).toBe("🚀");
     expect(() => CommentReactionEmoji.parse("🔥")).toThrow();
 
-    expect(ISSUE_EVENT_TYPES).toHaveLength(15);
+    expect(ISSUE_EVENT_TYPES).toHaveLength(17);
     expect(ISSUE_EVENT_TYPES).toContain("CREATED");
     expect(ISSUE_EVENT_TYPES).toContain("DESCRIPTION_CHANGED");
     expect(ISSUE_EVENT_TYPES).toContain("RELATION_REMOVED");
@@ -422,5 +432,115 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(() => CompanyDaysOffQuery.parse({ year: "0x7ea" })).toThrow();
     expect(() => CompanyDaysOffQuery.parse({ year: "" })).toThrow();
     expect(() => CompanyDaysOffQuery.parse({})).toThrow();
+  });
+
+  it("waliduje schematy projektów, kamieni milowych, aktualizacji i filtrów projektów na zadaniach (etap 3a)", () => {
+    const SECOND_UUID = "019a0000-0000-7000-8000-000000000002";
+
+    expect(PROJECT_STATUSES).toEqual(["BACKLOG", "PLANNED", "STARTED", "PAUSED", "COMPLETED", "CANCELED"]);
+    expect(PROJECT_HEALTHS).toEqual(["ON_TRACK", "AT_RISK", "OFF_TRACK"]);
+    expect(ISSUE_EVENT_TYPES).toContain("PROJECT_CHANGED");
+    expect(ISSUE_EVENT_TYPES).toContain("MILESTONE_CHANGED");
+
+    const created = CreateProjectInput.parse({
+      name: "  Nowy portal  ",
+      teamIds: [SAMPLE_UUID],
+      startDate: "2026-12-01",
+      targetDate: "2026-12-31",
+    });
+    expect(created.name).toBe("Nowy portal");
+    expect(created.color).toBe("blue");
+    expect(created.status).toBe("PLANNED");
+
+    expect(() => CreateProjectInput.parse({ name: "", teamIds: [SAMPLE_UUID] })).toThrow();
+    expect(() => CreateProjectInput.parse({ name: "a".repeat(81), teamIds: [SAMPLE_UUID] })).toThrow();
+    expect(() => CreateProjectInput.parse({ name: "Ok", teamIds: [] })).toThrow();
+    expect(() => CreateProjectInput.parse({ name: "Ok", teamIds: [SAMPLE_UUID, SAMPLE_UUID] })).toThrow();
+    expect(() => CreateProjectInput.parse({ name: "Ok", teamIds: [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()] })).toThrow();
+    expect(() =>
+      CreateProjectInput.parse({
+        name: "Ok",
+        teamIds: [SAMPLE_UUID],
+        memberAccountIds: [SECOND_UUID, SECOND_UUID.toUpperCase()],
+      }),
+    ).toThrow();
+    const upperNormalized = CreateProjectInput.parse({
+      name: "Wielkie litery UUID",
+      teamIds: [SAMPLE_UUID.toUpperCase()],
+      leadAccountId: SECOND_UUID.toUpperCase(),
+      memberAccountIds: [SECOND_UUID.toUpperCase()],
+    });
+    expect(upperNormalized.teamIds).toEqual([SAMPLE_UUID]);
+    expect(upperNormalized.leadAccountId).toBe(SECOND_UUID);
+    expect(upperNormalized.memberAccountIds).toEqual([SECOND_UUID]);
+    expect(() =>
+      CreateProjectInput.parse({
+        name: "Ok",
+        teamIds: [SAMPLE_UUID],
+        startDate: "2026-12-10",
+        targetDate: "2026-12-01",
+      }),
+    ).toThrow();
+    expect(() =>
+      CreateProjectInput.parse({
+        name: "Ok",
+        teamIds: [SAMPLE_UUID],
+        description: "x".repeat(10_001),
+      }),
+    ).toThrow();
+
+    expect(() => UpdateProjectInput.parse({})).toThrow();
+    expect(UpdateProjectInput.parse({ archived: true })).toEqual({ archived: true });
+    expect(() => UpdateProjectInput.parse({ startDate: "2026-12-15", targetDate: "2026-12-01" })).toThrow();
+
+    expect(AddProjectMemberInput.parse({ accountId: SAMPLE_UUID })).toEqual({ accountId: SAMPLE_UUID });
+    expect(() => AddProjectMemberInput.parse({ accountId: "nie-uuid" })).toThrow();
+
+    expect(CreateProjectMilestoneInput.parse({ name: "Etap 1" })).toEqual({ name: "Etap 1" });
+    expect(() => CreateProjectMilestoneInput.parse({ name: "a".repeat(81) })).toThrow();
+    expect(() => CreateProjectMilestoneInput.parse({ name: "Ok", description: "d".repeat(2_001) })).toThrow();
+    expect(() => UpdateProjectMilestoneInput.parse({})).toThrow();
+
+    expect(CreateProjectUpdateInput.parse({ health: "ON_TRACK", body: "Zgodnie z planem" })).toEqual({
+      health: "ON_TRACK",
+      body: "Zgodnie z planem",
+    });
+    expect(() => CreateProjectUpdateInput.parse({ health: "ON_TRACK", body: "   " })).toThrow();
+    expect(() => CreateProjectUpdateInput.parse({ health: "ON_TRACK", body: "abc\u0000def" })).toThrow();
+    expect(() => CreateProjectUpdateInput.parse({ health: "ON_TRACK", body: "x".repeat(10_001) })).toThrow();
+    expect(() => UpdateProjectUpdateInput.parse({})).toThrow();
+
+    expect(ProjectListQuery.parse({})).toEqual({ includeArchived: false });
+    expect(ProjectListQuery.parse({ status: "STARTED", teamId: SAMPLE_UUID, includeArchived: "true" })).toEqual({
+      status: "STARTED",
+      teamId: SAMPLE_UUID,
+      includeArchived: true,
+    });
+
+    expect(
+      CreateIssueInput.parse({
+        teamId: SAMPLE_UUID,
+        title: "Zadanie w projekcie",
+        projectId: SAMPLE_UUID,
+        projectMilestoneId: SECOND_UUID,
+      }),
+    ).toMatchObject({ projectId: SAMPLE_UUID, projectMilestoneId: SECOND_UUID });
+
+    expect(() =>
+      CreateIssueInput.parse({
+        teamId: SAMPLE_UUID,
+        title: "Kamień bez projektu",
+        projectMilestoneId: SECOND_UUID,
+      }),
+    ).toThrow();
+
+    expect(IssueListQuery.parse({ projectId: "none", projectMilestoneId: "none" })).toMatchObject({
+      projectId: "none",
+      projectMilestoneId: "none",
+    });
+    expect(IssueListQuery.parse({ projectId: SAMPLE_UUID, projectMilestoneId: SECOND_UUID })).toMatchObject({
+      projectId: SAMPLE_UUID,
+      projectMilestoneId: SECOND_UUID,
+    });
   });
 });

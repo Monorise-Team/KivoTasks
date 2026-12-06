@@ -196,6 +196,21 @@ export function canManageTeam(snapshot: PermissionSnapshot, teamId: string): boo
   return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]), teamId);
 }
 
+/** Zwraca `true`, gdy osoba ma `projects.manage` na tym zespole. */
+export function canManageProjectsForTeam(snapshot: PermissionSnapshot, teamId: string): boolean {
+  return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]), teamId);
+}
+
+/** Zwraca `true`, gdy osoba ma `projects.manage` obejmujące wszystkie wskazane zespoły. */
+export function canManageProjectsForAllTeams(snapshot: PermissionSnapshot, teamIds: readonly string[]): boolean {
+  return teamIds.length > 0 && teamIds.every((teamId) => canManageProjectsForTeam(snapshot, teamId));
+}
+
+/** Zwraca `true`, gdy osoba widzi projekt (`issues.read` lub `issues.write` na co najmniej jednym zespole projektu). */
+export function canSeeProject(snapshot: PermissionSnapshot, projectTeamIds: readonly string[]): boolean {
+  return projectTeamIds.some((teamId) => canReadTeamIssues(snapshot, teamId));
+}
+
 /**
  * Zwraca zbiór zespołów, których zadania osoba może odczytywać (`issues.read` lub `issues.write`).
  * Zwraca `403 PERMISSION_DENIED` wyłącznie wtedy, gdy oba uprawnienia mają zakres `NONE`.
