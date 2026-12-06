@@ -134,3 +134,16 @@ export type ProjectMilestone = Prisma.ProjectMilestoneModel
  * Aktualizacja projektu ze stanem (zgodnie z planem, zagrożony, opóźniony) i treścią w Markdown.
  */
 export type ProjectUpdate = Prisma.ProjectUpdateModel
+/**
+ * Model Cycle
+ * Cykl zespołu (etap 3c-1, plan `Plans/kivotasks-stage-3/plan.md`). Daty to dni w strefie czasowej firmy z Core,
+ * `endsOn` to ostatni dzień cyklu (włącznie). Wynik `*AtClose` zapisuje zamknięcie cyklu; przed zamknięciem jest pusty.
+ */
+export type Cycle = Prisma.CycleModel
+/**
+ * Model CycleOrganization
+ * Firmy, w których co najmniej jeden zespół ma włączone cykle. Tylko identyfikatory firm, bez danych firmowych
+ * i bez RLS (jak `sessions` i `event_feed_cursors`): zadanie w tle cykli potrzebuje tej listy, bo RLS nie pozwala
+ * przejrzeć zespołów wszystkich firm naraz. Pracę dla każdej firmy wykonuje już pod RLS tej firmy.
+ */
+export type CycleOrganization = Prisma.CycleOrganizationModel
