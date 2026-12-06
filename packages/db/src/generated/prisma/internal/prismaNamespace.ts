@@ -418,7 +418,9 @@ export const ModelName = {
   ProjectTeam: 'ProjectTeam',
   ProjectMember: 'ProjectMember',
   ProjectMilestone: 'ProjectMilestone',
-  ProjectUpdate: 'ProjectUpdate'
+  ProjectUpdate: 'ProjectUpdate',
+  Cycle: 'Cycle',
+  CycleOrganization: 'CycleOrganization'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -434,7 +436,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2066,6 +2068,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Cycle: {
+      payload: Prisma.$CyclePayload<ExtArgs>
+      fields: Prisma.CycleFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CycleFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CycleFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>
+        }
+        findFirst: {
+          args: Prisma.CycleFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CycleFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>
+        }
+        findMany: {
+          args: Prisma.CycleFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>[]
+        }
+        create: {
+          args: Prisma.CycleCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>
+        }
+        createMany: {
+          args: Prisma.CycleCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CycleCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>[]
+        }
+        delete: {
+          args: Prisma.CycleDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>
+        }
+        update: {
+          args: Prisma.CycleUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>
+        }
+        deleteMany: {
+          args: Prisma.CycleDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CycleUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CycleUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>[]
+        }
+        upsert: {
+          args: Prisma.CycleUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CyclePayload>
+        }
+        aggregate: {
+          args: Prisma.CycleAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCycle>
+        }
+        groupBy: {
+          args: Prisma.CycleGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CycleGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CycleCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CycleCountAggregateOutputType> | number
+        }
+      }
+    }
+    CycleOrganization: {
+      payload: Prisma.$CycleOrganizationPayload<ExtArgs>
+      fields: Prisma.CycleOrganizationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CycleOrganizationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CycleOrganizationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>
+        }
+        findFirst: {
+          args: Prisma.CycleOrganizationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CycleOrganizationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>
+        }
+        findMany: {
+          args: Prisma.CycleOrganizationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>[]
+        }
+        create: {
+          args: Prisma.CycleOrganizationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>
+        }
+        createMany: {
+          args: Prisma.CycleOrganizationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CycleOrganizationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>[]
+        }
+        delete: {
+          args: Prisma.CycleOrganizationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>
+        }
+        update: {
+          args: Prisma.CycleOrganizationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>
+        }
+        deleteMany: {
+          args: Prisma.CycleOrganizationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CycleOrganizationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CycleOrganizationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>[]
+        }
+        upsert: {
+          args: Prisma.CycleOrganizationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CycleOrganizationPayload>
+        }
+        aggregate: {
+          args: Prisma.CycleOrganizationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCycleOrganization>
+        }
+        groupBy: {
+          args: Prisma.CycleOrganizationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CycleOrganizationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CycleOrganizationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CycleOrganizationCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2145,7 +2295,12 @@ export const TeamScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   archivedAt: 'archivedAt',
-  coreVersion: 'coreVersion'
+  coreVersion: 'coreVersion',
+  cyclesEnabled: 'cyclesEnabled',
+  cycleDurationWeeks: 'cycleDurationWeeks',
+  cycleStartWeekday: 'cycleStartWeekday',
+  cycleUpcomingCount: 'cycleUpcomingCount',
+  nextCycleNumber: 'nextCycleNumber'
 } as const
 
 export type TeamScalarFieldEnum = (typeof TeamScalarFieldEnum)[keyof typeof TeamScalarFieldEnum]
@@ -2196,6 +2351,7 @@ export const IssueScalarFieldEnum = {
   parentId: 'parentId',
   projectId: 'projectId',
   projectMilestoneId: 'projectMilestoneId',
+  cycleId: 'cycleId',
   sortOrder: 'sortOrder',
   startedAt: 'startedAt',
   completedAt: 'completedAt',
@@ -2416,6 +2572,34 @@ export const ProjectUpdateScalarFieldEnum = {
 export type ProjectUpdateScalarFieldEnum = (typeof ProjectUpdateScalarFieldEnum)[keyof typeof ProjectUpdateScalarFieldEnum]
 
 
+export const CycleScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  number: 'number',
+  name: 'name',
+  startsOn: 'startsOn',
+  endsOn: 'endsOn',
+  completedAt: 'completedAt',
+  issueCountAtClose: 'issueCountAtClose',
+  completedCountAtClose: 'completedCountAtClose',
+  canceledCountAtClose: 'canceledCountAtClose',
+  rolledOverCount: 'rolledOverCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CycleScalarFieldEnum = (typeof CycleScalarFieldEnum)[keyof typeof CycleScalarFieldEnum]
+
+
+export const CycleOrganizationScalarFieldEnum = {
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type CycleOrganizationScalarFieldEnum = (typeof CycleOrganizationScalarFieldEnum)[keyof typeof CycleOrganizationScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2502,6 +2686,13 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -2789,6 +2980,8 @@ export type GlobalOmitConfig = {
   projectMember?: Prisma.ProjectMemberOmit
   projectMilestone?: Prisma.ProjectMilestoneOmit
   projectUpdate?: Prisma.ProjectUpdateOmit
+  cycle?: Prisma.CycleOmit
+  cycleOrganization?: Prisma.CycleOrganizationOmit
 }
 
 /* Types for Logging */

@@ -10,6 +10,7 @@ import { uuidv7, withUser, type Actor } from "@kivotasks/db";
 import { ApiFailure } from "@/server/api";
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "@/server/db";
+import { prismaCyclesStore } from "@/server/cycles-store-prisma";
 import { prismaIssuesStore } from "@/server/issues-store-prisma";
 import { prismaProjectsStore } from "@/server/projects-store-prisma";
 
@@ -31,6 +32,7 @@ async function cleanupTenant(actor: Actor): Promise<void> {
     await tx.issueLabel.deleteMany({});
     await tx.issue.updateMany({ where: { parentId: { not: null } }, data: { parentId: null } });
     await tx.issue.deleteMany({});
+    await tx.cycle.deleteMany({});
     await tx.projectUpdate.deleteMany({});
     await tx.projectMilestone.deleteMany({});
     await tx.projectMember.deleteMany({});
@@ -40,6 +42,7 @@ async function cleanupTenant(actor: Actor): Promise<void> {
     await tx.workflowState.deleteMany({});
     await tx.team.deleteMany({});
   });
+  await getDb().cycleOrganization.deleteMany({ where: { organizationId: actor.organizationId } });
 }
 
 describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () => {
@@ -64,6 +67,12 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           key: "MAG",
           name: "Magazyn",
         });
+        await prismaCyclesStore.updateTeamCycleSettings(
+          actor,
+          team.id,
+          { enabled: true, durationWeeks: 2, startWeekday: 1, upcomingCount: 2 },
+          { today: "2026-12-07", now: new Date("2026-12-07T09:00:00.000Z") },
+        );
         const label = await prismaIssuesStore.createLabel(actor, {
           teamId: team.id,
           name: "Pilne",
@@ -204,6 +213,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.projectMember.findMany({ select: { projectId: true, accountId: true, organizationId: true } })),
           ...(await tx.projectMilestone.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.projectUpdate.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.cycle.findMany({ select: { id: true, organizationId: true } })),
         ]);
         return allRows;
       },

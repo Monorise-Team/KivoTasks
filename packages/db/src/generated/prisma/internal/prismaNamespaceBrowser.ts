@@ -72,7 +72,9 @@ export const ModelName = {
   ProjectTeam: 'ProjectTeam',
   ProjectMember: 'ProjectMember',
   ProjectMilestone: 'ProjectMilestone',
-  ProjectUpdate: 'ProjectUpdate'
+  ProjectUpdate: 'ProjectUpdate',
+  Cycle: 'Cycle',
+  CycleOrganization: 'CycleOrganization'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -131,7 +133,12 @@ export const TeamScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   archivedAt: 'archivedAt',
-  coreVersion: 'coreVersion'
+  coreVersion: 'coreVersion',
+  cyclesEnabled: 'cyclesEnabled',
+  cycleDurationWeeks: 'cycleDurationWeeks',
+  cycleStartWeekday: 'cycleStartWeekday',
+  cycleUpcomingCount: 'cycleUpcomingCount',
+  nextCycleNumber: 'nextCycleNumber'
 } as const
 
 export type TeamScalarFieldEnum = (typeof TeamScalarFieldEnum)[keyof typeof TeamScalarFieldEnum]
@@ -182,6 +189,7 @@ export const IssueScalarFieldEnum = {
   parentId: 'parentId',
   projectId: 'projectId',
   projectMilestoneId: 'projectMilestoneId',
+  cycleId: 'cycleId',
   sortOrder: 'sortOrder',
   startedAt: 'startedAt',
   completedAt: 'completedAt',
@@ -400,6 +408,34 @@ export const ProjectUpdateScalarFieldEnum = {
 } as const
 
 export type ProjectUpdateScalarFieldEnum = (typeof ProjectUpdateScalarFieldEnum)[keyof typeof ProjectUpdateScalarFieldEnum]
+
+
+export const CycleScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  number: 'number',
+  name: 'name',
+  startsOn: 'startsOn',
+  endsOn: 'endsOn',
+  completedAt: 'completedAt',
+  issueCountAtClose: 'issueCountAtClose',
+  completedCountAtClose: 'completedCountAtClose',
+  canceledCountAtClose: 'canceledCountAtClose',
+  rolledOverCount: 'rolledOverCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CycleScalarFieldEnum = (typeof CycleScalarFieldEnum)[keyof typeof CycleScalarFieldEnum]
+
+
+export const CycleOrganizationScalarFieldEnum = {
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type CycleOrganizationScalarFieldEnum = (typeof CycleOrganizationScalarFieldEnum)[keyof typeof CycleOrganizationScalarFieldEnum]
 
 
 export const SortOrder = {

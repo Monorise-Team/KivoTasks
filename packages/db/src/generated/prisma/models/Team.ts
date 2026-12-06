@@ -29,11 +29,19 @@ export type AggregateTeam = {
 export type TeamAvgAggregateOutputType = {
   nextIssueNumber: number | null
   coreVersion: number | null
+  cycleDurationWeeks: number | null
+  cycleStartWeekday: number | null
+  cycleUpcomingCount: number | null
+  nextCycleNumber: number | null
 }
 
 export type TeamSumAggregateOutputType = {
   nextIssueNumber: number | null
   coreVersion: number | null
+  cycleDurationWeeks: number | null
+  cycleStartWeekday: number | null
+  cycleUpcomingCount: number | null
+  nextCycleNumber: number | null
 }
 
 export type TeamMinAggregateOutputType = {
@@ -46,6 +54,11 @@ export type TeamMinAggregateOutputType = {
   updatedAt: Date | null
   archivedAt: Date | null
   coreVersion: number | null
+  cyclesEnabled: boolean | null
+  cycleDurationWeeks: number | null
+  cycleStartWeekday: number | null
+  cycleUpcomingCount: number | null
+  nextCycleNumber: number | null
 }
 
 export type TeamMaxAggregateOutputType = {
@@ -58,6 +71,11 @@ export type TeamMaxAggregateOutputType = {
   updatedAt: Date | null
   archivedAt: Date | null
   coreVersion: number | null
+  cyclesEnabled: boolean | null
+  cycleDurationWeeks: number | null
+  cycleStartWeekday: number | null
+  cycleUpcomingCount: number | null
+  nextCycleNumber: number | null
 }
 
 export type TeamCountAggregateOutputType = {
@@ -70,6 +88,11 @@ export type TeamCountAggregateOutputType = {
   updatedAt: number
   archivedAt: number
   coreVersion: number
+  cyclesEnabled: number
+  cycleDurationWeeks: number
+  cycleStartWeekday: number
+  cycleUpcomingCount: number
+  nextCycleNumber: number
   _all: number
 }
 
@@ -77,11 +100,19 @@ export type TeamCountAggregateOutputType = {
 export type TeamAvgAggregateInputType = {
   nextIssueNumber?: true
   coreVersion?: true
+  cycleDurationWeeks?: true
+  cycleStartWeekday?: true
+  cycleUpcomingCount?: true
+  nextCycleNumber?: true
 }
 
 export type TeamSumAggregateInputType = {
   nextIssueNumber?: true
   coreVersion?: true
+  cycleDurationWeeks?: true
+  cycleStartWeekday?: true
+  cycleUpcomingCount?: true
+  nextCycleNumber?: true
 }
 
 export type TeamMinAggregateInputType = {
@@ -94,6 +125,11 @@ export type TeamMinAggregateInputType = {
   updatedAt?: true
   archivedAt?: true
   coreVersion?: true
+  cyclesEnabled?: true
+  cycleDurationWeeks?: true
+  cycleStartWeekday?: true
+  cycleUpcomingCount?: true
+  nextCycleNumber?: true
 }
 
 export type TeamMaxAggregateInputType = {
@@ -106,6 +142,11 @@ export type TeamMaxAggregateInputType = {
   updatedAt?: true
   archivedAt?: true
   coreVersion?: true
+  cyclesEnabled?: true
+  cycleDurationWeeks?: true
+  cycleStartWeekday?: true
+  cycleUpcomingCount?: true
+  nextCycleNumber?: true
 }
 
 export type TeamCountAggregateInputType = {
@@ -118,6 +159,11 @@ export type TeamCountAggregateInputType = {
   updatedAt?: true
   archivedAt?: true
   coreVersion?: true
+  cyclesEnabled?: true
+  cycleDurationWeeks?: true
+  cycleStartWeekday?: true
+  cycleUpcomingCount?: true
+  nextCycleNumber?: true
   _all?: true
 }
 
@@ -217,6 +263,11 @@ export type TeamGroupByOutputType = {
   updatedAt: Date
   archivedAt: Date | null
   coreVersion: number
+  cyclesEnabled: boolean
+  cycleDurationWeeks: number
+  cycleStartWeekday: number
+  cycleUpcomingCount: number
+  nextCycleNumber: number
   _count: TeamCountAggregateOutputType | null
   _avg: TeamAvgAggregateOutputType | null
   _sum: TeamSumAggregateOutputType | null
@@ -252,10 +303,16 @@ export type TeamWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   archivedAt?: Prisma.DateTimeNullableFilter<"Team"> | Date | string | null
   coreVersion?: Prisma.IntFilter<"Team"> | number
+  cyclesEnabled?: Prisma.BoolFilter<"Team"> | boolean
+  cycleDurationWeeks?: Prisma.IntFilter<"Team"> | number
+  cycleStartWeekday?: Prisma.IntFilter<"Team"> | number
+  cycleUpcomingCount?: Prisma.IntFilter<"Team"> | number
+  nextCycleNumber?: Prisma.IntFilter<"Team"> | number
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
   projectTeams?: Prisma.ProjectTeamListRelationFilter
+  cycles?: Prisma.CycleListRelationFilter
 }
 
 export type TeamOrderByWithRelationInput = {
@@ -268,10 +325,16 @@ export type TeamOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   coreVersion?: Prisma.SortOrder
+  cyclesEnabled?: Prisma.SortOrder
+  cycleDurationWeeks?: Prisma.SortOrder
+  cycleStartWeekday?: Prisma.SortOrder
+  cycleUpcomingCount?: Prisma.SortOrder
+  nextCycleNumber?: Prisma.SortOrder
   workflowStates?: Prisma.WorkflowStateOrderByRelationAggregateInput
   labels?: Prisma.LabelOrderByRelationAggregateInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
   projectTeams?: Prisma.ProjectTeamOrderByRelationAggregateInput
+  cycles?: Prisma.CycleOrderByRelationAggregateInput
 }
 
 export type TeamWhereUniqueInput = Prisma.AtLeast<{
@@ -289,10 +352,16 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Team"> | Date | string
   archivedAt?: Prisma.DateTimeNullableFilter<"Team"> | Date | string | null
   coreVersion?: Prisma.IntFilter<"Team"> | number
+  cyclesEnabled?: Prisma.BoolFilter<"Team"> | boolean
+  cycleDurationWeeks?: Prisma.IntFilter<"Team"> | number
+  cycleStartWeekday?: Prisma.IntFilter<"Team"> | number
+  cycleUpcomingCount?: Prisma.IntFilter<"Team"> | number
+  nextCycleNumber?: Prisma.IntFilter<"Team"> | number
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
   projectTeams?: Prisma.ProjectTeamListRelationFilter
+  cycles?: Prisma.CycleListRelationFilter
 }, "id" | "organizationId_id" | "organizationId_key">
 
 export type TeamOrderByWithAggregationInput = {
@@ -305,6 +374,11 @@ export type TeamOrderByWithAggregationInput = {
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   coreVersion?: Prisma.SortOrder
+  cyclesEnabled?: Prisma.SortOrder
+  cycleDurationWeeks?: Prisma.SortOrder
+  cycleStartWeekday?: Prisma.SortOrder
+  cycleUpcomingCount?: Prisma.SortOrder
+  nextCycleNumber?: Prisma.SortOrder
   _count?: Prisma.TeamCountOrderByAggregateInput
   _avg?: Prisma.TeamAvgOrderByAggregateInput
   _max?: Prisma.TeamMaxOrderByAggregateInput
@@ -325,6 +399,11 @@ export type TeamScalarWhereWithAggregatesInput = {
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Team"> | Date | string
   archivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Team"> | Date | string | null
   coreVersion?: Prisma.IntWithAggregatesFilter<"Team"> | number
+  cyclesEnabled?: Prisma.BoolWithAggregatesFilter<"Team"> | boolean
+  cycleDurationWeeks?: Prisma.IntWithAggregatesFilter<"Team"> | number
+  cycleStartWeekday?: Prisma.IntWithAggregatesFilter<"Team"> | number
+  cycleUpcomingCount?: Prisma.IntWithAggregatesFilter<"Team"> | number
+  nextCycleNumber?: Prisma.IntWithAggregatesFilter<"Team"> | number
 }
 
 export type TeamCreateInput = {
@@ -337,10 +416,16 @@ export type TeamCreateInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateInput = {
@@ -353,10 +438,16 @@ export type TeamUncheckedCreateInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUpdateInput = {
@@ -369,10 +460,16 @@ export type TeamUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateInput = {
@@ -385,10 +482,16 @@ export type TeamUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateManyInput = {
@@ -401,6 +504,11 @@ export type TeamCreateManyInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
 }
 
 export type TeamUpdateManyMutationInput = {
@@ -413,6 +521,11 @@ export type TeamUpdateManyMutationInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type TeamUncheckedUpdateManyInput = {
@@ -425,6 +538,11 @@ export type TeamUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type TeamOrganizationIdIdCompoundUniqueInput = {
@@ -447,11 +565,20 @@ export type TeamCountOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
   coreVersion?: Prisma.SortOrder
+  cyclesEnabled?: Prisma.SortOrder
+  cycleDurationWeeks?: Prisma.SortOrder
+  cycleStartWeekday?: Prisma.SortOrder
+  cycleUpcomingCount?: Prisma.SortOrder
+  nextCycleNumber?: Prisma.SortOrder
 }
 
 export type TeamAvgOrderByAggregateInput = {
   nextIssueNumber?: Prisma.SortOrder
   coreVersion?: Prisma.SortOrder
+  cycleDurationWeeks?: Prisma.SortOrder
+  cycleStartWeekday?: Prisma.SortOrder
+  cycleUpcomingCount?: Prisma.SortOrder
+  nextCycleNumber?: Prisma.SortOrder
 }
 
 export type TeamMaxOrderByAggregateInput = {
@@ -464,6 +591,11 @@ export type TeamMaxOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
   coreVersion?: Prisma.SortOrder
+  cyclesEnabled?: Prisma.SortOrder
+  cycleDurationWeeks?: Prisma.SortOrder
+  cycleStartWeekday?: Prisma.SortOrder
+  cycleUpcomingCount?: Prisma.SortOrder
+  nextCycleNumber?: Prisma.SortOrder
 }
 
 export type TeamMinOrderByAggregateInput = {
@@ -476,11 +608,20 @@ export type TeamMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
   coreVersion?: Prisma.SortOrder
+  cyclesEnabled?: Prisma.SortOrder
+  cycleDurationWeeks?: Prisma.SortOrder
+  cycleStartWeekday?: Prisma.SortOrder
+  cycleUpcomingCount?: Prisma.SortOrder
+  nextCycleNumber?: Prisma.SortOrder
 }
 
 export type TeamSumOrderByAggregateInput = {
   nextIssueNumber?: Prisma.SortOrder
   coreVersion?: Prisma.SortOrder
+  cycleDurationWeeks?: Prisma.SortOrder
+  cycleStartWeekday?: Prisma.SortOrder
+  cycleUpcomingCount?: Prisma.SortOrder
+  nextCycleNumber?: Prisma.SortOrder
 }
 
 export type TeamScalarRelationFilter = {
@@ -498,6 +639,10 @@ export type IntFieldUpdateOperationsInput = {
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type TeamCreateNestedOneWithoutWorkflowStatesInput = {
@@ -556,6 +701,20 @@ export type TeamUpdateOneRequiredWithoutProjectTeamsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutProjectTeamsInput, Prisma.TeamUpdateWithoutProjectTeamsInput>, Prisma.TeamUncheckedUpdateWithoutProjectTeamsInput>
 }
 
+export type TeamCreateNestedOneWithoutCyclesInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutCyclesInput, Prisma.TeamUncheckedCreateWithoutCyclesInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutCyclesInput
+  connect?: Prisma.TeamWhereUniqueInput
+}
+
+export type TeamUpdateOneRequiredWithoutCyclesNestedInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutCyclesInput, Prisma.TeamUncheckedCreateWithoutCyclesInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutCyclesInput
+  upsert?: Prisma.TeamUpsertWithoutCyclesInput
+  connect?: Prisma.TeamWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutCyclesInput, Prisma.TeamUpdateWithoutCyclesInput>, Prisma.TeamUncheckedUpdateWithoutCyclesInput>
+}
+
 export type TeamCreateWithoutWorkflowStatesInput = {
   id: string
   organizationId: string
@@ -566,9 +725,15 @@ export type TeamCreateWithoutWorkflowStatesInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
@@ -581,9 +746,15 @@ export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutWorkflowStatesInput = {
@@ -612,9 +783,15 @@ export type TeamUpdateWithoutWorkflowStatesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
@@ -627,9 +804,15 @@ export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutLabelsInput = {
@@ -642,9 +825,15 @@ export type TeamCreateWithoutLabelsInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutLabelsInput = {
@@ -657,9 +846,15 @@ export type TeamUncheckedCreateWithoutLabelsInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutLabelsInput = {
@@ -688,9 +883,15 @@ export type TeamUpdateWithoutLabelsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutLabelsInput = {
@@ -703,9 +904,15 @@ export type TeamUncheckedUpdateWithoutLabelsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutIssuesInput = {
@@ -718,9 +925,15 @@ export type TeamCreateWithoutIssuesInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutIssuesInput = {
@@ -733,9 +946,15 @@ export type TeamUncheckedCreateWithoutIssuesInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutIssuesInput = {
@@ -764,9 +983,15 @@ export type TeamUpdateWithoutIssuesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutIssuesInput = {
@@ -779,9 +1004,15 @@ export type TeamUncheckedUpdateWithoutIssuesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutProjectTeamsInput = {
@@ -794,9 +1025,15 @@ export type TeamCreateWithoutProjectTeamsInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutProjectTeamsInput = {
@@ -809,9 +1046,15 @@ export type TeamUncheckedCreateWithoutProjectTeamsInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutProjectTeamsInput = {
@@ -840,9 +1083,15 @@ export type TeamUpdateWithoutProjectTeamsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
@@ -855,9 +1104,115 @@ export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamCreateWithoutCyclesInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+}
+
+export type TeamUncheckedCreateWithoutCyclesInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+}
+
+export type TeamCreateOrConnectWithoutCyclesInput = {
+  where: Prisma.TeamWhereUniqueInput
+  create: Prisma.XOR<Prisma.TeamCreateWithoutCyclesInput, Prisma.TeamUncheckedCreateWithoutCyclesInput>
+}
+
+export type TeamUpsertWithoutCyclesInput = {
+  update: Prisma.XOR<Prisma.TeamUpdateWithoutCyclesInput, Prisma.TeamUncheckedUpdateWithoutCyclesInput>
+  create: Prisma.XOR<Prisma.TeamCreateWithoutCyclesInput, Prisma.TeamUncheckedCreateWithoutCyclesInput>
+  where?: Prisma.TeamWhereInput
+}
+
+export type TeamUpdateToOneWithWhereWithoutCyclesInput = {
+  where?: Prisma.TeamWhereInput
+  data: Prisma.XOR<Prisma.TeamUpdateWithoutCyclesInput, Prisma.TeamUncheckedUpdateWithoutCyclesInput>
+}
+
+export type TeamUpdateWithoutCyclesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamUncheckedUpdateWithoutCyclesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 
@@ -870,6 +1225,7 @@ export type TeamCountOutputType = {
   labels: number
   issues: number
   projectTeams: number
+  cycles: number
 }
 
 export type TeamCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -877,6 +1233,7 @@ export type TeamCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   labels?: boolean | TeamCountOutputTypeCountLabelsArgs
   issues?: boolean | TeamCountOutputTypeCountIssuesArgs
   projectTeams?: boolean | TeamCountOutputTypeCountProjectTeamsArgs
+  cycles?: boolean | TeamCountOutputTypeCountCyclesArgs
 }
 
 /**
@@ -917,6 +1274,13 @@ export type TeamCountOutputTypeCountProjectTeamsArgs<ExtArgs extends runtime.Typ
   where?: Prisma.ProjectTeamWhereInput
 }
 
+/**
+ * TeamCountOutputType without action
+ */
+export type TeamCountOutputTypeCountCyclesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CycleWhereInput
+}
+
 
 export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -928,10 +1292,16 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   updatedAt?: boolean
   archivedAt?: boolean
   coreVersion?: boolean
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: boolean
+  cycleStartWeekday?: boolean
+  cycleUpcomingCount?: boolean
+  nextCycleNumber?: boolean
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
   issues?: boolean | Prisma.Team$issuesArgs<ExtArgs>
   projectTeams?: boolean | Prisma.Team$projectTeamsArgs<ExtArgs>
+  cycles?: boolean | Prisma.Team$cyclesArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["team"]>
 
@@ -945,6 +1315,11 @@ export type TeamSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   updatedAt?: boolean
   archivedAt?: boolean
   coreVersion?: boolean
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: boolean
+  cycleStartWeekday?: boolean
+  cycleUpcomingCount?: boolean
+  nextCycleNumber?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -957,6 +1332,11 @@ export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   updatedAt?: boolean
   archivedAt?: boolean
   coreVersion?: boolean
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: boolean
+  cycleStartWeekday?: boolean
+  cycleUpcomingCount?: boolean
+  nextCycleNumber?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectScalar = {
@@ -969,14 +1349,20 @@ export type TeamSelectScalar = {
   updatedAt?: boolean
   archivedAt?: boolean
   coreVersion?: boolean
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: boolean
+  cycleStartWeekday?: boolean
+  cycleUpcomingCount?: boolean
+  nextCycleNumber?: boolean
 }
 
-export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt" | "coreVersion", ExtArgs["result"]["team"]>
+export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt" | "coreVersion" | "cyclesEnabled" | "cycleDurationWeeks" | "cycleStartWeekday" | "cycleUpcomingCount" | "nextCycleNumber", ExtArgs["result"]["team"]>
 export type TeamInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
   issues?: boolean | Prisma.Team$issuesArgs<ExtArgs>
   projectTeams?: boolean | Prisma.Team$projectTeamsArgs<ExtArgs>
+  cycles?: boolean | Prisma.Team$cyclesArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TeamIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -989,6 +1375,7 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     labels: Prisma.$LabelPayload<ExtArgs>[]
     issues: Prisma.$IssuePayload<ExtArgs>[]
     projectTeams: Prisma.$ProjectTeamPayload<ExtArgs>[]
+    cycles: Prisma.$CyclePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     /**
@@ -1015,6 +1402,26 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      * Wersja jednostki Core ostatnio zastosowana z kanału zdarzeń (`organization.unit.*`, K-12).
      */
     coreVersion: number
+    /**
+     * Cykle zespołu włączone (etap 3c-1).
+     */
+    cyclesEnabled: boolean
+    /**
+     * Długość cyklu w tygodniach (1-8, CHECK w migracji).
+     */
+    cycleDurationWeeks: number
+    /**
+     * Dzień startu cyklu w numeracji ISO (1 = poniedziałek ... 7 = niedziela, CHECK w migracji).
+     */
+    cycleStartWeekday: number
+    /**
+     * Liczba przyszłych cykli tworzonych z góry (1-6, CHECK w migracji).
+     */
+    cycleUpcomingCount: number
+    /**
+     * Kolejny numer cyklu do przydzielenia pod blokadą zespołu.
+     */
+    nextCycleNumber: number
   }, ExtArgs["result"]["team"]>
   composites: {}
 }
@@ -1413,6 +1820,7 @@ export interface Prisma__TeamClient<T, Null = never, ExtArgs extends runtime.Typ
   labels<T extends Prisma.Team$labelsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$labelsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LabelPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   issues<T extends Prisma.Team$issuesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$issuesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   projectTeams<T extends Prisma.Team$projectTeamsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$projectTeamsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectTeamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  cycles<T extends Prisma.Team$cyclesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$cyclesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CyclePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1451,6 +1859,11 @@ export interface TeamFieldRefs {
   readonly updatedAt: Prisma.FieldRef<"Team", 'DateTime'>
   readonly archivedAt: Prisma.FieldRef<"Team", 'DateTime'>
   readonly coreVersion: Prisma.FieldRef<"Team", 'Int'>
+  readonly cyclesEnabled: Prisma.FieldRef<"Team", 'Boolean'>
+  readonly cycleDurationWeeks: Prisma.FieldRef<"Team", 'Int'>
+  readonly cycleStartWeekday: Prisma.FieldRef<"Team", 'Int'>
+  readonly cycleUpcomingCount: Prisma.FieldRef<"Team", 'Int'>
+  readonly nextCycleNumber: Prisma.FieldRef<"Team", 'Int'>
 }
     
 
@@ -1937,6 +2350,30 @@ export type Team$projectTeamsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.ProjectTeamScalarFieldEnum | Prisma.ProjectTeamScalarFieldEnum[]
+}
+
+/**
+ * Team.cycles
+ */
+export type Team$cyclesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Cycle
+   */
+  select?: Prisma.CycleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Cycle
+   */
+  omit?: Prisma.CycleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CycleInclude<ExtArgs> | null
+  where?: Prisma.CycleWhereInput
+  orderBy?: Prisma.CycleOrderByWithRelationInput | Prisma.CycleOrderByWithRelationInput[]
+  cursor?: Prisma.CycleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CycleScalarFieldEnum | Prisma.CycleScalarFieldEnum[]
 }
 
 /**

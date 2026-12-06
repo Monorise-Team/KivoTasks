@@ -254,6 +254,12 @@ export interface IssueEventMilestoneSnapshot {
   readonly projectId: string;
 }
 
+export interface IssueEventCycleSnapshot {
+  readonly id: string;
+  readonly number: number;
+  readonly name: string | null;
+}
+
 export interface IssueEventDiffSnapshot {
   readonly title: string;
   readonly description: string | null;
@@ -266,6 +272,7 @@ export interface IssueEventDiffSnapshot {
   readonly parent: IssueEventParentSnapshot | null;
   readonly project?: IssueEventNamedSnapshot | null;
   readonly milestone?: IssueEventMilestoneSnapshot | null;
+  readonly cycle?: IssueEventCycleSnapshot | null;
 }
 
 export interface PendingIssueEvent {
@@ -394,6 +401,16 @@ export function buildIssueUpdateEvents(
       after: afterMilestone
         ? { id: afterMilestone.id, name: afterMilestone.name, projectId: afterMilestone.projectId }
         : null,
+    });
+  }
+
+  const beforeCycle = before.cycle ?? null;
+  const afterCycle = after.cycle ?? null;
+  if ((beforeCycle?.id ?? null) !== (afterCycle?.id ?? null)) {
+    events.push({
+      type: "CYCLE_CHANGED",
+      before: beforeCycle ? { id: beforeCycle.id, number: beforeCycle.number, name: beforeCycle.name } : null,
+      after: afterCycle ? { id: afterCycle.id, number: afterCycle.number, name: afterCycle.name } : null,
     });
   }
 

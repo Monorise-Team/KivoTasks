@@ -71,6 +71,7 @@ import type {
   UpdateIssueStoreResult,
 } from "./issues-store";
 import type { TeamFilterScope } from "./permissions";
+import { lockTeamCycles } from "./cycles-store-prisma";
 import { lockProjectIssues } from "./projects-store-prisma";
 
 function isUniqueViolation(error: unknown): boolean {
@@ -87,6 +88,7 @@ function serializeTeam(row: {
   key: string;
   name: string;
   nextIssueNumber: number;
+  cyclesEnabled: boolean;
   createdAt: Date;
   updatedAt: Date;
   archivedAt: Date | null;
@@ -97,6 +99,7 @@ function serializeTeam(row: {
     key: row.key,
     name: row.name,
     nextIssueNumber: row.nextIssueNumber,
+    cyclesEnabled: row.cyclesEnabled,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
@@ -188,6 +191,7 @@ const ISSUE_LIST_INCLUDE = {
   state: { select: { id: true, name: true, category: true, color: true, position: true } },
   project: { select: { id: true, name: true, color: true } },
   projectMilestone: { select: { id: true, name: true } },
+  cycle: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
   issueLabels: {
     where: { label: { archivedAt: null } },
     include: { label: { select: { id: true, name: true, color: true } } },
@@ -229,6 +233,15 @@ function serializeIssueListItem(row: HydratedListRow): IssueListItem {
       ? { id: row.project.id, name: row.project.name, color: row.project.color as ColorToken }
       : null,
     milestone: row.projectMilestone ? { id: row.projectMilestone.id, name: row.projectMilestone.name } : null,
+    cycle: row.cycle
+      ? {
+          id: row.cycle.id,
+          number: row.cycle.number,
+          name: row.cycle.name,
+          startsOn: row.cycle.startsOn.toISOString().slice(0, 10),
+          endsOn: row.cycle.endsOn.toISOString().slice(0, 10),
+        }
+      : null,
     sortOrder: row.sortOrder,
     labels: row.issueLabels.map((item) => ({
       id: item.label.id,
@@ -573,13 +586,65 @@ async function validateIssueProjectAndMilestone(
   };
 }
 
+/**
+ * Waliduje cykl przypisywany do zadania (wewnątrz transakcji z blokadą `kivotasks:cycles` `SHARE`
+ * i odczytem cyklu `FOR SHARE`, aby zadanie w tle nie zamknęło go równolegle; odczyt `teams` bez
+ * `FOR SHARE`, bo `lockTeamCycles(..., "SHARE")` już serializuje ze zmianą ustawień, a `createIssue`
+ * chwilę później aktualizuje `teams.next_issue_number` — `FOR SHARE` groziłoby zakleszczeniem):
+ * - cykle wyłączone w zespole -> 422 `cycleId`,
+ * - cykl nie istnieje lub należy do innego zespołu -> 422 `cycleId`,
+ * - cykl zamknięty (`completed_at IS NOT NULL`) -> 422 `cycleId`.
+ */
+async function validateIssueCycle(
+  tx: Tx,
+  params: { teamId: string; cycleId: string },
+): Promise<{ id: string; number: number; name: string | null }> {
+  const teamRows = await tx.$queryRaw<{ cyclesEnabled: boolean }[]>`
+    SELECT "cycles_enabled" AS "cyclesEnabled"
+    FROM "public"."teams"
+    WHERE "id" = ${params.teamId}::uuid AND "archived_at" IS NULL
+  `;
+  const team = teamRows[0];
+  if (!team || !team.cyclesEnabled) {
+    throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+      { field: "cycleId", message: "Cykle są wyłączone w tym zespole" },
+    ]);
+  }
+
+  const cycleRows = await tx.$queryRaw<
+    { id: string; teamId: string; number: number; name: string | null; completedAt: Date | null }[]
+  >`
+    SELECT "id"::text AS "id",
+           "team_id"::text AS "teamId",
+           "number",
+           "name",
+           "completed_at" AS "completedAt"
+    FROM "public"."cycles"
+    WHERE "id" = ${params.cycleId}::uuid
+    FOR SHARE
+  `;
+  const cycle = cycleRows[0];
+  if (!cycle || cycle.teamId !== params.teamId) {
+    throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+      { field: "cycleId", message: "Wybrany cykl nie należy do tego zespołu" },
+    ]);
+  }
+  if (cycle.completedAt !== null) {
+    throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+      { field: "cycleId", message: "Nie można przypisać zadania do zamkniętego cyklu" },
+    ]);
+  }
+
+  return { id: cycle.id, number: cycle.number, name: cycle.name };
+}
+
 // ── Wspólne pomocniki zapisu historii, obserwujących, komentarzy i skrzynki ─
 
 interface PendingIssueEventRow {
   organizationId: string;
   teamId: string;
   issueId: string;
-  actorAccountId: string;
+  actorAccountId: string | null;
   type: IssueEventType;
   before: IssueEventPayload;
   after: IssueEventPayload;
@@ -593,7 +658,7 @@ async function insertIssueEvents(tx: Tx, events: readonly PendingIssueEventRow[]
   const orgIds: string[] = [];
   const teamIds: string[] = [];
   const issueIds: string[] = [];
-  const actorIds: string[] = [];
+  const actorIds: (string | null)[] = [];
   const types: string[] = [];
   const befores: (string | null)[] = [];
   const afters: (string | null)[] = [];
@@ -735,7 +800,7 @@ interface RawEventRow {
   organizationId: string;
   teamId: string;
   issueId: string;
-  actorAccountId: string;
+  actorAccountId: string | null;
   type: IssueEventType;
   before: IssueEventPayload;
   after: IssueEventPayload;
@@ -1324,6 +1389,13 @@ export const prismaIssuesStore: IssuesStore = {
           conditions.push(Prisma.sql`i."project_milestone_id" = ${params.projectMilestoneId.milestoneId}::uuid`);
         }
       }
+      if (params.cycleId) {
+        if (params.cycleId.type === "none") {
+          conditions.push(Prisma.sql`i."cycle_id" IS NULL`);
+        } else {
+          conditions.push(Prisma.sql`i."cycle_id" = ${params.cycleId.cycleId}::uuid`);
+        }
+      }
       if (params.identifier && params.tsQuery) {
         conditions.push(
           Prisma.sql`((t."key" = ${params.identifier.key} AND i."number" = ${params.identifier.number}) OR i."search_vector" @@ to_tsquery('simple', ${params.tsQuery}))`,
@@ -1414,6 +1486,13 @@ export const prismaIssuesStore: IssuesStore = {
         readableTeamIds: input.readableTeamIds ?? "ALL",
       });
 
+      // 3c. Sprawdź cykl pod współdzieloną blokadą cykli zespołu i FOR SHARE wiersza cyklu
+      const requestedCycleId = input.cycleId ?? null;
+      if (requestedCycleId !== null) {
+        await lockTeamCycles(tx, input.teamId, "SHARE");
+        await validateIssueCycle(tx, { teamId: input.teamId, cycleId: requestedCycleId });
+      }
+
       // 4. Atomowe przydzielenie numeru w tej samej transakcji
       const allocated = await tx.$queryRaw<{ number: number; key: string }[]>`
         UPDATE "public"."teams"
@@ -1454,6 +1533,7 @@ export const prismaIssuesStore: IssuesStore = {
           parentId: input.parentId,
           projectId: requestedProjectId,
           projectMilestoneId: requestedMilestoneId,
+          cycleId: requestedCycleId,
           sortOrder: number * 1000,
           startedAt: timestamps.startedAt,
           completedAt: timestamps.completedAt,
@@ -1578,14 +1658,15 @@ export const prismaIssuesStore: IssuesStore = {
         ]);
       }
 
-      // Przy zmianie rodzica lub faktycznej zmianie projektu/kamienia bierzemy blokady doradcze przed FOR UPDATE OF i
-      // (kolejność: issue_hierarchy -> project_issues -> issues), aby uniknąć zakleszczeń.
+      // Przy zmianie rodzica, projektu/kamienia lub cyklu bierzemy blokady doradcze przed FOR UPDATE OF i
+      // (kolejność: issue_hierarchy -> project_issues -> kivotasks:cycles -> issues), aby uniknąć zakleszczeń.
       const needsHierarchyLock = input.parentId !== undefined && input.parentId !== null;
       const touchesProjectOrMilestone = input.projectId !== undefined || input.projectMilestoneId !== undefined;
+      const touchesCycle = input.cycleId !== undefined;
       let preProjectId: string | null | undefined;
       let lockedProjectId: string | null = null;
 
-      if (needsHierarchyLock || touchesProjectOrMilestone) {
+      if (needsHierarchyLock || touchesProjectOrMilestone || touchesCycle) {
         const pre = await tx.$queryRaw<
           { teamId: string; projectId: string | null; projectMilestoneId: string | null }[]
         >`
@@ -1615,6 +1696,9 @@ export const prismaIssuesStore: IssuesStore = {
             await lockProjectIssues(tx, lockedProjectId, "SHARE");
           }
         }
+        if (touchesCycle) {
+          await lockTeamCycles(tx, pre[0]!.teamId, "SHARE");
+        }
       }
 
       // Blokada wiersza FOR UPDATE serializuje równoległe aktualizacje i miękkie usunięcie tego samego zadania;
@@ -1635,6 +1719,7 @@ export const prismaIssuesStore: IssuesStore = {
           parent: { select: { id: true, number: true, deletedAt: true, team: { select: { key: true } } } },
           project: { select: { id: true, name: true } },
           projectMilestone: { select: { id: true, name: true, projectId: true } },
+          cycle: { select: { id: true, number: true, name: true } },
           issueLabels: {
             where: { label: { archivedAt: null } },
             include: { label: { select: { id: true, name: true } } },
@@ -1806,6 +1891,28 @@ export const prismaIssuesStore: IssuesStore = {
         }
       }
 
+      const existingCycleSnapshot = existing.cycle
+        ? { id: existing.cycle.id, number: existing.cycle.number, name: existing.cycle.name }
+        : null;
+      let nextCycleId = existing.cycleId;
+      let nextCycleSnapshot = existingCycleSnapshot;
+      let cycleTouched = false;
+
+      if (input.cycleId !== undefined && input.cycleId !== existing.cycleId) {
+        cycleTouched = true;
+        if (input.cycleId === null) {
+          nextCycleId = null;
+          nextCycleSnapshot = null;
+        } else {
+          const validatedCycle = await validateIssueCycle(tx, {
+            teamId: existing.teamId,
+            cycleId: input.cycleId,
+          });
+          nextCycleId = validatedCycle.id;
+          nextCycleSnapshot = validatedCycle;
+        }
+      }
+
       await tx.issue.update({
         where: { id: issueId },
         data: {
@@ -1818,6 +1925,7 @@ export const prismaIssuesStore: IssuesStore = {
           ...(input.estimate !== undefined ? { estimate: input.estimate } : {}),
           ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
           ...(projectOrMilestoneTouched ? { projectId: nextProjectId, projectMilestoneId: nextMilestoneId } : {}),
+          ...(cycleTouched ? { cycleId: nextCycleId } : {}),
           ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
           ...(nextTimestamps
             ? {
@@ -1842,6 +1950,7 @@ export const prismaIssuesStore: IssuesStore = {
           parent: existingParentSnapshot,
           project: existingProjectSnapshot,
           milestone: existingMilestoneSnapshot,
+          cycle: existingCycleSnapshot,
         },
         {
           title: input.title !== undefined ? input.title : existing.title,
@@ -1856,6 +1965,7 @@ export const prismaIssuesStore: IssuesStore = {
           parent: nextParentSnapshot,
           project: nextProjectSnapshot,
           milestone: nextMilestoneSnapshot,
+          cycle: nextCycleSnapshot,
         },
       );
 

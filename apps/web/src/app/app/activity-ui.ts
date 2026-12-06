@@ -63,7 +63,8 @@ function resolvePersonName(
  * (np. „Anna Nowak zmienia status na W toku”).
  */
 export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap<string, string>): string {
-  const actor = resolvePersonName(event.actorAccountId, event.actorName, memberNames);
+  const actor =
+    event.actorAccountId === null ? "KivoTasks" : resolvePersonName(event.actorAccountId, event.actorName, memberNames);
   const before = event.before;
   const after = event.after;
 
@@ -172,6 +173,17 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
       }
       const nextName = readString(after, "name");
       return nextName ? `${actor} ustawia kamień milowy ${nextName}` : `${actor} odpina kamień milowy`;
+    }
+    case "CYCLE_CHANGED": {
+      const nextName = readString(after, "name");
+      const nextNumber = readNumber(after, "number");
+      const label = nextName ?? (nextNumber !== null ? `Cykl ${nextNumber}` : null);
+      if (label) {
+        return event.actorAccountId === null
+          ? `${actor} przenosi do cyklu ${label}`
+          : `${actor} przypisuje cykl ${label}`;
+      }
+      return `${actor} odpina cykl`;
     }
   }
 }

@@ -168,7 +168,7 @@ export type IssueEventGroupByOutputType = {
   organizationId: string
   teamId: string
   issueId: string
-  actorAccountId: string
+  actorAccountId: string | null
   type: $Enums.IssueEventType
   before: runtime.JsonValue | null
   after: runtime.JsonValue | null
@@ -201,7 +201,7 @@ export type IssueEventWhereInput = {
   organizationId?: Prisma.UuidFilter<"IssueEvent"> | string
   teamId?: Prisma.UuidFilter<"IssueEvent"> | string
   issueId?: Prisma.UuidFilter<"IssueEvent"> | string
-  actorAccountId?: Prisma.UuidFilter<"IssueEvent"> | string
+  actorAccountId?: Prisma.UuidNullableFilter<"IssueEvent"> | string | null
   type?: Prisma.EnumIssueEventTypeFilter<"IssueEvent"> | $Enums.IssueEventType
   before?: Prisma.JsonNullableFilter<"IssueEvent">
   after?: Prisma.JsonNullableFilter<"IssueEvent">
@@ -214,7 +214,7 @@ export type IssueEventOrderByWithRelationInput = {
   organizationId?: Prisma.SortOrder
   teamId?: Prisma.SortOrder
   issueId?: Prisma.SortOrder
-  actorAccountId?: Prisma.SortOrder
+  actorAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   before?: Prisma.SortOrderInput | Prisma.SortOrder
   after?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -230,7 +230,7 @@ export type IssueEventWhereUniqueInput = Prisma.AtLeast<{
   organizationId?: Prisma.UuidFilter<"IssueEvent"> | string
   teamId?: Prisma.UuidFilter<"IssueEvent"> | string
   issueId?: Prisma.UuidFilter<"IssueEvent"> | string
-  actorAccountId?: Prisma.UuidFilter<"IssueEvent"> | string
+  actorAccountId?: Prisma.UuidNullableFilter<"IssueEvent"> | string | null
   type?: Prisma.EnumIssueEventTypeFilter<"IssueEvent"> | $Enums.IssueEventType
   before?: Prisma.JsonNullableFilter<"IssueEvent">
   after?: Prisma.JsonNullableFilter<"IssueEvent">
@@ -243,7 +243,7 @@ export type IssueEventOrderByWithAggregationInput = {
   organizationId?: Prisma.SortOrder
   teamId?: Prisma.SortOrder
   issueId?: Prisma.SortOrder
-  actorAccountId?: Prisma.SortOrder
+  actorAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   type?: Prisma.SortOrder
   before?: Prisma.SortOrderInput | Prisma.SortOrder
   after?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -261,7 +261,7 @@ export type IssueEventScalarWhereWithAggregatesInput = {
   organizationId?: Prisma.UuidWithAggregatesFilter<"IssueEvent"> | string
   teamId?: Prisma.UuidWithAggregatesFilter<"IssueEvent"> | string
   issueId?: Prisma.UuidWithAggregatesFilter<"IssueEvent"> | string
-  actorAccountId?: Prisma.UuidWithAggregatesFilter<"IssueEvent"> | string
+  actorAccountId?: Prisma.UuidNullableWithAggregatesFilter<"IssueEvent"> | string | null
   type?: Prisma.EnumIssueEventTypeWithAggregatesFilter<"IssueEvent"> | $Enums.IssueEventType
   before?: Prisma.JsonNullableWithAggregatesFilter<"IssueEvent">
   after?: Prisma.JsonNullableWithAggregatesFilter<"IssueEvent">
@@ -270,7 +270,7 @@ export type IssueEventScalarWhereWithAggregatesInput = {
 
 export type IssueEventCreateInput = {
   id: string
-  actorAccountId: string
+  actorAccountId?: string | null
   type: $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -283,7 +283,7 @@ export type IssueEventUncheckedCreateInput = {
   organizationId: string
   teamId: string
   issueId: string
-  actorAccountId: string
+  actorAccountId?: string | null
   type: $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -292,7 +292,7 @@ export type IssueEventUncheckedCreateInput = {
 
 export type IssueEventUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumIssueEventTypeFieldUpdateOperationsInput | $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -305,7 +305,7 @@ export type IssueEventUncheckedUpdateInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   issueId?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumIssueEventTypeFieldUpdateOperationsInput | $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -317,7 +317,7 @@ export type IssueEventCreateManyInput = {
   organizationId: string
   teamId: string
   issueId: string
-  actorAccountId: string
+  actorAccountId?: string | null
   type: $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -326,7 +326,7 @@ export type IssueEventCreateManyInput = {
 
 export type IssueEventUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumIssueEventTypeFieldUpdateOperationsInput | $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -338,7 +338,7 @@ export type IssueEventUncheckedUpdateManyInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   teamId?: Prisma.StringFieldUpdateOperationsInput | string
   issueId?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumIssueEventTypeFieldUpdateOperationsInput | $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -435,7 +435,7 @@ export type EnumIssueEventTypeFieldUpdateOperationsInput = {
 
 export type IssueEventCreateWithoutIssueInput = {
   id: string
-  actorAccountId: string
+  actorAccountId?: string | null
   type: $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -444,7 +444,7 @@ export type IssueEventCreateWithoutIssueInput = {
 
 export type IssueEventUncheckedCreateWithoutIssueInput = {
   id: string
-  actorAccountId: string
+  actorAccountId?: string | null
   type: $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -485,7 +485,7 @@ export type IssueEventScalarWhereInput = {
   organizationId?: Prisma.UuidFilter<"IssueEvent"> | string
   teamId?: Prisma.UuidFilter<"IssueEvent"> | string
   issueId?: Prisma.UuidFilter<"IssueEvent"> | string
-  actorAccountId?: Prisma.UuidFilter<"IssueEvent"> | string
+  actorAccountId?: Prisma.UuidNullableFilter<"IssueEvent"> | string | null
   type?: Prisma.EnumIssueEventTypeFilter<"IssueEvent"> | $Enums.IssueEventType
   before?: Prisma.JsonNullableFilter<"IssueEvent">
   after?: Prisma.JsonNullableFilter<"IssueEvent">
@@ -494,7 +494,7 @@ export type IssueEventScalarWhereInput = {
 
 export type IssueEventCreateManyIssueInput = {
   id: string
-  actorAccountId: string
+  actorAccountId?: string | null
   type: $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -503,7 +503,7 @@ export type IssueEventCreateManyIssueInput = {
 
 export type IssueEventUpdateWithoutIssueInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumIssueEventTypeFieldUpdateOperationsInput | $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -512,7 +512,7 @@ export type IssueEventUpdateWithoutIssueInput = {
 
 export type IssueEventUncheckedUpdateWithoutIssueInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumIssueEventTypeFieldUpdateOperationsInput | $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -521,7 +521,7 @@ export type IssueEventUncheckedUpdateWithoutIssueInput = {
 
 export type IssueEventUncheckedUpdateManyWithoutIssueInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   type?: Prisma.EnumIssueEventTypeFieldUpdateOperationsInput | $Enums.IssueEventType
   before?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   after?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -602,7 +602,10 @@ export type $IssueEventPayload<ExtArgs extends runtime.Types.Extensions.Internal
     organizationId: string
     teamId: string
     issueId: string
-    actorAccountId: string
+    /**
+     * Osoba, która zmieniła zadanie; `null` dla wpisów systemowych (np. przeniesienie przez zadanie w tle cykli).
+     */
+    actorAccountId: string | null
     type: $Enums.IssueEventType
     before: runtime.JsonValue | null
     after: runtime.JsonValue | null

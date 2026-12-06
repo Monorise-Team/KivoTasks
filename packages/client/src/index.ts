@@ -19,6 +19,8 @@ import {
   type CreateProjectUpdateInput,
   type CreateTeamInput,
   type CreateWorkflowStateInput,
+  type Cycle,
+  type CycleListQuery,
   type ErrorCode,
   type InboxItem,
   type InboxListQuery,
@@ -50,8 +52,10 @@ import {
   type StorageUsage,
   type Team,
   type TeamCandidatesList,
+  type TeamCycleSettings,
   type TeamMembersList,
   type TeamsList,
+  type UpdateCycleInput,
   type UpdateInboxItemInput,
   type UpdateIssueCommentInput,
   type UpdateIssueInput,
@@ -59,6 +63,7 @@ import {
   type UpdateProjectInput,
   type UpdateProjectMilestoneInput,
   type UpdateProjectUpdateInput,
+  type UpdateTeamCycleSettingsInput,
   type UpdateTeamInput,
   type UpdateWorkflowStateInput,
   type WorkflowState,
@@ -110,6 +115,7 @@ function buildIssueListQuery(query?: IssueListQuery): string {
   if (query.parentId !== undefined) params.set("parentId", query.parentId);
   if (query.projectId !== undefined) params.set("projectId", query.projectId);
   if (query.projectMilestoneId !== undefined) params.set("projectMilestoneId", query.projectMilestoneId);
+  if (query.cycleId !== undefined) params.set("cycleId", query.cycleId);
   if (query.q !== undefined) params.set("q", query.q);
   if (query.includeCompleted !== undefined) params.set("includeCompleted", String(query.includeCompleted));
   if (query.sort !== undefined) params.set("sort", query.sort);
@@ -144,6 +150,16 @@ function buildProjectListQuery(query?: ProjectListQuery): string {
   if (query.status !== undefined) params.set("status", query.status);
   if (query.teamId !== undefined) params.set("teamId", query.teamId);
   if (query.includeArchived !== undefined) params.set("includeArchived", String(query.includeArchived));
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+function buildCycleListQuery(query?: CycleListQuery): string {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  if (query.status !== undefined) params.set("status", query.status);
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  if (query.cursor !== undefined) params.set("cursor", query.cursor);
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
 }
@@ -353,6 +369,17 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       deleteUpdate: (projectId: string, updateId: string) =>
         requestVoid("DELETE", `/projects/${encodeSegment(projectId)}/updates/${encodeSegment(updateId)}`),
     },
+    cycles: {
+      getSettings: (teamId: string) =>
+        request<TeamCycleSettings>("GET", `/teams/${encodeSegment(teamId)}/cycle-settings`),
+      updateSettings: (teamId: string, input: UpdateTeamCycleSettingsInput) =>
+        request<TeamCycleSettings>("PUT", `/teams/${encodeSegment(teamId)}/cycle-settings`, input),
+      list: (teamId: string, query?: CycleListQuery) =>
+        requestPaginated<Cycle>("GET", `/teams/${encodeSegment(teamId)}/cycles${buildCycleListQuery(query)}`),
+      get: (cycleId: string) => request<Cycle>("GET", `/cycles/${encodeSegment(cycleId)}`),
+      update: (cycleId: string, input: UpdateCycleInput) =>
+        request<Cycle>("PATCH", `/cycles/${encodeSegment(cycleId)}`, input),
+    },
   };
 }
 
@@ -361,6 +388,8 @@ export {
   COLOR_TOKENS,
   COMMENT_REACTION_EMOJIS,
   COMPANY_DAY_OFF_KINDS,
+  CYCLE_LIST_STATUSES,
+  CYCLE_STATUSES,
   DEFAULT_WORKFLOW_STATES,
   INBOX_FILTERS,
   INBOX_ITEM_KINDS,
@@ -396,6 +425,11 @@ export {
   type CreateProjectUpdateInput,
   type CreateTeamInput,
   type CreateWorkflowStateInput,
+  type Cycle,
+  type CycleFilter,
+  type CycleListQuery,
+  type CycleListStatus,
+  type CycleStatus,
   type InboxFilter,
   type InboxIssueSummary,
   type InboxItem,
@@ -458,9 +492,11 @@ export {
   type Team,
   type TeamCandidate,
   type TeamCandidatesList,
+  type TeamCycleSettings,
   type TeamMember,
   type TeamMembersList,
   type TeamsList,
+  type UpdateCycleInput,
   type UpdateInboxItemInput,
   type UpdateIssueCommentInput,
   type UpdateIssueInput,
@@ -468,6 +504,7 @@ export {
   type UpdateProjectInput,
   type UpdateProjectMilestoneInput,
   type UpdateProjectUpdateInput,
+  type UpdateTeamCycleSettingsInput,
   type UpdateTeamInput,
   type UpdateWorkflowStateInput,
   type WorkflowState,

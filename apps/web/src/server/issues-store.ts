@@ -42,6 +42,7 @@ export interface CreateIssueStoreInput {
   parentId: string | null;
   projectId?: string | null;
   projectMilestoneId?: string | null;
+  cycleId?: string | null;
   readableTeamIds?: TeamFilterScope;
 }
 
@@ -57,6 +58,7 @@ export interface UpdateIssueStoreInput {
   parentId?: string | null;
   projectId?: string | null;
   projectMilestoneId?: string | null;
+  cycleId?: string | null;
   sortOrder?: number;
 }
 
@@ -64,6 +66,7 @@ export type AssigneeStoreFilter = { type: "none" } | { type: "account"; accountI
 export type ParentStoreFilter = { type: "none" } | { type: "issue"; issueId: string };
 export type ProjectStoreFilter = { type: "none" } | { type: "project"; projectId: string };
 export type ProjectMilestoneStoreFilter = { type: "none" } | { type: "milestone"; milestoneId: string };
+export type CycleStoreFilter = { type: "none" } | { type: "cycle"; cycleId: string };
 
 export interface ListIssuesStoreParams {
   readableTeamIds: TeamFilterScope;
@@ -76,6 +79,7 @@ export interface ListIssuesStoreParams {
   parentId?: ParentStoreFilter;
   projectId?: ProjectStoreFilter;
   projectMilestoneId?: ProjectMilestoneStoreFilter;
+  cycleId?: CycleStoreFilter;
   q?: string;
   identifier?: { key: string; number: number } | null;
   tsQuery?: string | null;
