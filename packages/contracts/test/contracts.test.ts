@@ -289,13 +289,14 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(CommentReactionEmoji.parse("🚀")).toBe("🚀");
     expect(() => CommentReactionEmoji.parse("🔥")).toThrow();
 
-    expect(ISSUE_EVENT_TYPES).toHaveLength(17);
+    expect(ISSUE_EVENT_TYPES).toHaveLength(18);
     expect(ISSUE_EVENT_TYPES).toContain("CREATED");
     expect(ISSUE_EVENT_TYPES).toContain("DESCRIPTION_CHANGED");
     expect(ISSUE_EVENT_TYPES).toContain("RELATION_REMOVED");
     expect(ISSUE_EVENT_TYPES).toContain("DELETED");
     expect(ISSUE_EVENT_TYPES).toContain("ATTACHMENT_ADDED");
     expect(ISSUE_EVENT_TYPES).toContain("ATTACHMENT_REMOVED");
+    expect(ISSUE_EVENT_TYPES).toContain("CYCLE_CHANGED");
 
     expect(INBOX_ITEM_KINDS).toEqual(["ASSIGNED", "MENTIONED", "COMMENTED"]);
   });

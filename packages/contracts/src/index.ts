@@ -232,6 +232,7 @@ export const Team = z.object({
   key: z.string(),
   name: z.string(),
   nextIssueNumber: z.number().int(),
+  cyclesEnabled: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
   archivedAt: z.string().nullable(),
@@ -396,6 +397,15 @@ export const IssueMilestoneSummary = z.object({
 });
 export type IssueMilestoneSummary = z.infer<typeof IssueMilestoneSummary>;
 
+export const IssueCycleSummary = z.object({
+  id: z.string(),
+  number: z.number().int().min(1),
+  name: z.string().nullable(),
+  startsOn: DateOnlyString,
+  endsOn: DateOnlyString,
+});
+export type IssueCycleSummary = z.infer<typeof IssueCycleSummary>;
+
 export const IssueReference = z.object({
   id: z.string(),
   teamId: z.string(),
@@ -434,6 +444,7 @@ export const IssueListItem = z.object({
   parentId: z.string().nullable(),
   project: IssueProjectSummary.nullable(),
   milestone: IssueMilestoneSummary.nullable(),
+  cycle: IssueCycleSummary.nullable(),
   sortOrder: z.number(),
   labels: z.array(IssueLabelSummary),
   startedAt: z.string().nullable(),
@@ -474,6 +485,7 @@ export const CreateIssueInput = z
     parentId: z.uuid("Podaj poprawny identyfikator zadania nadrzędnego").nullable().optional(),
     projectId: z.uuid("Podaj poprawny identyfikator projektu").nullable().optional(),
     projectMilestoneId: z.uuid("Podaj poprawny identyfikator kamienia milowego").nullable().optional(),
+    cycleId: z.uuid("Podaj poprawny identyfikator cyklu").nullable().optional(),
   })
   .refine((data) => !data.projectMilestoneId || Boolean(data.projectId), {
     path: ["projectMilestoneId"],
@@ -500,6 +512,7 @@ export const UpdateIssueInput = z
     parentId: z.uuid("Podaj poprawny identyfikator zadania nadrzędnego").nullable().optional(),
     projectId: z.uuid("Podaj poprawny identyfikator projektu").nullable().optional(),
     projectMilestoneId: z.uuid("Podaj poprawny identyfikator kamienia milowego").nullable().optional(),
+    cycleId: z.uuid("Podaj poprawny identyfikator cyklu").nullable().optional(),
     sortOrder: z.number().finite().optional(),
   })
   .refine(
@@ -539,6 +552,9 @@ export const ProjectMilestoneFilter = z.union([
 ]);
 export type ProjectMilestoneFilter = z.infer<typeof ProjectMilestoneFilter>;
 
+export const CycleFilter = z.union([z.literal("none"), z.uuid("Podaj 'none' lub poprawny identyfikator cyklu")]);
+export type CycleFilter = z.infer<typeof CycleFilter>;
+
 export const BooleanQueryParam = z
   .union([z.boolean(), z.enum(["true", "false"])])
   .transform((value) => value === true || value === "true");
@@ -553,6 +569,7 @@ export const IssueListQuery = z.object({
   parentId: ParentFilter.optional(),
   projectId: ProjectFilter.optional(),
   projectMilestoneId: ProjectMilestoneFilter.optional(),
+  cycleId: CycleFilter.optional(),
   q: z.string().trim().max(200).optional(),
   includeCompleted: BooleanQueryParam.optional(),
   sort: IssueSort.default("updated"),
@@ -596,6 +613,7 @@ export const ISSUE_EVENT_TYPES = [
   "ATTACHMENT_REMOVED",
   "PROJECT_CHANGED",
   "MILESTONE_CHANGED",
+  "CYCLE_CHANGED",
 ] as const;
 export const IssueEventType = z.enum(ISSUE_EVENT_TYPES);
 export type IssueEventType = z.infer<typeof IssueEventType>;
@@ -677,7 +695,7 @@ export const IssueEvent = z.object({
   organizationId: z.string(),
   teamId: z.string(),
   issueId: z.string(),
-  actorAccountId: z.string(),
+  actorAccountId: z.string().nullable(),
   actorName: z.string().nullable(),
   type: IssueEventType,
   before: IssueEventPayload,
@@ -1147,5 +1165,91 @@ export const ProjectUpdatesQuery = z.object({
 });
 export type ProjectUpdatesQuery = z.input<typeof ProjectUpdatesQuery>;
 export type ParsedProjectUpdatesQuery = z.infer<typeof ProjectUpdatesQuery>;
+
+// ── Cykle zespołów (etap 3c-1, ADR-0103) ────────────────────────────────────
+
+export const CYCLE_STATUSES = ["CURRENT", "UPCOMING", "COMPLETED"] as const;
+export const CycleStatus = z.enum(CYCLE_STATUSES);
+export type CycleStatus = z.infer<typeof CycleStatus>;
+
+export const CYCLE_LIST_STATUSES = ["active", "completed"] as const;
+export const CycleListStatus = z.enum(CYCLE_LIST_STATUSES);
+export type CycleListStatus = z.infer<typeof CycleListStatus>;
+
+export const TeamCycleSettings = z.object({
+  enabled: z.boolean(),
+  durationWeeks: z
+    .number()
+    .int()
+    .min(1, "Długość cyklu to co najmniej 1 tydzień")
+    .max(8, "Długość cyklu to najwyżej 8 tygodni"),
+  startWeekday: z
+    .number()
+    .int()
+    .min(1, "Dzień startu musi być w zakresie 1–7")
+    .max(7, "Dzień startu musi być w zakresie 1–7"),
+  upcomingCount: z
+    .number()
+    .int()
+    .min(1, "Liczba przyszłych cykli to co najmniej 1")
+    .max(6, "Liczba przyszłych cykli to najwyżej 6"),
+});
+export type TeamCycleSettings = z.infer<typeof TeamCycleSettings>;
+
+export const UpdateTeamCycleSettingsInput = z.object({
+  enabled: z.boolean(),
+  durationWeeks: z
+    .number()
+    .int()
+    .min(1, "Długość cyklu to co najmniej 1 tydzień")
+    .max(8, "Długość cyklu to najwyżej 8 tygodni"),
+  startWeekday: z
+    .number()
+    .int()
+    .min(1, "Dzień startu musi być w zakresie 1–7")
+    .max(7, "Dzień startu musi być w zakresie 1–7"),
+  upcomingCount: z
+    .number()
+    .int()
+    .min(1, "Liczba przyszłych cykli to co najmniej 1")
+    .max(6, "Liczba przyszłych cykli to najwyżej 6"),
+});
+export type UpdateTeamCycleSettingsInput = z.input<typeof UpdateTeamCycleSettingsInput>;
+
+export const Cycle = z.object({
+  id: z.string(),
+  teamId: z.string(),
+  number: z.number().int().min(1),
+  name: z.string().nullable(),
+  startsOn: DateOnlyString,
+  endsOn: DateOnlyString,
+  status: CycleStatus,
+  completedAt: z.string().nullable(),
+  progress: ProjectProgress,
+  rolledOverCount: z.number().int().min(0).nullable(),
+});
+export type Cycle = z.infer<typeof Cycle>;
+
+export const CycleList = z.array(Cycle);
+export type CycleList = z.infer<typeof CycleList>;
+
+export const CycleListQuery = z.object({
+  status: CycleListStatus.default("active"),
+  limit: PageLimit,
+  cursor: PageCursor.optional(),
+});
+export type CycleListQuery = z.input<typeof CycleListQuery>;
+export type ParsedCycleListQuery = z.infer<typeof CycleListQuery>;
+
+export const UpdateCycleInput = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Nazwa cyklu nie może być pusta")
+    .max(80, "Nazwa cyklu może mieć najwyżej 80 znaków")
+    .refine((value) => !value.includes("\u0000"), "Nazwa cyklu nie może zawierać znaku NUL")
+    .nullable(),
+});
+export type UpdateCycleInput = z.input<typeof UpdateCycleInput>;
 
 export * from "./permissions.js";
