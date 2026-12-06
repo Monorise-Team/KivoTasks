@@ -24,6 +24,8 @@ import { prismaIssuesStore } from "@/server/issues-store-prisma";
 import { invalidatePermissionCache } from "@/server/permissions";
 
 const FAKE_CORE_URL = "http://core.teams-sync.test";
+// Własny wiersz kursora: pliki testów działają równolegle na jednej bazie, każdy z własną atrapą Core
+const FEED_CURSOR_ID = "test-teams-sync";
 const CLIENT_ID = "kivotasks-web";
 
 let fakeCore: FakeCore;
@@ -63,7 +65,7 @@ async function readTeam() {
 }
 
 async function poll() {
-  return createCoreEventPoller({ db: getDb() }).runOnce();
+  return createCoreEventPoller({ db: getDb(), cursorId: FEED_CURSOR_ID }).runOnce();
 }
 
 beforeAll(async () => {
@@ -95,7 +97,7 @@ beforeEach(async () => {
   setCoreRetryForTests(false);
   invalidatePermissionCache();
   resetMachineCoreTokenCache();
-  await getDb().eventFeedCursor.deleteMany({ where: { id: "core" } });
+  await getDb().eventFeedCursor.deleteMany({ where: { id: FEED_CURSOR_ID } });
 
   acme = fakeCore.organization({ name: "Acme", domain: "acme.test" });
   acme.grantEntitlement("kivotasks");
@@ -123,7 +125,7 @@ afterEach(async () => {
   if (eventIds.length > 0) {
     await getDb().processedEvent.deleteMany({ where: { consumer: "kivotasks", eventId: { in: eventIds } } });
   }
-  await getDb().eventFeedCursor.deleteMany({ where: { id: "core" } });
+  await getDb().eventFeedCursor.deleteMany({ where: { id: FEED_CURSOR_ID } });
   eventIds = [];
 });
 

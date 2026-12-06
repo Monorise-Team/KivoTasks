@@ -56,6 +56,11 @@ export interface CreateCoreEventPollerOptions {
   fetchPage?: (after: string | null, limit: number) => Promise<FeedPage>;
   intervalMs?: number;
   onError?: (error: unknown) => void;
+  /**
+   * Wiersz kursora w `event_feed_cursors` (domyślnie `core`). Testy uruchamiane równolegle na jednej bazie
+   * podają własny, bo każdy plik ma własną atrapę Core i wspólny kursor przeskakiwałby cudze zdarzenia.
+   */
+  cursorId?: string;
 }
 
 /**
@@ -169,6 +174,7 @@ async function applyUnitEvent(tx: EventFeedTx, event: UnitEventLike): Promise<vo
  */
 export function createCoreEventPoller(options: CreateCoreEventPollerOptions = {}): EventFeedPoller {
   const db = options.db ?? getDb();
+  const cursorId = options.cursorId ?? CORE_FEED_CURSOR_ID;
   const consumer = createCoreEventConsumer(db);
   const fetchPage =
     options.fetchPage ??
@@ -184,13 +190,13 @@ export function createCoreEventPoller(options: CreateCoreEventPollerOptions = {}
     consumer,
     cursor: {
       load: async () => {
-        const row = await db.eventFeedCursor.findUnique({ where: { id: CORE_FEED_CURSOR_ID } });
+        const row = await db.eventFeedCursor.findUnique({ where: { id: cursorId } });
         return row?.sequence ?? null;
       },
       save: async (sequence) => {
         await db.eventFeedCursor.upsert({
-          where: { id: CORE_FEED_CURSOR_ID },
-          create: { id: CORE_FEED_CURSOR_ID, sequence },
+          where: { id: cursorId },
+          create: { id: cursorId, sequence },
           update: { sequence },
         });
       },
