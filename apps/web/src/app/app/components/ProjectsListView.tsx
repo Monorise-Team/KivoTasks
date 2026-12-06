@@ -236,7 +236,7 @@ export function ProjectsListView() {
           aria-label="Lista projektów"
         >
           {/* Nagłówek kolumn na większych ekranach */}
-          <div className="hidden grid-cols-[minmax(0,2fr)_7.5rem_minmax(0,1fr)_8rem_5.5rem_9.5rem] items-center gap-3 bg-bg-tertiary/45 px-4 py-2 text-xs font-medium text-text-tertiary lg:grid">
+          <div className="hidden grid-cols-[minmax(0,2fr)_7.5rem_minmax(0,1fr)_8rem_5.5rem_9.5rem] items-center gap-3 bg-bg-tertiary/45 px-4 py-2 text-xs font-medium text-text-tertiary xl:grid">
             <span>Projekt</span>
             <span>Status</span>
             <span>Prowadzący</span>
@@ -258,12 +258,12 @@ export function ProjectsListView() {
               <div
                 key={project.id}
                 className={cn(
-                  "grid grid-cols-1 items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-row-hover lg:grid-cols-[minmax(0,2fr)_7.5rem_minmax(0,1fr)_8rem_5.5rem_9.5rem]",
+                  "flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-row-hover xl:grid xl:grid-cols-[minmax(0,2fr)_7.5rem_minmax(0,1fr)_8rem_5.5rem_9.5rem] xl:gap-x-3",
                   project.archivedAt !== null && "opacity-75",
                 )}
               >
                 {/* Kolor + nazwa */}
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 basis-full items-center gap-2.5 xl:basis-auto">
                   <ColorDot color={project.color} className="size-2.5" />
                   <Link
                     href={APP_PATHS.projectDetail(project.id)}
@@ -330,7 +330,7 @@ export function ProjectsListView() {
                 </div>
 
                 {/* Postęp */}
-                <ProjectProgressDisplay progress={project.progress} />
+                <ProjectProgressDisplay progress={project.progress} className="w-40 xl:w-auto" />
               </div>
             );
           })}
