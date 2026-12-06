@@ -35,6 +35,8 @@ import { invalidatePermissionCache } from "@/server/permissions";
 const API = "http://kivo.localhost:3500";
 const BASE = `${API}/api/v1`;
 const FAKE_CORE_URL = "http://core.absences.test";
+// Własny wiersz kursora: pliki testów działają równolegle na jednej bazie, każdy z własną atrapą Core
+const FEED_CURSOR_ID = "test-absences-api";
 const CLIENT_ID = "kivotasks-web";
 const CLIENT_SECRET = "sekret-klienta-tylko-do-testow";
 
@@ -78,7 +80,7 @@ async function cleanupTestData(): Promise<void> {
       where: { consumer: "kivotasks", eventId: { in: publishedEventIds } },
     });
   }
-  await db.eventFeedCursor.deleteMany({ where: { id: "core" } });
+  await db.eventFeedCursor.deleteMany({ where: { id: FEED_CURSOR_ID } });
   createdActors = [];
   publishedEventIds = [];
 }
@@ -119,7 +121,7 @@ beforeEach(async () => {
   setCoreRetryForTests(false);
   invalidatePermissionCache();
   resetMachineCoreTokenCache();
-  await getDb().eventFeedCursor.deleteMany({ where: { id: "core" } });
+  await getDb().eventFeedCursor.deleteMany({ where: { id: FEED_CURSOR_ID } });
 
   acme = fakeCore.organization({ name: "Acme", domain: "acme.test" });
   acme.grantEntitlement("kivotasks");
@@ -236,7 +238,7 @@ describe("integracja K-05: synchronizacja nieobecności z HiraHR i dane API czł
       }),
     );
 
-    const poller = createCoreEventPoller({ db: getDb() });
+    const poller = createCoreEventPoller({ db: getDb(), cursorId: FEED_CURSOR_ID });
     const summary = await poller.runOnce();
     expect(summary).toMatchObject({ processed: 4, duplicate: 0, ignored: 0, caughtUp: true });
 
@@ -273,7 +275,7 @@ describe("integracja K-05: synchronizacja nieobecności z HiraHR i dane API czł
       }),
     );
 
-    const poller = createCoreEventPoller({ db: getDb() });
+    const poller = createCoreEventPoller({ db: getDb(), cursorId: FEED_CURSOR_ID });
     await poller.runOnce();
 
     const janToken = await acme.signUserToken(jan.accountId, { audience: API });
@@ -367,7 +369,7 @@ describe("integracja K-05: synchronizacja nieobecności z HiraHR i dane API czł
       }),
     );
 
-    const poller = createCoreEventPoller({ db: getDb() });
+    const poller = createCoreEventPoller({ db: getDb(), cursorId: FEED_CURSOR_ID });
     const summary = await poller.runOnce();
     expect(summary).toMatchObject({ processed: 4, duplicate: 0, ignored: 0 });
 
@@ -449,7 +451,7 @@ describe("integracja K-05: synchronizacja nieobecności z HiraHR i dane API czł
       }),
     );
 
-    const poller = createCoreEventPoller({ db: getDb() });
+    const poller = createCoreEventPoller({ db: getDb(), cursorId: FEED_CURSOR_ID });
     await poller.runOnce();
 
     // RLS w bazie: Acme widzi wyłącznie własny wiersz, Globex wyłącznie swoje 2 wiersze
