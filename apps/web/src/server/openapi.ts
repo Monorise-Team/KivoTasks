@@ -23,6 +23,9 @@ import {
   CompanyDayOff,
   CompanyDayOffKind,
   CoreUnitType,
+  Cycle,
+  CycleListStatus,
+  CycleStatus,
   ErrorCode,
   Health,
   InboxFilter,
@@ -35,6 +38,7 @@ import {
   IssueAttachment,
   IssueAttachmentUploader,
   IssueComment,
+  IssueCycleSummary,
   IssueEvent,
   IssueEventType,
   IssueLabelSummary,
@@ -217,6 +221,7 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("IssueLabelSummary", IssueLabelSummary);
   register("IssueProjectSummary", IssueProjectSummary);
   register("IssueMilestoneSummary", IssueMilestoneSummary);
+  register("IssueCycleSummary", IssueCycleSummary);
   register("IssueReference", IssueReference);
   register("IssueRelationView", IssueRelationView);
   register("IssueListItem", IssueListItem);
@@ -246,6 +251,9 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("ProjectMilestone", ProjectMilestone);
   register("ProjectUpdate", ProjectUpdate);
   register("ProjectSummary", ProjectSummary);
+  register("CycleStatus", CycleStatus);
+  register("CycleListStatus", CycleListStatus);
+  register("Cycle", Cycle);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {

@@ -412,7 +412,87 @@ describe("klient API KivoTasks", () => {
     await issueFilterClient.issues.list({
       projectId: "019a0000-0000-7000-8000-000000000010",
       projectMilestoneId: "none",
+      cycleId: "019a0000-0000-7000-8000-000000000020",
     });
-    expect(seen.url).toBe("/api/v1/issues?projectId=019a0000-0000-7000-8000-000000000010&projectMilestoneId=none");
+    expect(seen.url).toBe(
+      "/api/v1/issues?projectId=019a0000-0000-7000-8000-000000000010&projectMilestoneId=none&cycleId=019a0000-0000-7000-8000-000000000020",
+    );
+  });
+
+  it("obsługuje ustawienia cykli zespołu oraz operacje na cyklach", async () => {
+    const seen: { url?: string; init?: RequestInit } = {};
+
+    const getSettingsClient = createClient({
+      fetch: fakeFetch(
+        200,
+        {
+          data: { enabled: true, durationWeeks: 2, startWeekday: 1, upcomingCount: 2 },
+          meta: { requestId: "req_cs1" },
+          error: null,
+        },
+        seen,
+      ),
+    });
+    await expect(getSettingsClient.cycles.getSettings("t-1")).resolves.toEqual({
+      enabled: true,
+      durationWeeks: 2,
+      startWeekday: 1,
+      upcomingCount: 2,
+    });
+    expect(seen.url).toBe("/api/v1/teams/t-1/cycle-settings");
+    expect(seen.init?.method).toBe("GET");
+
+    const putSettingsClient = createClient({
+      fetch: fakeFetch(
+        200,
+        {
+          data: { enabled: true, durationWeeks: 3, startWeekday: 2, upcomingCount: 4 },
+          meta: { requestId: "req_cs2" },
+          error: null,
+        },
+        seen,
+      ),
+    });
+    await putSettingsClient.cycles.updateSettings("t-1", {
+      enabled: true,
+      durationWeeks: 3,
+      startWeekday: 2,
+      upcomingCount: 4,
+    });
+    expect(seen.url).toBe("/api/v1/teams/t-1/cycle-settings");
+    expect(seen.init?.method).toBe("PUT");
+
+    const listCyclesClient = createClient({
+      fetch: fakeFetch(
+        200,
+        {
+          data: [{ id: "c-1", number: 1, status: "COMPLETED" }],
+          meta: { requestId: "req_c1", nextCursor: "cur-next" },
+          error: null,
+        },
+        seen,
+      ),
+    });
+    await expect(
+      listCyclesClient.cycles.list("t-1", { status: "completed", limit: 10, cursor: "cur-prev" }),
+    ).resolves.toEqual({
+      items: [{ id: "c-1", number: 1, status: "COMPLETED" }],
+      nextCursor: "cur-next",
+    });
+    expect(seen.url).toBe("/api/v1/teams/t-1/cycles?status=completed&limit=10&cursor=cur-prev");
+
+    const getCycleClient = createClient({
+      fetch: fakeFetch(200, { data: { id: "c-1", number: 1 }, meta: {}, error: null }, seen),
+    });
+    await getCycleClient.cycles.get("c-1");
+    expect(seen.url).toBe("/api/v1/cycles/c-1");
+    expect(seen.init?.method).toBe("GET");
+
+    const patchCycleClient = createClient({
+      fetch: fakeFetch(200, { data: { id: "c-1", number: 1, name: "Sprint świąteczny" }, meta: {}, error: null }, seen),
+    });
+    await patchCycleClient.cycles.update("c-1", { name: "Sprint świąteczny" });
+    expect(seen.url).toBe("/api/v1/cycles/c-1");
+    expect(seen.init?.method).toBe("PATCH");
   });
 });
