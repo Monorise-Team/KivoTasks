@@ -248,6 +248,12 @@ export interface IssueEventNamedSnapshot {
   readonly name: string;
 }
 
+export interface IssueEventMilestoneSnapshot {
+  readonly id: string;
+  readonly name: string;
+  readonly projectId: string;
+}
+
 export interface IssueEventDiffSnapshot {
   readonly title: string;
   readonly description: string | null;
@@ -259,7 +265,7 @@ export interface IssueEventDiffSnapshot {
   readonly estimate: number | null;
   readonly parent: IssueEventParentSnapshot | null;
   readonly project?: IssueEventNamedSnapshot | null;
-  readonly milestone?: IssueEventNamedSnapshot | null;
+  readonly milestone?: IssueEventMilestoneSnapshot | null;
 }
 
 export interface PendingIssueEvent {
@@ -382,8 +388,12 @@ export function buildIssueUpdateEvents(
   if ((beforeMilestone?.id ?? null) !== (afterMilestone?.id ?? null)) {
     events.push({
       type: "MILESTONE_CHANGED",
-      before: beforeMilestone ? { id: beforeMilestone.id, name: beforeMilestone.name } : null,
-      after: afterMilestone ? { id: afterMilestone.id, name: afterMilestone.name } : null,
+      before: beforeMilestone
+        ? { id: beforeMilestone.id, name: beforeMilestone.name, projectId: beforeMilestone.projectId }
+        : null,
+      after: afterMilestone
+        ? { id: afterMilestone.id, name: afterMilestone.name, projectId: afterMilestone.projectId }
+        : null,
     });
   }
 
@@ -443,6 +453,7 @@ function redactNamedRefPayload(payload: IssueEventPayload): IssueEventPayload {
   const redacted: Record<string, unknown> = { ...payload };
   redacted.id = null;
   redacted.name = null;
+  delete redacted.projectId;
   redacted.redacted = true;
   return redacted;
 }
@@ -507,11 +518,11 @@ export function redactIssueEvent<
     let nextAfter = event.after;
     let changed = false;
 
-    if (event.before && refs?.projectBeforeReadable === false) {
+    if (event.before && refs?.projectBeforeReadable !== true) {
       nextBefore = redactNamedRefPayload(event.before);
       changed = true;
     }
-    if (event.after && refs?.projectAfterReadable === false) {
+    if (event.after && refs?.projectAfterReadable !== true) {
       nextAfter = redactNamedRefPayload(event.after);
       changed = true;
     }
@@ -523,11 +534,11 @@ export function redactIssueEvent<
     let nextAfter = event.after;
     let changed = false;
 
-    if (event.before && refs?.milestoneBeforeReadable === false) {
+    if (event.before && refs?.milestoneBeforeReadable !== true) {
       nextBefore = redactNamedRefPayload(event.before);
       changed = true;
     }
-    if (event.after && refs?.milestoneAfterReadable === false) {
+    if (event.after && refs?.milestoneAfterReadable !== true) {
       nextAfter = redactNamedRefPayload(event.after);
       changed = true;
     }

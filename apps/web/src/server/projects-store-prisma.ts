@@ -87,6 +87,27 @@ export interface ProjectUpdateLocation {
   deletedAt: string | null;
 }
 
+export interface LockedProjectAuthContext {
+  id: string;
+  leadAccountId: string | null;
+  archivedAt: string | null;
+  teamIds: string[];
+  memberAccountIds: string[];
+}
+
+export interface LockedProjectUpdateContext {
+  id: string;
+  projectId: string;
+  authorAccountId: string;
+}
+
+export type ProjectVisibilityAuthorizer = (locked: Pick<LockedProjectAuthContext, "id" | "teamIds">) => void;
+export type ProjectMutationAuthorizer = (locked: LockedProjectAuthContext) => void;
+export type ProjectUpdateMutationAuthorizer = (
+  locked: LockedProjectAuthContext,
+  update: LockedProjectUpdateContext | null,
+) => void;
+
 export interface ListProjectsStoreParams {
   readableTeamIds: TeamFilterScope;
   status?: ProjectStatus;
@@ -284,9 +305,40 @@ async function lockActiveTeams(tx: Tx, teamIds: readonly string[]): Promise<stri
     FROM "public"."teams"
     WHERE "id" = ANY(${[...teamIds]}::uuid[])
       AND "archived_at" IS NULL
+    ORDER BY "id" ASC
     FOR SHARE
   `;
   return rows.map((row) => row.id);
+}
+
+async function lockExistingTeams(tx: Tx, teamIds: readonly string[]): Promise<string[]> {
+  if (teamIds.length === 0) return [];
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id"::text AS "id"
+    FROM "public"."teams"
+    WHERE "id" = ANY(${[...teamIds]}::uuid[])
+    ORDER BY "id" ASC
+    FOR SHARE
+  `;
+  return rows.map((row) => row.id);
+}
+
+async function loadLockedProjectAuthContext(tx: Tx, project: RawProjectRow): Promise<LockedProjectAuthContext> {
+  const teamRows = await tx.projectTeam.findMany({
+    where: { projectId: project.id },
+    select: { teamId: true },
+  });
+  const memberRows = await tx.projectMember.findMany({
+    where: { projectId: project.id },
+    select: { accountId: true },
+  });
+  return {
+    id: project.id,
+    leadAccountId: project.leadAccountId,
+    archivedAt: project.archivedAt ? project.archivedAt.toISOString() : null,
+    teamIds: teamRows.map((row) => row.teamId),
+    memberAccountIds: memberRows.map((row) => row.accountId),
+  };
 }
 
 async function lockProjectRow(tx: Tx, projectId: string, mode: "SHARE" | "UPDATE"): Promise<RawProjectRow | null> {
@@ -315,7 +367,11 @@ async function lockProjectRow(tx: Tx, projectId: string, mode: "SHARE" | "UPDATE
   return rows[0] ?? null;
 }
 
-async function hydrateProjectDetail(tx: Tx, projectId: string): Promise<RawProjectDetail | null> {
+async function hydrateProjectDetail(
+  tx: Tx,
+  projectId: string,
+  authorize?: ProjectVisibilityAuthorizer,
+): Promise<RawProjectDetail | null> {
   const rows = await tx.$queryRaw<RawProjectRow[]>`
     SELECT "id"::text AS "id",
            "name",
@@ -342,6 +398,8 @@ async function hydrateProjectDetail(tx: Tx, projectId: string): Promise<RawProje
 
   // Zapytania w jednej transakcji idą po kolei: równoległe zapytania na jednym połączeniu pg odradza (pg@9 ich nie obsłuży)
   const teamsMap = await loadTeamsByProject(tx, [projectId]);
+  const teams = teamsMap.get(row.id) ?? [];
+  authorize?.({ id: row.id, teamIds: teams.map((t) => t.id) });
   const memberRows = await tx.$queryRaw<{ accountId: string }[]>`
       SELECT "account_id"::text AS "accountId"
       FROM "public"."project_members"
@@ -401,7 +459,7 @@ async function hydrateProjectDetail(tx: Tx, projectId: string): Promise<RawProje
     color: row.color as ColorToken,
     status: row.status,
     leadAccountId: row.leadAccountId,
-    teams: teamsMap.get(row.id) ?? [],
+    teams,
     memberAccountIds: memberRows.map((m) => m.accountId),
     milestones,
     latestUpdate: latestUpdateRows[0] ? serializeRawUpdate(latestUpdateRows[0]) : null,
@@ -543,8 +601,12 @@ export const prismaProjectsStore = {
     });
   },
 
-  async getProjectDetail(actor: Actor, projectId: string): Promise<RawProjectDetail | null> {
-    return withUser(getDb(), actor, (tx) => hydrateProjectDetail(tx, projectId));
+  async getProjectDetail(
+    actor: Actor,
+    projectId: string,
+    authorize?: ProjectVisibilityAuthorizer,
+  ): Promise<RawProjectDetail | null> {
+    return withUser(getDb(), actor, (tx) => hydrateProjectDetail(tx, projectId, authorize));
   },
 
   async createProject(actor: Actor, input: CreateProjectStoreInput): Promise<RawProjectDetail> {
@@ -618,6 +680,7 @@ export const prismaProjectsStore = {
     actor: Actor,
     projectId: string,
     input: UpdateProjectStoreInput,
+    authorize: ProjectMutationAuthorizer,
   ): Promise<RawProjectDetail | null> {
     return withUser(getDb(), actor, async (tx) => {
       if (input.archived !== undefined || input.teamIds !== undefined) {
@@ -625,6 +688,9 @@ export const prismaProjectsStore = {
       }
       const existing = await lockProjectRow(tx, projectId, "UPDATE");
       if (!existing) return null;
+
+      const locked = await loadLockedProjectAuthContext(tx, existing);
+      authorize(locked);
 
       const hasOtherChanges =
         input.name !== undefined ||
@@ -652,22 +718,27 @@ export const prismaProjectsStore = {
       }
 
       if (input.teamIds !== undefined) {
-        const lockedTeams = await lockActiveTeams(tx, input.teamIds);
-        if (lockedTeams.length !== input.teamIds.length) {
+        const currentTeamIds = locked.teamIds;
+        const nextTeamSet = new Set(input.teamIds);
+        const currentTeamSet = new Set(currentTeamIds);
+        const keptTeamIds = input.teamIds.filter((teamId) => currentTeamSet.has(teamId));
+        const removedTeamIds = currentTeamIds.filter((teamId) => !nextTeamSet.has(teamId));
+        const addedTeamIds = input.teamIds.filter((teamId) => !currentTeamSet.has(teamId));
+
+        // Zespoły już przypięte do projektu mogą pozostać nawet po archiwizacji w Core (K-12);
+        // wymóg aktywności (`archived_at IS NULL`) dotyczy wyłącznie nowo dodawanych zespołów.
+        const lockedKept = await lockExistingTeams(tx, keptTeamIds);
+        if (lockedKept.length !== keptTeamIds.length) {
+          throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+            { field: "teamIds", message: "Wszystkie wybrane zespoły muszą istnieć" },
+          ]);
+        }
+        const lockedAdded = await lockActiveTeams(tx, addedTeamIds);
+        if (lockedAdded.length !== addedTeamIds.length) {
           throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
             { field: "teamIds", message: "Wszystkie wybrane zespoły muszą istnieć i być aktywne" },
           ]);
         }
-
-        const currentTeamRows = await tx.projectTeam.findMany({
-          where: { projectId },
-          select: { teamId: true },
-        });
-        const currentTeamIds = currentTeamRows.map((row) => row.teamId);
-        const nextTeamSet = new Set(input.teamIds);
-        const currentTeamSet = new Set(currentTeamIds);
-        const removedTeamIds = currentTeamIds.filter((teamId) => !nextTeamSet.has(teamId));
-        const addedTeamIds = input.teamIds.filter((teamId) => !currentTeamSet.has(teamId));
 
         if (removedTeamIds.length > 0) {
           const blockingIssues = await tx.$queryRaw<{ exists: boolean }[]>`
@@ -764,10 +835,17 @@ export const prismaProjectsStore = {
     });
   },
 
-  async addProjectMember(actor: Actor, projectId: string, accountId: string): Promise<string[] | null> {
+  async addProjectMember(
+    actor: Actor,
+    projectId: string,
+    accountId: string,
+    authorize: ProjectMutationAuthorizer,
+  ): Promise<string[] | null> {
     return withUser(getDb(), actor, async (tx) => {
       const existing = await lockProjectRow(tx, projectId, "SHARE");
       if (!existing) return null;
+      const locked = await loadLockedProjectAuthContext(tx, existing);
+      authorize(locked);
       if (existing.archivedAt !== null) {
         throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
       }
@@ -793,10 +871,17 @@ export const prismaProjectsStore = {
     });
   },
 
-  async removeProjectMember(actor: Actor, projectId: string, accountId: string): Promise<boolean> {
+  async removeProjectMember(
+    actor: Actor,
+    projectId: string,
+    accountId: string,
+    authorize: ProjectMutationAuthorizer,
+  ): Promise<boolean> {
     return withUser(getDb(), actor, async (tx) => {
       const existing = await lockProjectRow(tx, projectId, "UPDATE");
       if (!existing) return false;
+      const locked = await loadLockedProjectAuthContext(tx, existing);
+      authorize(locked);
       if (existing.archivedAt !== null) {
         throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
       }
@@ -818,10 +903,13 @@ export const prismaProjectsStore = {
   async createProjectMilestone(
     actor: Actor,
     input: CreateProjectMilestoneStoreInput,
+    authorize: ProjectMutationAuthorizer,
   ): Promise<ProjectMilestone | null> {
     return withUser(getDb(), actor, async (tx) => {
       const existing = await lockProjectRow(tx, input.projectId, "SHARE");
       if (!existing) return null;
+      const locked = await loadLockedProjectAuthContext(tx, existing);
+      authorize(locked);
       if (existing.archivedAt !== null) {
         throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
       }
@@ -868,10 +956,15 @@ export const prismaProjectsStore = {
     projectId: string,
     milestoneId: string,
     input: UpdateProjectMilestoneStoreInput,
+    authorize: ProjectMutationAuthorizer,
   ): Promise<ProjectMilestone | null> {
     return withUser(getDb(), actor, async (tx) => {
       const project = await lockProjectRow(tx, projectId, "SHARE");
-      if (!project) return null;
+      if (!project) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
+      }
+      const lockedProject = await loadLockedProjectAuthContext(tx, project);
+      authorize(lockedProject);
       if (project.archivedAt !== null) {
         throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
       }
@@ -921,11 +1014,20 @@ export const prismaProjectsStore = {
     });
   },
 
-  async deleteProjectMilestone(actor: Actor, projectId: string, milestoneId: string): Promise<boolean> {
+  async deleteProjectMilestone(
+    actor: Actor,
+    projectId: string,
+    milestoneId: string,
+    authorize: ProjectMutationAuthorizer,
+  ): Promise<boolean> {
     return withUser(getDb(), actor, async (tx) => {
       await lockProjectIssues(tx, projectId, "EXCLUSIVE");
       const project = await lockProjectRow(tx, projectId, "SHARE");
-      if (!project) return false;
+      if (!project) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
+      }
+      const lockedProject = await loadLockedProjectAuthContext(tx, project);
+      authorize(lockedProject);
       if (project.archivedAt !== null) {
         throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
       }
@@ -939,6 +1041,16 @@ export const prismaProjectsStore = {
       `;
       const milestone = locked[0];
       if (!milestone) return false;
+
+      // Blokujemy objęte zadania w stałej kolejności po `id`, zanim zaktualizujemy wiersze (ochrona przed zakleszczeniem)
+      await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id"::text AS "id"
+        FROM "public"."issues"
+        WHERE "project_id" = ${projectId}::uuid
+          AND "project_milestone_id" = ${milestoneId}::uuid
+        ORDER BY "id" ASC
+        FOR NO KEY UPDATE
+      `;
 
       const now = new Date();
       // Czyścimy kamień milowy także w miękko usuniętych zadaniach (klucz obcy ma ON DELETE RESTRICT),
@@ -954,7 +1066,7 @@ export const prismaProjectsStore = {
 
       const activeAffected = affected.filter((row) => row.deletedAt === null);
       if (activeAffected.length > 0) {
-        const beforeJson = JSON.stringify({ id: milestone.id, name: milestone.name });
+        const beforeJson = JSON.stringify({ id: milestone.id, name: milestone.name, projectId });
         const ids = activeAffected.map(() => uuidv7(now.getTime()));
         const orgIds = activeAffected.map(() => actor.organizationId);
         const teamIds = activeAffected.map((row) => row.teamId);
@@ -988,8 +1100,18 @@ export const prismaProjectsStore = {
   async listProjectUpdates(
     actor: Actor,
     params: ListProjectUpdatesStoreParams,
-  ): Promise<PaginatedResult<RawProjectUpdate>> {
+    authorize?: ProjectVisibilityAuthorizer,
+  ): Promise<PaginatedResult<RawProjectUpdate> | null> {
     return withUser(getDb(), actor, async (tx) => {
+      if (authorize) {
+        const exists = await tx.project.findFirst({
+          where: { id: params.projectId },
+          select: { id: true, teams: { select: { teamId: true } } },
+        });
+        if (!exists) return null;
+        authorize({ id: exists.id, teamIds: exists.teams.map((t) => t.teamId) });
+      }
+
       const conditions: Prisma.Sql[] = [
         Prisma.sql`u."project_id" = ${params.projectId}::uuid`,
         Prisma.sql`u."deleted_at" IS NULL`,
@@ -1049,10 +1171,13 @@ export const prismaProjectsStore = {
   async createProjectUpdate(
     actor: Actor,
     input: { projectId: string; health: ProjectHealth; body: string },
+    authorize: ProjectMutationAuthorizer,
   ): Promise<RawProjectUpdate | null> {
     return withUser(getDb(), actor, async (tx) => {
       const project = await lockProjectRow(tx, input.projectId, "SHARE");
       if (!project) return null;
+      const locked = await loadLockedProjectAuthContext(tx, project);
+      authorize(locked);
       if (project.archivedAt !== null) {
         throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
       }
@@ -1087,13 +1212,14 @@ export const prismaProjectsStore = {
     projectId: string,
     updateId: string,
     input: { health?: ProjectHealth; body?: string },
+    authorize: ProjectUpdateMutationAuthorizer,
   ): Promise<RawProjectUpdate | null> {
     return withUser(getDb(), actor, async (tx) => {
       const project = await lockProjectRow(tx, projectId, "SHARE");
-      if (!project) return null;
-      if (project.archivedAt !== null) {
-        throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
+      if (!project) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
       }
+      const lockedProject = await loadLockedProjectAuthContext(tx, project);
 
       const locked = await tx.$queryRaw<RawProjectUpdateRow[]>`
         SELECT "id"::text AS "id",
@@ -1109,8 +1235,21 @@ export const prismaProjectsStore = {
           AND "deleted_at" IS NULL
         FOR UPDATE
       `;
-      const existing = locked[0];
+      const existing = locked[0] ?? null;
+      authorize(
+        lockedProject,
+        existing ? { id: existing.id, projectId: existing.projectId, authorAccountId: existing.authorAccountId } : null,
+      );
       if (!existing) return null;
+      if (project.archivedAt !== null) {
+        throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
+      }
+
+      const nextHealth = input.health !== undefined ? input.health : existing.health;
+      const nextBody = input.body !== undefined ? input.body : existing.body;
+      if (nextHealth === existing.health && nextBody === existing.body) {
+        return serializeRawUpdate(existing);
+      }
 
       const now = new Date();
       const updated = await tx.projectUpdate.update({
@@ -1135,10 +1274,32 @@ export const prismaProjectsStore = {
     });
   },
 
-  async softDeleteProjectUpdate(actor: Actor, projectId: string, updateId: string): Promise<boolean> {
+  async softDeleteProjectUpdate(
+    actor: Actor,
+    projectId: string,
+    updateId: string,
+    authorize: ProjectUpdateMutationAuthorizer,
+  ): Promise<boolean> {
     return withUser(getDb(), actor, async (tx) => {
       const project = await lockProjectRow(tx, projectId, "SHARE");
-      if (!project) return false;
+      if (!project) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
+      }
+      const lockedProject = await loadLockedProjectAuthContext(tx, project);
+
+      const locked = await tx.$queryRaw<{ id: string; projectId: string; authorAccountId: string }[]>`
+        SELECT "id"::text AS "id",
+               "project_id"::text AS "projectId",
+               "author_account_id"::text AS "authorAccountId"
+        FROM "public"."project_updates"
+        WHERE "id" = ${updateId}::uuid
+          AND "project_id" = ${projectId}::uuid
+          AND "deleted_at" IS NULL
+        FOR UPDATE
+      `;
+      const existing = locked[0] ?? null;
+      authorize(lockedProject, existing);
+      if (!existing) return false;
       if (project.archivedAt !== null) {
         throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
       }

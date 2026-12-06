@@ -460,6 +460,33 @@ async function lockActiveIssue(tx: Tx, issueId: string): Promise<{ id: string; t
   return rows[0] ?? null;
 }
 
+function computeNextProjectAndMilestone(
+  curProjectId: string | null,
+  curMilestoneId: string | null,
+  inputProjectId: string | null | undefined,
+  inputMilestoneId: string | null | undefined,
+): { nextProjectId: string | null; nextMilestoneId: string | null } {
+  if (inputProjectId === undefined) {
+    return {
+      nextProjectId: curProjectId,
+      nextMilestoneId: inputMilestoneId !== undefined ? inputMilestoneId : curMilestoneId,
+    };
+  }
+  if (inputProjectId === null) {
+    return { nextProjectId: null, nextMilestoneId: null };
+  }
+  const isChangingProject = inputProjectId !== curProjectId;
+  return {
+    nextProjectId: inputProjectId,
+    // Zmiana projektu czyści kamień milowy, chyba że w tym samym żądaniu podano nowy kamień nowego projektu
+    nextMilestoneId: isChangingProject
+      ? (inputMilestoneId ?? null)
+      : inputMilestoneId !== undefined
+        ? inputMilestoneId
+        : curMilestoneId,
+  };
+}
+
 /**
  * Waliduje projekt i kamień milowy przypisywane do zadania (wewnątrz transakcji z blokadą `project_issues`):
  * - kamień bez projektu -> 422 `projectMilestoneId`,
@@ -476,7 +503,7 @@ async function validateIssueProjectAndMilestone(
   },
 ): Promise<{
   project: { id: string; name: string } | null;
-  milestone: { id: string; name: string } | null;
+  milestone: { id: string; name: string; projectId: string } | null;
 }> {
   if (params.projectId === null) {
     if (params.milestoneId !== null) {
@@ -514,7 +541,7 @@ async function validateIssueProjectAndMilestone(
   }
   if (project.archivedAt !== null) {
     throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-      { field: "projectId", message: "Nie można przypisać zadania do zarchiwizowanego projektu" },
+      { field: "projectId", message: "Nie można przypisać zadania ani zmienić kamienia w zarchiwizowanym projekcie" },
     ]);
   }
   if (!projectTeamIds.includes(params.teamId)) {
@@ -542,7 +569,7 @@ async function validateIssueProjectAndMilestone(
 
   return {
     project: { id: project.id, name: project.name },
-    milestone: { id: milestone.id, name: milestone.name },
+    milestone: { id: milestone.id, name: milestone.name, projectId: project.id },
   };
 }
 
@@ -1545,15 +1572,26 @@ export const prismaIssuesStore: IssuesStore = {
     readableTeamIds: TeamFilterScope,
   ): Promise<UpdateIssueStoreResult | null> {
     return withUser(getDb(), actor, async (tx) => {
-      // Przy zmianie rodzica lub przypisaniu projektu/kamienia bierzemy blokady doradcze przed FOR UPDATE OF i
+      if (input.projectId === null && input.projectMilestoneId !== undefined && input.projectMilestoneId !== null) {
+        throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+          { field: "projectMilestoneId", message: "Kamień milowy wymaga przypisania zadania do projektu" },
+        ]);
+      }
+
+      // Przy zmianie rodzica lub faktycznej zmianie projektu/kamienia bierzemy blokady doradcze przed FOR UPDATE OF i
       // (kolejność: issue_hierarchy -> project_issues -> issues), aby uniknąć zakleszczeń.
       const needsHierarchyLock = input.parentId !== undefined && input.parentId !== null;
-      const needsProjectLock =
-        (input.projectId !== undefined && input.projectId !== null) ||
-        (input.projectMilestoneId !== undefined && input.projectMilestoneId !== null);
-      if (needsHierarchyLock || needsProjectLock) {
-        const pre = await tx.$queryRaw<{ teamId: string; projectId: string | null }[]>`
-          SELECT i."team_id"::text AS "teamId", i."project_id"::text AS "projectId"
+      const touchesProjectOrMilestone = input.projectId !== undefined || input.projectMilestoneId !== undefined;
+      let preProjectId: string | null | undefined;
+      let lockedProjectId: string | null = null;
+
+      if (needsHierarchyLock || touchesProjectOrMilestone) {
+        const pre = await tx.$queryRaw<
+          { teamId: string; projectId: string | null; projectMilestoneId: string | null }[]
+        >`
+          SELECT i."team_id"::text AS "teamId",
+                 i."project_id"::text AS "projectId",
+                 i."project_milestone_id"::text AS "projectMilestoneId"
           FROM "public"."issues" i
           JOIN "public"."teams" t ON t."id" = i."team_id"
           WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
@@ -1562,11 +1600,19 @@ export const prismaIssuesStore: IssuesStore = {
         if (needsHierarchyLock) {
           await lockTeamIssueHierarchy(tx, pre[0]!.teamId);
         }
-        if (needsProjectLock) {
-          const lockProjectId =
-            input.projectId !== undefined && input.projectId !== null ? input.projectId : pre[0]!.projectId;
-          if (lockProjectId !== null) {
-            await lockProjectIssues(tx, lockProjectId, "SHARE");
+        if (touchesProjectOrMilestone) {
+          preProjectId = pre[0]!.projectId;
+          const preNext = computeNextProjectAndMilestone(
+            pre[0]!.projectId,
+            pre[0]!.projectMilestoneId,
+            input.projectId,
+            input.projectMilestoneId,
+          );
+          const preChangingProject = preNext.nextProjectId !== pre[0]!.projectId;
+          const preChangingMilestone = preNext.nextMilestoneId !== pre[0]!.projectMilestoneId;
+          if ((preChangingProject || preChangingMilestone) && preNext.nextProjectId !== null) {
+            lockedProjectId = preNext.nextProjectId;
+            await lockProjectIssues(tx, lockedProjectId, "SHARE");
           }
         }
       }
@@ -1588,7 +1634,7 @@ export const prismaIssuesStore: IssuesStore = {
           state: { select: { id: true, name: true, category: true } },
           parent: { select: { id: true, number: true, deletedAt: true, team: { select: { key: true } } } },
           project: { select: { id: true, name: true } },
-          projectMilestone: { select: { id: true, name: true } },
+          projectMilestone: { select: { id: true, name: true, projectId: true } },
           issueLabels: {
             where: { label: { archivedAt: null } },
             include: { label: { select: { id: true, name: true } } },
@@ -1700,7 +1746,11 @@ export const prismaIssuesStore: IssuesStore = {
         ? { id: existing.project.id, name: existing.project.name }
         : null;
       const existingMilestoneSnapshot = existing.projectMilestone
-        ? { id: existing.projectMilestone.id, name: existing.projectMilestone.name }
+        ? {
+            id: existing.projectMilestone.id,
+            name: existing.projectMilestone.name,
+            projectId: existing.projectMilestone.projectId,
+          }
         : null;
       let nextProjectId = existing.projectId;
       let nextMilestoneId = existing.projectMilestoneId;
@@ -1708,13 +1758,40 @@ export const prismaIssuesStore: IssuesStore = {
       let nextMilestoneSnapshot = existingMilestoneSnapshot;
       let projectOrMilestoneTouched = false;
 
-      if (input.projectId !== undefined || input.projectMilestoneId !== undefined) {
-        projectOrMilestoneTouched = true;
-        if (input.projectId === undefined) {
-          // Zmiana samego kamienia milowego w ramach dotychczasowego projektu
-          nextProjectId = existing.projectId;
-          nextMilestoneId = input.projectMilestoneId ?? null;
-          if (nextMilestoneId === null) {
+      if (touchesProjectOrMilestone) {
+        const computed = computeNextProjectAndMilestone(
+          existing.projectId,
+          existing.projectMilestoneId,
+          input.projectId,
+          input.projectMilestoneId,
+        );
+        const isChangingProject = computed.nextProjectId !== existing.projectId;
+        const isChangingMilestone = computed.nextMilestoneId !== existing.projectMilestoneId;
+        const needsValidationWithLock = (isChangingProject || isChangingMilestone) && computed.nextProjectId !== null;
+
+        // Jeżeli równoległa transakcja zmieniła `project_id` albo spowodowała brak wymaganej blokady `project_issues`,
+        // przerywamy żądanie konfliktem zamiast walidować bez blokady.
+        if (
+          (preProjectId !== undefined && existing.projectId !== preProjectId) ||
+          (needsValidationWithLock && lockedProjectId !== computed.nextProjectId)
+        ) {
+          throw new ApiFailure(409, "CONFLICT", "Zadanie zmieniło się w międzyczasie, spróbuj ponownie");
+        }
+
+        // Gdy ani projekt, ani kamień milowy faktycznie się nie zmieniają (no-op), pomijamy walidację
+        // (działa także dla zadania w zarchiwizowanym projekcie).
+        if (isChangingProject || isChangingMilestone) {
+          projectOrMilestoneTouched = true;
+          nextProjectId = computed.nextProjectId;
+          nextMilestoneId = computed.nextMilestoneId;
+
+          if (nextProjectId === null) {
+            if (nextMilestoneId !== null) {
+              throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+                { field: "projectMilestoneId", message: "Kamień milowy wymaga przypisania zadania do projektu" },
+              ]);
+            }
+            nextProjectSnapshot = null;
             nextMilestoneSnapshot = null;
           } else {
             const validated = await validateIssueProjectAndMilestone(tx, {
@@ -1725,39 +1802,6 @@ export const prismaIssuesStore: IssuesStore = {
             });
             nextProjectSnapshot = validated.project;
             nextMilestoneSnapshot = validated.milestone;
-          }
-        } else if (input.projectId === null) {
-          // Odpięcie projektu automatycznie czyści kamień milowy; jawny niepusty kamień to błąd 422
-          if (input.projectMilestoneId !== undefined && input.projectMilestoneId !== null) {
-            throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-              { field: "projectMilestoneId", message: "Kamień milowy wymaga przypisania zadania do projektu" },
-            ]);
-          }
-          nextProjectId = null;
-          nextMilestoneId = null;
-          nextProjectSnapshot = null;
-          nextMilestoneSnapshot = null;
-        } else {
-          const isChangingProject = input.projectId !== existing.projectId;
-          nextProjectId = input.projectId;
-          // Zmiana projektu czyści kamień milowy, chyba że w tym samym żądaniu podano nowy kamień nowego projektu
-          nextMilestoneId = isChangingProject
-            ? (input.projectMilestoneId ?? null)
-            : input.projectMilestoneId !== undefined
-              ? input.projectMilestoneId
-              : existing.projectMilestoneId;
-
-          if (isChangingProject || (input.projectMilestoneId !== undefined && input.projectMilestoneId !== null)) {
-            const validated = await validateIssueProjectAndMilestone(tx, {
-              teamId: existing.teamId,
-              projectId: nextProjectId,
-              milestoneId: nextMilestoneId,
-              readableTeamIds,
-            });
-            nextProjectSnapshot = validated.project;
-            nextMilestoneSnapshot = validated.milestone;
-          } else if (input.projectMilestoneId === null) {
-            nextMilestoneSnapshot = null;
           }
         }
       }
@@ -2558,7 +2602,7 @@ export const prismaIssuesStore: IssuesStore = {
         const readableIdsParam = params.readableTeamIds === "ALL" ? null : params.readableTeamIds;
         const projectBeforeExpr = readableIdsParam
           ? Prisma.sql`CASE
-              WHEN e."type" = 'PROJECT_CHANGED'::"public"."IssueEventType" AND NULLIF(e."before"->>'id', '') IS NOT NULL
+              WHEN e."type" = 'PROJECT_CHANGED'::"public"."IssueEventType" AND e."before" IS NOT NULL
               THEN EXISTS (
                 SELECT 1 FROM "public"."project_teams" pt
                 WHERE pt."project_id" = NULLIF(e."before"->>'id', '')::uuid
@@ -2569,7 +2613,7 @@ export const prismaIssuesStore: IssuesStore = {
           : Prisma.sql`TRUE`;
         const projectAfterExpr = readableIdsParam
           ? Prisma.sql`CASE
-              WHEN e."type" = 'PROJECT_CHANGED'::"public"."IssueEventType" AND NULLIF(e."after"->>'id', '') IS NOT NULL
+              WHEN e."type" = 'PROJECT_CHANGED'::"public"."IssueEventType" AND e."after" IS NOT NULL
               THEN EXISTS (
                 SELECT 1 FROM "public"."project_teams" pt
                 WHERE pt."project_id" = NULLIF(e."after"->>'id', '')::uuid
@@ -2580,30 +2624,28 @@ export const prismaIssuesStore: IssuesStore = {
           : Prisma.sql`TRUE`;
         const milestoneBeforeExpr = readableIdsParam
           ? Prisma.sql`CASE
-              WHEN e."type" = 'MILESTONE_CHANGED'::"public"."IssueEventType" AND NULLIF(e."before"->>'id', '') IS NOT NULL
-              THEN (
-                NOT EXISTS (SELECT 1 FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."before"->>'id', '')::uuid)
-                OR EXISTS (
-                  SELECT 1 FROM "public"."project_milestones" pm
-                  JOIN "public"."project_teams" pt ON pt."project_id" = pm."project_id"
-                  WHERE pm."id" = NULLIF(e."before"->>'id', '')::uuid
-                    AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
+              WHEN e."type" = 'MILESTONE_CHANGED'::"public"."IssueEventType" AND e."before" IS NOT NULL
+              THEN EXISTS (
+                SELECT 1 FROM "public"."project_teams" pt
+                WHERE pt."project_id" = COALESCE(
+                  NULLIF(e."before"->>'projectId', '')::uuid,
+                  (SELECT pm."project_id" FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."before"->>'id', '')::uuid)
                 )
+                  AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
               )
               ELSE TRUE
             END`
           : Prisma.sql`TRUE`;
         const milestoneAfterExpr = readableIdsParam
           ? Prisma.sql`CASE
-              WHEN e."type" = 'MILESTONE_CHANGED'::"public"."IssueEventType" AND NULLIF(e."after"->>'id', '') IS NOT NULL
-              THEN (
-                NOT EXISTS (SELECT 1 FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."after"->>'id', '')::uuid)
-                OR EXISTS (
-                  SELECT 1 FROM "public"."project_milestones" pm
-                  JOIN "public"."project_teams" pt ON pt."project_id" = pm."project_id"
-                  WHERE pm."id" = NULLIF(e."after"->>'id', '')::uuid
-                    AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
+              WHEN e."type" = 'MILESTONE_CHANGED'::"public"."IssueEventType" AND e."after" IS NOT NULL
+              THEN EXISTS (
+                SELECT 1 FROM "public"."project_teams" pt
+                WHERE pt."project_id" = COALESCE(
+                  NULLIF(e."after"->>'projectId', '')::uuid,
+                  (SELECT pm."project_id" FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."after"->>'id', '')::uuid)
                 )
+                  AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
               )
               ELSE TRUE
             END`

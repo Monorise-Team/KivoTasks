@@ -33,6 +33,7 @@ import {
 } from "./permissions";
 import {
   prismaProjectsStore,
+  type LockedProjectAuthContext,
   type ProjectLocation,
   type RawProjectDetail,
   type RawProjectSummary,
@@ -41,6 +42,7 @@ import {
 
 const ARCHIVED_PROJECT_READONLY_MESSAGE =
   "Zarchiwizowany projekt jest tylko do odczytu; najpierw przywróć go z archiwum";
+const TEAM_SET_CHANGED_CONFLICT_MESSAGE = "Zespoły projektu zmieniły się, spróbuj ponownie";
 
 function queryParamsToRecord(searchParams: URLSearchParams): Record<string, string> {
   const record: Record<string, string> = {};
@@ -140,13 +142,27 @@ async function listActiveAccountIdsAcrossTeams(
   return activeAccountIds;
 }
 
-function isProjectLead(project: Pick<ProjectLocation, "leadAccountId">, caller: Caller): boolean {
+function sameTeamSet(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const setA = new Set(a.map((id) => id.toLowerCase()));
+  if (setA.size !== b.length) return false;
+  return b.every((id) => setA.has(id.toLowerCase()));
+}
+
+function isProjectLead(project: Pick<LockedProjectAuthContext, "leadAccountId">, caller: Caller): boolean {
   return project.leadAccountId !== null && project.leadAccountId.toLowerCase() === caller.accountId.toLowerCase();
 }
 
-function isProjectMember(project: Pick<ProjectLocation, "memberAccountIds">, caller: Caller): boolean {
+function isProjectMember(project: Pick<LockedProjectAuthContext, "memberAccountIds">, caller: Caller): boolean {
   const target = caller.accountId.toLowerCase();
   return project.memberAccountIds.some((id) => id.toLowerCase() === target);
+}
+
+function assertVisibleProject(snapshot: PermissionSnapshot, teamIds: readonly string[]): void {
+  // 404 przed 403 dla projektów spoza zasięgu osoby
+  if (!canSeeProject(snapshot, teamIds)) {
+    throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
+  }
 }
 
 async function resolveVisibleProject(
@@ -155,16 +171,78 @@ async function resolveVisibleProject(
 ): Promise<{ snapshot: PermissionSnapshot; project: ProjectLocation }> {
   const snapshot = await requireAuthorizedSnapshot(caller);
   const project = await prismaProjectsStore.findProjectLocation(caller, projectId);
-  // 404 przed 403 dla projektów spoza zasięgu osoby
-  if (!project || !canSeeProject(snapshot, project.teamIds)) {
+  if (!project) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
+  assertVisibleProject(snapshot, project.teamIds);
   return { snapshot, project };
 }
 
-function assertCanEditProjectProperties(snapshot: PermissionSnapshot, caller: Caller, project: ProjectLocation): void {
+function assertCanEditProjectProperties(
+  snapshot: PermissionSnapshot,
+  caller: Caller,
+  project: Pick<LockedProjectAuthContext, "leadAccountId" | "teamIds">,
+): void {
   if (!isProjectLead(project, caller) && !canManageProjectsForAllTeams(snapshot, project.teamIds)) {
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+  }
+}
+
+function assertCanMutateProject(
+  snapshot: PermissionSnapshot,
+  caller: Caller,
+  project: Pick<LockedProjectAuthContext, "leadAccountId" | "teamIds" | "archivedAt">,
+): void {
+  assertVisibleProject(snapshot, project.teamIds);
+  assertCanEditProjectProperties(snapshot, caller, project);
+  if (project.archivedAt !== null) {
+    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
+  }
+}
+
+function assertCanUpdateProject(
+  snapshot: PermissionSnapshot,
+  caller: Caller,
+  project: Pick<LockedProjectAuthContext, "leadAccountId" | "teamIds" | "archivedAt">,
+  input: UpdateProjectInput,
+  flags: { wantsTeamChange: boolean; wantsArchiveChange: boolean; wantsPropertyChange: boolean },
+): void {
+  assertVisibleProject(snapshot, project.teamIds);
+  const canManageCurrent = canManageProjectsForAllTeams(snapshot, project.teamIds);
+
+  if (flags.wantsTeamChange || flags.wantsArchiveChange) {
+    if (!canManageCurrent) {
+      throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+    }
+    if (input.teamIds !== undefined && !canManageProjectsForAllTeams(snapshot, input.teamIds)) {
+      throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+    }
+  }
+
+  if (flags.wantsPropertyChange && !isProjectLead(project, caller) && !canManageCurrent) {
+    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+  }
+
+  if (project.archivedAt !== null && (input.archived !== false || flags.wantsPropertyChange || flags.wantsTeamChange)) {
+    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
+  }
+}
+
+function assertCanCreateProjectUpdate(
+  snapshot: PermissionSnapshot,
+  caller: Caller,
+  project: Pick<LockedProjectAuthContext, "leadAccountId" | "memberAccountIds" | "teamIds" | "archivedAt">,
+): void {
+  assertVisibleProject(snapshot, project.teamIds);
+  const canCreate =
+    isProjectLead(project, caller) ||
+    isProjectMember(project, caller) ||
+    canManageProjectsForAllTeams(snapshot, project.teamIds);
+  if (!canCreate) {
+    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+  }
+  if (project.archivedAt !== null) {
+    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
   }
 }
 
@@ -250,8 +328,10 @@ export async function createProject(caller: Caller, rawInput: unknown): Promise<
 }
 
 export async function getProject(caller: Caller, projectId: string): Promise<ProjectDetail> {
-  await resolveVisibleProject(caller, projectId);
-  const detail = await prismaProjectsStore.getProjectDetail(caller, projectId);
+  const snapshot = await requireAuthorizedSnapshot(caller);
+  const detail = await prismaProjectsStore.getProjectDetail(caller, projectId, (locked) => {
+    assertVisibleProject(snapshot, locked.teamIds);
+  });
   if (!detail) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
@@ -262,36 +342,21 @@ export async function updateProject(caller: Caller, projectId: string, rawInput:
   const { snapshot, project } = await resolveVisibleProject(caller, projectId);
   const input = UpdateProjectInput.parse(rawInput);
 
-  const wantsTeamChange = input.teamIds !== undefined;
-  const wantsArchiveChange = input.archived !== undefined;
-  const wantsPropertyChange =
-    input.name !== undefined ||
-    input.description !== undefined ||
-    input.color !== undefined ||
-    input.status !== undefined ||
-    input.leadAccountId !== undefined ||
-    input.startDate !== undefined ||
-    input.targetDate !== undefined ||
-    input.sortOrder !== undefined;
+  const flags = {
+    wantsTeamChange: input.teamIds !== undefined,
+    wantsArchiveChange: input.archived !== undefined,
+    wantsPropertyChange:
+      input.name !== undefined ||
+      input.description !== undefined ||
+      input.color !== undefined ||
+      input.status !== undefined ||
+      input.leadAccountId !== undefined ||
+      input.startDate !== undefined ||
+      input.targetDate !== undefined ||
+      input.sortOrder !== undefined,
+  };
 
-  const canManageCurrent = canManageProjectsForAllTeams(snapshot, project.teamIds);
-
-  if (wantsTeamChange || wantsArchiveChange) {
-    if (!canManageCurrent) {
-      throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
-    }
-    if (input.teamIds !== undefined && !canManageProjectsForAllTeams(snapshot, input.teamIds)) {
-      throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
-    }
-  }
-
-  if (wantsPropertyChange && !isProjectLead(project, caller) && !canManageCurrent) {
-    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
-  }
-
-  if (project.archivedAt !== null && (input.archived !== false || wantsPropertyChange || wantsTeamChange)) {
-    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
-  }
+  assertCanUpdateProject(snapshot, caller, project, input, flags);
 
   const effectiveStart = input.startDate !== undefined ? input.startDate : project.startDate;
   const effectiveTarget = input.targetDate !== undefined ? input.targetDate : project.targetDate;
@@ -302,16 +367,22 @@ export async function updateProject(caller: Caller, projectId: string, rawInput:
   }
 
   if (input.teamIds !== undefined) {
-    const activeTeamIds = await prismaProjectsStore.findActiveTeamIds(caller, input.teamIds);
-    if (activeTeamIds.length !== input.teamIds.length) {
-      throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-        { field: "teamIds", message: "Wszystkie wybrane zespoły muszą istnieć i być aktywne" },
-      ]);
+    const currentTeamSet = new Set(project.teamIds);
+    const addedTeamIds = input.teamIds.filter((teamId) => !currentTeamSet.has(teamId));
+    if (addedTeamIds.length > 0) {
+      const activeAddedTeamIds = await prismaProjectsStore.findActiveTeamIds(caller, addedTeamIds);
+      if (activeAddedTeamIds.length !== addedTeamIds.length) {
+        throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+          { field: "teamIds", message: "Wszystkie wybrane zespoły muszą istnieć i być aktywne" },
+        ]);
+      }
     }
   }
 
-  const effectiveTeamIds = input.teamIds ?? project.teamIds;
+  let validatedLeadTeamIds: readonly string[] | null = null;
   if (input.leadAccountId !== undefined && input.leadAccountId !== null) {
+    const effectiveTeamIds = input.teamIds ?? project.teamIds;
+    validatedLeadTeamIds = effectiveTeamIds;
     const allowedAccountIds = await listActiveAccountIdsAcrossTeams(caller.organizationId, effectiveTeamIds);
     if (!allowedAccountIds.has(input.leadAccountId.toLowerCase())) {
       throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
@@ -323,7 +394,15 @@ export async function updateProject(caller: Caller, projectId: string, rawInput:
     }
   }
 
-  const updated = await prismaProjectsStore.updateProject(caller, projectId, input);
+  const updated = await prismaProjectsStore.updateProject(caller, projectId, input, (locked) => {
+    assertCanUpdateProject(snapshot, caller, locked, input, flags);
+    if (validatedLeadTeamIds !== null) {
+      const lockedEffectiveTeamIds = input.teamIds ?? locked.teamIds;
+      if (!sameTeamSet(lockedEffectiveTeamIds, validatedLeadTeamIds)) {
+        throw new ApiFailure(409, "CONFLICT", TEAM_SET_CHANGED_CONFLICT_MESSAGE);
+      }
+    }
+  });
   if (!updated) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
@@ -338,13 +417,11 @@ export async function addProjectMember(
   rawInput: unknown,
 ): Promise<ProjectMembersList> {
   const { snapshot, project } = await resolveVisibleProject(caller, projectId);
-  assertCanEditProjectProperties(snapshot, caller, project);
-  if (project.archivedAt !== null) {
-    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
-  }
+  assertCanMutateProject(snapshot, caller, project);
 
   const input = AddProjectMemberInput.parse(rawInput);
-  const allowedAccountIds = await listActiveAccountIdsAcrossTeams(caller.organizationId, project.teamIds);
+  const validatedTeamIds = project.teamIds;
+  const allowedAccountIds = await listActiveAccountIdsAcrossTeams(caller.organizationId, validatedTeamIds);
   if (!allowedAccountIds.has(input.accountId.toLowerCase())) {
     throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
       {
@@ -354,7 +431,12 @@ export async function addProjectMember(
     ]);
   }
 
-  const memberIds = await prismaProjectsStore.addProjectMember(caller, projectId, input.accountId);
+  const memberIds = await prismaProjectsStore.addProjectMember(caller, projectId, input.accountId, (locked) => {
+    assertCanMutateProject(snapshot, caller, locked);
+    if (!sameTeamSet(locked.teamIds, validatedTeamIds)) {
+      throw new ApiFailure(409, "CONFLICT", TEAM_SET_CHANGED_CONFLICT_MESSAGE);
+    }
+  });
   if (!memberIds) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
@@ -367,10 +449,7 @@ export async function addProjectMember(
 
 export async function removeProjectMember(caller: Caller, projectId: string, accountId: string): Promise<void> {
   const { snapshot, project } = await resolveVisibleProject(caller, projectId);
-  assertCanEditProjectProperties(snapshot, caller, project);
-  if (project.archivedAt !== null) {
-    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
-  }
+  assertCanMutateProject(snapshot, caller, project);
   if (project.leadAccountId !== null && project.leadAccountId.toLowerCase() === accountId.toLowerCase()) {
     throw new ApiFailure(
       409,
@@ -379,7 +458,16 @@ export async function removeProjectMember(caller: Caller, projectId: string, acc
     );
   }
 
-  const ok = await prismaProjectsStore.removeProjectMember(caller, projectId, accountId);
+  const ok = await prismaProjectsStore.removeProjectMember(caller, projectId, accountId, (locked) => {
+    assertCanMutateProject(snapshot, caller, locked);
+    if (locked.leadAccountId !== null && locked.leadAccountId.toLowerCase() === accountId.toLowerCase()) {
+      throw new ApiFailure(
+        409,
+        "CONFLICT",
+        "Nie można usunąć osoby prowadzącej z członków projektu; najpierw zmień osobę prowadzącą",
+      );
+    }
+  });
   if (!ok) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
@@ -393,19 +481,22 @@ export async function createProjectMilestone(
   rawInput: unknown,
 ): Promise<ProjectMilestone> {
   const { snapshot, project } = await resolveVisibleProject(caller, projectId);
-  assertCanEditProjectProperties(snapshot, caller, project);
-  if (project.archivedAt !== null) {
-    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
-  }
+  assertCanMutateProject(snapshot, caller, project);
 
   const input = CreateProjectMilestoneInput.parse(rawInput);
-  const created = await prismaProjectsStore.createProjectMilestone(caller, {
-    projectId,
-    name: input.name,
-    description: input.description ?? null,
-    targetDate: input.targetDate ?? null,
-    sortOrder: input.sortOrder,
-  });
+  const created = await prismaProjectsStore.createProjectMilestone(
+    caller,
+    {
+      projectId,
+      name: input.name,
+      description: input.description ?? null,
+      targetDate: input.targetDate ?? null,
+      sortOrder: input.sortOrder,
+    },
+    (locked) => {
+      assertCanMutateProject(snapshot, caller, locked);
+    },
+  );
   if (!created) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
@@ -419,13 +510,12 @@ export async function updateProjectMilestone(
   rawInput: unknown,
 ): Promise<ProjectMilestone> {
   const { snapshot, project } = await resolveVisibleProject(caller, projectId);
-  assertCanEditProjectProperties(snapshot, caller, project);
-  if (project.archivedAt !== null) {
-    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
-  }
+  assertCanMutateProject(snapshot, caller, project);
 
   const input = UpdateProjectMilestoneInput.parse(rawInput);
-  const updated = await prismaProjectsStore.updateProjectMilestone(caller, projectId, milestoneId, input);
+  const updated = await prismaProjectsStore.updateProjectMilestone(caller, projectId, milestoneId, input, (locked) => {
+    assertCanMutateProject(snapshot, caller, locked);
+  });
   if (!updated) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono kamienia milowego");
   }
@@ -434,12 +524,11 @@ export async function updateProjectMilestone(
 
 export async function deleteProjectMilestone(caller: Caller, projectId: string, milestoneId: string): Promise<void> {
   const { snapshot, project } = await resolveVisibleProject(caller, projectId);
-  assertCanEditProjectProperties(snapshot, caller, project);
-  if (project.archivedAt !== null) {
-    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
-  }
+  assertCanMutateProject(snapshot, caller, project);
 
-  const deleted = await prismaProjectsStore.deleteProjectMilestone(caller, projectId, milestoneId);
+  const deleted = await prismaProjectsStore.deleteProjectMilestone(caller, projectId, milestoneId, (locked) => {
+    assertCanMutateProject(snapshot, caller, locked);
+  });
   if (!deleted) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono kamienia milowego");
   }
@@ -452,15 +541,24 @@ export async function listProjectUpdates(
   projectId: string,
   searchParams: URLSearchParams,
 ): Promise<PaginatedResult<ProjectUpdate>> {
-  await resolveVisibleProject(caller, projectId);
+  const snapshot = await requireAuthorizedSnapshot(caller);
   const parsed = ProjectUpdatesQuery.parse(queryParamsToRecord(searchParams));
   const cursor = parsed.cursor ? decodeTimeIdCursor(parsed.cursor) : undefined;
 
-  const page = await prismaProjectsStore.listProjectUpdates(caller, {
-    projectId,
-    limit: parsed.limit,
-    cursor,
-  });
+  const page = await prismaProjectsStore.listProjectUpdates(
+    caller,
+    {
+      projectId,
+      limit: parsed.limit,
+      cursor,
+    },
+    (locked) => {
+      assertVisibleProject(snapshot, locked.teamIds);
+    },
+  );
+  if (!page) {
+    throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
+  }
 
   const authorIds = new Set(page.items.map((item) => item.authorAccountId));
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, authorIds);
@@ -477,23 +575,20 @@ export async function createProjectUpdate(
   rawInput: unknown,
 ): Promise<ProjectUpdate> {
   const { snapshot, project } = await resolveVisibleProject(caller, projectId);
-  const canCreate =
-    isProjectLead(project, caller) ||
-    isProjectMember(project, caller) ||
-    canManageProjectsForAllTeams(snapshot, project.teamIds);
-  if (!canCreate) {
-    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
-  }
-  if (project.archivedAt !== null) {
-    throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
-  }
+  assertCanCreateProjectUpdate(snapshot, caller, project);
 
   const input = CreateProjectUpdateInput.parse(rawInput);
-  const created = await prismaProjectsStore.createProjectUpdate(caller, {
-    projectId,
-    health: input.health,
-    body: input.body,
-  });
+  const created = await prismaProjectsStore.createProjectUpdate(
+    caller,
+    {
+      projectId,
+      health: input.health,
+      body: input.body,
+    },
+    (locked) => {
+      assertCanCreateProjectUpdate(snapshot, caller, locked);
+    },
+  );
   if (!created) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
@@ -508,7 +603,7 @@ export async function updateProjectUpdate(
   updateId: string,
   rawInput: unknown,
 ): Promise<ProjectUpdate> {
-  const { project } = await resolveVisibleProject(caller, projectId);
+  const { snapshot, project } = await resolveVisibleProject(caller, projectId);
   const existing = await prismaProjectsStore.findProjectUpdateLocation(caller, projectId, updateId);
   if (!existing || existing.deletedAt !== null) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono aktualizacji projektu");
@@ -521,7 +616,24 @@ export async function updateProjectUpdate(
   }
 
   const input = UpdateProjectUpdateInput.parse(rawInput);
-  const updated = await prismaProjectsStore.updateProjectUpdate(caller, projectId, updateId, input);
+  const updated = await prismaProjectsStore.updateProjectUpdate(
+    caller,
+    projectId,
+    updateId,
+    input,
+    (lockedProject, lockedUpdate) => {
+      assertVisibleProject(snapshot, lockedProject.teamIds);
+      if (!lockedUpdate) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono aktualizacji projektu");
+      }
+      if (lockedUpdate.authorAccountId.toLowerCase() !== caller.accountId.toLowerCase()) {
+        throw new ApiFailure(403, "PERMISSION_DENIED", "Tylko autor może edytować swoją aktualizację");
+      }
+      if (lockedProject.archivedAt !== null) {
+        throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
+      }
+    },
+  );
   if (!updated) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono aktualizacji projektu");
   }
@@ -545,7 +657,24 @@ export async function deleteProjectUpdate(caller: Caller, projectId: string, upd
     throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
   }
 
-  const deleted = await prismaProjectsStore.softDeleteProjectUpdate(caller, projectId, updateId);
+  const deleted = await prismaProjectsStore.softDeleteProjectUpdate(
+    caller,
+    projectId,
+    updateId,
+    (lockedProject, lockedUpdate) => {
+      assertVisibleProject(snapshot, lockedProject.teamIds);
+      if (!lockedUpdate) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono aktualizacji projektu");
+      }
+      const lockedIsAuthor = lockedUpdate.authorAccountId.toLowerCase() === caller.accountId.toLowerCase();
+      if (!lockedIsAuthor && !canManageProjectsForAllTeams(snapshot, lockedProject.teamIds)) {
+        throw new ApiFailure(403, "PERMISSION_DENIED", "Brak uprawnienia do usunięcia tej aktualizacji");
+      }
+      if (lockedProject.archivedAt !== null) {
+        throw new ApiFailure(409, "CONFLICT", ARCHIVED_PROJECT_READONLY_MESSAGE);
+      }
+    },
+  );
   if (!deleted) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono aktualizacji projektu");
   }
