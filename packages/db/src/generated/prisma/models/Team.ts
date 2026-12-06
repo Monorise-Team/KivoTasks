@@ -255,6 +255,7 @@ export type TeamWhereInput = {
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
+  projectTeams?: Prisma.ProjectTeamListRelationFilter
 }
 
 export type TeamOrderByWithRelationInput = {
@@ -270,6 +271,7 @@ export type TeamOrderByWithRelationInput = {
   workflowStates?: Prisma.WorkflowStateOrderByRelationAggregateInput
   labels?: Prisma.LabelOrderByRelationAggregateInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
+  projectTeams?: Prisma.ProjectTeamOrderByRelationAggregateInput
 }
 
 export type TeamWhereUniqueInput = Prisma.AtLeast<{
@@ -290,6 +292,7 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
+  projectTeams?: Prisma.ProjectTeamListRelationFilter
 }, "id" | "organizationId_id" | "organizationId_key">
 
 export type TeamOrderByWithAggregationInput = {
@@ -337,6 +340,7 @@ export type TeamCreateInput = {
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateInput = {
@@ -352,6 +356,7 @@ export type TeamUncheckedCreateInput = {
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUpdateInput = {
@@ -367,6 +372,7 @@ export type TeamUpdateInput = {
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateInput = {
@@ -382,6 +388,7 @@ export type TeamUncheckedUpdateInput = {
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateManyInput = {
@@ -535,6 +542,20 @@ export type TeamUpdateOneRequiredWithoutIssuesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutIssuesInput, Prisma.TeamUpdateWithoutIssuesInput>, Prisma.TeamUncheckedUpdateWithoutIssuesInput>
 }
 
+export type TeamCreateNestedOneWithoutProjectTeamsInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutProjectTeamsInput, Prisma.TeamUncheckedCreateWithoutProjectTeamsInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutProjectTeamsInput
+  connect?: Prisma.TeamWhereUniqueInput
+}
+
+export type TeamUpdateOneRequiredWithoutProjectTeamsNestedInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutProjectTeamsInput, Prisma.TeamUncheckedCreateWithoutProjectTeamsInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutProjectTeamsInput
+  upsert?: Prisma.TeamUpsertWithoutProjectTeamsInput
+  connect?: Prisma.TeamWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutProjectTeamsInput, Prisma.TeamUpdateWithoutProjectTeamsInput>, Prisma.TeamUncheckedUpdateWithoutProjectTeamsInput>
+}
+
 export type TeamCreateWithoutWorkflowStatesInput = {
   id: string
   organizationId: string
@@ -547,6 +568,7 @@ export type TeamCreateWithoutWorkflowStatesInput = {
   coreVersion?: number
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
@@ -561,6 +583,7 @@ export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
   coreVersion?: number
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutWorkflowStatesInput = {
@@ -591,6 +614,7 @@ export type TeamUpdateWithoutWorkflowStatesInput = {
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
@@ -605,6 +629,7 @@ export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutLabelsInput = {
@@ -619,6 +644,7 @@ export type TeamCreateWithoutLabelsInput = {
   coreVersion?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutLabelsInput = {
@@ -633,6 +659,7 @@ export type TeamUncheckedCreateWithoutLabelsInput = {
   coreVersion?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutLabelsInput = {
@@ -663,6 +690,7 @@ export type TeamUpdateWithoutLabelsInput = {
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutLabelsInput = {
@@ -677,6 +705,7 @@ export type TeamUncheckedUpdateWithoutLabelsInput = {
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutIssuesInput = {
@@ -691,6 +720,7 @@ export type TeamCreateWithoutIssuesInput = {
   coreVersion?: number
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutIssuesInput = {
@@ -705,6 +735,7 @@ export type TeamUncheckedCreateWithoutIssuesInput = {
   coreVersion?: number
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutIssuesInput = {
@@ -735,6 +766,7 @@ export type TeamUpdateWithoutIssuesInput = {
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutIssuesInput = {
@@ -749,6 +781,83 @@ export type TeamUncheckedUpdateWithoutIssuesInput = {
   coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamCreateWithoutProjectTeamsInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+}
+
+export type TeamUncheckedCreateWithoutProjectTeamsInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+}
+
+export type TeamCreateOrConnectWithoutProjectTeamsInput = {
+  where: Prisma.TeamWhereUniqueInput
+  create: Prisma.XOR<Prisma.TeamCreateWithoutProjectTeamsInput, Prisma.TeamUncheckedCreateWithoutProjectTeamsInput>
+}
+
+export type TeamUpsertWithoutProjectTeamsInput = {
+  update: Prisma.XOR<Prisma.TeamUpdateWithoutProjectTeamsInput, Prisma.TeamUncheckedUpdateWithoutProjectTeamsInput>
+  create: Prisma.XOR<Prisma.TeamCreateWithoutProjectTeamsInput, Prisma.TeamUncheckedCreateWithoutProjectTeamsInput>
+  where?: Prisma.TeamWhereInput
+}
+
+export type TeamUpdateToOneWithWhereWithoutProjectTeamsInput = {
+  where?: Prisma.TeamWhereInput
+  data: Prisma.XOR<Prisma.TeamUpdateWithoutProjectTeamsInput, Prisma.TeamUncheckedUpdateWithoutProjectTeamsInput>
+}
+
+export type TeamUpdateWithoutProjectTeamsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 
@@ -760,12 +869,14 @@ export type TeamCountOutputType = {
   workflowStates: number
   labels: number
   issues: number
+  projectTeams: number
 }
 
 export type TeamCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workflowStates?: boolean | TeamCountOutputTypeCountWorkflowStatesArgs
   labels?: boolean | TeamCountOutputTypeCountLabelsArgs
   issues?: boolean | TeamCountOutputTypeCountIssuesArgs
+  projectTeams?: boolean | TeamCountOutputTypeCountProjectTeamsArgs
 }
 
 /**
@@ -799,6 +910,13 @@ export type TeamCountOutputTypeCountIssuesArgs<ExtArgs extends runtime.Types.Ext
   where?: Prisma.IssueWhereInput
 }
 
+/**
+ * TeamCountOutputType without action
+ */
+export type TeamCountOutputTypeCountProjectTeamsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ProjectTeamWhereInput
+}
+
 
 export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -813,6 +931,7 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
   issues?: boolean | Prisma.Team$issuesArgs<ExtArgs>
+  projectTeams?: boolean | Prisma.Team$projectTeamsArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["team"]>
 
@@ -857,6 +976,7 @@ export type TeamInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
   issues?: boolean | Prisma.Team$issuesArgs<ExtArgs>
+  projectTeams?: boolean | Prisma.Team$projectTeamsArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TeamIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -868,6 +988,7 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     workflowStates: Prisma.$WorkflowStatePayload<ExtArgs>[]
     labels: Prisma.$LabelPayload<ExtArgs>[]
     issues: Prisma.$IssuePayload<ExtArgs>[]
+    projectTeams: Prisma.$ProjectTeamPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     /**
@@ -1291,6 +1412,7 @@ export interface Prisma__TeamClient<T, Null = never, ExtArgs extends runtime.Typ
   workflowStates<T extends Prisma.Team$workflowStatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$workflowStatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WorkflowStatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   labels<T extends Prisma.Team$labelsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$labelsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LabelPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   issues<T extends Prisma.Team$issuesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$issuesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  projectTeams<T extends Prisma.Team$projectTeamsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$projectTeamsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectTeamPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1791,6 +1913,30 @@ export type Team$issuesArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   distinct?: Prisma.IssueScalarFieldEnum | Prisma.IssueScalarFieldEnum[]
+}
+
+/**
+ * Team.projectTeams
+ */
+export type Team$projectTeamsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ProjectTeam
+   */
+  select?: Prisma.ProjectTeamSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ProjectTeam
+   */
+  omit?: Prisma.ProjectTeamOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProjectTeamInclude<ExtArgs> | null
+  where?: Prisma.ProjectTeamWhereInput
+  orderBy?: Prisma.ProjectTeamOrderByWithRelationInput | Prisma.ProjectTeamOrderByWithRelationInput[]
+  cursor?: Prisma.ProjectTeamWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ProjectTeamScalarFieldEnum | Prisma.ProjectTeamScalarFieldEnum[]
 }
 
 /**

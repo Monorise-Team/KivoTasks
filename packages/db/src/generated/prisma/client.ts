@@ -132,3 +132,29 @@ export type InboxItem = Prisma.InboxItemModel
  * zdarzenie `hirahr.absence.approved` nie może przywrócić wcześniej anulowanej nieobecności.
  */
 export type EmployeeAbsence = Prisma.EmployeeAbsenceModel
+/**
+ * Model Project
+ * Projekt ponad zespołami (etap 3a, ADR-0103): osoba prowadząca, członkowie, status, daty, kamienie milowe i aktualizacje.
+ * Projektów się nie usuwa, tylko archiwizuje (`archived_at`); zadania zachowują powiązanie.
+ */
+export type Project = Prisma.ProjectModel
+/**
+ * Model ProjectTeam
+ * Zespół projektu; projekt ma co najmniej jeden zespół (pilnuje serwis).
+ */
+export type ProjectTeam = Prisma.ProjectTeamModel
+/**
+ * Model ProjectMember
+ * Członek projektu (konto z MonoriseCore); osoba prowadząca jest członkiem automatycznie.
+ */
+export type ProjectMember = Prisma.ProjectMemberModel
+/**
+ * Model ProjectMilestone
+ * Kamień milowy projektu z opcjonalną datą docelową.
+ */
+export type ProjectMilestone = Prisma.ProjectMilestoneModel
+/**
+ * Model ProjectUpdate
+ * Aktualizacja projektu ze stanem (zgodnie z planem, zagrożony, opóźniony) i treścią w Markdown.
+ */
+export type ProjectUpdate = Prisma.ProjectUpdateModel
