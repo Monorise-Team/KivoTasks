@@ -5,11 +5,15 @@ import {
   type ColorToken,
   type CompanyDayOff,
   type IssueLabelSummary,
+  type IssueProjectSummary,
   type MemberAbsence,
+  type ProjectHealth,
+  type ProjectProgress,
+  type ProjectStatus,
   type Team,
   type WorkflowStateCategory,
 } from "@kivotasks/client";
-import { Badge, Button, cn } from "@monorise-team/ui";
+import { Badge, Button, ProgressBar, cn } from "@monorise-team/ui";
 import {
   AlertOctagon,
   Calendar,
@@ -40,6 +44,15 @@ import {
   getColorTokenStyle,
   isMemberAbsenceCurrent,
 } from "../issue-ui";
+import {
+  PROJECT_HEALTH_TONES,
+  PROJECT_STATUS_TONES,
+  formatProjectHealthLabel,
+  formatProjectProgressCount,
+  formatProjectProgressLabel,
+  formatProjectProgressPercent,
+  formatProjectStatusLabel,
+} from "../project-ui";
 
 export function PriorityIcon({
   priority,
@@ -131,6 +144,65 @@ export function LabelPill({
       <ColorDot color={label.color} className="size-1.5" />
       <span className="truncate">{label.name}</span>
     </span>
+  );
+}
+
+export function ProjectBadge({
+  project,
+  className,
+}: {
+  project: Pick<IssueProjectSummary, "name" | "color">;
+  className?: string;
+}) {
+  return (
+    <span
+      title={`Projekt: ${project.name}`}
+      className={cn(
+        "mr-no-text-shadow inline-flex max-w-44 items-center gap-1.5 rounded-control border border-border-primary bg-bg-tertiary/80 px-2 py-0.5 text-[11px] leading-tight font-medium text-text-secondary",
+        className,
+      )}
+    >
+      <ColorDot color={project.color} className="size-2" />
+      <span className="truncate">{project.name}</span>
+    </span>
+  );
+}
+
+export function ProjectStatusBadge({ status, className }: { status: ProjectStatus; className?: string }) {
+  return (
+    <Badge tone={PROJECT_STATUS_TONES[status]} className={cn("shrink-0", className)}>
+      {formatProjectStatusLabel(status)}
+    </Badge>
+  );
+}
+
+export function ProjectHealthBadge({ health, className }: { health: ProjectHealth; className?: string }) {
+  return (
+    <Badge tone={PROJECT_HEALTH_TONES[health]} className={cn("shrink-0", className)}>
+      {formatProjectHealthLabel(health)}
+    </Badge>
+  );
+}
+
+export function ProjectProgressDisplay({
+  progress,
+  showCounts = false,
+  className,
+}: {
+  progress: ProjectProgress;
+  showCounts?: boolean;
+  className?: string;
+}) {
+  const ariaLabel = formatProjectProgressLabel(progress);
+  const percentText = formatProjectProgressPercent(progress);
+  const countText = formatProjectProgressCount(progress);
+
+  return (
+    <div className={cn("flex items-center gap-2", className)} title={ariaLabel}>
+      <ProgressBar value={progress.percent} label={ariaLabel} className="min-w-16 flex-1" />
+      <span className="shrink-0 text-xs font-medium text-text-secondary tabular-nums">{percentText}</span>
+      {showCounts ? <span className="shrink-0 text-xs text-text-tertiary tabular-nums">{countText}</span> : null}
+    </div>
   );
 }
 
