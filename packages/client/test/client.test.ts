@@ -298,4 +298,121 @@ describe("klient API KivoTasks", () => {
     expect(networkError).toBeInstanceOf(ApiError);
     expect(networkError).toMatchObject({ code: "INTERNAL_ERROR", status: 0 });
   });
+
+  it("obsługuje projekty, członków, kamienie milowe, aktualizacje oraz filtry projektu na zadaniach", async () => {
+    const seen: { url?: string; init?: RequestInit } = {};
+
+    const listClient = createClient({
+      fetch: fakeFetch(200, { data: { projects: [] }, meta: { requestId: "req_p1" }, error: null }, seen),
+    });
+    await expect(
+      listClient.projects.list({
+        status: "STARTED",
+        teamId: "019a0000-0000-7000-8000-000000000001",
+        includeArchived: true,
+      }),
+    ).resolves.toEqual({ projects: [] });
+    expect(seen.url).toBe(
+      "/api/v1/projects?status=STARTED&teamId=019a0000-0000-7000-8000-000000000001&includeArchived=true",
+    );
+
+    const createClientInst = createClient({
+      fetch: fakeFetch(201, { data: { id: "p-1", name: "Nowy" }, meta: {}, error: null }, seen),
+    });
+    await createClientInst.projects.create({
+      name: "Nowy",
+      teamIds: ["019a0000-0000-7000-8000-000000000001"],
+    });
+    expect(seen.url).toBe("/api/v1/projects");
+    expect(seen.init?.method).toBe("POST");
+
+    const getClient = createClient({
+      fetch: fakeFetch(200, { data: { id: "p-1", name: "Nowy" }, meta: {}, error: null }, seen),
+    });
+    await getClient.projects.get("p-1");
+    expect(seen.url).toBe("/api/v1/projects/p-1");
+
+    const updateClient = createClient({
+      fetch: fakeFetch(200, { data: { id: "p-1", status: "STARTED" }, meta: {}, error: null }, seen),
+    });
+    await updateClient.projects.update("p-1", { status: "STARTED" });
+    expect(seen.url).toBe("/api/v1/projects/p-1");
+    expect(seen.init?.method).toBe("PATCH");
+
+    const addMemberClient = createClient({
+      fetch: fakeFetch(200, { data: { members: [{ accountId: "a-1", name: "Anna" }] }, meta: {}, error: null }, seen),
+    });
+    await expect(
+      addMemberClient.projects.addMember("p-1", { accountId: "019a0000-0000-7000-8000-000000000002" }),
+    ).resolves.toEqual({ members: [{ accountId: "a-1", name: "Anna" }] });
+    expect(seen.url).toBe("/api/v1/projects/p-1/members");
+    expect(seen.init?.method).toBe("POST");
+
+    const voidClient = createClient({ fetch: fakeFetch(204, null, seen) });
+    await expect(voidClient.projects.removeMember("p-1", "a-1")).resolves.toBeUndefined();
+    expect(seen.url).toBe("/api/v1/projects/p-1/members/a-1");
+    expect(seen.init?.method).toBe("DELETE");
+
+    const milestoneClient = createClient({
+      fetch: fakeFetch(201, { data: { id: "m-1", name: "MVP" }, meta: {}, error: null }, seen),
+    });
+    await milestoneClient.projects.createMilestone("p-1", { name: "MVP" });
+    expect(seen.url).toBe("/api/v1/projects/p-1/milestones");
+    expect(seen.init?.method).toBe("POST");
+
+    const patchMilestoneClient = createClient({
+      fetch: fakeFetch(200, { data: { id: "m-1", name: "MVP 2" }, meta: {}, error: null }, seen),
+    });
+    await patchMilestoneClient.projects.updateMilestone("p-1", "m-1", { name: "MVP 2" });
+    expect(seen.url).toBe("/api/v1/projects/p-1/milestones/m-1");
+    expect(seen.init?.method).toBe("PATCH");
+
+    await expect(voidClient.projects.deleteMilestone("p-1", "m-1")).resolves.toBeUndefined();
+    expect(seen.url).toBe("/api/v1/projects/p-1/milestones/m-1");
+    expect(seen.init?.method).toBe("DELETE");
+
+    const listUpdatesClient = createClient({
+      fetch: fakeFetch(
+        200,
+        {
+          data: [{ id: "u-1", health: "ON_TRACK", body: "Dobrze" }],
+          meta: { requestId: "req_u1", nextCursor: "cur1" },
+          error: null,
+        },
+        seen,
+      ),
+    });
+    await expect(listUpdatesClient.projects.listUpdates("p-1", { limit: 10, cursor: "prev" })).resolves.toEqual({
+      items: [{ id: "u-1", health: "ON_TRACK", body: "Dobrze" }],
+      nextCursor: "cur1",
+    });
+    expect(seen.url).toBe("/api/v1/projects/p-1/updates?limit=10&cursor=prev");
+
+    const createUpdateClient = createClient({
+      fetch: fakeFetch(201, { data: { id: "u-1", health: "ON_TRACK", body: "OK" }, meta: {}, error: null }, seen),
+    });
+    await createUpdateClient.projects.createUpdate("p-1", { health: "ON_TRACK", body: "OK" });
+    expect(seen.url).toBe("/api/v1/projects/p-1/updates");
+    expect(seen.init?.method).toBe("POST");
+
+    const patchUpdateClient = createClient({
+      fetch: fakeFetch(200, { data: { id: "u-1", health: "AT_RISK", body: "Uwaga" }, meta: {}, error: null }, seen),
+    });
+    await patchUpdateClient.projects.updateUpdate("p-1", "u-1", { health: "AT_RISK" });
+    expect(seen.url).toBe("/api/v1/projects/p-1/updates/u-1");
+    expect(seen.init?.method).toBe("PATCH");
+
+    await expect(voidClient.projects.deleteUpdate("p-1", "u-1")).resolves.toBeUndefined();
+    expect(seen.url).toBe("/api/v1/projects/p-1/updates/u-1");
+    expect(seen.init?.method).toBe("DELETE");
+
+    const issueFilterClient = createClient({
+      fetch: fakeFetch(200, { data: [], meta: { requestId: "req_if", nextCursor: null }, error: null }, seen),
+    });
+    await issueFilterClient.issues.list({
+      projectId: "019a0000-0000-7000-8000-000000000010",
+      projectMilestoneId: "none",
+    });
+    expect(seen.url).toBe("/api/v1/issues?projectId=019a0000-0000-7000-8000-000000000010&projectMilestoneId=none");
+  });
 });

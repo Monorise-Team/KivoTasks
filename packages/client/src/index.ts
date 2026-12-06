@@ -4,6 +4,7 @@
  */
 import {
   API_PREFIX,
+  type AddProjectMemberInput,
   type ApiErrorBody,
   type ApiResponse,
   type CommentReactionEmoji,
@@ -13,6 +14,9 @@ import {
   type CreateIssueInput,
   type CreateIssueRelationInput,
   type CreateLabelInput,
+  type CreateProjectInput,
+  type CreateProjectMilestoneInput,
+  type CreateProjectUpdateInput,
   type CreateTeamInput,
   type CreateWorkflowStateInput,
   type ErrorCode,
@@ -35,6 +39,13 @@ import {
   type LabelsList,
   type Me,
   type PaginatedResult,
+  type ProjectDetail,
+  type ProjectListQuery,
+  type ProjectMembersList,
+  type ProjectMilestone,
+  type ProjectsList,
+  type ProjectUpdate,
+  type ProjectUpdatesQuery,
   type SearchIssuesResult,
   type StorageUsage,
   type Team,
@@ -45,6 +56,9 @@ import {
   type UpdateIssueCommentInput,
   type UpdateIssueInput,
   type UpdateLabelInput,
+  type UpdateProjectInput,
+  type UpdateProjectMilestoneInput,
+  type UpdateProjectUpdateInput,
   type UpdateTeamInput,
   type UpdateWorkflowStateInput,
   type WorkflowState,
@@ -94,6 +108,8 @@ function buildIssueListQuery(query?: IssueListQuery): string {
   if (query.labelId !== undefined) params.set("labelId", query.labelId);
   if (query.priority !== undefined) params.set("priority", String(query.priority));
   if (query.parentId !== undefined) params.set("parentId", query.parentId);
+  if (query.projectId !== undefined) params.set("projectId", query.projectId);
+  if (query.projectMilestoneId !== undefined) params.set("projectMilestoneId", query.projectMilestoneId);
   if (query.q !== undefined) params.set("q", query.q);
   if (query.includeCompleted !== undefined) params.set("includeCompleted", String(query.includeCompleted));
   if (query.sort !== undefined) params.set("sort", query.sort);
@@ -118,6 +134,16 @@ function buildInboxQuery(query?: InboxListQuery): string {
   if (query.filter !== undefined) params.set("filter", query.filter);
   if (query.limit !== undefined) params.set("limit", String(query.limit));
   if (query.cursor !== undefined) params.set("cursor", query.cursor);
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+function buildProjectListQuery(query?: ProjectListQuery): string {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  if (query.status !== undefined) params.set("status", query.status);
+  if (query.teamId !== undefined) params.set("teamId", query.teamId);
+  if (query.includeArchived !== undefined) params.set("includeArchived", String(query.includeArchived));
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
 }
@@ -291,6 +317,42 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       daysOff: (year: number) =>
         request<CompanyDaysOff>("GET", `/calendar/days-off?year=${encodeURIComponent(String(year))}`),
     },
+    projects: {
+      list: (query?: ProjectListQuery) => request<ProjectsList>("GET", `/projects${buildProjectListQuery(query)}`),
+      create: (input: CreateProjectInput) => request<ProjectDetail>("POST", "/projects", input),
+      get: (projectId: string) => request<ProjectDetail>("GET", `/projects/${encodeSegment(projectId)}`),
+      update: (projectId: string, input: UpdateProjectInput) =>
+        request<ProjectDetail>("PATCH", `/projects/${encodeSegment(projectId)}`, input),
+      addMember: (projectId: string, input: AddProjectMemberInput) =>
+        request<ProjectMembersList>("POST", `/projects/${encodeSegment(projectId)}/members`, input),
+      removeMember: (projectId: string, accountId: string) =>
+        requestVoid("DELETE", `/projects/${encodeSegment(projectId)}/members/${encodeSegment(accountId)}`),
+      createMilestone: (projectId: string, input: CreateProjectMilestoneInput) =>
+        request<ProjectMilestone>("POST", `/projects/${encodeSegment(projectId)}/milestones`, input),
+      updateMilestone: (projectId: string, milestoneId: string, input: UpdateProjectMilestoneInput) =>
+        request<ProjectMilestone>(
+          "PATCH",
+          `/projects/${encodeSegment(projectId)}/milestones/${encodeSegment(milestoneId)}`,
+          input,
+        ),
+      deleteMilestone: (projectId: string, milestoneId: string) =>
+        requestVoid("DELETE", `/projects/${encodeSegment(projectId)}/milestones/${encodeSegment(milestoneId)}`),
+      listUpdates: (projectId: string, query?: ProjectUpdatesQuery) =>
+        requestPaginated<ProjectUpdate>(
+          "GET",
+          `/projects/${encodeSegment(projectId)}/updates${buildCursorQuery(query)}`,
+        ),
+      createUpdate: (projectId: string, input: CreateProjectUpdateInput) =>
+        request<ProjectUpdate>("POST", `/projects/${encodeSegment(projectId)}/updates`, input),
+      updateUpdate: (projectId: string, updateId: string, input: UpdateProjectUpdateInput) =>
+        request<ProjectUpdate>(
+          "PATCH",
+          `/projects/${encodeSegment(projectId)}/updates/${encodeSegment(updateId)}`,
+          input,
+        ),
+      deleteUpdate: (projectId: string, updateId: string) =>
+        requestVoid("DELETE", `/projects/${encodeSegment(projectId)}/updates/${encodeSegment(updateId)}`),
+    },
   };
 }
 
@@ -309,8 +371,11 @@ export {
   ISSUE_RELATION_TYPES,
   ISSUE_RELATION_VIEW_TYPES,
   ISSUE_SORT_OPTIONS,
+  PROJECT_HEALTHS,
+  PROJECT_STATUSES,
   STORAGE_USAGE_STATES,
   WORKFLOW_STATE_CATEGORIES,
+  type AddProjectMemberInput,
   type AttachmentContentType,
   type Capabilities,
   type ColorToken,
@@ -326,6 +391,9 @@ export {
   type CreateIssueInput,
   type CreateIssueRelationInput,
   type CreateLabelInput,
+  type CreateProjectInput,
+  type CreateProjectMilestoneInput,
+  type CreateProjectUpdateInput,
   type CreateTeamInput,
   type CreateWorkflowStateInput,
   type InboxFilter,
@@ -352,8 +420,10 @@ export {
   type IssueLabelSummary,
   type IssueListItem,
   type IssueListQuery,
+  type IssueMilestoneSummary,
   type IssuePriority,
   type IssuePriorityValue,
+  type IssueProjectSummary,
   type IssueReference,
   type IssueRelationDirection,
   type IssueRelationType,
@@ -367,6 +437,21 @@ export {
   type Me,
   type MemberAbsence,
   type PaginatedResult,
+  type ProjectDetail,
+  type ProjectFilter,
+  type ProjectHealth,
+  type ProjectListQuery,
+  type ProjectMembersList,
+  type ProjectMilestone,
+  type ProjectMilestoneFilter,
+  type ProjectPerson,
+  type ProjectProgress,
+  type ProjectsList,
+  type ProjectStatus,
+  type ProjectSummary,
+  type ProjectTeamSummary,
+  type ProjectUpdate,
+  type ProjectUpdatesQuery,
   type SearchIssuesResult,
   type StorageUsage,
   type StorageUsageState,
@@ -380,6 +465,9 @@ export {
   type UpdateIssueCommentInput,
   type UpdateIssueInput,
   type UpdateLabelInput,
+  type UpdateProjectInput,
+  type UpdateProjectMilestoneInput,
+  type UpdateProjectUpdateInput,
   type UpdateTeamInput,
   type UpdateWorkflowStateInput,
   type WorkflowState,
