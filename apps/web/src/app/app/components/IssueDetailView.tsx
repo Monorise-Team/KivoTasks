@@ -81,6 +81,7 @@ import {
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
 import { filterAssignableProjectsForTeam, resolveProjectSelectionChange, sortProjectMilestones } from "../project-ui";
+import { isRequesterView } from "../triage-ui";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
 import {
@@ -227,10 +228,12 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   }, [team, issue, setActiveIssueTeamKey]);
 
   const issueTeamId = issue?.teamId ?? null;
+  // Zgłaszający spoza zespołu widzi tylko swoje zgłoszenie, bez danych zespołu (ADR-0108)
+  const requesterView = issue ? isRequesterView(issue) : false;
 
   // Metadane zespołu (statusy, etykiety, członkowie, projekty)
   useEffect(() => {
-    if (!issueTeamId) return;
+    if (!issueTeamId || requesterView) return;
     let cancelled = false;
     Promise.allSettled([
       client.states.list(issueTeamId),
@@ -247,7 +250,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     return () => {
       cancelled = true;
     };
-  }, [client, issueTeamId]);
+  }, [client, issueTeamId, requesterView]);
 
   // Otwarte cykle zespołu do pola „Cykl” (tylko gdy zespół ma włączone cykle)
   const teamCyclesEnabled = team?.cyclesEnabled ?? false;
@@ -496,8 +499,8 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     );
   }
 
-  const canWrite = canWriteTeam(issue.teamId);
-  const canManage = canManageTeamById(issue.teamId);
+  const canWrite = !requesterView && canWriteTeam(issue.teamId);
+  const canManage = !requesterView && canManageTeamById(issue.teamId);
   const teamKey = team?.key ?? issue.identifier.split("-")[0] ?? "";
   const descriptionDirty = descriptionDraft !== (issue.description ?? "");
   const overdue = isIssueOverdue(issue, todayYmd);
@@ -747,8 +750,10 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-primary pb-3">
         <nav aria-label="Ścieżka zadania" className="flex flex-wrap items-center gap-1.5 text-sm">
           <Button asChild variant="ghost" size="xs" icon={<ArrowLeft aria-hidden />}>
-            <Link href={teamKey ? APP_PATHS.teamIssues(teamKey) : APP_PATHS.myIssues}>
-              {team ? `${team.key} · ${team.name}` : teamKey || "Zadania"}
+            <Link
+              href={requesterView ? APP_PATHS.myRequests : teamKey ? APP_PATHS.teamIssues(teamKey) : APP_PATHS.myIssues}
+            >
+              {requesterView ? "Moje zgłoszenia" : team ? `${team.key} · ${team.name}` : teamKey || "Zadania"}
             </Link>
           </Button>
           <ChevronRight className="size-3.5 text-text-tertiary" aria-hidden />
@@ -795,6 +800,13 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
       </div>
 
       {actionError ? <Banner tone="danger" message={actionError} onDismiss={() => setActionError(null)} /> : null}
+
+      {requesterView ? (
+        <Banner
+          tone="accent"
+          message={`To Twoje zgłoszenie do zespołu ${teamKey}. Widzisz tylko je, jego komentarze i historię. O statusie i osobie przypisanej decyduje zespół, a Ty dostajesz powiadomienia o zmianach.`}
+        />
+      ) : null}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* Główna kolumna treści */}
@@ -932,276 +944,282 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
 
           <Separator />
 
-          {/* Załączniki */}
-          <IssueAttachmentsSection
-            issueId={issue.id}
-            teamId={issue.teamId}
-            canWrite={canWrite}
-            attachmentsRevision={attachmentsRevision}
-            storageUsage={storageUsage}
-            onAttachmentsChanged={handleAttachmentsChanged}
-          />
+          {requesterView ? null : (
+            <>
+              {/* Załączniki */}
+              <IssueAttachmentsSection
+                issueId={issue.id}
+                teamId={issue.teamId}
+                canWrite={canWrite}
+                attachmentsRevision={attachmentsRevision}
+                storageUsage={storageUsage}
+                onAttachmentsChanged={handleAttachmentsChanged}
+              />
 
-          <Separator />
+              <Separator />
 
-          {/* Podzadania */}
-          <section aria-labelledby="sub-issues-heading" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <GitBranch className="size-4 text-text-tertiary" aria-hidden />
-                <h2 id="sub-issues-heading" className="text-sm font-semibold text-text-primary">
-                  Podzadania
-                </h2>
-                <Badge tone="neutral">{issue.children.length}</Badge>
-              </div>
-
-              {canWrite ? (
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  icon={<Plus aria-hidden />}
-                  onClick={() => setSubIssueFormOpen((prev) => !prev)}
-                >
-                  Dodaj podzadanie
-                </Button>
-              ) : null}
-            </div>
-
-            {subIssueFormOpen && canWrite ? (
-              <form
-                onSubmit={(event) => void handleCreateSubIssue(event)}
-                className="flex flex-col gap-3 rounded-card border border-border-primary bg-bg-secondary/60 p-3.5"
-              >
-                <div className="grid gap-2.5 sm:grid-cols-[1fr_10rem]">
-                  <TextField
-                    label="Tytuł podzadania"
-                    placeholder="Np. Dodać testy walidacji formularza"
-                    value={subIssueTitle}
-                    maxLength={255}
-                    disabled={creatingSubIssue}
-                    onChange={(event) => setSubIssueTitle(event.target.value)}
-                    required
-                  />
-                  <Select
-                    label="Priorytet"
-                    value={String(subIssuePriority)}
-                    disabled={creatingSubIssue}
-                    onChange={(event) => setSubIssuePriority(Number(event.target.value))}
-                  >
-                    {LINEAR_PRIORITY_OPTIONS.map((value) => (
-                      <option key={value} value={String(value)}>
-                        {formatPriorityLabel(value)}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    disabled={creatingSubIssue}
-                    onClick={() => setSubIssueFormOpen(false)}
-                  >
-                    Anuluj
-                  </Button>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    disabled={creatingSubIssue || !subIssueTitle.trim()}
-                  >
-                    {creatingSubIssue ? "Dodawanie…" : "Utwórz podzadanie"}
-                  </Button>
-                </div>
-              </form>
-            ) : null}
-
-            {issue.children.length === 0 ? (
-              <p className="text-sm text-text-tertiary">To zadanie nie ma jeszcze podzadań.</p>
-            ) : (
-              <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
-                {issue.children.map((child) => {
-                  const childAssignee = child.assigneeAccountId
-                    ? (memberNameByAccountId.get(child.assigneeAccountId) ?? "Przypisana osoba")
-                    : null;
-                  return (
-                    <div
-                      key={child.id}
-                      className="flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-row-hover"
-                    >
-                      <StateIcon category={child.state.category} color={child.state.color} />
-                      <PriorityIcon priority={child.priority} />
-                      <span className="shrink-0 font-mono text-xs text-text-tertiary">{child.identifier}</span>
-                      <Link
-                        href={APP_PATHS.issueDetail(child.identifier)}
-                        className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
-                      >
-                        {child.title}
-                      </Link>
-                      {childAssignee ? (
-                        <Avatar
-                          name={childAssignee}
-                          seed={child.assigneeAccountId ?? childAssignee}
-                          size="sm"
-                          title={childAssignee}
-                        />
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <Separator />
-
-          {/* Powiązania (relacje) */}
-          <section aria-labelledby="relations-heading" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Link2 className="size-4 text-text-tertiary" aria-hidden />
-                <h2 id="relations-heading" className="text-sm font-semibold text-text-primary">
-                  Powiązania
-                </h2>
-                <Badge tone="neutral">{issue.relations.length}</Badge>
-              </div>
-
-              {canWrite ? (
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  icon={<Plus aria-hidden />}
-                  onClick={() => setRelationFormOpen((prev) => !prev)}
-                >
-                  Dodaj powiązanie
-                </Button>
-              ) : null}
-            </div>
-
-            {relationFormOpen && canWrite ? (
-              <div className="flex flex-col gap-3 rounded-card border border-border-primary bg-bg-secondary/60 p-3.5">
-                <div className="grid gap-2.5 sm:grid-cols-[12rem_1fr]">
-                  <Select
-                    label="Rodzaj powiązania"
-                    value={relationType}
-                    disabled={relationBusy}
-                    onChange={(event) => setRelationType(event.target.value as IssueRelationViewType)}
-                  >
-                    {ISSUE_RELATION_VIEW_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {ISSUE_RELATION_LABELS[type]}
-                      </option>
-                    ))}
-                  </Select>
-
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="relation-search-input" className="text-sm text-text-secondary">
-                      Wyszukaj zadanie
-                    </label>
-                    <SearchField
-                      id="relation-search-input"
-                      value={relationQuery}
-                      placeholder="Wpisz identyfikator (np. MAG-4) lub fragment tytułu…"
-                      aria-label="Wyszukaj zadanie do powiązania"
-                      onChange={(event) => setRelationQuery(event.target.value)}
-                    />
+              {/* Podzadania */}
+              <section aria-labelledby="sub-issues-heading" className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <GitBranch className="size-4 text-text-tertiary" aria-hidden />
+                    <h2 id="sub-issues-heading" className="text-sm font-semibold text-text-primary">
+                      Podzadania
+                    </h2>
+                    <Badge tone="neutral">{issue.children.length}</Badge>
                   </div>
+
+                  {canWrite ? (
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      icon={<Plus aria-hidden />}
+                      onClick={() => setSubIssueFormOpen((prev) => !prev)}
+                    >
+                      Dodaj podzadanie
+                    </Button>
+                  ) : null}
                 </div>
 
-                {relationQuery.trim() ? (
-                  <div className="flex max-h-48 flex-col divide-y divide-border-secondary overflow-y-auto rounded-row border border-border-primary bg-bg-primary/80">
-                    {relationSearching ? (
-                      <p className="px-3 py-2.5 text-xs text-text-tertiary">Szukanie zadań…</p>
-                    ) : relationCandidates.length === 0 ? (
-                      <p className="px-3 py-2.5 text-xs text-text-tertiary">Nie znaleziono pasujących zadań.</p>
-                    ) : (
-                      relationCandidates.map((candidate) => (
-                        <button
-                          key={candidate.id}
-                          type="button"
-                          disabled={relationBusy}
-                          onClick={() => void handleAddRelation(candidate)}
-                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-bg-hover disabled:opacity-50"
+                {subIssueFormOpen && canWrite ? (
+                  <form
+                    onSubmit={(event) => void handleCreateSubIssue(event)}
+                    className="flex flex-col gap-3 rounded-card border border-border-primary bg-bg-secondary/60 p-3.5"
+                  >
+                    <div className="grid gap-2.5 sm:grid-cols-[1fr_10rem]">
+                      <TextField
+                        label="Tytuł podzadania"
+                        placeholder="Np. Dodać testy walidacji formularza"
+                        value={subIssueTitle}
+                        maxLength={255}
+                        disabled={creatingSubIssue}
+                        onChange={(event) => setSubIssueTitle(event.target.value)}
+                        required
+                      />
+                      <Select
+                        label="Priorytet"
+                        value={String(subIssuePriority)}
+                        disabled={creatingSubIssue}
+                        onChange={(event) => setSubIssuePriority(Number(event.target.value))}
+                      >
+                        {LINEAR_PRIORITY_OPTIONS.map((value) => (
+                          <option key={value} value={String(value)}>
+                            {formatPriorityLabel(value)}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={creatingSubIssue}
+                        onClick={() => setSubIssueFormOpen(false)}
+                      >
+                        Anuluj
+                      </Button>
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="sm"
+                        disabled={creatingSubIssue || !subIssueTitle.trim()}
+                      >
+                        {creatingSubIssue ? "Dodawanie…" : "Utwórz podzadanie"}
+                      </Button>
+                    </div>
+                  </form>
+                ) : null}
+
+                {issue.children.length === 0 ? (
+                  <p className="text-sm text-text-tertiary">To zadanie nie ma jeszcze podzadań.</p>
+                ) : (
+                  <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
+                    {issue.children.map((child) => {
+                      const childAssignee = child.assigneeAccountId
+                        ? (memberNameByAccountId.get(child.assigneeAccountId) ?? "Przypisana osoba")
+                        : null;
+                      return (
+                        <div
+                          key={child.id}
+                          className="flex items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-row-hover"
                         >
-                          <StateIcon category={candidate.state.category} color={candidate.state.color} />
-                          <span className="shrink-0 font-mono text-xs text-text-tertiary">{candidate.identifier}</span>
-                          <span className="min-w-0 flex-1 truncate text-text-primary">{candidate.title}</span>
-                          <span className="text-xs font-medium text-accent-strong">Wybierz</span>
-                        </button>
-                      ))
-                    )}
+                          <StateIcon category={child.state.category} color={child.state.color} />
+                          <PriorityIcon priority={child.priority} />
+                          <span className="shrink-0 font-mono text-xs text-text-tertiary">{child.identifier}</span>
+                          <Link
+                            href={APP_PATHS.issueDetail(child.identifier)}
+                            className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
+                          >
+                            {child.title}
+                          </Link>
+                          {childAssignee ? (
+                            <Avatar
+                              name={childAssignee}
+                              seed={child.assigneeAccountId ?? childAssignee}
+                              size="sm"
+                              title={childAssignee}
+                            />
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <Separator />
+
+              {/* Powiązania (relacje) */}
+              <section aria-labelledby="relations-heading" className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Link2 className="size-4 text-text-tertiary" aria-hidden />
+                    <h2 id="relations-heading" className="text-sm font-semibold text-text-primary">
+                      Powiązania
+                    </h2>
+                    <Badge tone="neutral">{issue.relations.length}</Badge>
+                  </div>
+
+                  {canWrite ? (
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      icon={<Plus aria-hidden />}
+                      onClick={() => setRelationFormOpen((prev) => !prev)}
+                    >
+                      Dodaj powiązanie
+                    </Button>
+                  ) : null}
+                </div>
+
+                {relationFormOpen && canWrite ? (
+                  <div className="flex flex-col gap-3 rounded-card border border-border-primary bg-bg-secondary/60 p-3.5">
+                    <div className="grid gap-2.5 sm:grid-cols-[12rem_1fr]">
+                      <Select
+                        label="Rodzaj powiązania"
+                        value={relationType}
+                        disabled={relationBusy}
+                        onChange={(event) => setRelationType(event.target.value as IssueRelationViewType)}
+                      >
+                        {ISSUE_RELATION_VIEW_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {ISSUE_RELATION_LABELS[type]}
+                          </option>
+                        ))}
+                      </Select>
+
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor="relation-search-input" className="text-sm text-text-secondary">
+                          Wyszukaj zadanie
+                        </label>
+                        <SearchField
+                          id="relation-search-input"
+                          value={relationQuery}
+                          placeholder="Wpisz identyfikator (np. MAG-4) lub fragment tytułu…"
+                          aria-label="Wyszukaj zadanie do powiązania"
+                          onChange={(event) => setRelationQuery(event.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {relationQuery.trim() ? (
+                      <div className="flex max-h-48 flex-col divide-y divide-border-secondary overflow-y-auto rounded-row border border-border-primary bg-bg-primary/80">
+                        {relationSearching ? (
+                          <p className="px-3 py-2.5 text-xs text-text-tertiary">Szukanie zadań…</p>
+                        ) : relationCandidates.length === 0 ? (
+                          <p className="px-3 py-2.5 text-xs text-text-tertiary">Nie znaleziono pasujących zadań.</p>
+                        ) : (
+                          relationCandidates.map((candidate) => (
+                            <button
+                              key={candidate.id}
+                              type="button"
+                              disabled={relationBusy}
+                              onClick={() => void handleAddRelation(candidate)}
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-bg-hover disabled:opacity-50"
+                            >
+                              <StateIcon category={candidate.state.category} color={candidate.state.color} />
+                              <span className="shrink-0 font-mono text-xs text-text-tertiary">
+                                {candidate.identifier}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-text-primary">{candidate.title}</span>
+                              <span className="text-xs font-medium text-accent-strong">Wybierz</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    ) : null}
+
+                    <div className="flex justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => {
+                          setRelationFormOpen(false);
+                          setRelationQuery("");
+                        }}
+                      >
+                        Zamknij
+                      </Button>
+                    </div>
                   </div>
                 ) : null}
 
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => {
-                      setRelationFormOpen(false);
-                      setRelationQuery("");
-                    }}
-                  >
-                    Zamknij
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-
-            {issue.relations.length === 0 ? (
-              <p className="text-sm text-text-tertiary">Brak powiązanych zadań.</p>
-            ) : (
-              <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
-                {issue.relations.map((relation) => (
-                  <div
-                    key={relation.id}
-                    className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-row-hover"
-                  >
-                    <Badge
-                      tone={
-                        relation.type === "BLOCKS" || relation.type === "BLOCKED_BY"
-                          ? "warning"
-                          : relation.type === "DUPLICATE"
-                            ? "danger"
-                            : "neutral"
-                      }
-                    >
-                      {ISSUE_RELATION_LABELS[relation.type]}
-                    </Badge>
-                    <StateIcon
-                      category={relation.relatedIssue.state.category}
-                      color={relation.relatedIssue.state.color}
-                    />
-                    <span className="shrink-0 font-mono text-xs text-text-tertiary">
-                      {relation.relatedIssue.identifier}
-                    </span>
-                    <Link
-                      href={APP_PATHS.issueDetail(relation.relatedIssue.identifier)}
-                      className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
-                    >
-                      {relation.relatedIssue.title}
-                    </Link>
-                    {canWrite ? (
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        iconOnly
-                        disabled={relationBusy}
-                        aria-label={`Usuń powiązanie z ${relation.relatedIssue.identifier}`}
-                        onClick={() => void handleDeleteRelation(relation.id, relation.relatedIssue.identifier)}
+                {issue.relations.length === 0 ? (
+                  <p className="text-sm text-text-tertiary">Brak powiązanych zadań.</p>
+                ) : (
+                  <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
+                    {issue.relations.map((relation) => (
+                      <div
+                        key={relation.id}
+                        className="flex flex-wrap items-center gap-2.5 px-3.5 py-2.5 transition-colors hover:bg-row-hover"
                       >
-                        <X aria-hidden />
-                      </Button>
-                    ) : null}
+                        <Badge
+                          tone={
+                            relation.type === "BLOCKS" || relation.type === "BLOCKED_BY"
+                              ? "warning"
+                              : relation.type === "DUPLICATE"
+                                ? "danger"
+                                : "neutral"
+                          }
+                        >
+                          {ISSUE_RELATION_LABELS[relation.type]}
+                        </Badge>
+                        <StateIcon
+                          category={relation.relatedIssue.state.category}
+                          color={relation.relatedIssue.state.color}
+                        />
+                        <span className="shrink-0 font-mono text-xs text-text-tertiary">
+                          {relation.relatedIssue.identifier}
+                        </span>
+                        <Link
+                          href={APP_PATHS.issueDetail(relation.relatedIssue.identifier)}
+                          className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
+                        >
+                          {relation.relatedIssue.title}
+                        </Link>
+                        {canWrite ? (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            iconOnly
+                            disabled={relationBusy}
+                            aria-label={`Usuń powiązanie z ${relation.relatedIssue.identifier}`}
+                            onClick={() => void handleDeleteRelation(relation.id, relation.relatedIssue.identifier)}
+                          >
+                            <X aria-hidden />
+                          </Button>
+                        ) : null}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-          </section>
+                )}
+              </section>
 
-          <Separator />
+              <Separator />
+            </>
+          )}
 
           {/* Aktywność: historia zmian i komentarze */}
           <IssueActivitySection
@@ -1270,412 +1288,433 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
             )}
           </div>
 
-          {/* Osoba przypisana */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="detail-assignee-select" className="text-sm text-text-secondary">
-              Osoba przypisana
-            </label>
-            {canWrite ? (
-              <Select
-                id="detail-assignee-select"
-                value={issue.assigneeAccountId ?? ""}
-                disabled={savingField === "assignee"}
-                onChange={(event) =>
-                  void applyPatch("assignee", {
-                    assigneeAccountId: event.target.value || null,
-                  })
-                }
-              >
-                <option value="">Nieprzypisane</option>
-                {assigneeMissingFromMembers && issue.assigneeAccountId ? (
-                  <option value={issue.assigneeAccountId}>
-                    {memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba spoza listy"}
-                  </option>
-                ) : null}
-                {members.map((member) => (
-                  <option key={member.accountId} value={member.accountId}>
-                    {formatMemberOptionLabel(member)}
-                  </option>
-                ))}
-              </Select>
-            ) : (
-              <p className="text-sm font-medium text-text-primary">
-                {issue.assigneeAccountId
-                  ? (memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba")
-                  : "Nieprzypisane"}
-              </p>
-            )}
-            {assigneeMember?.absence ? (
-              <div>
-                <MemberAbsenceBadge absence={assigneeMember.absence} />
-              </div>
-            ) : null}
-          </div>
-
-          {/* Projekt i kamień milowy */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="detail-project-select" className="text-sm text-text-secondary">
-                Projekt
-              </label>
-              {issue.project ? (
-                <Link
-                  href={APP_PATHS.projectDetail(issue.project.id)}
-                  className="text-xs font-medium text-link hover:underline"
-                >
-                  Otwórz projekt
-                </Link>
-              ) : null}
-            </div>
-            {canWrite ? (
-              <Select
-                id="detail-project-select"
-                value={issue.project?.id ?? ""}
-                disabled={savingField === "project"}
-                onChange={(event) => {
-                  const resolved = resolveProjectSelectionChange(
-                    issue.project?.id ?? null,
-                    event.target.value || null,
-                    issue.milestone?.id ?? null,
-                  );
-                  if (!resolved.changed) return;
-                  void applyPatch("project", {
-                    projectId: resolved.projectId,
-                    projectMilestoneId: resolved.projectMilestoneId,
-                  });
-                }}
-              >
-                <option value="">Brak projektu</option>
-                {issue.project && !assignableProjects.some((project) => project.id === issue.project?.id) ? (
-                  <option value={issue.project.id}>
-                    {currentProjectArchived ? `${issue.project.name} (zarchiwizowany)` : issue.project.name}
-                  </option>
-                ) : null}
-                {assignableProjects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.name}
-                  </option>
-                ))}
-              </Select>
-            ) : issue.project ? (
-              <div>
-                <Link href={APP_PATHS.projectDetail(issue.project.id)}>
-                  <ProjectBadge project={issue.project} />
-                </Link>
-              </div>
-            ) : (
-              <p className="text-sm text-text-tertiary">Brak projektu</p>
-            )}
-            {currentProjectArchived ? (
-              <p className="text-xs text-warning">
-                Ten projekt jest zarchiwizowany. Kamień milowy jest zablokowany, możesz odpiąć lub zmienić projekt.
-              </p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="detail-milestone-select" className="text-sm text-text-secondary">
-              Kamień milowy
-            </label>
-            {canWrite ? (
-              <Select
-                id="detail-milestone-select"
-                value={issue.milestone?.id ?? ""}
-                disabled={
-                  savingField === "milestone" ||
-                  savingField === "project" ||
-                  !issue.project ||
-                  currentProjectArchived ||
-                  (!currentProjectDetail && Boolean(issue.project))
-                }
-                onChange={(event) =>
-                  void applyPatch("milestone", {
-                    projectMilestoneId: event.target.value || null,
-                  })
-                }
-              >
-                <option value="">
-                  {!issue.project
-                    ? "Najpierw wybierz projekt"
-                    : !currentProjectDetail
-                      ? "Wczytywanie kamieni…"
-                      : currentProjectMilestones.length === 0
-                        ? "Brak kamieni milowych"
-                        : "Bez kamienia"}
-                </option>
-                {issue.milestone && !currentProjectMilestones.some((ms) => ms.id === issue.milestone?.id) ? (
-                  <option value={issue.milestone.id}>{issue.milestone.name}</option>
-                ) : null}
-                {currentProjectMilestones.map((milestone) => (
-                  <option key={milestone.id} value={milestone.id}>
-                    {milestone.name}
-                  </option>
-                ))}
-              </Select>
-            ) : (
-              <p className="text-sm font-medium text-text-primary">{issue.milestone?.name ?? "Bez kamienia"}</p>
-            )}
-          </div>
-
-          {/* Cykl zespołu */}
-          {teamCyclesEnabled || issue.cycle ? (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <label htmlFor="detail-cycle-select" className="text-sm text-text-secondary">
-                  Cykl
-                </label>
-                {issue.cycle && team ? (
-                  <Link
-                    href={APP_PATHS.cycleDetail(team.key, issue.cycle.id)}
-                    className="text-xs font-medium text-link hover:underline"
-                  >
-                    Otwórz cykl
-                  </Link>
-                ) : null}
-              </div>
-              {canWrite && teamCyclesEnabled ? (
-                <Select
-                  id="detail-cycle-select"
-                  value={issue.cycle?.id ?? ""}
-                  disabled={savingField === "cycle" || openCyclesLoading}
-                  onChange={(event) => {
-                    const nextCycleId = event.target.value || null;
-                    if (nextCycleId === (issue.cycle?.id ?? null)) return;
-                    void applyPatch("cycle", { cycleId: nextCycleId });
-                  }}
-                >
-                  <option value="">Bez cyklu</option>
-                  {issue.cycle && !openCycles.some((cycle) => cycle.id === issue.cycle?.id) ? (
-                    <option value={issue.cycle.id}>
-                      {openCyclesLoading ? formatCycleName(issue.cycle) : `${formatCycleName(issue.cycle)} (zamknięty)`}
-                    </option>
-                  ) : null}
-                  {openCycles.map((cycle) => (
-                    <option key={cycle.id} value={cycle.id}>
-                      {formatCycleOptionLabel(cycle, todayYmd)}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
+          {requesterView ? (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm text-text-secondary">Osoba przypisana</span>
                 <p className="text-sm font-medium text-text-primary">
-                  {issue.cycle ? formatCycleName(issue.cycle) : "Bez cyklu"}
+                  {issue.assigneeAccountId ? "Ktoś z zespołu zajmuje się zgłoszeniem" : "Nieprzypisane"}
                 </p>
-              )}
-            </div>
-          ) : null}
-
-          {/* Etykiety (wiele) */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-text-secondary">Etykiety</span>
-              {canWrite && labels.length > 0 ? (
-                <Menu>
-                  <MenuTrigger asChild>
-                    <Button variant="ghost" size="xs" icon={<Tag aria-hidden />} disabled={savingField === "labels"}>
-                      Zmień
-                    </Button>
-                  </MenuTrigger>
-                  <MenuContent align="end">
-                    <MenuLabel>Etykiety zespołu</MenuLabel>
-                    {labels.map((label) => {
-                      const isChecked = issue.labels.some((item) => item.id === label.id);
-                      return (
-                        <MenuCheckboxItem
-                          key={label.id}
-                          checked={isChecked}
-                          onCheckedChange={(checked) => void handleToggleLabel(label.id, checked === true)}
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <ColorDot color={label.color} />
-                            <span>{label.name}</span>
-                          </span>
-                        </MenuCheckboxItem>
-                      );
-                    })}
-                  </MenuContent>
-                </Menu>
-              ) : null}
-            </div>
-
-            {issue.labels.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {issue.labels.map((label) => (
-                  <LabelPill key={label.id} label={label} />
-                ))}
               </div>
-            ) : (
-              <p className="text-xs text-text-tertiary">
-                Brak etykiet.
-                {labels.length === 0 && canManage && teamKey ? (
-                  <>
-                    {" "}
-                    <Link href={APP_PATHS.teamSettings(teamKey)} className="text-link hover:underline">
-                      Dodaj w ustawieniach zespołu
-                    </Link>
-                  </>
-                ) : null}
-              </p>
-            )}
-          </div>
-
-          {/* Termin */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="detail-due-date" className="text-sm text-text-secondary">
-                Termin
-              </label>
-              {canWrite && issue.dueDate ? (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={savingField === "dueDate"}
-                  onClick={() => void applyPatch("dueDate", { dueDate: null })}
-                >
-                  Wyczyść
-                </Button>
-              ) : null}
-            </div>
-            {canWrite ? (
-              <TextField
-                id="detail-due-date"
-                type="date"
-                value={issue.dueDate ?? ""}
-                disabled={savingField === "dueDate"}
-                aria-describedby={dueDateDayOff ? "detail-due-date-day-off-hint" : undefined}
-                onChange={(event) => void applyPatch("dueDate", { dueDate: event.target.value || null })}
-              />
-            ) : (
-              <p className={cn("text-sm font-medium", overdue ? "text-danger" : "text-text-primary")}>
-                {issue.dueDate ?? "Brak terminu"}
-              </p>
-            )}
-            {dueDateDayOff ? (
-              // Sama odznaka: pełna podpowiedź pod polem powtarzałaby tę samą informację
-              <div id="detail-due-date-day-off-hint" role="status">
-                <CompanyDayOffBadge dayOff={dueDateDayOff} />
-              </div>
-            ) : null}
-            {overdue ? <p className="text-xs text-danger">Termin realizacji już minął.</p> : null}
-          </div>
-
-          {/* Szacunek */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label htmlFor="detail-estimate" className="text-sm text-text-secondary">
-                Szacunek (od 0 do 100)
-              </label>
-              {canWrite && issue.estimate !== null ? (
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={savingField === "estimate"}
-                  onClick={() => void applyPatch("estimate", { estimate: null })}
-                >
-                  Wyczyść
-                </Button>
-              ) : null}
-            </div>
-            {canWrite ? (
-              <TextField
-                id="detail-estimate"
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                placeholder="Brak"
-                value={estimateDraft}
-                disabled={savingField === "estimate"}
-                onChange={(event) => setEstimateDraft(event.target.value)}
-                onBlur={() => void handleSaveEstimate()}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    event.currentTarget.blur();
-                  }
-                }}
-              />
-            ) : (
-              <p className="text-sm font-medium text-text-primary">
-                {issue.estimate !== null ? String(issue.estimate) : "Brak"}
-              </p>
-            )}
-          </div>
-
-          {/* Zadanie nadrzędne */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-text-secondary">Zadanie nadrzędne</span>
-              {canWrite ? (
-                <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="xs" onClick={() => setParentPickerOpen((prev) => !prev)}>
-                    {issue.parent ? "Zmień" : "Ustaw"}
-                  </Button>
-                  {issue.parent ? (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      disabled={savingField === "parent"}
-                      onClick={() => void applyPatch("parent", { parentId: null }, "Odpięto zadanie nadrzędne")}
-                    >
-                      Odepnij
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-
-            {issue.parent ? (
-              <Link
-                href={APP_PATHS.issueDetail(issue.parent.identifier)}
-                className="flex items-center gap-2 rounded-row border border-border-primary bg-bg-tertiary/60 px-2.5 py-2 text-xs transition-colors hover:bg-bg-hover"
-              >
-                <StateIcon
-                  category={issue.parent.state.category}
-                  color={issue.parent.state.color}
-                  className="size-3.5"
-                />
-                <span className="shrink-0 font-mono text-text-tertiary">{issue.parent.identifier}</span>
-                <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{issue.parent.title}</span>
-              </Link>
-            ) : (
-              <p className="text-xs text-text-tertiary">Brak zadania nadrzędnego.</p>
-            )}
-
-            {parentPickerOpen && canWrite ? (
-              <div className="flex flex-col gap-2 rounded-row border border-border-primary bg-bg-secondary p-2.5">
-                <SearchField
-                  value={parentQuery}
-                  placeholder="Szukaj w tym zespole…"
-                  aria-label="Szukaj zadania nadrzędnego"
-                  onChange={(event) => setParentQuery(event.target.value)}
-                />
-                {parentQuery.trim() ? (
-                  <div className="flex max-h-40 flex-col divide-y divide-border-secondary overflow-y-auto rounded-control border border-border-secondary bg-bg-primary/80">
-                    {parentSearching ? (
-                      <p className="px-2.5 py-2 text-xs text-text-tertiary">Szukanie…</p>
-                    ) : parentCandidates.length === 0 ? (
-                      <p className="px-2.5 py-2 text-xs text-text-tertiary">Brak pasujących zadań w tym zespole.</p>
-                    ) : (
-                      parentCandidates.map((candidate) => (
-                        <button
-                          key={candidate.id}
-                          type="button"
-                          disabled={savingField === "parent"}
-                          onClick={() => void handleSelectParent(candidate)}
-                          className="flex items-center gap-1.5 px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-bg-hover"
-                        >
-                          <span className="shrink-0 font-mono text-text-tertiary">{candidate.identifier}</span>
-                          <span className="min-w-0 flex-1 truncate text-text-primary">{candidate.title}</span>
-                        </button>
-                      ))
-                    )}
+              <Separator />
+            </>
+          ) : (
+            <>
+              {/* Osoba przypisana */}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="detail-assignee-select" className="text-sm text-text-secondary">
+                  Osoba przypisana
+                </label>
+                {canWrite ? (
+                  <Select
+                    id="detail-assignee-select"
+                    value={issue.assigneeAccountId ?? ""}
+                    disabled={savingField === "assignee"}
+                    onChange={(event) =>
+                      void applyPatch("assignee", {
+                        assigneeAccountId: event.target.value || null,
+                      })
+                    }
+                  >
+                    <option value="">Nieprzypisane</option>
+                    {assigneeMissingFromMembers && issue.assigneeAccountId ? (
+                      <option value={issue.assigneeAccountId}>
+                        {memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba spoza listy"}
+                      </option>
+                    ) : null}
+                    {members.map((member) => (
+                      <option key={member.accountId} value={member.accountId}>
+                        {formatMemberOptionLabel(member)}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <p className="text-sm font-medium text-text-primary">
+                    {issue.assigneeAccountId
+                      ? (memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba")
+                      : "Nieprzypisane"}
+                  </p>
+                )}
+                {assigneeMember?.absence ? (
+                  <div>
+                    <MemberAbsenceBadge absence={assigneeMember.absence} />
                   </div>
                 ) : null}
               </div>
-            ) : null}
-          </div>
 
-          <Separator />
+              {/* Projekt i kamień milowy */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="detail-project-select" className="text-sm text-text-secondary">
+                    Projekt
+                  </label>
+                  {issue.project ? (
+                    <Link
+                      href={APP_PATHS.projectDetail(issue.project.id)}
+                      className="text-xs font-medium text-link hover:underline"
+                    >
+                      Otwórz projekt
+                    </Link>
+                  ) : null}
+                </div>
+                {canWrite ? (
+                  <Select
+                    id="detail-project-select"
+                    value={issue.project?.id ?? ""}
+                    disabled={savingField === "project"}
+                    onChange={(event) => {
+                      const resolved = resolveProjectSelectionChange(
+                        issue.project?.id ?? null,
+                        event.target.value || null,
+                        issue.milestone?.id ?? null,
+                      );
+                      if (!resolved.changed) return;
+                      void applyPatch("project", {
+                        projectId: resolved.projectId,
+                        projectMilestoneId: resolved.projectMilestoneId,
+                      });
+                    }}
+                  >
+                    <option value="">Brak projektu</option>
+                    {issue.project && !assignableProjects.some((project) => project.id === issue.project?.id) ? (
+                      <option value={issue.project.id}>
+                        {currentProjectArchived ? `${issue.project.name} (zarchiwizowany)` : issue.project.name}
+                      </option>
+                    ) : null}
+                    {assignableProjects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                  </Select>
+                ) : issue.project ? (
+                  <div>
+                    <Link href={APP_PATHS.projectDetail(issue.project.id)}>
+                      <ProjectBadge project={issue.project} />
+                    </Link>
+                  </div>
+                ) : (
+                  <p className="text-sm text-text-tertiary">Brak projektu</p>
+                )}
+                {currentProjectArchived ? (
+                  <p className="text-xs text-warning">
+                    Ten projekt jest zarchiwizowany. Kamień milowy jest zablokowany, możesz odpiąć lub zmienić projekt.
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="detail-milestone-select" className="text-sm text-text-secondary">
+                  Kamień milowy
+                </label>
+                {canWrite ? (
+                  <Select
+                    id="detail-milestone-select"
+                    value={issue.milestone?.id ?? ""}
+                    disabled={
+                      savingField === "milestone" ||
+                      savingField === "project" ||
+                      !issue.project ||
+                      currentProjectArchived ||
+                      (!currentProjectDetail && Boolean(issue.project))
+                    }
+                    onChange={(event) =>
+                      void applyPatch("milestone", {
+                        projectMilestoneId: event.target.value || null,
+                      })
+                    }
+                  >
+                    <option value="">
+                      {!issue.project
+                        ? "Najpierw wybierz projekt"
+                        : !currentProjectDetail
+                          ? "Wczytywanie kamieni…"
+                          : currentProjectMilestones.length === 0
+                            ? "Brak kamieni milowych"
+                            : "Bez kamienia"}
+                    </option>
+                    {issue.milestone && !currentProjectMilestones.some((ms) => ms.id === issue.milestone?.id) ? (
+                      <option value={issue.milestone.id}>{issue.milestone.name}</option>
+                    ) : null}
+                    {currentProjectMilestones.map((milestone) => (
+                      <option key={milestone.id} value={milestone.id}>
+                        {milestone.name}
+                      </option>
+                    ))}
+                  </Select>
+                ) : (
+                  <p className="text-sm font-medium text-text-primary">{issue.milestone?.name ?? "Bez kamienia"}</p>
+                )}
+              </div>
+
+              {/* Cykl zespołu */}
+              {teamCyclesEnabled || issue.cycle ? (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor="detail-cycle-select" className="text-sm text-text-secondary">
+                      Cykl
+                    </label>
+                    {issue.cycle && team ? (
+                      <Link
+                        href={APP_PATHS.cycleDetail(team.key, issue.cycle.id)}
+                        className="text-xs font-medium text-link hover:underline"
+                      >
+                        Otwórz cykl
+                      </Link>
+                    ) : null}
+                  </div>
+                  {canWrite && teamCyclesEnabled ? (
+                    <Select
+                      id="detail-cycle-select"
+                      value={issue.cycle?.id ?? ""}
+                      disabled={savingField === "cycle" || openCyclesLoading}
+                      onChange={(event) => {
+                        const nextCycleId = event.target.value || null;
+                        if (nextCycleId === (issue.cycle?.id ?? null)) return;
+                        void applyPatch("cycle", { cycleId: nextCycleId });
+                      }}
+                    >
+                      <option value="">Bez cyklu</option>
+                      {issue.cycle && !openCycles.some((cycle) => cycle.id === issue.cycle?.id) ? (
+                        <option value={issue.cycle.id}>
+                          {openCyclesLoading
+                            ? formatCycleName(issue.cycle)
+                            : `${formatCycleName(issue.cycle)} (zamknięty)`}
+                        </option>
+                      ) : null}
+                      {openCycles.map((cycle) => (
+                        <option key={cycle.id} value={cycle.id}>
+                          {formatCycleOptionLabel(cycle, todayYmd)}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <p className="text-sm font-medium text-text-primary">
+                      {issue.cycle ? formatCycleName(issue.cycle) : "Bez cyklu"}
+                    </p>
+                  )}
+                </div>
+              ) : null}
+
+              {/* Etykiety (wiele) */}
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm text-text-secondary">Etykiety</span>
+                  {canWrite && labels.length > 0 ? (
+                    <Menu>
+                      <MenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          icon={<Tag aria-hidden />}
+                          disabled={savingField === "labels"}
+                        >
+                          Zmień
+                        </Button>
+                      </MenuTrigger>
+                      <MenuContent align="end">
+                        <MenuLabel>Etykiety zespołu</MenuLabel>
+                        {labels.map((label) => {
+                          const isChecked = issue.labels.some((item) => item.id === label.id);
+                          return (
+                            <MenuCheckboxItem
+                              key={label.id}
+                              checked={isChecked}
+                              onCheckedChange={(checked) => void handleToggleLabel(label.id, checked === true)}
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <ColorDot color={label.color} />
+                                <span>{label.name}</span>
+                              </span>
+                            </MenuCheckboxItem>
+                          );
+                        })}
+                      </MenuContent>
+                    </Menu>
+                  ) : null}
+                </div>
+
+                {issue.labels.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {issue.labels.map((label) => (
+                      <LabelPill key={label.id} label={label} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-text-tertiary">
+                    Brak etykiet.
+                    {labels.length === 0 && canManage && teamKey ? (
+                      <>
+                        {" "}
+                        <Link href={APP_PATHS.teamSettings(teamKey)} className="text-link hover:underline">
+                          Dodaj w ustawieniach zespołu
+                        </Link>
+                      </>
+                    ) : null}
+                  </p>
+                )}
+              </div>
+
+              {/* Termin */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="detail-due-date" className="text-sm text-text-secondary">
+                    Termin
+                  </label>
+                  {canWrite && issue.dueDate ? (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      disabled={savingField === "dueDate"}
+                      onClick={() => void applyPatch("dueDate", { dueDate: null })}
+                    >
+                      Wyczyść
+                    </Button>
+                  ) : null}
+                </div>
+                {canWrite ? (
+                  <TextField
+                    id="detail-due-date"
+                    type="date"
+                    value={issue.dueDate ?? ""}
+                    disabled={savingField === "dueDate"}
+                    aria-describedby={dueDateDayOff ? "detail-due-date-day-off-hint" : undefined}
+                    onChange={(event) => void applyPatch("dueDate", { dueDate: event.target.value || null })}
+                  />
+                ) : (
+                  <p className={cn("text-sm font-medium", overdue ? "text-danger" : "text-text-primary")}>
+                    {issue.dueDate ?? "Brak terminu"}
+                  </p>
+                )}
+                {dueDateDayOff ? (
+                  // Sama odznaka: pełna podpowiedź pod polem powtarzałaby tę samą informację
+                  <div id="detail-due-date-day-off-hint" role="status">
+                    <CompanyDayOffBadge dayOff={dueDateDayOff} />
+                  </div>
+                ) : null}
+                {overdue ? <p className="text-xs text-danger">Termin realizacji już minął.</p> : null}
+              </div>
+
+              {/* Szacunek */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="detail-estimate" className="text-sm text-text-secondary">
+                    Szacunek (od 0 do 100)
+                  </label>
+                  {canWrite && issue.estimate !== null ? (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      disabled={savingField === "estimate"}
+                      onClick={() => void applyPatch("estimate", { estimate: null })}
+                    >
+                      Wyczyść
+                    </Button>
+                  ) : null}
+                </div>
+                {canWrite ? (
+                  <TextField
+                    id="detail-estimate"
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={1}
+                    placeholder="Brak"
+                    value={estimateDraft}
+                    disabled={savingField === "estimate"}
+                    onChange={(event) => setEstimateDraft(event.target.value)}
+                    onBlur={() => void handleSaveEstimate()}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                      }
+                    }}
+                  />
+                ) : (
+                  <p className="text-sm font-medium text-text-primary">
+                    {issue.estimate !== null ? String(issue.estimate) : "Brak"}
+                  </p>
+                )}
+              </div>
+
+              {/* Zadanie nadrzędne */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm text-text-secondary">Zadanie nadrzędne</span>
+                  {canWrite ? (
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="xs" onClick={() => setParentPickerOpen((prev) => !prev)}>
+                        {issue.parent ? "Zmień" : "Ustaw"}
+                      </Button>
+                      {issue.parent ? (
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          disabled={savingField === "parent"}
+                          onClick={() => void applyPatch("parent", { parentId: null }, "Odpięto zadanie nadrzędne")}
+                        >
+                          Odepnij
+                        </Button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+
+                {issue.parent ? (
+                  <Link
+                    href={APP_PATHS.issueDetail(issue.parent.identifier)}
+                    className="flex items-center gap-2 rounded-row border border-border-primary bg-bg-tertiary/60 px-2.5 py-2 text-xs transition-colors hover:bg-bg-hover"
+                  >
+                    <StateIcon
+                      category={issue.parent.state.category}
+                      color={issue.parent.state.color}
+                      className="size-3.5"
+                    />
+                    <span className="shrink-0 font-mono text-text-tertiary">{issue.parent.identifier}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium text-text-primary">{issue.parent.title}</span>
+                  </Link>
+                ) : (
+                  <p className="text-xs text-text-tertiary">Brak zadania nadrzędnego.</p>
+                )}
+
+                {parentPickerOpen && canWrite ? (
+                  <div className="flex flex-col gap-2 rounded-row border border-border-primary bg-bg-secondary p-2.5">
+                    <SearchField
+                      value={parentQuery}
+                      placeholder="Szukaj w tym zespole…"
+                      aria-label="Szukaj zadania nadrzędnego"
+                      onChange={(event) => setParentQuery(event.target.value)}
+                    />
+                    {parentQuery.trim() ? (
+                      <div className="flex max-h-40 flex-col divide-y divide-border-secondary overflow-y-auto rounded-control border border-border-secondary bg-bg-primary/80">
+                        {parentSearching ? (
+                          <p className="px-2.5 py-2 text-xs text-text-tertiary">Szukanie…</p>
+                        ) : parentCandidates.length === 0 ? (
+                          <p className="px-2.5 py-2 text-xs text-text-tertiary">Brak pasujących zadań w tym zespole.</p>
+                        ) : (
+                          parentCandidates.map((candidate) => (
+                            <button
+                              key={candidate.id}
+                              type="button"
+                              disabled={savingField === "parent"}
+                              onClick={() => void handleSelectParent(candidate)}
+                              className="flex items-center gap-1.5 px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-bg-hover"
+                            >
+                              <span className="shrink-0 font-mono text-text-tertiary">{candidate.identifier}</span>
+                              <span className="min-w-0 flex-1 truncate text-text-primary">{candidate.title}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
+              <Separator />
+            </>
+          )}
 
           {/* Znaczniki czasu */}
           <dl className="flex flex-col gap-1.5 text-xs text-text-tertiary">

@@ -3,6 +3,7 @@
 import {
   ApiError,
   type Cycle,
+  type IntakeTeam,
   type IssueDetail,
   type Label,
   type ProjectMilestone,
@@ -127,6 +128,7 @@ function CreateIssueForm({
   const [openAfterCreate, setOpenAfterCreate] = useState(false);
 
   const [meta, setMeta] = useState<TeamMetaState | null>(null);
+  const [intakeTeams, setIntakeTeams] = useState<readonly IntakeTeam[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -140,8 +142,34 @@ function CreateIssueForm({
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
+  // Zespoły z włączonym triage, do których można zgłosić sprawę spoza zespołu (ADR-0108)
+  const allowIntake = !defaults.parentId;
   useEffect(() => {
-    if (!teamId) return;
+    if (!allowIntake) return;
+    let cancelled = false;
+    client.teams
+      .intake()
+      .then((res) => {
+        if (cancelled) return;
+        setIntakeTeams(res.teams);
+      })
+      .catch(() => {
+        // Lista zespołów przyjmujących zgłoszenia jest dodatkiem; błąd jej nie pokazuje
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, allowIntake]);
+
+  const intakeOnlyTeams = useMemo(
+    () => intakeTeams.filter((intakeTeam) => !teams.some((team) => team.id === intakeTeam.id)),
+    [intakeTeams, teams],
+  );
+  const intakeTeam = intakeOnlyTeams.find((item) => item.id === teamId) ?? null;
+  const isIntake = intakeTeam !== null;
+
+  useEffect(() => {
+    if (!teamId || isIntake) return;
     let cancelled = false;
 
     Promise.all([client.states.list(teamId), client.labels.list(teamId), client.teams.members(teamId)])
@@ -181,14 +209,14 @@ function CreateIssueForm({
     return () => {
       cancelled = true;
     };
-  }, [teamId, client, defaults.defaultAssignToMe, me.account.id]);
+  }, [teamId, isIntake, client, defaults.defaultAssignToMe, me.account.id]);
 
   const currentMeta = meta?.teamId === teamId ? meta : null;
-  const metaLoading = Boolean(teamId) && !currentMeta;
+  const metaLoading = Boolean(teamId) && !isIntake && !currentMeta;
   const states = currentMeta?.states ?? [];
   const labels = currentMeta?.labels ?? [];
   const members = currentMeta?.members ?? [];
-  const metaError = currentMeta?.error ?? null;
+  const metaError = isIntake ? null : (currentMeta?.error ?? null);
   const selectedAssignee = assigneeAccountId
     ? (members.find((member) => member.accountId === assigneeAccountId) ?? null)
     : null;
@@ -317,6 +345,36 @@ function CreateIssueForm({
     setSubmitError(null);
     setSubmitting(true);
 
+    if (intakeTeam) {
+      try {
+        // Zgłoszenie spoza zespołu: tylko tytuł, opis i priorytet; resztę ustawia zespół przy przyjęciu
+        const created = await client.issues.create({
+          teamId,
+          title: trimmedTitle,
+          description: description.trim().length > 0 ? description : null,
+          priority,
+        });
+        bumpIssuesRevision();
+        onCreated?.(created);
+        onOpenChange(false);
+        toast({
+          title: `Wysłano zgłoszenie ${created.identifier}`,
+          description: `Zespół ${intakeTeam.key} zobaczy je w kolejce triage.`,
+          tone: "success",
+          action: {
+            label: "Otwórz",
+            onClick: () => router.push(APP_PATHS.issueDetail(created.identifier)),
+          },
+        });
+        if (openAfterCreate) router.push(APP_PATHS.issueDetail(created.identifier));
+      } catch (error) {
+        setSubmitError(formatApiError(error, "Nie udało się wysłać zgłoszenia."));
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     try {
       const created = await client.issues.create({
         teamId,
@@ -378,27 +436,55 @@ function CreateIssueForm({
           disabled={submitting || Boolean(defaults.parentId)}
           onChange={(event) => handleTeamChange(event.target.value)}
         >
-          {teams.map((team) => (
-            <option key={team.id} value={team.id}>
-              {team.key} · {team.name}
-            </option>
-          ))}
+          {intakeOnlyTeams.length > 0 ? (
+            <>
+              <optgroup label="Twoje zespoły">
+                {teams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.key} · {team.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Zgłoś do zespołu">
+                {intakeOnlyTeams.map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.key} · {team.name}
+                  </option>
+                ))}
+              </optgroup>
+            </>
+          ) : (
+            teams.map((team) => (
+              <option key={team.id} value={team.id}>
+                {team.key} · {team.name}
+              </option>
+            ))
+          )}
         </Select>
 
-        <Select
-          label="Status"
-          value={stateId}
-          disabled={submitting || metaLoading || states.length === 0}
-          onChange={(event) => setStateId(event.target.value)}
-        >
-          {states.length === 0 ? <option value="">Domyślny status zespołu</option> : null}
-          {states.map((state) => (
-            <option key={state.id} value={state.id}>
-              {state.name}
-            </option>
-          ))}
-        </Select>
+        {isIntake ? null : (
+          <Select
+            label="Status"
+            value={stateId}
+            disabled={submitting || metaLoading || states.length === 0}
+            onChange={(event) => setStateId(event.target.value)}
+          >
+            {states.length === 0 ? <option value="">Domyślny status zespołu</option> : null}
+            {states.map((state) => (
+              <option key={state.id} value={state.id}>
+                {state.name}
+              </option>
+            ))}
+          </Select>
+        )}
       </div>
+
+      {intakeTeam ? (
+        <Banner
+          tone="accent"
+          message={`Zgłoszenie trafi do kolejki triage zespołu ${intakeTeam.key}. Zespół zdecyduje, czy przyjmie je do pracy. Zobaczysz tylko swoje zgłoszenie, jego komentarze i historię.`}
+        />
+      ) : null}
 
       <TextField
         ref={titleInputRef}
@@ -439,132 +525,140 @@ function CreateIssueForm({
           ))}
         </Select>
 
-        <div className="flex flex-col gap-1.5">
-          <Select
-            label="Osoba przypisana"
-            value={assigneeAccountId}
-            disabled={submitting || metaLoading}
-            onChange={(event) => setAssigneeAccountId(event.target.value)}
-          >
-            <option value="">Nieprzypisane</option>
-            {members.map((member) => (
-              <option key={member.accountId} value={member.accountId}>
-                {formatMemberOptionLabel(member)}
+        {isIntake ? null : (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <Select
+                label="Osoba przypisana"
+                value={assigneeAccountId}
+                disabled={submitting || metaLoading}
+                onChange={(event) => setAssigneeAccountId(event.target.value)}
+              >
+                <option value="">Nieprzypisane</option>
+                {members.map((member) => (
+                  <option key={member.accountId} value={member.accountId}>
+                    {formatMemberOptionLabel(member)}
+                  </option>
+                ))}
+              </Select>
+              {selectedAssignee?.absence ? (
+                <div>
+                  <MemberAbsenceBadge absence={selectedAssignee.absence} />
+                </div>
+              ) : null}
+            </div>
+
+            <TextField
+              label="Termin"
+              type="date"
+              value={dueDate}
+              disabled={submitting}
+              aria-describedby={dueDateDayOff ? "create-issue-due-date-day-off-hint" : undefined}
+              onChange={(event) => setDueDate(event.target.value)}
+            />
+          </>
+        )}
+      </div>
+
+      {isIntake ? null : (
+        <>
+          {dueDateDayOff ? (
+            <p id="create-issue-due-date-day-off-hint" className="-mt-2 text-xs text-warning" role="status">
+              {formatCompanyDayOffHint(dueDateDayOff)}
+            </p>
+          ) : null}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label="Projekt"
+              value={projectId}
+              disabled={submitting || assignableProjects.length === 0}
+              onChange={(event) => handleProjectChange(event.target.value)}
+            >
+              <option value="">{assignableProjects.length === 0 ? "Brak projektów zespołu" : "Brak projektu"}</option>
+              {assignableProjects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="Kamień milowy"
+              value={projectMilestoneId}
+              disabled={submitting || !projectId || milestonesLoading || activeProjectMilestones.length === 0}
+              onChange={(event) => setProjectMilestoneId(event.target.value)}
+            >
+              <option value="">
+                {!projectId
+                  ? "Najpierw wybierz projekt"
+                  : milestonesLoading
+                    ? "Wczytywanie kamieni…"
+                    : activeProjectMilestones.length === 0
+                      ? "Brak kamieni milowych"
+                      : "Bez kamienia"}
               </option>
-            ))}
-          </Select>
-          {selectedAssignee?.absence ? (
-            <div>
-              <MemberAbsenceBadge absence={selectedAssignee.absence} />
+              {activeProjectMilestones.map((milestone) => (
+                <option key={milestone.id} value={milestone.id}>
+                  {milestone.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          {cyclesEnabled ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Select
+                label="Cykl"
+                value={cycleId}
+                disabled={submitting || cyclesLoading}
+                onChange={(event) => {
+                  setCycleId(event.target.value);
+                  setSubmitError(null);
+                }}
+              >
+                <option value="">{cyclesLoading ? "Wczytywanie cykli…" : "Bez cyklu"}</option>
+                {cyclesLoading && cycleId ? <option value={cycleId}>Wybrany cykl</option> : null}
+                {openCycles.map((cycle) => (
+                  <option key={cycle.id} value={cycle.id}>
+                    {formatCycleOptionLabel(cycle, todayYmd)}
+                  </option>
+                ))}
+              </Select>
             </div>
           ) : null}
-        </div>
 
-        <TextField
-          label="Termin"
-          type="date"
-          value={dueDate}
-          disabled={submitting}
-          aria-describedby={dueDateDayOff ? "create-issue-due-date-day-off-hint" : undefined}
-          onChange={(event) => setDueDate(event.target.value)}
-        />
-      </div>
-
-      {dueDateDayOff ? (
-        <p id="create-issue-due-date-day-off-hint" className="-mt-2 text-xs text-warning" role="status">
-          {formatCompanyDayOffHint(dueDateDayOff)}
-        </p>
-      ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Select
-          label="Projekt"
-          value={projectId}
-          disabled={submitting || assignableProjects.length === 0}
-          onChange={(event) => handleProjectChange(event.target.value)}
-        >
-          <option value="">{assignableProjects.length === 0 ? "Brak projektów zespołu" : "Brak projektu"}</option>
-          {assignableProjects.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </Select>
-
-        <Select
-          label="Kamień milowy"
-          value={projectMilestoneId}
-          disabled={submitting || !projectId || milestonesLoading || activeProjectMilestones.length === 0}
-          onChange={(event) => setProjectMilestoneId(event.target.value)}
-        >
-          <option value="">
-            {!projectId
-              ? "Najpierw wybierz projekt"
-              : milestonesLoading
-                ? "Wczytywanie kamieni…"
-                : activeProjectMilestones.length === 0
-                  ? "Brak kamieni milowych"
-                  : "Bez kamienia"}
-          </option>
-          {activeProjectMilestones.map((milestone) => (
-            <option key={milestone.id} value={milestone.id}>
-              {milestone.name}
-            </option>
-          ))}
-        </Select>
-      </div>
-
-      {cyclesEnabled ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Select
-            label="Cykl"
-            value={cycleId}
-            disabled={submitting || cyclesLoading}
-            onChange={(event) => {
-              setCycleId(event.target.value);
-              setSubmitError(null);
-            }}
-          >
-            <option value="">{cyclesLoading ? "Wczytywanie cykli…" : "Bez cyklu"}</option>
-            {cyclesLoading && cycleId ? <option value={cycleId}>Wybrany cykl</option> : null}
-            {openCycles.map((cycle) => (
-              <option key={cycle.id} value={cycle.id}>
-                {formatCycleOptionLabel(cycle, todayYmd)}
-              </option>
-            ))}
-          </Select>
-        </div>
-      ) : null}
-
-      {labels.length > 0 ? (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm text-text-secondary">Etykiety</span>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Etykiety zadania">
-            {labels.map((label) => {
-              const active = selectedLabelIds.includes(label.id);
-              const style = getColorTokenStyle(label.color);
-              return (
-                <button
-                  key={label.id}
-                  type="button"
-                  aria-pressed={active}
-                  disabled={submitting}
-                  onClick={() => toggleLabel(label.id)}
-                  className={cn(
-                    "mr-press mr-no-text-shadow inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                    active
-                      ? style.badge
-                      : "border-border-primary bg-bg-tertiary text-text-secondary hover:bg-bg-hover hover:text-text-primary",
-                  )}
-                >
-                  <ColorDot color={label.color} className="size-2" />
-                  <span>{label.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
+          {labels.length > 0 ? (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm text-text-secondary">Etykiety</span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Etykiety zadania">
+                {labels.map((label) => {
+                  const active = selectedLabelIds.includes(label.id);
+                  const style = getColorTokenStyle(label.color);
+                  return (
+                    <button
+                      key={label.id}
+                      type="button"
+                      aria-pressed={active}
+                      disabled={submitting}
+                      onClick={() => toggleLabel(label.id)}
+                      className={cn(
+                        "mr-press mr-no-text-shadow inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                        active
+                          ? style.badge
+                          : "border-border-primary bg-bg-tertiary text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+                      )}
+                    >
+                      <ColorDot color={label.color} className="size-2" />
+                      <span>{label.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-secondary pt-3">
         <Checkbox
@@ -579,7 +673,13 @@ function CreateIssueForm({
             Anuluj
           </Button>
           <Button type="submit" variant="primary" disabled={submitting || metaLoading}>
-            {submitting ? "Tworzenie…" : "Utwórz zadanie"}
+            {isIntake
+              ? submitting
+                ? "Wysyłanie…"
+                : "Wyślij zgłoszenie"
+              : submitting
+                ? "Tworzenie…"
+                : "Utwórz zadanie"}
           </Button>
         </div>
       </div>

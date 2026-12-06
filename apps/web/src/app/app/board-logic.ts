@@ -22,7 +22,10 @@ function compareBoardIssues(a: IssueListItem, b: IssueListItem): number {
 
 /** Układa kolumny tablicy według `position` aktywnych statusów, a karty w kolumnach po `sortOrder ASC, id ASC`. */
 export function buildBoardColumns(states: readonly WorkflowState[], issues: readonly IssueListItem[]): BoardColumn[] {
-  const orderedStates = [...states].sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt));
+  // Kolejka triage ma własny widok (ADR-0108), więc status „Triage” nie jest kolumną tablicy
+  const orderedStates = states
+    .filter((state) => state.category !== "TRIAGE")
+    .sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt));
   const byState = new Map<string, IssueListItem[]>();
   for (const state of orderedStates) {
     byState.set(state.id, []);

@@ -119,7 +119,7 @@ export function formatCyclesCount(count: number): string {
 }
 
 /** Polska forma „kilka” (2–4, 22–24…, ale nie 12–14). */
-function isPolishFew(count: number): boolean {
+export function isPolishFew(count: number): boolean {
   const lastDigit = count % 10;
   const lastTwo = count % 100;
   return lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14);

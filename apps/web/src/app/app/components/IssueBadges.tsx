@@ -22,6 +22,7 @@ import {
   Circle,
   CircleDashed,
   CircleDot,
+  Funnel,
   Kanban,
   ListTodo,
   Minus,
@@ -339,7 +340,7 @@ export function TeamHeader({
   onNewIssue,
 }: {
   team: Team;
-  activeTab: "list" | "board" | "cycles" | "members" | "settings";
+  activeTab: "list" | "board" | "triage" | "cycles" | "members" | "settings";
   canWrite: boolean;
   canManage: boolean;
   onNewIssue: () => void;
@@ -377,6 +378,16 @@ export function TeamHeader({
             <Kanban aria-hidden />
             Tablica
           </Link>
+          {team.triageEnabled && canWrite ? (
+            <Link
+              href={APP_PATHS.teamTriage(team.key)}
+              aria-current={activeTab === "triage" ? "page" : undefined}
+              className={tabClass(activeTab === "triage")}
+            >
+              <Funnel aria-hidden />
+              Triage
+            </Link>
+          ) : null}
           {team.cyclesEnabled ? (
             <Link
               href={APP_PATHS.teamCycles(team.key)}

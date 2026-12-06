@@ -13,6 +13,7 @@ export const APP_PATHS = {
   root: "/",
   inbox: "/inbox",
   myIssues: "/my-issues",
+  myRequests: "/my-issues/requests",
   projects: "/projects",
   teams: "/teams",
   appearance: "/appearance",
@@ -23,6 +24,7 @@ export const APP_PATHS = {
   teamMembers: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/members`,
   teamSettings: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/settings`,
   teamCycles: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/cycles`,
+  teamTriage: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/triage`,
   cycleDetail: (key: string, cycleId: string) =>
     `/teams/${encodeURIComponent(key.toUpperCase())}/cycles/${encodeURIComponent(cycleId)}`,
   cycleBoard: (key: string, cycleId: string) =>
@@ -33,6 +35,7 @@ export const APP_PATHS = {
 export type AppRouteMatch =
   | { kind: "inbox" }
   | { kind: "my-issues" }
+  | { kind: "my-requests" }
   | { kind: "projects" }
   | { kind: "project-detail"; projectId: string }
   | { kind: "project-issues"; projectId: string }
@@ -42,6 +45,7 @@ export type AppRouteMatch =
   | { kind: "team-members"; teamKey: string }
   | { kind: "team-settings"; teamKey: string }
   | { kind: "team-cycles"; teamKey: string }
+  | { kind: "team-triage"; teamKey: string }
   | { kind: "cycle-detail"; teamKey: string; cycleId: string }
   | { kind: "cycle-board"; teamKey: string; cycleId: string }
   | { kind: "issue-detail"; identifier: string }
@@ -118,6 +122,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   if (normalized === "/" || normalized === "/my-issues") {
     return { kind: "my-issues" };
   }
+  if (normalized === "/my-issues/requests") {
+    return { kind: "my-requests" };
+  }
   if (normalized === "/inbox") {
     return { kind: "inbox" };
   }
@@ -155,6 +162,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
     if (segments.length === 3 && segments[2] === "settings") {
       return { kind: "team-settings", teamKey };
     }
+    if (segments.length === 3 && segments[2] === "triage") {
+      return { kind: "team-triage", teamKey };
+    }
     if (segments[2] === "cycles") {
       if (segments.length === 3) {
         return { kind: "team-cycles", teamKey };
@@ -176,7 +186,7 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   return { kind: "unknown" };
 }
 
-/** Zwraca klucz zespołu z trasy widoku zespołu (lista, tablica, członkowie, ustawienia, cykle) albo `null`. */
+/** Zwraca klucz zespołu z trasy widoku zespołu (lista, tablica, członkowie, ustawienia, cykle, triage) albo `null`. */
 export function teamKeyFromRoute(route: AppRouteMatch): string | null {
   switch (route.kind) {
     case "team-issues":
@@ -184,6 +194,7 @@ export function teamKeyFromRoute(route: AppRouteMatch): string | null {
     case "team-members":
     case "team-settings":
     case "team-cycles":
+    case "team-triage":
     case "cycle-detail":
     case "cycle-board":
       return route.teamKey;
