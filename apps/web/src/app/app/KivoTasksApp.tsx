@@ -14,6 +14,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import {
   AUTH_ERROR_MESSAGES,
   canCreateTeams,
+  canManageProjects,
   canManageTeam,
   canReadIssues,
   canWriteIssues,
@@ -22,6 +23,7 @@ import {
   resolveAccessDenialMessage,
 } from "./app-views";
 import { CreateIssueDialog } from "./components/CreateIssueDialog";
+import { ProjectFormDialog } from "./components/ProjectFormDialog";
 import { todayDateOnlyString } from "./issue-ui";
 import { KivoTasksContext, type CreateIssueDefaults, type KivoTasksContextValue } from "./KivoTasksContext";
 import { KivoTasksShell } from "./KivoTasksShell";
@@ -101,8 +103,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [createDefaults, setCreateDefaults] = useState<CreateIssueDefaults>({});
+  const [createProjectOpen, setCreateProjectOpen] = useState(false);
   const [activeIssueTeamKey, setActiveIssueTeamKey] = useState<string | null>(null);
   const [issuesRevision, setIssuesRevision] = useState(0);
+  const [projectsRevision, setProjectsRevision] = useState(0);
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
   const [todayYmd, setTodayYmd] = useState("");
   const [companyDaysOffByDate, setCompanyDaysOffByDate] = useState<Map<string, CompanyDayOff>>(() => new Map());
@@ -211,6 +215,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
         await Promise.all([loadTeams(), refreshInboxUnreadCount()]);
       }
       setIssuesRevision((prev) => prev + 1);
+      setProjectsRevision((prev) => prev + 1);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setMe(null);
@@ -325,6 +330,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     setCreateOpen(true);
   }, []);
 
+  const openCreateProject = useCallback(() => {
+    setCreateProjectOpen(true);
+  }, []);
+
   const registerSearchFocus = useCallback((focusFn: (() => void) | null) => {
     setSearchFocusHolder({ fn: focusFn });
   }, []);
@@ -339,6 +348,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
 
   const bumpIssuesRevision = useCallback(() => {
     setIssuesRevision((prev) => prev + 1);
+  }, []);
+
+  const bumpProjectsRevision = useCallback(() => {
+    setProjectsRevision((prev) => prev + 1);
   }, []);
 
   const dismissActionError = useCallback(() => {
@@ -363,6 +376,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       currentTeamKey,
       capabilityOverrides,
       issuesRevision,
+      projectsRevision,
       inboxUnreadCount,
       todayYmd,
       companyDaysOffByDate,
@@ -372,14 +386,17 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       canWriteTeam: (teamId) => canWriteIssues(me.capabilities, teamId, capabilityOverrides),
       canManageTeamById: (teamId) => canManageTeam(me.capabilities, teamId, capabilityOverrides),
       canCreateTeam: canCreateTeams(me.capabilities),
+      canManageProjects: canManageProjects(me.capabilities),
       markTeamWriteDenied,
       markTeamManageDenied,
       reloadTeams: loadTeams,
       upsertTeam,
       openCreateIssue,
+      openCreateProject,
       setActiveIssueTeamKey,
       registerSearchFocus,
       bumpIssuesRevision,
+      bumpProjectsRevision,
       refreshInboxUnreadCount,
       setInboxUnreadCount,
       refreshSession,
@@ -394,6 +411,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     currentTeamKey,
     capabilityOverrides,
     issuesRevision,
+    projectsRevision,
     inboxUnreadCount,
     todayYmd,
     companyDaysOffByDate,
@@ -404,8 +422,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     loadTeams,
     upsertTeam,
     openCreateIssue,
+    openCreateProject,
     registerSearchFocus,
     bumpIssuesRevision,
+    bumpProjectsRevision,
     refreshInboxUnreadCount,
     refreshSession,
     signOut,
@@ -446,6 +466,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
         {children}
       </KivoTasksShell>
       <CreateIssueDialog open={createOpen} onOpenChange={setCreateOpen} defaults={createDefaults} />
+      <ProjectFormDialog open={createProjectOpen} onOpenChange={setCreateProjectOpen} mode="create" />
     </KivoTasksContext.Provider>
   );
 }
