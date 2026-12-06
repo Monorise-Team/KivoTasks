@@ -27,7 +27,7 @@ import {
   cn,
   useToast,
 } from "@monorise-team/ui";
-import { ArrowDown, ArrowRightLeft, ArrowUp, Calendar, Check, GripVertical, Plus, Users, X } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, ArrowUp, Check, GripVertical, Plus, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { APP_PATHS, findTeamByKey, formatApiError } from "../app-views";
@@ -42,14 +42,14 @@ import {
 } from "../board-logic";
 import {
   PRIORITY_FILTER_OPTIONS,
-  formatDueDate,
+  findCompanyDayOff,
   formatMemberName,
   formatMemberOptionLabel,
   formatPriorityLabel,
   isIssueOverdue,
 } from "../issue-ui";
-import { useKivoTasks } from "../KivoTasksContext";
-import { LabelPill, PriorityIcon, StateIcon, TeamHeader } from "./IssueBadges";
+import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
+import { DueDateChip, LabelPill, PriorityIcon, StateIcon, TeamHeader } from "./IssueBadges";
 
 export function TeamBoardView({ teamKey }: { teamKey: string }) {
   const { teams, teamsLoading } = useKivoTasks();
@@ -98,6 +98,7 @@ function TeamBoardSurface({ team }: { team: Team }) {
   const {
     client,
     me,
+    todayYmd,
     canRead,
     canWriteTeam,
     canManageTeamById,
@@ -233,6 +234,8 @@ function TeamBoardSurface({ team }: { team: Team }) {
   };
 
   const columns = useMemo(() => buildBoardColumns(states, issues), [states, issues]);
+  const issueDueDates = useMemo(() => issues.map((item) => item.dueDate), [issues]);
+  const companyDaysOffByDate = useCompanyDaysOffForDates(issueDueDates);
 
   const memberNameByAccountId = useMemo(() => {
     const map = new Map<string, string>();
@@ -530,7 +533,8 @@ function TeamBoardSurface({ team }: { team: Team }) {
                       const assigneeName = issue.assigneeAccountId
                         ? (memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba")
                         : null;
-                      const overdue = isIssueOverdue(issue);
+                      const overdue = isIssueOverdue(issue, todayYmd);
+                      const dayOff = findCompanyDayOff(issue.dueDate, companyDaysOffByDate);
 
                       return (
                         <div key={issue.id} className="flex flex-col gap-1.5">
@@ -650,15 +654,13 @@ function TeamBoardSurface({ team }: { team: Team }) {
                             {issue.dueDate || assigneeName ? (
                               <div className="flex items-center justify-between gap-2 pt-0.5">
                                 {issue.dueDate ? (
-                                  <span
-                                    className={cn(
-                                      "inline-flex items-center gap-1 text-xs tabular-nums",
-                                      overdue ? "font-medium text-danger" : "text-text-tertiary",
-                                    )}
-                                  >
-                                    <Calendar className="size-3" aria-hidden />
-                                    {formatDueDate(issue.dueDate)}
-                                  </span>
+                                  <DueDateChip
+                                    dueDate={issue.dueDate}
+                                    overdue={overdue}
+                                    dayOff={dayOff}
+                                    todayYmd={todayYmd}
+                                    size="sm"
+                                  />
                                 ) : (
                                   <span />
                                 )}

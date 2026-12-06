@@ -10,6 +10,7 @@ import {
   AssigneeFilter,
   CommentReactionEmoji,
   CommentReactionsResult,
+  CompanyDaysOff,
   CreateIssueCommentInput,
   CreateIssueInput,
   CreateIssueRelationInput,
@@ -61,7 +62,17 @@ import { z } from "zod";
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type RouteTag =
-  "System" | "Session" | "Teams" | "States" | "Labels" | "Issues" | "Comments" | "Attachments" | "Inbox" | "Search";
+  | "System"
+  | "Session"
+  | "Teams"
+  | "States"
+  | "Labels"
+  | "Issues"
+  | "Comments"
+  | "Attachments"
+  | "Inbox"
+  | "Search"
+  | "Calendar";
 
 /**
  * Wymagane uwierzytelnienie trasy:
@@ -87,6 +98,7 @@ export const TAGS: readonly TagDefinition[] = [
   { name: "Attachments", description: "Załączniki plików w zadaniach oraz limit miejsca na pliki firmy." },
   { name: "Inbox", description: "Skrzynka powiadomień zalogowanej osoby w KivoTasks." },
   { name: "Search", description: "Szybkie wyszukiwanie zadań po identyfikatorze i treści." },
+  { name: "Calendar", description: "Kalendarz dni wolnych firmy z MonoriseCore (święta ustawowe i dni wolne firmy)." },
 ];
 
 export type SuccessStatus = 200 | 201 | 204;
@@ -1471,6 +1483,43 @@ export const ROUTES = {
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Kalendarz dni wolnych firmy ───────────────────────────────────────────
+
+  getCompanyDaysOff: {
+    method: "GET",
+    path: `${API_PREFIX}/calendar/days-off`,
+    operationId: "getCompanyDaysOff",
+    tag: "Calendar",
+    summary: "Dni wolne firmy w roku",
+    description:
+      "Kalendarz dni wolnych firmy z MonoriseCore (ADR-0107): polskie święta ustawowe (`STATUTORY`) i dni wolne " +
+      "wyznaczone przez firmę (`COMPANY_DAY_OFF`) z nazwami, posortowane według daty. Dostępne dla każdej zalogowanej " +
+      "osoby w firmie z dostępem do KivoTasks. Gdy Core nie odpowiada, zwraca `503`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [
+      {
+        name: "year",
+        in: "query",
+        required: true,
+        description: "Rok kalendarzowy (2000-2100).",
+        schema: z.number().int().min(2000).max(2100),
+      },
+    ],
+    dataSchemaName: "CompanyDaysOff",
+    dataSchema: CompanyDaysOff,
+    responseSchemaName: "CompanyDaysOffResponse",
+    responseDescription: "Dni wolne firmy posortowane według daty.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],
     },

@@ -11,12 +11,25 @@ import {
   computeKeyboardBoardStep,
   resolveDropSiblingIndex,
 } from "@/app/app/board-logic";
-import { LabelPill, MemberAbsenceBadge, PriorityIcon, TeamHeader } from "@/app/app/components/IssueBadges";
+import {
+  CompanyDayOffBadge,
+  DueDateChip,
+  LabelPill,
+  MemberAbsenceBadge,
+  PriorityIcon,
+  TeamHeader,
+} from "@/app/app/components/IssueBadges";
 import { TeamMembersListRows } from "@/app/app/components/TeamMembersView";
 import {
   DEFAULT_ISSUE_LIST_FILTERS,
+  collectDueDateYears,
   computeStateReorderUpdates,
+  extractDueDateYear,
+  findCompanyDayOff,
   flattenGroupedIssues,
+  formatCompanyDayOffHint,
+  formatCompanyDayOffLabel,
+  formatDueDate,
   groupIssuesByCategory,
   groupIssuesByState,
   isIssueOverdue,
@@ -462,5 +475,106 @@ describe("renderowanie elementów UI i ukrywanie akcji według uprawnień", () =
     expect(membersHtml).toContain("Anna Nowak");
     expect(membersHtml).toContain("Nieobecność do 11.12");
     expect(membersHtml).toContain("Jan Kowalski");
+  });
+});
+
+describe("pomocniki i komponenty dni wolnych firmy przy terminach zadań (K-05, ADR-0107)", () => {
+  const days2026 = [
+    { date: "2026-08-14", kind: "COMPANY_DAY_OFF" as const, name: "Dzień wolny za 15 sierpnia" },
+    { date: "2026-11-11", kind: "STATUTORY" as const, name: "Narodowe Święto Niepodległości" },
+  ];
+  const daysMap = new Map(days2026.map((day) => [day.date, day]));
+
+  it("wyciąga poprawne lata z terminów i zwraca posortowaną listę bez duplikatów", () => {
+    expect(extractDueDateYear("2026-11-11")).toBe(2026);
+    expect(extractDueDateYear("1999-12-31")).toBeNull();
+    expect(extractDueDateYear("2101-01-01")).toBeNull();
+    expect(extractDueDateYear("nie-data")).toBeNull();
+    expect(extractDueDateYear(null)).toBeNull();
+
+    expect(collectDueDateYears(["2027-01-01", null, "2026-11-11", "2026-08-14", undefined, "bad"])).toEqual([
+      2026, 2027,
+    ]);
+  });
+
+  it("znajduje dzień wolny dla daty YYYY-MM-DD w liście i mapie oraz formatuje etykietę i podpowiedź", () => {
+    const holiday = findCompanyDayOff("2026-11-11", days2026);
+    expect(holiday).toEqual({
+      date: "2026-11-11",
+      kind: "STATUTORY",
+      name: "Narodowe Święto Niepodległości",
+    });
+    expect(findCompanyDayOff("2026-08-14", daysMap)).toEqual({
+      date: "2026-08-14",
+      kind: "COMPANY_DAY_OFF",
+      name: "Dzień wolny za 15 sierpnia",
+    });
+    expect(findCompanyDayOff("2026-11-12", daysMap)).toBeNull();
+    expect(findCompanyDayOff(null, daysMap)).toBeNull();
+    expect(findCompanyDayOff("2026-11-11", [])).toBeNull();
+
+    expect(formatCompanyDayOffLabel(holiday!)).toBe("Dzień wolny: Narodowe Święto Niepodległości");
+    expect(formatCompanyDayOffLabel(days2026[0]!)).toBe("Dzień wolny: Dzień wolny za 15 sierpnia");
+
+    expect(formatCompanyDayOffHint(holiday!)).toBe(
+      "11 listopada to dzień wolny w firmie: Narodowe Święto Niepodległości.",
+    );
+    expect(formatCompanyDayOffHint(days2026[0]!)).toBe(
+      "14 sierpnia to dzień wolny w firmie: Dzień wolny za 15 sierpnia.",
+    );
+    expect(formatDueDate("2026-11-11", "2026-10-01")).toBe("11 lis");
+    expect(formatDueDate("2027-01-01", "2026-10-01")).toContain("2027");
+  });
+
+  it("renderuje CompanyDayOffBadge oraz kompaktowy DueDateChip (z priorytetem koloru przeterminowania)", () => {
+    const holiday = days2026[1]!;
+
+    const badgeHtml = renderToStaticMarkup(createElement(CompanyDayOffBadge, { dayOff: holiday }));
+    expect(badgeHtml).toContain("Dzień wolny: Narodowe Święto Niepodległości");
+
+    const emptyBadgeHtml = renderToStaticMarkup(createElement(CompanyDayOffBadge, { dayOff: null }));
+    expect(emptyBadgeHtml).toBe("");
+
+    const dayOffChipHtml = renderToStaticMarkup(
+      createElement(DueDateChip, {
+        dueDate: "2026-11-11",
+        overdue: false,
+        dayOff: holiday,
+        todayYmd: "2026-10-01",
+      }),
+    );
+    expect(dayOffChipHtml).toContain("text-warning");
+    expect(dayOffChipHtml).toContain('title="Termin: 2026-11-11. Dzień wolny: Narodowe Święto Niepodległości"');
+    expect(dayOffChipHtml).toContain('aria-label="Termin: 2026-11-11. Dzień wolny: Narodowe Święto Niepodległości"');
+
+    // Kolor przeterminowania (`text-danger`) wygrywa nad kolorem dnia wolnego, ale zachowuje pełną etykietę w title/aria-label
+    const overdueDayOffChipHtml = renderToStaticMarkup(
+      createElement(DueDateChip, {
+        dueDate: "2026-11-11",
+        overdue: true,
+        dayOff: holiday,
+        todayYmd: "2026-12-01",
+        size: "sm",
+      }),
+    );
+    expect(overdueDayOffChipHtml).toContain("text-danger");
+    expect(overdueDayOffChipHtml).not.toContain("text-warning");
+    expect(overdueDayOffChipHtml).toContain(
+      'title="Termin minął: 2026-11-11. Dzień wolny: Narodowe Święto Niepodległości"',
+    );
+    expect(overdueDayOffChipHtml).toContain(
+      'aria-label="Termin minął: 2026-11-11. Dzień wolny: Narodowe Święto Niepodległości"',
+    );
+
+    const normalChipHtml = renderToStaticMarkup(
+      createElement(DueDateChip, {
+        dueDate: "2026-11-12",
+        overdue: false,
+        dayOff: null,
+        todayYmd: "2026-10-01",
+      }),
+    );
+    expect(normalChipHtml).toContain("text-text-tertiary");
+    expect(normalChipHtml).not.toContain("Dzień wolny:");
   });
 });

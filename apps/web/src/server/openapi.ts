@@ -20,6 +20,8 @@ import {
   ColorToken,
   CommentReactionEmoji,
   CommentReactionSummary,
+  CompanyDayOff,
+  CompanyDayOffKind,
   CoreUnitType,
   ErrorCode,
   Health,
@@ -222,6 +224,8 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("IssueAttachmentUploader", IssueAttachmentUploader);
   register("IssueAttachment", IssueAttachment);
   register("StorageUsageState", StorageUsageState);
+  register("CompanyDayOffKind", CompanyDayOffKind);
+  register("CompanyDayOff", CompanyDayOff);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {

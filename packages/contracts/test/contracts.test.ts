@@ -9,6 +9,10 @@ import {
   ATTACHMENT_CONTENT_TYPES,
   COMMENT_REACTION_EMOJIS,
   CommentReactionEmoji,
+  COMPANY_DAY_OFF_KINDS,
+  CompanyDayOff,
+  CompanyDaysOff,
+  CompanyDaysOffQuery,
   CreateIssueCommentInput,
   CreateIssueInput,
   CreateIssueRelationInput,
@@ -383,5 +387,40 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
         absence: null,
       }).absence,
     ).toBeNull();
+  });
+
+  it("waliduje schemat dni wolnych firmy (CompanyDaysOff i CompanyDaysOffQuery)", () => {
+    expect(COMPANY_DAY_OFF_KINDS).toEqual(["STATUTORY", "COMPANY_DAY_OFF"]);
+
+    expect(
+      CompanyDayOff.parse({
+        date: "2026-11-11",
+        kind: "STATUTORY",
+        name: "Narodowe Święto Niepodległości",
+      }),
+    ).toEqual({
+      date: "2026-11-11",
+      kind: "STATUTORY",
+      name: "Narodowe Święto Niepodległości",
+    });
+
+    expect(
+      CompanyDaysOff.parse({
+        year: 2026,
+        days: [
+          { date: "2026-08-14", kind: "COMPANY_DAY_OFF", name: "Dzień wolny za 15 sierpnia" },
+          { date: "2026-11-11", kind: "STATUTORY", name: "Narodowe Święto Niepodległości" },
+        ],
+      }).days,
+    ).toHaveLength(2);
+
+    expect(CompanyDaysOffQuery.parse({ year: 2026 })).toEqual({ year: 2026 });
+    expect(CompanyDaysOffQuery.parse({ year: "2026" })).toEqual({ year: 2026 });
+    expect(() => CompanyDaysOffQuery.parse({ year: "1999" })).toThrow();
+    expect(() => CompanyDaysOffQuery.parse({ year: "2101" })).toThrow();
+    expect(() => CompanyDaysOffQuery.parse({ year: "2026.5" })).toThrow();
+    expect(() => CompanyDaysOffQuery.parse({ year: "0x7ea" })).toThrow();
+    expect(() => CompanyDaysOffQuery.parse({ year: "" })).toThrow();
+    expect(() => CompanyDaysOffQuery.parse({})).toThrow();
   });
 });

@@ -1,6 +1,13 @@
 "use client";
 
-import { ApiError, createClient, type Me, type Team } from "@kivotasks/client";
+import {
+  ApiError,
+  createClient,
+  type CompanyDayOff,
+  type KivoTasksClient,
+  type Me,
+  type Team,
+} from "@kivotasks/client";
 import { ThemeProvider, ToastProvider, TooltipProvider } from "@monorise-team/ui";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -15,9 +22,51 @@ import {
   resolveAccessDenialMessage,
 } from "./app-views";
 import { CreateIssueDialog } from "./components/CreateIssueDialog";
+import { todayDateOnlyString } from "./issue-ui";
 import { KivoTasksContext, type CreateIssueDefaults, type KivoTasksContextValue } from "./KivoTasksContext";
 import { KivoTasksShell } from "./KivoTasksShell";
 import { LoadErrorView, LoadingView, NoAccessView, SignedOutView } from "./SignedOutView";
+
+/** Pamięć sesyjna załadowanych lat kalendarza dni wolnych firmy w przeglądarce (bez błędów i ponowień przy 503). */
+function createSessionCalendarStore(client: KivoTasksClient) {
+  const loadedYears = new Set<number>();
+  const inFlightYears = new Set<number>();
+  const failedYears = new Set<number>();
+  let generation = 0;
+
+  return {
+    reset() {
+      generation += 1;
+      loadedYears.clear();
+      inFlightYears.clear();
+      failedYears.clear();
+    },
+    ensure(years: readonly number[], onDaysLoaded: (days: readonly CompanyDayOff[]) => void) {
+      const currentGen = generation;
+      for (const year of years) {
+        if (!Number.isInteger(year) || year < 2000 || year > 2100) continue;
+        if (loadedYears.has(year) || inFlightYears.has(year) || failedYears.has(year)) {
+          continue;
+        }
+        inFlightYears.add(year);
+        client.calendar
+          .daysOff(year)
+          .then((result) => {
+            if (generation !== currentGen) return;
+            inFlightYears.delete(year);
+            loadedYears.add(year);
+            onDaysLoaded(result.days);
+          })
+          .catch(() => {
+            if (generation !== currentGen) return;
+            inFlightYears.delete(year);
+            failedYears.add(year);
+            // ADR-0107: bez Core KivoTasks nie pokazuje informacji o dniach wolnych (bez błędu i bez toasta).
+          });
+      }
+    },
+  };
+}
 
 /** Aplikacja KivoTasks w przeglądarce: sesja BFF w ciasteczku HttpOnly i wspólne API `/api/v1`. */
 export function KivoTasksApp({ children }: { children?: ReactNode }) {
@@ -55,6 +104,11 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [activeIssueTeamKey, setActiveIssueTeamKey] = useState<string | null>(null);
   const [issuesRevision, setIssuesRevision] = useState(0);
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
+  const [todayYmd, setTodayYmd] = useState("");
+  const [companyDaysOffByDate, setCompanyDaysOffByDate] = useState<Map<string, CompanyDayOff>>(() => new Map());
+  // Po wyczyszczeniu pamięci kalendarza nowa tożsamość `ensureCompanyDaysOff` każe otwartym widokom pobrać lata ponownie
+  const [companyDaysOffEpoch, setCompanyDaysOffEpoch] = useState(0);
+  const calendarStore = useMemo(() => createSessionCalendarStore(client), [client]);
   const [searchFocusHolder, setSearchFocusHolder] = useState<{ fn: (() => void) | null }>({ fn: null });
 
   const routeTeamKey =
@@ -64,6 +118,28 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     route.kind === "team-settings"
       ? route.teamKey
       : null;
+
+  const resetCompanyDaysOffCache = useCallback(() => {
+    calendarStore.reset();
+    setCompanyDaysOffByDate(new Map());
+    setCompanyDaysOffEpoch((epoch) => epoch + 1);
+  }, [calendarStore]);
+
+  const ensureCompanyDaysOff = useCallback(
+    (years: readonly number[]) => {
+      calendarStore.ensure(years, (days) => {
+        setCompanyDaysOffByDate((prev) => {
+          const next = new Map(prev);
+          for (const day of days) {
+            next.set(day.date, day);
+          }
+          return next;
+        });
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- epoka zmienia tożsamość funkcji po wyczyszczeniu pamięci
+    [calendarStore, companyDaysOffEpoch],
+  );
 
   const refreshInboxUnreadCount = useCallback(async () => {
     try {
@@ -99,8 +175,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const reload = useCallback(async () => {
     setAuthState("loading");
     setAuthError(null);
+    resetCompanyDaysOffCache();
     try {
       const profile = await client.session.me();
+      setTodayYmd(todayDateOnlyString());
       setMe(profile);
       setDeniedWriteTeamIds(new Set());
       setDeniedManageTeamIds(new Set());
@@ -118,12 +196,14 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setAuthError(formatApiError(error, "Nie udało się połączyć z serwerem KivoTasks."));
       setAuthState("error");
     }
-  }, [client, loadTeams, refreshInboxUnreadCount]);
+  }, [client, loadTeams, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
 
   const refreshSession = useCallback(async () => {
     setActionError(null);
+    resetCompanyDaysOffCache();
     try {
       const profile = await client.session.me();
+      setTodayYmd(todayDateOnlyString());
       setMe(profile);
       setDeniedWriteTeamIds(new Set());
       setDeniedManageTeamIds(new Set());
@@ -139,7 +219,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       }
       setActionError(formatApiError(error, "Nie udało się odświeżyć danych."));
     }
-  }, [client, loadTeams, refreshInboxUnreadCount]);
+  }, [client, loadTeams, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
 
   useEffect(() => {
     let cancelled = false;
@@ -147,6 +227,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     client.session.me().then(
       (profile) => {
         if (cancelled) return;
+        setTodayYmd(todayDateOnlyString());
         setMe(profile);
         setAuthState("signed-in");
         if (!resolveAccessDenialMessage(profile.capabilities)) {
@@ -202,6 +283,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     setBusy(true);
     try {
       await client.session.signOut();
+      resetCompanyDaysOffCache();
       setMe(null);
       setTeams([]);
       setInboxUnreadCount(0);
@@ -210,7 +292,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     } finally {
       setBusy(false);
     }
-  }, [client]);
+  }, [client, resetCompanyDaysOffCache]);
 
   const upsertTeam = useCallback((updated: Team) => {
     setTeams((prev) => {
@@ -282,6 +364,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       capabilityOverrides,
       issuesRevision,
       inboxUnreadCount,
+      todayYmd,
+      companyDaysOffByDate,
+      ensureCompanyDaysOff,
       busy,
       canRead: canReadIssues(me.capabilities),
       canWriteTeam: (teamId) => canWriteIssues(me.capabilities, teamId, capabilityOverrides),
@@ -310,6 +395,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     capabilityOverrides,
     issuesRevision,
     inboxUnreadCount,
+    todayYmd,
+    companyDaysOffByDate,
+    ensureCompanyDaysOff,
     busy,
     markTeamWriteDenied,
     markTeamManageDenied,

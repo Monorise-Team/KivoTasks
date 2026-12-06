@@ -8,6 +8,7 @@ import { KIVOTASKS_PERMISSIONS } from "@kivotasks/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Caller } from "@/server/auth";
 import { config } from "@/server/config";
+import * as companyCalendarModule from "@/server/company-calendar";
 import { resetMachineCoreTokenCache } from "@/server/core";
 import {
   CORE_DIRECTORY_READ_SCOPE,
@@ -137,6 +138,7 @@ const originalEnv = { ...process.env };
 
 beforeEach(() => {
   process.env = { ...originalEnv };
+  companyCalendarModule.invalidateCompanyCalendarCache();
   permissionsModule.invalidatePermissionCache();
   resetMachineCoreTokenCache();
 });
@@ -232,6 +234,64 @@ describe("odbiór zdarzeń z kanału Core (event-feed)", () => {
       permissionsModule.assertPermission(piotrCaller, KIVOTASKS_PERMISSIONS.keys["issues.read"]),
     ).resolves.toBeDefined();
     expect(fakeCore.calls.permissionSnapshot).toBe(3);
+  });
+
+  it("po zdarzeniu organization.calendar.updated unieważnia cache kalendarza tylko dla tej firmy i roku", async () => {
+    process.env.CORE_AUTH_URL = FAKE_CORE_URL;
+    process.env.CORE_API_URL = FAKE_CORE_URL;
+
+    const fakeCore = await createFakeCore({
+      issuer: FAKE_CORE_URL,
+      coreApiUrl: FAKE_CORE_URL,
+      products: [
+        {
+          key: "kivotasks",
+          clientId: CLIENT_ID,
+          clientSecret: CLIENT_SECRET,
+          scopes: [
+            CORE_PERMISSIONS_REGISTER_SCOPE,
+            CORE_PERMISSIONS_READ_SCOPE,
+            CORE_DIRECTORY_READ_SCOPE,
+            CORE_EVENTS_READ_SCOPE,
+            CORE_NOTIFICATIONS_SEND_SCOPE,
+          ],
+        },
+      ],
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation(fakeCore.fetch as typeof fetch);
+
+    const acme = fakeCore.organization({ name: "Acme", domain: "acme.test" });
+    acme.grantEntitlement("kivotasks");
+
+    // 1. Zapisujemy w cache dwa lata (2026 i 2027) dla firmy Acme
+    const initial2026 = await companyCalendarModule.getCompanyCalendarDays({ organizationId: acme.id, year: 2026 });
+    await companyCalendarModule.getCompanyCalendarDays({ organizationId: acme.id, year: 2027 });
+    expect(initial2026).not.toContainEqual(expect.objectContaining({ date: "2026-08-14" }));
+    expect(fakeCore.calls.directoryCalendar).toBe(2);
+
+    // 2. Acme dodaje dzień wolny w 2026 i Core emituje organization.calendar.updated(2026)
+    acme.addDayOff({ date: "2026-08-14", name: "Dzień wolny za 15 sierpnia" });
+    acme.emitCalendarUpdated(2026);
+
+    const db = createFakeEventDb();
+    const invalidateSpy = vi.spyOn(companyCalendarModule, "invalidateCompanyCalendarCache");
+    const poller = createCoreEventPoller({ db });
+
+    const summary = await poller.runOnce();
+    expect(summary).toMatchObject({ processed: 1, duplicate: 0, ignored: 0, caughtUp: true });
+    expect(invalidateSpy).toHaveBeenCalledWith({ organizationId: acme.id, year: 2026 });
+
+    // 3. Rok 2026 zostaje pobrany ponownie z Core, a rok 2027 pozostaje w pamięci podręcznej
+    const refreshed2026 = await companyCalendarModule.getCompanyCalendarDays({ organizationId: acme.id, year: 2026 });
+    expect(refreshed2026).toContainEqual({
+      date: "2026-08-14",
+      kind: "COMPANY_DAY_OFF",
+      name: "Dzień wolny za 15 sierpnia",
+    });
+    expect(fakeCore.calls.directoryCalendar).toBe(3);
+
+    await companyCalendarModule.getCompanyCalendarDays({ organizationId: acme.id, year: 2027 });
+    expect(fakeCore.calls.directoryCalendar).toBe(3);
   });
 
   it("obsługuje duplikat zdarzenia o tym samym id dokładnie raz", async () => {

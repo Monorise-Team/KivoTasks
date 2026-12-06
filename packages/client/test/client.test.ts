@@ -109,6 +109,26 @@ describe("klient API KivoTasks", () => {
     });
     await expect(searchClient.search.issues("MAG-12")).resolves.toEqual({ issues: [] });
     expect(seen.url).toBe("/api/v1/search?q=MAG-12");
+
+    const calendarClient = createClient({
+      fetch: fakeFetch(
+        200,
+        {
+          data: {
+            year: 2026,
+            days: [{ date: "2026-11-11", kind: "STATUTORY", name: "Narodowe Święto Niepodległości" }],
+          },
+          meta: { requestId: "req_3" },
+          error: null,
+        },
+        seen,
+      ),
+    });
+    await expect(calendarClient.calendar.daysOff(2026)).resolves.toEqual({
+      year: 2026,
+      days: [{ date: "2026-11-11", kind: "STATUTORY", name: "Narodowe Święto Niepodległości" }],
+    });
+    expect(seen.url).toBe("/api/v1/calendar/days-off?year=2026");
   });
 
   it("obsługuje komentarze, reakcje z kodowaniem emoji, aktywność, obserwowanie i skrzynkę powiadomień", async () => {

@@ -13,6 +13,7 @@ import type { CoreClient } from "@monorise-team/sdk";
 import { KIVOTASKS_PERMISSIONS } from "@kivotasks/contracts";
 import type { Tx } from "@kivotasks/db";
 import { applyAbsenceApprovedInTx, applyAbsenceCancelledInTx } from "./absences-store";
+import { invalidateCompanyCalendarCache } from "./company-calendar";
 import { config } from "./config";
 import { invalidateDirectoryNamesCache } from "./core-directory";
 import { getMachineCoreClient } from "./core";
@@ -60,7 +61,8 @@ export interface CreateCoreEventPollerOptions {
 /**
  * Tworzy idempotentnego odbiorcę zdarzeń z MonoriseCore (`@monorise-team/events`).
  * Zapisuje przetworzone identyfikatory w `processed_events`, po `organization.permissions.changed`
- * natychmiast unieważnia pamięć podręczną uprawnień, a po `hirahr.absence.approved` / `cancelled`
+ * natychmiast unieważnia pamięć podręczną uprawnień, po `organization.calendar.updated` (ADR-0107)
+ * unieważnia pamięć podręczną kalendarza dni wolnych firmy, a po `hirahr.absence.approved` / `cancelled`
  * (integracja K-05, ADR-0105) aktualizuje tabelę `employee_absences` według `resourceVersion`.
  */
 export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
@@ -87,6 +89,15 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
           organizationId: event.organizationId ?? undefined,
           accountId: event.resourceId,
         });
+      },
+      "organization.calendar.updated": async (event) => {
+        const organizationId = event.organizationId ?? event.resourceId;
+        if (organizationId) {
+          invalidateCompanyCalendarCache({
+            organizationId,
+            year: event.data.year,
+          });
+        }
       },
       "organization.unit.created": (event, { tx }) => applyUnitEvent(tx, event),
       "organization.unit.updated": (event, { tx }) => applyUnitEvent(tx, event),

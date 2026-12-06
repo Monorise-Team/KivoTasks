@@ -5,6 +5,7 @@ import {
   ISSUE_SORT_OPTIONS,
   WORKFLOW_STATE_CATEGORIES,
   type ColorToken,
+  type CompanyDayOff,
   type CoreUnitType,
   type IssueListItem,
   type IssueListQuery,
@@ -207,7 +208,7 @@ export function isIssueOverdue(
   issue: Pick<IssueListItem, "dueDate" | "state">,
   todayYmd = todayDateOnlyString(),
 ): boolean {
-  if (!issue.dueDate) return false;
+  if (!issue.dueDate || !todayYmd) return false;
   if (issue.state.category === "COMPLETED" || issue.state.category === "CANCELED") return false;
   return issue.dueDate < todayYmd;
 }
@@ -225,6 +226,12 @@ const fullDateFormatter = new Intl.DateTimeFormat("pl-PL", {
   timeZone: "UTC",
 });
 
+const longDayMonthFormatter = new Intl.DateTimeFormat("pl-PL", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
 const dateTimeFormatter = new Intl.DateTimeFormat("pl-PL", {
   day: "numeric",
   month: "short",
@@ -233,12 +240,66 @@ const dateTimeFormatter = new Intl.DateTimeFormat("pl-PL", {
   minute: "2-digit",
 });
 
-export function formatDueDate(dueDate: string, now = new Date()): string {
+export function formatDueDate(dueDate: string, reference?: Date | string): string {
   const parsed = new Date(`${dueDate}T00:00:00.000Z`);
   if (Number.isNaN(parsed.getTime())) return dueDate;
-  return parsed.getUTCFullYear() === now.getUTCFullYear()
+  let referenceYear: number | null;
+  if (typeof reference === "string") {
+    referenceYear = reference.length >= 4 ? Number(reference.slice(0, 4)) : null;
+  } else {
+    referenceYear = (reference ?? new Date()).getUTCFullYear();
+  }
+  return referenceYear !== null && parsed.getUTCFullYear() === referenceYear
     ? shortDateFormatter.format(parsed)
     : fullDateFormatter.format(parsed);
+}
+
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Wyciąga czterocyfrowy rok (2000-2100) z daty `YYYY-MM-DD`, albo zwraca `null`. */
+export function extractDueDateYear(dueDate: string | null | undefined): number | null {
+  if (!dueDate || !DATE_ONLY_PATTERN.test(dueDate)) return null;
+  const year = Number(dueDate.slice(0, 4));
+  return Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : null;
+}
+
+/** Zwraca posortowaną, bezduplikatową listę lat (2000-2100) występujących w podanych terminach. */
+export function collectDueDateYears(dates: Iterable<string | null | undefined>): number[] {
+  const years = new Set<number>();
+  for (const date of dates) {
+    const year = extractDueDateYear(date);
+    if (year !== null) years.add(year);
+  }
+  return [...years].sort((a, b) => a - b);
+}
+
+export type CompanyDaysOffLookup = ReadonlyMap<string, CompanyDayOff> | readonly CompanyDayOff[];
+
+/** Szuka dnia wolnego firmy dla daty `YYYY-MM-DD` w mapie albo liście dni wolnych z Core. */
+export function findCompanyDayOff(
+  dueDate: string | null | undefined,
+  daysOff: CompanyDaysOffLookup,
+): CompanyDayOff | null {
+  if (!dueDate || !DATE_ONLY_PATTERN.test(dueDate)) return null;
+  if (!Array.isArray(daysOff)) {
+    return (daysOff as ReadonlyMap<string, CompanyDayOff>).get(dueDate) ?? null;
+  }
+  for (const day of daysOff) {
+    if (day.date === dueDate) return day;
+  }
+  return null;
+}
+
+/** Formatuje zwięzłą etykietę dnia wolnego firmy, np. „Dzień wolny: Narodowe Święto Niepodległości”. */
+export function formatCompanyDayOffLabel(dayOff: Pick<CompanyDayOff, "name">): string {
+  return `Dzień wolny: ${dayOff.name}`;
+}
+
+/** Formatuje nieblokującą podpowiedź przy wyborze terminu, np. „11 listopada to dzień wolny w firmie: …”. */
+export function formatCompanyDayOffHint(dayOff: Pick<CompanyDayOff, "date" | "name">): string {
+  const parsed = new Date(`${dayOff.date}T00:00:00.000Z`);
+  const formattedDate = Number.isNaN(parsed.getTime()) ? dayOff.date : longDayMonthFormatter.format(parsed);
+  return `${formattedDate} to dzień wolny w firmie: ${dayOff.name}.`;
 }
 
 export function formatDateTime(iso: string): string {
