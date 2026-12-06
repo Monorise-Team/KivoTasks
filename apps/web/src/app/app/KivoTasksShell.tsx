@@ -26,6 +26,7 @@ import {
 import {
   FolderKanban,
   FolderPlus,
+  Funnel,
   Inbox,
   Kanban,
   Keyboard,
@@ -42,7 +43,7 @@ import {
   Users,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import {
   APP_PATHS,
   canManageTeam,
@@ -83,6 +84,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     activeCycleCreateDefaults,
     capabilityOverrides,
     inboxUnreadCount,
+    issuesRevision,
     busy,
     canManageProjects,
     openCreateIssue,
@@ -107,6 +109,31 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     if (active?.cyclesEnabled) return active;
     return teams.find((team) => team.cyclesEnabled) ?? null;
   }, [teams, currentTeamKey]);
+
+  // Licznik zgłoszeń w kolejce triage bieżącego zespołu (ADR-0108), odświeżany po każdej zmianie zadań
+  const triageTeam = useMemo(() => {
+    const active = currentTeamKey
+      ? teams.find((team) => team.key.toUpperCase() === currentTeamKey.toUpperCase())
+      : undefined;
+    return active?.triageEnabled && canWriteIssues(me.capabilities, active.id, capabilityOverrides) ? active : null;
+  }, [teams, currentTeamKey, me.capabilities, capabilityOverrides]);
+  const [triagePending, setTriagePending] = useState<{ readonly teamId: string; readonly count: number } | null>(null);
+
+  useEffect(() => {
+    if (!triageTeam) return;
+    let cancelled = false;
+    client.teams
+      .getTriageSettings(triageTeam.id)
+      .then((settings) => {
+        if (!cancelled) setTriagePending({ teamId: triageTeam.id, count: settings.pendingCount });
+      })
+      .catch(() => {
+        // Licznik jest pomocniczy: błąd nie blokuje paska bocznego
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, triageTeam, issuesRevision]);
 
   const navigate = useCallback(
     (href: string) => {
@@ -327,6 +354,13 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         onSelect: () => navigate(APP_PATHS.myIssues),
       },
       {
+        id: "go-my-requests",
+        label: "Moje zgłoszenia",
+        icon: <Funnel size={16} aria-hidden />,
+        keywords: ["zgloszenia", "triage", "zgłoś", "inny zespół", "requests"],
+        onSelect: () => navigate(APP_PATHS.myRequests),
+      },
+      {
         id: "go-projects",
         label: "Przejdź do projektów",
         icon: <FolderKanban size={16} aria-hidden />,
@@ -394,6 +428,18 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           keywords: [team.key, team.name, "tablica", "board"],
           onSelect: () => navigate(APP_PATHS.teamBoard(team.key)),
         },
+        ...(team.triageEnabled && canWriteIssues(me.capabilities, team.id, capabilityOverrides)
+          ? [
+              {
+                id: `team-triage-${team.id}`,
+                label: `Triage: ${team.key} · ${team.name}`,
+                description: "Zgłoszenia od osób spoza zespołu do przejrzenia",
+                icon: <Funnel size={16} aria-hidden />,
+                keywords: [team.key, team.name, "triage", "zgloszenia", "kolejka"],
+                onSelect: () => navigate(APP_PATHS.teamTriage(team.key)),
+              },
+            ]
+          : []),
         ...(team.cyclesEnabled
           ? [
               {
@@ -499,7 +545,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             href={APP_PATHS.myIssues}
             icon={<ListTodo aria-hidden />}
             label="Moje zadania"
-            active={route.kind === "my-issues"}
+            active={route.kind === "my-issues" || route.kind === "my-requests"}
             onClick={handleLinkClick(APP_PATHS.myIssues)}
           />
           <SidebarLink
@@ -522,6 +568,8 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
               teams={teams}
               route={route}
               canManageTeamFor={(teamId) => canManageTeam(me.capabilities, teamId, capabilityOverrides)}
+              canTriageFor={(teamId) => canWriteIssues(me.capabilities, teamId, capabilityOverrides)}
+              triagePendingCount={(teamId) => (triagePending?.teamId === teamId ? triagePending.count : 0)}
               onLinkClick={handleLinkClick}
             />
           ) : null}
@@ -634,11 +682,15 @@ function SidebarTeamsList({
   teams,
   route,
   canManageTeamFor,
+  canTriageFor,
+  triagePendingCount,
   onLinkClick,
 }: {
   teams: readonly Team[];
   route: AppRouteMatch;
   canManageTeamFor: (teamId: string) => boolean;
+  canTriageFor: (teamId: string) => boolean;
+  triagePendingCount: (teamId: string) => number;
   onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { collapsed } = useSidebar();
@@ -651,6 +703,8 @@ function SidebarTeamsList({
         const issuesHref = APP_PATHS.teamIssues(team.key);
         const boardHref = APP_PATHS.teamBoard(team.key);
         const cyclesHref = APP_PATHS.teamCycles(team.key);
+        const triageHref = APP_PATHS.teamTriage(team.key);
+        const triageCount = triagePendingCount(team.id);
         const membersHref = APP_PATHS.teamMembers(team.key);
         const settingsHref = APP_PATHS.teamSettings(team.key);
 
@@ -669,6 +723,16 @@ function SidebarTeamsList({
             />
             {!collapsed && isCurrentTeam ? (
               <div className="ml-4 flex flex-col gap-0.5 border-l border-border-secondary pl-2">
+                {team.triageEnabled && canTriageFor(team.id) ? (
+                  <SidebarLink
+                    href={triageHref}
+                    icon={<Funnel aria-hidden />}
+                    label="Triage"
+                    count={triageCount > 0 ? triageCount : undefined}
+                    active={route.kind === "team-triage"}
+                    onClick={onLinkClick(triageHref)}
+                  />
+                ) : null}
                 <SidebarLink
                   href={boardHref}
                   icon={<Kanban aria-hidden />}

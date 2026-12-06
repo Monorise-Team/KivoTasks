@@ -23,7 +23,19 @@ import {
   TextField,
   useToast,
 } from "@monorise-team/ui";
-import { ArrowDown, ArrowUp, CircleDot, KeyRound, Pencil, Plus, RefreshCcw, Tag, Trash2, Users } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleDot,
+  Funnel,
+  KeyRound,
+  Pencil,
+  Plus,
+  RefreshCcw,
+  Tag,
+  Trash2,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -32,10 +44,11 @@ import { WORKFLOW_CATEGORY_LABELS, computeStateReorderUpdates } from "../issue-u
 import { useKivoTasks } from "../KivoTasksContext";
 import { ColorPicker, LabelPill, StateIcon, TeamHeader } from "./IssueBadges";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
+import { TeamTriageSettingsSection } from "./TeamTriageSettingsSection";
 
-type SettingsTabId = "general" | "states" | "labels" | "cycles";
+type SettingsTabId = "general" | "states" | "labels" | "cycles" | "triage";
 
-const SETTINGS_TAB_IDS: readonly SettingsTabId[] = ["general", "states", "labels", "cycles"];
+const SETTINGS_TAB_IDS: readonly SettingsTabId[] = ["general", "states", "labels", "cycles", "triage"];
 
 /** Sekcja ustawień z adresu (np. `?tab=cycles` z zakładki „Cykle”); nieznana wartość otwiera „Ogólne”. */
 function parseSettingsTab(value: string | null | undefined): SettingsTabId {
@@ -155,7 +168,8 @@ function TeamSettingsBody({
     return () => {
       cancelled = true;
     };
-  }, [client, team.id]);
+    // Włączenie i wyłączenie triage dodaje albo archiwizuje status „Triage”, więc lista statusów się odświeża
+  }, [client, team.id, team.triageEnabled]);
 
   const statesLoading = loadedTeamId !== team.id;
   const labelsLoading = loadedTeamId !== team.id;
@@ -427,6 +441,7 @@ function TeamSettingsBody({
     { id: "states", label: "Statusy obiegu", icon: <CircleDot aria-hidden /> },
     { id: "labels", label: "Etykiety", icon: <Tag aria-hidden /> },
     { id: "cycles", label: "Cykle", icon: <RefreshCcw aria-hidden /> },
+    { id: "triage", label: "Triage", icon: <Funnel aria-hidden /> },
   ];
 
   return (
@@ -603,15 +618,17 @@ function TeamSettingsBody({
                           >
                             Edytuj
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            icon={<Trash2 aria-hidden />}
-                            disabled={busyRow}
-                            onClick={() => setArchiveStateTarget(state)}
-                          >
-                            Archiwizuj
-                          </Button>
+                          {state.category === "TRIAGE" ? null : (
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              icon={<Trash2 aria-hidden />}
+                              disabled={busyRow}
+                              onClick={() => setArchiveStateTarget(state)}
+                            >
+                              Archiwizuj
+                            </Button>
+                          )}
                         </div>
                       </div>
                     );
@@ -796,8 +813,10 @@ function TeamSettingsBody({
               </form>
             </SettingSection>
           </>
-        ) : (
+        ) : activeTab === "cycles" ? (
           <TeamCycleSettingsSection team={team} />
+        ) : (
+          <TeamTriageSettingsSection team={team} />
         )}
       </SettingsLayout>
 

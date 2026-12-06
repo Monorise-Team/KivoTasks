@@ -23,9 +23,10 @@ import {
   SearchField,
   Select,
   Skeleton,
+  cn,
   useHotkeys,
 } from "@monorise-team/ui";
-import { ListTodo, Plus, RefreshCw, Users, X } from "lucide-react";
+import { ListTodo, Plus, RefreshCw, Send, UserRound, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -50,6 +51,7 @@ import {
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
 import { resolveListCursorIndex } from "../shortcuts";
+import { toRequesterIssueListQuery } from "../triage-ui";
 import { StateIcon, TeamHeader } from "./IssueBadges";
 import { IssueRow } from "./IssueRow";
 
@@ -65,6 +67,11 @@ export function MyIssuesView({ handleLegacyHash = false }: { handleLegacyHash?: 
   }, [handleLegacyHash, router]);
 
   return <IssueListSurface mode="my-issues" />;
+}
+
+/** Zakładka „Moje zgłoszenia”: sprawy zgłoszone innym zespołom przez triage (ADR-0108). */
+export function MyRequestsView() {
+  return <IssueListSurface mode="my-requests" />;
 }
 
 export function TeamIssuesView({ teamKey }: { teamKey: string }) {
@@ -110,7 +117,7 @@ export function CycleIssuesList({ team, cycle, header }: { team: Team; cycle: Cy
 }
 
 type IssueListSurfaceProps =
-  | { mode: "my-issues"; team?: undefined; cycle?: undefined; header?: undefined }
+  | { mode: "my-issues" | "my-requests"; team?: undefined; cycle?: undefined; header?: undefined }
   | { mode: "team"; team: Team; cycle?: Cycle; header?: ReactNode };
 
 function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) {
@@ -246,15 +253,18 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
   );
 
   const apiQuery = useMemo(
-    () => ({
-      ...toApiIssueListQuery(filters, {
-        teamId: mode === "team" ? team.id : undefined,
-        assignee: mode === "my-issues" ? "me" : undefined,
-        cycleId: fixedCycleId,
-      }),
-      // Strona cyklu pokazuje także zakończone zadania, bo z nich wynika postęp cyklu
-      ...(fixedCycleId ? { includeCompleted: true } : {}),
-    }),
+    () =>
+      mode === "my-requests"
+        ? toRequesterIssueListQuery(filters)
+        : {
+            ...toApiIssueListQuery(filters, {
+              teamId: mode === "team" ? team.id : undefined,
+              assignee: mode === "my-issues" ? "me" : undefined,
+              cycleId: fixedCycleId,
+            }),
+            // Strona cyklu pokazuje także zakończone zadania, bo z nich wynika postęp cyklu
+            ...(fixedCycleId ? { includeCompleted: true } : {}),
+          },
     [filters, mode, team, fixedCycleId],
   );
 
@@ -312,15 +322,18 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
     setLoadingMore(true);
     setPaginationError(null);
     try {
-      const query = {
-        ...toApiIssueListQuery(filters, {
-          teamId: mode === "team" ? team.id : undefined,
-          assignee: mode === "my-issues" ? "me" : undefined,
-          cycleId: fixedCycleId,
-          cursor: nextCursor,
-        }),
-        ...(fixedCycleId ? { includeCompleted: true } : {}),
-      };
+      const query =
+        mode === "my-requests"
+          ? toRequesterIssueListQuery(filters, nextCursor)
+          : {
+              ...toApiIssueListQuery(filters, {
+                teamId: mode === "team" ? team.id : undefined,
+                assignee: mode === "my-issues" ? "me" : undefined,
+                cycleId: fixedCycleId,
+                cursor: nextCursor,
+              }),
+              ...(fixedCycleId ? { includeCompleted: true } : {}),
+            };
       const result = await client.issues.list(query);
       setListState((prev) => {
         if (!prev || prev.key !== fetchKey) return prev;
@@ -404,10 +417,13 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
   const canWrite = mode === "team" ? canWriteTeam(team.id) : canWriteTeam() && teams.length > 0;
   const canManage = mode === "team" ? canManageTeamById(team.id) : false;
   const filtersActive = hasActiveIssueFilters(filters);
+  const isRequests = mode === "my-requests";
   const createDefaults =
     mode === "team"
       ? { teamId: team.id, ...(cycle && cycle.status !== "COMPLETED" ? { cycleId: cycle.id } : {}) }
-      : { defaultAssignToMe: true };
+      : isRequests
+        ? {}
+        : { defaultAssignToMe: true };
 
   if (!canRead) {
     return (
@@ -446,10 +462,15 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
         ))
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-primary pb-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-xl font-semibold text-text-primary">Moje zadania</h1>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-xl font-semibold text-text-primary">Moje zadania</h1>
+              <MyIssuesTabs active={isRequests ? "requests" : "assigned"} />
+            </div>
             <p className="text-sm text-text-secondary">
-              Zadania przypisane do Ciebie we wszystkich dostępnych zespołach.
+              {isRequests
+                ? "Sprawy zgłoszone przez Ciebie innym zespołom i to, co zespół z nimi zrobił."
+                : "Zadania przypisane do Ciebie we wszystkich dostępnych zespołach."}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -467,9 +488,9 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
                 variant="primary"
                 size="sm"
                 icon={<Plus aria-hidden />}
-                onClick={() => openCreateIssue({ defaultAssignToMe: true })}
+                onClick={() => openCreateIssue(createDefaults)}
               >
-                Nowe zadanie
+                {isRequests ? "Nowe zgłoszenie" : "Nowe zadanie"}
               </Button>
             ) : null}
           </div>
@@ -538,7 +559,7 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
                   ))}
                 </Select>
               </div>
-              {teams.length > 1 ? (
+              {teams.length > 1 && !isRequests ? (
                 <div className="w-48">
                   <Select
                     aria-label="Filtr zespołu"
@@ -634,20 +655,22 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
             </div>
           ) : null}
 
-          <div className="w-40">
-            <Select
-              aria-label="Filtr priorytetu"
-              value={filters.priority}
-              onChange={(event) => updateFilters({ priority: event.target.value })}
-            >
-              <option value="">Każdy priorytet</option>
-              {PRIORITY_FILTER_OPTIONS.map((value) => (
-                <option key={value} value={String(value)}>
-                  {formatPriorityLabel(value)}
-                </option>
-              ))}
-            </Select>
-          </div>
+          {isRequests ? null : (
+            <div className="w-40">
+              <Select
+                aria-label="Filtr priorytetu"
+                value={filters.priority}
+                onChange={(event) => updateFilters({ priority: event.target.value })}
+              >
+                <option value="">Każdy priorytet</option>
+                {PRIORITY_FILTER_OPTIONS.map((value) => (
+                  <option key={value} value={String(value)}>
+                    {formatPriorityLabel(value)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
 
           {cycle ? null : (
             <div className="flex items-center px-1">
@@ -687,9 +710,17 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
       ) : groups.length === 0 ? (
         <Card surface="middle" className="p-8">
           <EmptyState
-            icon={<ListTodo aria-hidden />}
+            icon={isRequests ? <Send aria-hidden /> : <ListTodo aria-hidden />}
             title={
-              filtersActive ? "Brak zadań pasujących do filtrów" : cycle ? "Brak zadań w cyklu" : "Brak aktywnych zadań"
+              filtersActive
+                ? isRequests
+                  ? "Brak zgłoszeń pasujących do filtrów"
+                  : "Brak zadań pasujących do filtrów"
+                : cycle
+                  ? "Brak zadań w cyklu"
+                  : isRequests
+                    ? "Brak otwartych zgłoszeń"
+                    : "Brak aktywnych zadań"
             }
             description={
               filtersActive
@@ -700,7 +731,9 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
                   ? "W tym cyklu nie ma jeszcze zadań. Dodaj zadanie klawiszem C albo wybierz ten cykl w polu „Cykl” zadania."
                   : mode === "team"
                     ? "W tym zespole nie ma jeszcze otwartych zadań. Możesz utworzyć pierwsze zadanie przyciskiem powyżej lub klawiszem C."
-                    : "Nie masz obecnie otwartych zadań przypisanych do siebie."
+                    : isRequests
+                      ? "Gdy zauważysz sprawę dla innego zespołu, np. błąd w aplikacji, wybierz go w oknie „Nowe zadanie”, w grupie „Zgłoś do zespołu”."
+                      : "Nie masz obecnie otwartych zadań przypisanych do siebie."
             }
             action={
               filtersActive ? (
@@ -715,7 +748,7 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
                 </Button>
               ) : canWrite ? (
                 <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => openCreateIssue(createDefaults)}>
-                  Nowe zadanie
+                  {isRequests ? "Nowe zgłoszenie" : "Nowe zadanie"}
                 </Button>
               ) : undefined
             }
@@ -748,7 +781,7 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
                       companyDaysOffByDate={companyDaysOffByDate}
                       assigneeName={assigneeName}
                       isSelected={isSelected}
-                      showStateBadge={mode === "my-issues" && issue.state.name !== group.label}
+                      showStateBadge={mode !== "team" && issue.state.name !== group.label}
                       rowRef={(node) => {
                         if (node) rowRefs.current.set(issue.id, node);
                         else rowRefs.current.delete(issue.id);
@@ -774,5 +807,33 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
         </div>
       )}
     </div>
+  );
+}
+
+function MyIssuesTabs({ active }: { active: "assigned" | "requests" }) {
+  const tabClass = (isActive: boolean) =>
+    cn(
+      "mr-press mr-no-text-shadow inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium transition-colors [&_svg]:size-4",
+      isActive ? "bg-bg-selected text-accent-strong" : "text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+    );
+  return (
+    <nav aria-label="Widoki moich zadań" className="flex items-center gap-1">
+      <Link
+        href={APP_PATHS.myIssues}
+        aria-current={active === "assigned" ? "page" : undefined}
+        className={tabClass(active === "assigned")}
+      >
+        <UserRound aria-hidden />
+        Przypisane do mnie
+      </Link>
+      <Link
+        href={APP_PATHS.myRequests}
+        aria-current={active === "requests" ? "page" : undefined}
+        className={tabClass(active === "requests")}
+      >
+        <Send aria-hidden />
+        Moje zgłoszenia
+      </Link>
+    </nav>
   );
 }

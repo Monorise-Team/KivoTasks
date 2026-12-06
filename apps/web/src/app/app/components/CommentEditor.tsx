@@ -52,7 +52,7 @@ export function CommentEditor({
   members,
   busy = false,
   submitLabel = "Dodaj komentarz",
-  placeholder = "Napisz komentarz… Wpisz @, aby wspomnieć członka zespołu.",
+  placeholder,
   ariaLabel = "Treść komentarza",
   rows = 3,
   autoFocus = false,
@@ -60,6 +60,8 @@ export function CommentEditor({
   uploadDisabled = false,
   onUploadAttachment,
 }: CommentEditorProps) {
+  // Bez listy członków (np. zgłaszający spoza zespołu) wzmianki `@` nie działają, więc ich nie podpowiadamy
+  const mentionsAvailable = members.length > 0;
   const listboxId = useId();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -217,7 +219,10 @@ export function CommentEditor({
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? listboxId : undefined}
           aria-activedescendant={activeOptionId}
-          placeholder={placeholder}
+          placeholder={
+            placeholder ??
+            (mentionsAvailable ? "Napisz komentarz… Wpisz @, aby wspomnieć członka zespołu." : "Napisz komentarz…")
+          }
           value={value}
           rows={rows}
           maxLength={10_000}
@@ -292,7 +297,8 @@ export function CommentEditor({
             </>
           ) : null}
           <span className="text-xs text-text-tertiary">
-            Wpisz @, aby wspomnieć członka zespołu. Obsługiwany jest Markdown. ⌘+Enter lub Ctrl+Enter wysyła komentarz.
+            {mentionsAvailable ? "Wpisz @, aby wspomnieć członka zespołu. " : ""}Obsługiwany jest Markdown. ⌘+Enter lub
+            Ctrl+Enter wysyła komentarz.
           </span>
         </div>
         <div className="flex items-center gap-2">
