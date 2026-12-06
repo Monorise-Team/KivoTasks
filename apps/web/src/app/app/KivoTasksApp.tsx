@@ -106,6 +106,8 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
   const [todayYmd, setTodayYmd] = useState("");
   const [companyDaysOffByDate, setCompanyDaysOffByDate] = useState<Map<string, CompanyDayOff>>(() => new Map());
+  // Po wyczyszczeniu pamięci kalendarza nowa tożsamość `ensureCompanyDaysOff` każe otwartym widokom pobrać lata ponownie
+  const [companyDaysOffEpoch, setCompanyDaysOffEpoch] = useState(0);
   const calendarStore = useMemo(() => createSessionCalendarStore(client), [client]);
   const [searchFocusHolder, setSearchFocusHolder] = useState<{ fn: (() => void) | null }>({ fn: null });
 
@@ -120,6 +122,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const resetCompanyDaysOffCache = useCallback(() => {
     calendarStore.reset();
     setCompanyDaysOffByDate(new Map());
+    setCompanyDaysOffEpoch((epoch) => epoch + 1);
   }, [calendarStore]);
 
   const ensureCompanyDaysOff = useCallback(
@@ -134,7 +137,8 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
         });
       });
     },
-    [calendarStore],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- epoka zmienia tożsamość funkcji po wyczyszczeniu pamięci
+    [calendarStore, companyDaysOffEpoch],
   );
 
   const refreshInboxUnreadCount = useCallback(async () => {
