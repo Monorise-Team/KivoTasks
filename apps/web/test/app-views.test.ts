@@ -1,9 +1,11 @@
 import { ApiError } from "@kivotasks/client";
 import { describe, expect, it } from "vitest";
 import {
+  APP_PATHS,
   DEFAULT_NO_ACCESS_MESSAGE,
   DEFAULT_NO_ROLE_MESSAGE,
   canCreateTeams,
+  canManageProjects,
   canManageTeam,
   canReadIssues,
   canWriteIssues,
@@ -57,6 +59,20 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(parseAppRoute("/teams/mag/members")).toEqual({ kind: "team-members", teamKey: "MAG" });
     expect(parseAppRoute("/teams/MAG/settings")).toEqual({ kind: "team-settings", teamKey: "MAG" });
     expect(parseAppRoute("/issue/MAG-12")).toEqual({ kind: "issue-detail", identifier: "MAG-12" });
+    expect(parseAppRoute("/projects")).toEqual({ kind: "projects" });
+    expect(parseAppRoute("/app/projects")).toEqual({ kind: "projects" });
+    expect(parseAppRoute("/projects/01950000-0000-7000-8000-000000000042")).toEqual({
+      kind: "project-detail",
+      projectId: "01950000-0000-7000-8000-000000000042",
+    });
+    expect(parseAppRoute("/app/projects/01950000-0000-7000-8000-000000000042/issues")).toEqual({
+      kind: "project-issues",
+      projectId: "01950000-0000-7000-8000-000000000042",
+    });
+    expect(parseAppRoute("/projects/01950000-0000-7000-8000-000000000042/unknown")).toEqual({ kind: "unknown" });
+    expect(APP_PATHS.projects).toBe("/projects");
+    expect(APP_PATHS.projectDetail("proj-1")).toBe("/projects/proj-1");
+    expect(APP_PATHS.projectIssues("proj-1")).toBe("/projects/proj-1/issues");
     expect(parseAppRoute("/appearance")).toEqual({ kind: "appearance" });
     expect(parseAppRoute("/nieistnieje/cos")).toEqual({ kind: "unknown" });
   });
@@ -156,6 +172,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
     expect(canWriteIssues(guest, "team-1")).toBe(false);
     expect(canManageTeam(guest, "team-1")).toBe(false);
     expect(canCreateTeams(guest)).toBe(false);
+    expect(canManageProjects(guest)).toBe(false);
 
     const member = { ...guest, writeIssues: true };
     expect(canWriteIssues(member, "team-1")).toBe(true);
@@ -171,8 +188,10 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
     expect(canManageTeam(unitAdmin, "team-other", { deniedManageTeamIds: new Set(["team-other"]) })).toBe(false);
     expect(canCreateTeams(unitAdmin)).toBe(false);
 
-    const orgAdmin = { ...unitAdmin, createTeams: true };
+    const orgAdmin = { ...unitAdmin, createTeams: true, manageProjects: true };
     expect(canCreateTeams(orgAdmin)).toBe(true);
+    expect(canManageProjects(orgAdmin)).toBe(true);
+    expect(canManageProjects({ ...orgAdmin, hasProductAccess: false })).toBe(false);
   });
 
   it("zachowuje komunikaty 409 CONFLICT z API bez zmian i łączy szczegóły 422", () => {
