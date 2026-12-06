@@ -503,6 +503,14 @@ describe("projekty: widoczność, rola leada, znaczniki czasu, archiwizacja i ze
     expect(paused.body.data.completedAt).toBeNull();
     expect(paused.body.data.canceledAt).toBeNull();
 
+    // Zadanie w projekcie jeszcze bez kamienia: po archiwizacji kamienia nie da się już ustawić
+    const issueInProject = await call(issuesRoute.POST, "/issues", {
+      method: "POST",
+      body: { teamId: unitMagazynId, title: "Zadanie przed archiwizacją", projectId },
+      token: ownerToken,
+    });
+    expect(issueInProject.status).toBe(201);
+
     // Archiwizacja: znika z domyślnej listy, wraca z includeArchived=true, GET nadal działa, edycja daje 409,
     // a przypisanie zarchiwizowanego projektu do zadania daje 422
     const archived = await call(
@@ -543,6 +551,15 @@ describe("projekty: widoczność, rola leada, znaczniki czasu, archiwizacja i ze
     });
     expect(issueOnArchived.status).toBe(422);
     expect(issueOnArchived.body.error.details[0].field).toBe("projectId");
+
+    const milestoneOnArchived = await call(
+      issueByIdRoute.PATCH,
+      `/issues/${issueInProject.body.data.id}`,
+      { method: "PATCH", body: { projectMilestoneId: milestoneByLead.body.data.id }, token: ownerToken },
+      { issueId: issueInProject.body.data.id },
+    );
+    expect(milestoneOnArchived.status).toBe(422);
+    expect(milestoneOnArchived.body.error.details[0].field).toBe("projectId");
 
     // Przywrócenie z archiwum przywraca edycję
     const unarchived = await call(

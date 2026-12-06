@@ -463,7 +463,7 @@ async function lockActiveIssue(tx: Tx, issueId: string): Promise<{ id: string; t
 /**
  * Waliduje projekt i kamień milowy przypisywane do zadania (wewnątrz transakcji z blokadą `project_issues`):
  * - kamień bez projektu -> 422 `projectMilestoneId`,
- * - projekt niewidoczny dla osoby, nieistniejący, zarchiwizowany (przy `requireActiveProject`) lub bez zespołu zadania -> 422 `projectId`,
+ * - projekt niewidoczny dla osoby, nieistniejący, zarchiwizowany lub bez zespołu zadania -> 422 `projectId`,
  * - kamień spoza tego projektu -> 422 `projectMilestoneId`.
  */
 async function validateIssueProjectAndMilestone(
@@ -473,7 +473,6 @@ async function validateIssueProjectAndMilestone(
     projectId: string | null;
     milestoneId: string | null;
     readableTeamIds: TeamFilterScope;
-    requireActiveProject: boolean;
   },
 ): Promise<{
   project: { id: string; name: string } | null;
@@ -513,7 +512,7 @@ async function validateIssueProjectAndMilestone(
       { field: "projectId", message: "Wybrany projekt nie istnieje" },
     ]);
   }
-  if (params.requireActiveProject && project.archivedAt !== null) {
+  if (project.archivedAt !== null) {
     throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
       { field: "projectId", message: "Nie można przypisać zadania do zarchiwizowanego projektu" },
     ]);
@@ -1386,7 +1385,6 @@ export const prismaIssuesStore: IssuesStore = {
         projectId: requestedProjectId,
         milestoneId: requestedMilestoneId,
         readableTeamIds: input.readableTeamIds ?? "ALL",
-        requireActiveProject: true,
       });
 
       // 4. Atomowe przydzielenie numeru w tej samej transakcji
@@ -1724,7 +1722,6 @@ export const prismaIssuesStore: IssuesStore = {
               projectId: nextProjectId,
               milestoneId: nextMilestoneId,
               readableTeamIds,
-              requireActiveProject: false,
             });
             nextProjectSnapshot = validated.project;
             nextMilestoneSnapshot = validated.milestone;
@@ -1756,7 +1753,6 @@ export const prismaIssuesStore: IssuesStore = {
               projectId: nextProjectId,
               milestoneId: nextMilestoneId,
               readableTeamIds,
-              requireActiveProject: isChangingProject,
             });
             nextProjectSnapshot = validated.project;
             nextMilestoneSnapshot = validated.milestone;
