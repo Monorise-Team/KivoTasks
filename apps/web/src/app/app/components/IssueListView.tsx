@@ -6,13 +6,13 @@ import {
   type IssueListItem,
   type IssueSort,
   type Label,
+  type ProjectSummary,
   type Team,
   type TeamMember,
   type WorkflowState,
   type WorkflowStateCategory,
 } from "@kivotasks/client";
 import {
-  Avatar,
   Badge,
   Banner,
   Button,
@@ -22,7 +22,6 @@ import {
   SearchField,
   Select,
   Skeleton,
-  cn,
   useHotkeys,
 } from "@monorise-team/ui";
 import { ListTodo, Plus, RefreshCw, Users, X } from "lucide-react";
@@ -35,7 +34,6 @@ import {
   ISSUE_SORT_LABELS,
   PRIORITY_FILTER_OPTIONS,
   WORKFLOW_CATEGORY_LABELS,
-  findCompanyDayOff,
   flattenGroupedIssues,
   formatMemberName,
   formatMemberOptionLabel,
@@ -43,7 +41,6 @@ import {
   groupIssuesByCategory,
   groupIssuesByState,
   hasActiveIssueFilters,
-  isIssueOverdue,
   parseIssueListFilters,
   serializeIssueListFilters,
   toApiIssueListQuery,
@@ -51,7 +48,8 @@ import {
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
 import { resolveListCursorIndex } from "../shortcuts";
-import { DueDateChip, LabelPill, PriorityIcon, StateIcon, TeamHeader } from "./IssueBadges";
+import { StateIcon, TeamHeader } from "./IssueBadges";
+import { IssueRow } from "./IssueRow";
 
 export function MyIssuesView({ handleLegacyHash = false }: { handleLegacyHash?: boolean }) {
   const router = useRouter();
@@ -136,6 +134,7 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
     readonly states: readonly WorkflowState[];
     readonly labels: readonly Label[];
     readonly members: readonly TeamMember[];
+    readonly projects: readonly ProjectSummary[];
   } | null>(null);
 
   const [manualRefreshCount, setManualRefreshCount] = useState(0);
@@ -180,21 +179,25 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
     return () => window.clearTimeout(timer);
   }, [searchDraft, filters.q, updateFilters]);
 
-  // Metadane zespołu (statusy, etykiety, członkowie) dla widoku zespołu
+  // Metadane zespołu (statusy, etykiety, członkowie, projekty) dla widoku zespołu
   useEffect(() => {
     if (mode !== "team" || !team) return;
     let cancelled = false;
-    Promise.allSettled([client.states.list(team.id), client.labels.list(team.id), client.teams.members(team.id)]).then(
-      ([statesRes, labelsRes, membersRes]) => {
-        if (cancelled) return;
-        setTeamMeta({
-          teamId: team.id,
-          states: statesRes.status === "fulfilled" ? statesRes.value.states : [],
-          labels: labelsRes.status === "fulfilled" ? labelsRes.value.labels : [],
-          members: membersRes.status === "fulfilled" ? membersRes.value.members : [],
-        });
-      },
-    );
+    Promise.allSettled([
+      client.states.list(team.id),
+      client.labels.list(team.id),
+      client.teams.members(team.id),
+      client.projects.list({ teamId: team.id, includeArchived: true }),
+    ]).then(([statesRes, labelsRes, membersRes, projectsRes]) => {
+      if (cancelled) return;
+      setTeamMeta({
+        teamId: team.id,
+        states: statesRes.status === "fulfilled" ? statesRes.value.states : [],
+        labels: labelsRes.status === "fulfilled" ? labelsRes.value.labels : [],
+        members: membersRes.status === "fulfilled" ? membersRes.value.members : [],
+        projects: projectsRes.status === "fulfilled" ? projectsRes.value.projects : [],
+      });
+    });
 
     return () => {
       cancelled = true;
@@ -211,6 +214,10 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
   );
   const members = useMemo(
     () => (mode === "team" && team && teamMeta?.teamId === team.id ? teamMeta.members : []),
+    [mode, team, teamMeta],
+  );
+  const teamProjects = useMemo(
+    () => (mode === "team" && team && teamMeta?.teamId === team.id ? teamMeta.projects : []),
     [mode, team, teamMeta],
   );
 
@@ -546,6 +553,24 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
             </div>
           ) : null}
 
+          {mode === "team" ? (
+            <div className="w-48">
+              <Select
+                aria-label="Filtr projektu"
+                value={filters.projectId}
+                onChange={(event) => updateFilters({ projectId: event.target.value })}
+              >
+                <option value="">Wszystkie projekty</option>
+                <option value="none">Bez projektu</option>
+                {teamProjects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.archivedAt ? `${project.name} (zarchiwizowany)` : project.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          ) : null}
+
           <div className="w-40">
             <Select
               aria-label="Filtr priorytetu"
@@ -647,84 +672,25 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
                   const assigneeName = issue.assigneeAccountId
                     ? (memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba")
                     : null;
-                  const overdue = isIssueOverdue(issue, todayYmd);
-                  const dayOff = findCompanyDayOff(issue.dueDate, companyDaysOffByDate);
 
                   return (
-                    <div
+                    <IssueRow
                       key={issue.id}
-                      ref={(node) => {
+                      issue={issue}
+                      todayYmd={todayYmd}
+                      companyDaysOffByDate={companyDaysOffByDate}
+                      assigneeName={assigneeName}
+                      isSelected={isSelected}
+                      showStateBadge={mode === "my-issues" && issue.state.name !== group.label}
+                      rowRef={(node) => {
                         if (node) rowRefs.current.set(issue.id, node);
                         else rowRefs.current.delete(issue.id);
                       }}
-                      data-selected={isSelected ? "true" : undefined}
                       onMouseEnter={() => {
                         const idx = flatIssues.findIndex((item) => item.id === issue.id);
                         if (idx !== -1) setSelectedIndex(idx);
                       }}
-                      className={cn(
-                        "flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5 transition-colors sm:flex-nowrap",
-                        isSelected ? "bg-bg-selected" : "hover:bg-row-hover",
-                      )}
-                    >
-                      <div className="flex shrink-0 items-center gap-2">
-                        <PriorityIcon priority={issue.priority} />
-                        <span className="w-18 shrink-0 font-mono text-xs font-medium text-text-tertiary tabular-nums">
-                          {issue.identifier}
-                        </span>
-                      </div>
-
-                      <Link
-                        href={APP_PATHS.issueDetail(issue.identifier)}
-                        className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
-                      >
-                        {issue.title}
-                      </Link>
-
-                      {mode === "my-issues" && issue.state.name !== group.label ? (
-                        <Badge tone="neutral" className="shrink-0">
-                          {issue.state.name}
-                        </Badge>
-                      ) : null}
-
-                      {issue.labels.length > 0 ? (
-                        <div className="flex flex-wrap items-center gap-1">
-                          {issue.labels.slice(0, 3).map((label) => (
-                            <LabelPill key={label.id} label={label} />
-                          ))}
-                          {issue.labels.length > 3 ? <Badge tone="neutral">+{issue.labels.length - 3}</Badge> : null}
-                        </div>
-                      ) : null}
-
-                      <div className="ml-auto flex shrink-0 items-center gap-3">
-                        {issue.dueDate ? (
-                          <DueDateChip
-                            dueDate={issue.dueDate}
-                            overdue={overdue}
-                            dayOff={dayOff}
-                            todayYmd={todayYmd}
-                            size="md"
-                          />
-                        ) : null}
-
-                        {assigneeName ? (
-                          <span
-                            className="inline-flex items-center gap-1.5 text-xs text-text-secondary"
-                            title={`Osoba przypisana: ${assigneeName}`}
-                          >
-                            <Avatar name={assigneeName} seed={issue.assigneeAccountId ?? assigneeName} size="sm" />
-                            <span className="hidden max-w-28 truncate md:inline">{assigneeName}</span>
-                          </span>
-                        ) : (
-                          <span
-                            className="hidden w-24 text-right text-xs text-text-tertiary md:inline"
-                            aria-label="Nieprzypisane"
-                          >
-                            Nieprzypisane
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    />
                   );
                 })}
               </div>

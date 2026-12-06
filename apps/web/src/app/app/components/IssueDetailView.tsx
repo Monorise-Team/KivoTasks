@@ -8,6 +8,8 @@ import {
   type IssueListItem,
   type IssueRelationViewType,
   type Label,
+  type ProjectDetail,
+  type ProjectSummary,
   type StorageUsage,
   type TeamMember,
   type UpdateIssueInput,
@@ -76,9 +78,18 @@ import {
   orderPaletteSearchResults,
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
+import { filterAssignableProjectsForTeam, resolveProjectSelectionChange, sortProjectMilestones } from "../project-ui";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
-import { ColorDot, CompanyDayOffBadge, LabelPill, MemberAbsenceBadge, PriorityIcon, StateIcon } from "./IssueBadges";
+import {
+  ColorDot,
+  CompanyDayOffBadge,
+  LabelPill,
+  MemberAbsenceBadge,
+  PriorityIcon,
+  ProjectBadge,
+  StateIcon,
+} from "./IssueBadges";
 import { MarkdownContent } from "./MarkdownContent";
 
 export function IssueDetailView({ identifier }: { identifier: string }) {
@@ -95,6 +106,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     markTeamWriteDenied,
     setActiveIssueTeamKey,
     bumpIssuesRevision,
+    bumpProjectsRevision,
   } = useKivoTasks();
 
   const [issue, setIssue] = useState<IssueDetail | null>(null);
@@ -106,6 +118,8 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   const [states, setStates] = useState<WorkflowState[]>([]);
   const [labels, setLabels] = useState<Label[]>([]);
   const [members, setMembers] = useState<TeamMember[]>([]);
+  const [allProjects, setAllProjects] = useState<readonly ProjectSummary[]>([]);
+  const [projectDetailCache, setProjectDetailCache] = useState<ReadonlyMap<string, ProjectDetail>>(() => new Map());
 
   // Edycja tytułu i opisu
   const [titleDraft, setTitleDraft] = useState("");
@@ -212,7 +226,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
 
   const issueTeamId = issue?.teamId ?? null;
 
-  // Metadane zespołu (statusy, etykiety, członkowie)
+  // Metadane zespołu (statusy, etykiety, członkowie, projekty)
   useEffect(() => {
     if (!issueTeamId) return;
     let cancelled = false;
@@ -220,16 +234,52 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
       client.states.list(issueTeamId),
       client.labels.list(issueTeamId),
       client.teams.members(issueTeamId),
-    ]).then(([statesRes, labelsRes, membersRes]) => {
+      client.projects.list({ includeArchived: false }),
+    ]).then(([statesRes, labelsRes, membersRes, projectsRes]) => {
       if (cancelled) return;
       setStates(statesRes.status === "fulfilled" ? statesRes.value.states : []);
       setLabels(labelsRes.status === "fulfilled" ? labelsRes.value.labels : []);
       setMembers(membersRes.status === "fulfilled" ? membersRes.value.members : []);
+      setAllProjects(projectsRes.status === "fulfilled" ? projectsRes.value.projects : []);
     });
     return () => {
       cancelled = true;
     };
   }, [client, issueTeamId]);
+
+  const issueProjectId = issue?.project?.id ?? null;
+
+  useEffect(() => {
+    if (!issueProjectId || projectDetailCache.has(issueProjectId)) return;
+    let cancelled = false;
+    client.projects
+      .get(issueProjectId)
+      .then((detail) => {
+        if (cancelled) return;
+        setProjectDetailCache((prev) => {
+          const next = new Map(prev);
+          next.set(issueProjectId, detail);
+          return next;
+        });
+      })
+      .catch(() => {
+        // Błąd pobrania szczegółów projektu nie blokuje podglądu zadania
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, issueProjectId, projectDetailCache]);
+
+  const assignableProjects = useMemo(
+    () => (issueTeamId ? filterAssignableProjectsForTeam(allProjects, issueTeamId) : []),
+    [allProjects, issueTeamId],
+  );
+  const currentProjectDetail = issueProjectId ? (projectDetailCache.get(issueProjectId) ?? null) : null;
+  const currentProjectMilestones = useMemo(
+    () => (currentProjectDetail ? sortProjectMilestones(currentProjectDetail.milestones) : []),
+    [currentProjectDetail],
+  );
+  const currentProjectArchived = Boolean(currentProjectDetail?.archivedAt);
 
   const trimmedParentQuery = parentQuery.trim();
   // Wyszukiwanie kandydatów na zadanie nadrzędne (ten sam zespół)
@@ -316,6 +366,14 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
         setDescriptionDraft(updated.description ?? "");
         setEstimateDraft(updated.estimate !== null ? String(updated.estimate) : "");
         bumpIssuesRevision();
+        if (
+          patch.projectId !== undefined ||
+          patch.projectMilestoneId !== undefined ||
+          patch.stateId !== undefined ||
+          updated.project !== null
+        ) {
+          bumpProjectsRevision();
+        }
         setActivityRevision((prev) => prev + 1);
         if (successToast) {
           toast({ title: successToast, tone: "success" });
@@ -333,7 +391,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
         setSavingField(null);
       }
     },
-    [issue, client, bumpIssuesRevision, toast, markTeamWriteDenied],
+    [issue, client, bumpIssuesRevision, bumpProjectsRevision, toast, markTeamWriteDenied],
   );
 
   const handleAttachmentsChanged = useCallback(() => {
@@ -1218,6 +1276,111 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 <MemberAbsenceBadge absence={assigneeMember.absence} />
               </div>
             ) : null}
+          </div>
+
+          {/* Projekt i kamień milowy */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="detail-project-select" className="text-sm text-text-secondary">
+                Projekt
+              </label>
+              {issue.project ? (
+                <Link
+                  href={APP_PATHS.projectDetail(issue.project.id)}
+                  className="text-xs font-medium text-link hover:underline"
+                >
+                  Otwórz projekt
+                </Link>
+              ) : null}
+            </div>
+            {canWrite ? (
+              <Select
+                id="detail-project-select"
+                value={issue.project?.id ?? ""}
+                disabled={savingField === "project"}
+                onChange={(event) => {
+                  const resolved = resolveProjectSelectionChange(
+                    issue.project?.id ?? null,
+                    event.target.value || null,
+                    issue.milestone?.id ?? null,
+                  );
+                  if (!resolved.changed) return;
+                  void applyPatch("project", {
+                    projectId: resolved.projectId,
+                    projectMilestoneId: resolved.projectMilestoneId,
+                  });
+                }}
+              >
+                <option value="">Brak projektu</option>
+                {issue.project && !assignableProjects.some((project) => project.id === issue.project?.id) ? (
+                  <option value={issue.project.id}>
+                    {currentProjectArchived ? `${issue.project.name} (zarchiwizowany)` : issue.project.name}
+                  </option>
+                ) : null}
+                {assignableProjects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </Select>
+            ) : issue.project ? (
+              <div>
+                <Link href={APP_PATHS.projectDetail(issue.project.id)}>
+                  <ProjectBadge project={issue.project} />
+                </Link>
+              </div>
+            ) : (
+              <p className="text-sm text-text-tertiary">Brak projektu</p>
+            )}
+            {currentProjectArchived ? (
+              <p className="text-xs text-warning">
+                Ten projekt jest zarchiwizowany. Kamień milowy jest zablokowany, możesz odpiąć lub zmienić projekt.
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="detail-milestone-select" className="text-sm text-text-secondary">
+              Kamień milowy
+            </label>
+            {canWrite ? (
+              <Select
+                id="detail-milestone-select"
+                value={issue.milestone?.id ?? ""}
+                disabled={
+                  savingField === "milestone" ||
+                  savingField === "project" ||
+                  !issue.project ||
+                  currentProjectArchived ||
+                  (!currentProjectDetail && Boolean(issue.project))
+                }
+                onChange={(event) =>
+                  void applyPatch("milestone", {
+                    projectMilestoneId: event.target.value || null,
+                  })
+                }
+              >
+                <option value="">
+                  {!issue.project
+                    ? "Najpierw wybierz projekt"
+                    : !currentProjectDetail
+                      ? "Wczytywanie kamieni…"
+                      : currentProjectMilestones.length === 0
+                        ? "Brak kamieni milowych"
+                        : "Bez kamienia"}
+                </option>
+                {issue.milestone && !currentProjectMilestones.some((ms) => ms.id === issue.milestone?.id) ? (
+                  <option value={issue.milestone.id}>{issue.milestone.name}</option>
+                ) : null}
+                {currentProjectMilestones.map((milestone) => (
+                  <option key={milestone.id} value={milestone.id}>
+                    {milestone.name}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <p className="text-sm font-medium text-text-primary">{issue.milestone?.name ?? "Bez kamienia"}</p>
+            )}
           </div>
 
           {/* Etykiety (wiele) */}
