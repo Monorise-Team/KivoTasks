@@ -68,7 +68,6 @@ import {
   ISSUE_RELATION_LABELS,
   LINEAR_PRIORITY_OPTIONS,
   findCompanyDayOff,
-  formatCompanyDayOffHint,
   formatDateTime,
   formatMemberName,
   formatMemberOptionLabel,
@@ -1307,15 +1306,9 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
               </p>
             )}
             {dueDateDayOff ? (
-              <div className="flex flex-col gap-1">
-                <div>
-                  <CompanyDayOffBadge dayOff={dueDateDayOff} />
-                </div>
-                {canWrite ? (
-                  <p id="detail-due-date-day-off-hint" className="text-xs text-warning" role="status">
-                    {formatCompanyDayOffHint(dueDateDayOff)}
-                  </p>
-                ) : null}
+              // Sama odznaka: pełna podpowiedź pod polem powtarzałaby tę samą informację
+              <div id="detail-due-date-day-off-hint" role="status">
+                <CompanyDayOffBadge dayOff={dueDateDayOff} />
               </div>
             ) : null}
             {overdue ? <p className="text-xs text-danger">Termin realizacji już minął.</p> : null}
