@@ -39,6 +39,11 @@ import {
   tryResolveOrganizationMemberNames,
   UNKNOWN_PERSON_NAME,
 } from "@/server/core-directory";
+import {
+  redactIssueDetailForViewer,
+  resolveIssueViewerAccess,
+  validateTriageRequestFields,
+} from "@/server/triage-access";
 
 const ANNA_ID = "019a0000-0000-7000-8000-000000000001";
 const JAN_ID = "019a0000-0000-7000-8000-000000000002";
@@ -684,5 +689,122 @@ describe("pamięć podręczna katalogu Core (tryResolveOrganizationMemberNames)"
 
     await tryResolveOrganizationMemberNames("org-a", new Set([ANNA_ID]), { core, maxPages: 1, maxOrgs: 2 });
     expect(pagedFetch).toHaveBeenCalledTimes(callsBefore + 1);
+  });
+});
+
+describe("triage: dostęp zgłaszającego, redakcja TRIAGE_DECLINED i walidacja pól", () => {
+  it("redaguje pola duplikatu w TRIAGE_DECLINED, gdy zespół duplikatu jest niewidoczny", () => {
+    const event = {
+      type: "TRIAGE_DECLINED" as const,
+      before: { stateId: "s-triage", stateName: "Triage" },
+      after: {
+        stateId: "s-cancel",
+        stateName: "Anulowane",
+        reason: "DUPLICATE",
+        duplicateOfId: "019a0000-0000-7000-8000-000000000050",
+        duplicateOfIdentifier: "PRD-12",
+        duplicateOfTeamId: "team-prd",
+      },
+    };
+
+    expect(redactIssueEvent(event, ["team-mag"]).after).toEqual({
+      stateId: "s-cancel",
+      stateName: "Anulowane",
+      reason: "DUPLICATE",
+      duplicateOfId: null,
+      duplicateOfIdentifier: null,
+      duplicateOfTeamId: null,
+    });
+
+    expect(redactIssueEvent(event, ["team-prd"]).after).toEqual(event.after);
+    expect(redactIssueEvent(event, "ALL").after).toEqual(event.after);
+  });
+
+  it("wyznacza viewerAccess i redaguje szczegóły zadania dla zgłaszającego", () => {
+    expect(resolveIssueViewerAccess({ teamId: "team-prd", requesterAccountId: ANNA_ID }, ["team-mag"], ANNA_ID)).toBe(
+      "REQUESTER",
+    );
+    expect(resolveIssueViewerAccess({ teamId: "team-prd", requesterAccountId: ANNA_ID }, ["team-prd"], ANNA_ID)).toBe(
+      "TEAM",
+    );
+    expect(
+      resolveIssueViewerAccess({ teamId: "team-prd", requesterAccountId: ANNA_ID }, ["team-mag"], JAN_ID),
+    ).toBeNull();
+
+    const redacted = redactIssueDetailForViewer(
+      {
+        id: "i-1",
+        organizationId: "org-1",
+        teamId: "team-prd",
+        identifier: "PRD-1",
+        number: 1,
+        title: "Eksport CSV",
+        stateId: "s-1",
+        state: { id: "s-1", name: "Triage", category: "TRIAGE", color: "gray", position: 0 },
+        priority: 2,
+        assigneeAccountId: OLA_ID,
+        creatorAccountId: ANNA_ID,
+        requesterAccountId: ANNA_ID,
+        dueDate: "2026-12-20",
+        estimate: 3,
+        parentId: "i-parent",
+        project: { id: "p-1", name: "Tajny projekt", color: "blue" },
+        milestone: { id: "m-1", name: "Etap 1" },
+        cycle: { id: "c-1", number: 1, name: null, startsOn: "2026-12-07", endsOn: "2026-12-20" },
+        sortOrder: 1000,
+        labels: [{ id: "l-1", name: "Bug", color: "red" }],
+        startedAt: null,
+        completedAt: null,
+        canceledAt: null,
+        createdAt: "2026-12-06T10:00:00.000Z",
+        updatedAt: "2026-12-06T10:00:00.000Z",
+        description: "Opis problemu",
+        parent: {
+          id: "i-parent",
+          teamId: "team-prd",
+          identifier: "PRD-0",
+          number: 0,
+          title: "Rodzic",
+          priority: 0,
+          state: { id: "s-1", name: "Backlog", category: "BACKLOG", color: "gray", position: 1 },
+          assigneeAccountId: null,
+        },
+        children: [],
+        relations: [],
+        isSubscribed: true,
+        viewerAccess: "TEAM",
+      },
+      "REQUESTER",
+    );
+    expect(redacted.viewerAccess).toBe("REQUESTER");
+    expect(redacted.labels).toEqual([]);
+    expect(redacted.project).toBeNull();
+    expect(redacted.milestone).toBeNull();
+    expect(redacted.cycle).toBeNull();
+    expect(redacted.parentId).toBeNull();
+    expect(redacted.parent).toBeNull();
+    expect(redacted.children).toEqual([]);
+    expect(redacted.description).toBe("Opis problemu");
+    expect(redacted.assigneeAccountId).toBe(OLA_ID);
+
+    expect(
+      validateTriageRequestFields({
+        teamId: "019a0000-0000-7000-8000-000000000010",
+        title: "Zgłoszenie",
+        description: "Opis",
+        priority: 2,
+      }),
+    ).toEqual([]);
+    expect(
+      validateTriageRequestFields({
+        teamId: "019a0000-0000-7000-8000-000000000010",
+        title: "Zgłoszenie",
+        labelIds: [],
+        cycleId: null,
+      }),
+    ).toEqual([
+      { field: "labelIds", message: "Zgłoszenie do innego zespołu może mieć tylko tytuł, opis i priorytet" },
+      { field: "cycleId", message: "Zgłoszenie do innego zespołu może mieć tylko tytuł, opis i priorytet" },
+    ]);
   });
 });

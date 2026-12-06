@@ -118,14 +118,17 @@ describe("pomocniki domeny zadań (issue-helpers)", () => {
       updatedAt: "2026-11-26T11:00:00.000Z",
     };
 
-    for (const sort of ["updated", "created", "priority", "dueDate", "manual"] as const) {
+    for (const sort of ["updated", "created", "priority", "dueDate", "manual", "triage"] as const) {
       const payload = buildIssueCursorPayload(sort, sample);
       const encoded = encodeIssueCursor(payload);
       expect(decodeIssueCursor(encoded, sort)).toEqual(payload);
     }
 
     const updatedCursor = encodeIssueCursor(buildIssueCursorPayload("updated", sample));
+    const triageCursor = encodeIssueCursor(buildIssueCursorPayload("triage", sample));
     expect(() => decodeIssueCursor(updatedCursor, "priority")).toThrow(ApiFailure);
+    expect(() => decodeIssueCursor(updatedCursor, "triage")).toThrow(ApiFailure);
+    expect(() => decodeIssueCursor(triageCursor, "created")).toThrow(ApiFailure);
     expect(() => decodeIssueCursor("nie-jest-kursorem!!!", "updated")).toThrow(ApiFailure);
   });
 
