@@ -1,8 +1,9 @@
 "use client";
 
-import type { KivoTasksClient, Me, Team } from "@kivotasks/client";
-import { createContext, useContext } from "react";
+import type { CompanyDayOff, KivoTasksClient, Me, Team } from "@kivotasks/client";
+import { createContext, useContext, useEffect } from "react";
 import type { TeamCapabilityOverrides } from "./app-views";
+import { collectDueDateYears } from "./issue-ui";
 
 export interface CreateIssueDefaults {
   readonly teamId?: string;
@@ -21,6 +22,9 @@ export interface KivoTasksContextValue {
   readonly capabilityOverrides: TeamCapabilityOverrides;
   readonly issuesRevision: number;
   readonly inboxUnreadCount: number;
+  readonly todayYmd: string;
+  readonly companyDaysOffByDate: ReadonlyMap<string, CompanyDayOff>;
+  readonly ensureCompanyDaysOff: (years: readonly number[]) => void;
   readonly busy: boolean;
   readonly canRead: boolean;
   readonly canWriteTeam: (teamId?: string | null) => boolean;
@@ -48,4 +52,22 @@ export function useKivoTasks(): KivoTasksContextValue {
     throw new Error("useKivoTasks wymaga kontekstu KivoTasksApp.");
   }
   return value;
+}
+
+/**
+ * Pobiera (i buforuje na czas sesji przeglądarki) dni wolne firmy dla wszystkich lat występujących
+ * w podanych terminach zadań. Błędy są pomijane po cichu (ADR-0107).
+ */
+export function useCompanyDaysOffForDates(
+  dates: readonly (string | null | undefined)[],
+): ReadonlyMap<string, CompanyDayOff> {
+  const { companyDaysOffByDate, ensureCompanyDaysOff } = useKivoTasks();
+  const yearsKey = collectDueDateYears(dates).join(",");
+
+  useEffect(() => {
+    if (!yearsKey) return;
+    ensureCompanyDaysOff(yearsKey.split(",").map(Number));
+  }, [yearsKey, ensureCompanyDaysOff]);
+
+  return companyDaysOffByDate;
 }

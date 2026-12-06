@@ -25,7 +25,7 @@ import {
   cn,
   useHotkeys,
 } from "@monorise-team/ui";
-import { Calendar, ListTodo, Plus, RefreshCw, Users, X } from "lucide-react";
+import { ListTodo, Plus, RefreshCw, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -35,8 +35,8 @@ import {
   ISSUE_SORT_LABELS,
   PRIORITY_FILTER_OPTIONS,
   WORKFLOW_CATEGORY_LABELS,
+  findCompanyDayOff,
   flattenGroupedIssues,
-  formatDueDate,
   formatMemberName,
   formatMemberOptionLabel,
   formatPriorityLabel,
@@ -49,9 +49,9 @@ import {
   toApiIssueListQuery,
   type IssueListFilters,
 } from "../issue-ui";
-import { useKivoTasks } from "../KivoTasksContext";
+import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
 import { resolveListCursorIndex } from "../shortcuts";
-import { LabelPill, PriorityIcon, StateIcon, TeamHeader } from "./IssueBadges";
+import { DueDateChip, LabelPill, PriorityIcon, StateIcon, TeamHeader } from "./IssueBadges";
 
 export function MyIssuesView({ handleLegacyHash = false }: { handleLegacyHash?: boolean }) {
   const router = useRouter();
@@ -111,6 +111,7 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
     client,
     me,
     teams,
+    todayYmd,
     canRead,
     canWriteTeam,
     canManageTeamById,
@@ -261,6 +262,8 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
   const settledList = listState?.key === fetchKey ? listState : null;
   const loading = canRead && !settledList;
   const issues = useMemo(() => settledList?.items ?? [], [settledList]);
+  const issueDueDates = useMemo(() => issues.map((item) => item.dueDate), [issues]);
+  const companyDaysOffByDate = useCompanyDaysOffForDates(issueDueDates);
   const nextCursor = settledList?.nextCursor ?? null;
   const error = paginationError ?? settledList?.error ?? null;
 
@@ -644,7 +647,8 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
                   const assigneeName = issue.assigneeAccountId
                     ? (memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba")
                     : null;
-                  const overdue = isIssueOverdue(issue);
+                  const overdue = isIssueOverdue(issue, todayYmd);
+                  const dayOff = findCompanyDayOff(issue.dueDate, companyDaysOffByDate);
 
                   return (
                     <div
@@ -694,16 +698,13 @@ function IssueListSurface({ mode, team }: IssueListSurfaceProps) {
 
                       <div className="ml-auto flex shrink-0 items-center gap-3">
                         {issue.dueDate ? (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 text-xs tabular-nums",
-                              overdue ? "font-medium text-danger" : "text-text-tertiary",
-                            )}
-                            title={overdue ? `Termin minął: ${issue.dueDate}` : `Termin: ${issue.dueDate}`}
-                          >
-                            <Calendar className="size-3.5" aria-hidden />
-                            {formatDueDate(issue.dueDate)}
-                          </span>
+                          <DueDateChip
+                            dueDate={issue.dueDate}
+                            overdue={overdue}
+                            dayOff={dayOff}
+                            todayYmd={todayYmd}
+                            size="md"
+                          />
                         ) : null}
 
                         {assigneeName ? (

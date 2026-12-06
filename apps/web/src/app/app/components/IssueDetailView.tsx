@@ -67,6 +67,8 @@ import { formatAttachmentMarkdown, insertTextAtCursor, resolveUploadedFileName }
 import {
   ISSUE_RELATION_LABELS,
   LINEAR_PRIORITY_OPTIONS,
+  findCompanyDayOff,
+  formatCompanyDayOffHint,
   formatDateTime,
   formatMemberName,
   formatMemberOptionLabel,
@@ -74,10 +76,10 @@ import {
   isIssueOverdue,
   orderPaletteSearchResults,
 } from "../issue-ui";
-import { useKivoTasks } from "../KivoTasksContext";
+import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
-import { ColorDot, LabelPill, MemberAbsenceBadge, PriorityIcon, StateIcon } from "./IssueBadges";
+import { ColorDot, CompanyDayOffBadge, LabelPill, MemberAbsenceBadge, PriorityIcon, StateIcon } from "./IssueBadges";
 import { MarkdownContent } from "./MarkdownContent";
 
 export function IssueDetailView({ identifier }: { identifier: string }) {
@@ -87,6 +89,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     client,
     me,
     teams,
+    todayYmd,
     canRead,
     canWriteTeam,
     canManageTeamById,
@@ -96,6 +99,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   } = useKivoTasks();
 
   const [issue, setIssue] = useState<IssueDetail | null>(null);
+  const companyDaysOffByDate = useCompanyDaysOffForDates([issue?.dueDate]);
   const [loadedIdentifier, setLoadedIdentifier] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{ status: number; message: string } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -405,7 +409,8 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   const canManage = canManageTeamById(issue.teamId);
   const teamKey = team?.key ?? issue.identifier.split("-")[0] ?? "";
   const descriptionDirty = descriptionDraft !== (issue.description ?? "");
-  const overdue = isIssueOverdue(issue);
+  const overdue = isIssueOverdue(issue, todayYmd);
+  const dueDateDayOff = findCompanyDayOff(issue.dueDate, companyDaysOffByDate);
 
   const handleSaveTitle = async () => {
     const trimmed = titleDraft.trim();
@@ -1293,6 +1298,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 type="date"
                 value={issue.dueDate ?? ""}
                 disabled={savingField === "dueDate"}
+                aria-describedby={dueDateDayOff ? "detail-due-date-day-off-hint" : undefined}
                 onChange={(event) => void applyPatch("dueDate", { dueDate: event.target.value || null })}
               />
             ) : (
@@ -1300,6 +1306,18 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 {issue.dueDate ?? "Brak terminu"}
               </p>
             )}
+            {dueDateDayOff ? (
+              <div className="flex flex-col gap-1">
+                <div>
+                  <CompanyDayOffBadge dayOff={dueDateDayOff} />
+                </div>
+                {canWrite ? (
+                  <p id="detail-due-date-day-off-hint" className="text-xs text-warning" role="status">
+                    {formatCompanyDayOffHint(dueDateDayOff)}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             {overdue ? <p className="text-xs text-danger">Termin realizacji już minął.</p> : null}
           </div>
 

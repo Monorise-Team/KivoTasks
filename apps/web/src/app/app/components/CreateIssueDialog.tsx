@@ -8,12 +8,14 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { APP_PATHS, formatApiError } from "../app-views";
 import {
   LINEAR_PRIORITY_OPTIONS,
+  findCompanyDayOff,
+  formatCompanyDayOffHint,
   formatMemberOptionLabel,
   formatPriorityLabel,
   getColorTokenStyle,
   resolveDefaultWorkflowStateId,
 } from "../issue-ui";
-import { useKivoTasks, type CreateIssueDefaults } from "../KivoTasksContext";
+import { useCompanyDaysOffForDates, useKivoTasks, type CreateIssueDefaults } from "../KivoTasksContext";
 import { ColorDot, MemberAbsenceBadge } from "./IssueBadges";
 
 export interface CreateIssueDialogProps {
@@ -98,6 +100,8 @@ function CreateIssueForm({
   const [assigneeAccountId, setAssigneeAccountId] = useState("");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState("");
+  const companyDaysOffByDate = useCompanyDaysOffForDates([dueDate]);
+  const dueDateDayOff = findCompanyDayOff(dueDate, companyDaysOffByDate);
   const [openAfterCreate, setOpenAfterCreate] = useState(false);
 
   const [meta, setMeta] = useState<TeamMetaState | null>(null);
@@ -344,9 +348,16 @@ function CreateIssueForm({
           type="date"
           value={dueDate}
           disabled={submitting}
+          aria-describedby={dueDateDayOff ? "create-issue-due-date-day-off-hint" : undefined}
           onChange={(event) => setDueDate(event.target.value)}
         />
       </div>
+
+      {dueDateDayOff ? (
+        <p id="create-issue-due-date-day-off-hint" className="-mt-2 text-xs text-warning" role="status">
+          {formatCompanyDayOffHint(dueDateDayOff)}
+        </p>
+      ) : null}
 
       {labels.length > 0 ? (
         <div className="flex flex-col gap-1.5">

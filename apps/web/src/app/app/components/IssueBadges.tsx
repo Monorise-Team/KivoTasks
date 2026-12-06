@@ -3,6 +3,7 @@
 import {
   COLOR_TOKENS,
   type ColorToken,
+  type CompanyDayOff,
   type IssueLabelSummary,
   type MemberAbsence,
   type Team,
@@ -11,6 +12,8 @@ import {
 import { Badge, Button, cn } from "@monorise-team/ui";
 import {
   AlertOctagon,
+  Calendar,
+  CalendarOff,
   CheckCircle2,
   Circle,
   CircleDashed,
@@ -30,6 +33,8 @@ import Link from "next/link";
 import { APP_PATHS } from "../app-views";
 import {
   COLOR_TOKEN_LABELS,
+  formatCompanyDayOffLabel,
+  formatDueDate,
   formatMemberAbsenceLabel,
   formatPriorityLabel,
   getColorTokenStyle,
@@ -187,6 +192,69 @@ export function MemberAbsenceBadge({
     <Badge tone={current ? "warning" : "neutral"} className={cn("shrink-0", className)}>
       {label}
     </Badge>
+  );
+}
+
+export function CompanyDayOffBadge({
+  dayOff,
+  className,
+}: {
+  dayOff: Pick<CompanyDayOff, "name"> | null | undefined;
+  className?: string;
+}) {
+  if (!dayOff) return null;
+  const label = formatCompanyDayOffLabel(dayOff);
+  return (
+    <Badge
+      tone="warning"
+      title={label}
+      className={cn("h-auto min-h-5 max-w-full shrink-0 py-0.5 text-left leading-snug whitespace-normal", className)}
+    >
+      {label}
+    </Badge>
+  );
+}
+
+export function DueDateChip({
+  dueDate,
+  overdue,
+  dayOff,
+  todayYmd,
+  size = "md",
+  className,
+}: {
+  dueDate: string;
+  overdue: boolean;
+  dayOff?: Pick<CompanyDayOff, "name"> | null;
+  todayYmd?: string;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const formatted = formatDueDate(dueDate, todayYmd);
+  const dayOffLabel = dayOff ? formatCompanyDayOffLabel(dayOff) : null;
+  const baseTitle = overdue ? `Termin minął: ${dueDate}` : `Termin: ${dueDate}`;
+  const fullTitle = dayOffLabel ? `${baseTitle}. ${dayOffLabel}` : baseTitle;
+  const iconClass = size === "sm" ? "size-3 shrink-0" : "size-3.5 shrink-0";
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 text-xs tabular-nums",
+        overdue ? "font-medium text-danger" : dayOff ? "font-medium text-warning" : "text-text-tertiary",
+        className,
+      )}
+      title={fullTitle}
+      aria-label={dayOffLabel ? fullTitle : undefined}
+    >
+      {dayOff ? <CalendarOff className={iconClass} aria-hidden /> : <Calendar className={iconClass} aria-hidden />}
+      <span>{formatted}</span>
+      {dayOff ? (
+        <span
+          className={cn("inline-block size-1.5 shrink-0 rounded-full", overdue ? "bg-danger" : "bg-warning")}
+          aria-hidden
+        />
+      ) : null}
+    </span>
   );
 }
 
