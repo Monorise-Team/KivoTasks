@@ -383,6 +383,19 @@ export const IssueLabelSummary = z.object({
 });
 export type IssueLabelSummary = z.infer<typeof IssueLabelSummary>;
 
+export const IssueProjectSummary = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: ColorToken,
+});
+export type IssueProjectSummary = z.infer<typeof IssueProjectSummary>;
+
+export const IssueMilestoneSummary = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+export type IssueMilestoneSummary = z.infer<typeof IssueMilestoneSummary>;
+
 export const IssueReference = z.object({
   id: z.string(),
   teamId: z.string(),
@@ -419,6 +432,8 @@ export const IssueListItem = z.object({
   dueDate: z.string().nullable(),
   estimate: z.number().int().nullable(),
   parentId: z.string().nullable(),
+  project: IssueProjectSummary.nullable(),
+  milestone: IssueMilestoneSummary.nullable(),
   sortOrder: z.number(),
   labels: z.array(IssueLabelSummary),
   startedAt: z.string().nullable(),
@@ -441,42 +456,59 @@ export const IssueDetail = IssueListItem.extend({
 });
 export type IssueDetail = z.infer<typeof IssueDetail>;
 
-export const CreateIssueInput = z.object({
-  teamId: z.uuid("Podaj poprawny identyfikator zespołu"),
-  title: z
-    .string()
-    .trim()
-    .min(1, "Tytuł zadania jest wymagany")
-    .max(255, "Tytuł zadania może mieć najwyżej 255 znaków"),
-  description: z.string().max(50_000, "Opis może mieć najwyżej 50 000 znaków").nullable().optional(),
-  stateId: z.uuid("Podaj poprawny identyfikator statusu").optional(),
-  priority: IssuePriority.optional(),
-  assigneeAccountId: z.uuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
-  labelIds: z.array(z.uuid("Podaj poprawny identyfikator etykiety")).max(50).optional(),
-  dueDate: DateOnlyString.nullable().optional(),
-  estimate: z.number().int().min(0).max(100).nullable().optional(),
-  parentId: z.uuid("Podaj poprawny identyfikator zadania nadrzędnego").nullable().optional(),
-});
+export const CreateIssueInput = z
+  .object({
+    teamId: z.uuid("Podaj poprawny identyfikator zespołu"),
+    title: z
+      .string()
+      .trim()
+      .min(1, "Tytuł zadania jest wymagany")
+      .max(255, "Tytuł zadania może mieć najwyżej 255 znaków"),
+    description: z.string().max(50_000, "Opis może mieć najwyżej 50 000 znaków").nullable().optional(),
+    stateId: z.uuid("Podaj poprawny identyfikator statusu").optional(),
+    priority: IssuePriority.optional(),
+    assigneeAccountId: z.uuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
+    labelIds: z.array(z.uuid("Podaj poprawny identyfikator etykiety")).max(50).optional(),
+    dueDate: DateOnlyString.nullable().optional(),
+    estimate: z.number().int().min(0).max(100).nullable().optional(),
+    parentId: z.uuid("Podaj poprawny identyfikator zadania nadrzędnego").nullable().optional(),
+    projectId: z.uuid("Podaj poprawny identyfikator projektu").nullable().optional(),
+    projectMilestoneId: z.uuid("Podaj poprawny identyfikator kamienia milowego").nullable().optional(),
+  })
+  .refine((data) => !data.projectMilestoneId || Boolean(data.projectId), {
+    path: ["projectMilestoneId"],
+    message: "Kamień milowy wymaga przypisania zadania do projektu",
+  });
 export type CreateIssueInput = z.input<typeof CreateIssueInput>;
 
-export const UpdateIssueInput = z.object({
-  teamId: z.uuid("Podaj poprawny identyfikator zespołu").optional(),
-  title: z
-    .string()
-    .trim()
-    .min(1, "Tytuł zadania nie może być pusty")
-    .max(255, "Tytuł zadania może mieć najwyżej 255 znaków")
-    .optional(),
-  description: z.string().max(50_000, "Opis może mieć najwyżej 50 000 znaków").nullable().optional(),
-  stateId: z.uuid("Podaj poprawny identyfikator statusu").optional(),
-  priority: IssuePriority.optional(),
-  assigneeAccountId: z.uuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
-  labelIds: z.array(z.uuid("Podaj poprawny identyfikator etykiety")).max(50).optional(),
-  dueDate: DateOnlyString.nullable().optional(),
-  estimate: z.number().int().min(0).max(100).nullable().optional(),
-  parentId: z.uuid("Podaj poprawny identyfikator zadania nadrzędnego").nullable().optional(),
-  sortOrder: z.number().finite().optional(),
-});
+export const UpdateIssueInput = z
+  .object({
+    teamId: z.uuid("Podaj poprawny identyfikator zespołu").optional(),
+    title: z
+      .string()
+      .trim()
+      .min(1, "Tytuł zadania nie może być pusty")
+      .max(255, "Tytuł zadania może mieć najwyżej 255 znaków")
+      .optional(),
+    description: z.string().max(50_000, "Opis może mieć najwyżej 50 000 znaków").nullable().optional(),
+    stateId: z.uuid("Podaj poprawny identyfikator statusu").optional(),
+    priority: IssuePriority.optional(),
+    assigneeAccountId: z.uuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
+    labelIds: z.array(z.uuid("Podaj poprawny identyfikator etykiety")).max(50).optional(),
+    dueDate: DateOnlyString.nullable().optional(),
+    estimate: z.number().int().min(0).max(100).nullable().optional(),
+    parentId: z.uuid("Podaj poprawny identyfikator zadania nadrzędnego").nullable().optional(),
+    projectId: z.uuid("Podaj poprawny identyfikator projektu").nullable().optional(),
+    projectMilestoneId: z.uuid("Podaj poprawny identyfikator kamienia milowego").nullable().optional(),
+    sortOrder: z.number().finite().optional(),
+  })
+  .refine(
+    (data) => !(data.projectId === null && data.projectMilestoneId !== undefined && data.projectMilestoneId !== null),
+    {
+      path: ["projectMilestoneId"],
+      message: "Kamień milowy wymaga przypisania zadania do projektu",
+    },
+  );
 export type UpdateIssueInput = z.input<typeof UpdateIssueInput>;
 
 export const CreateIssueRelationInput = z.object({
@@ -498,6 +530,15 @@ export const ParentFilter = z.union([
 ]);
 export type ParentFilter = z.infer<typeof ParentFilter>;
 
+export const ProjectFilter = z.union([z.literal("none"), z.uuid("Podaj 'none' lub poprawny identyfikator projektu")]);
+export type ProjectFilter = z.infer<typeof ProjectFilter>;
+
+export const ProjectMilestoneFilter = z.union([
+  z.literal("none"),
+  z.uuid("Podaj 'none' lub poprawny identyfikator kamienia milowego"),
+]);
+export type ProjectMilestoneFilter = z.infer<typeof ProjectMilestoneFilter>;
+
 export const BooleanQueryParam = z
   .union([z.boolean(), z.enum(["true", "false"])])
   .transform((value) => value === true || value === "true");
@@ -510,6 +551,8 @@ export const IssueListQuery = z.object({
   labelId: z.uuid("Podaj poprawny identyfikator etykiety").optional(),
   priority: z.coerce.number().int().min(0).max(4).optional(),
   parentId: ParentFilter.optional(),
+  projectId: ProjectFilter.optional(),
+  projectMilestoneId: ProjectMilestoneFilter.optional(),
   q: z.string().trim().max(200).optional(),
   includeCompleted: BooleanQueryParam.optional(),
   sort: IssueSort.default("updated"),
@@ -551,6 +594,8 @@ export const ISSUE_EVENT_TYPES = [
   "DELETED",
   "ATTACHMENT_ADDED",
   "ATTACHMENT_REMOVED",
+  "PROJECT_CHANGED",
+  "MILESTONE_CHANGED",
 ] as const;
 export const IssueEventType = z.enum(ISSUE_EVENT_TYPES);
 export type IssueEventType = z.infer<typeof IssueEventType>;
@@ -825,5 +870,274 @@ export const CompanyDaysOffQuery = z.object({
   ]),
 });
 export type CompanyDaysOffQuery = z.input<typeof CompanyDaysOffQuery>;
+
+// ── Projekty, kamienie milowe i aktualizacje (etap 3a, ADR-0103) ────────────
+
+export const PROJECT_STATUSES = ["BACKLOG", "PLANNED", "STARTED", "PAUSED", "COMPLETED", "CANCELED"] as const;
+export const ProjectStatus = z.enum(PROJECT_STATUSES);
+export type ProjectStatus = z.infer<typeof ProjectStatus>;
+
+export const PROJECT_HEALTHS = ["ON_TRACK", "AT_RISK", "OFF_TRACK"] as const;
+export const ProjectHealth = z.enum(PROJECT_HEALTHS);
+export type ProjectHealth = z.infer<typeof ProjectHealth>;
+
+export const ProjectProgress = z.object({
+  total: z.number().int().min(0),
+  completed: z.number().int().min(0),
+  canceled: z.number().int().min(0),
+  percent: z.number().int().min(0).max(100),
+});
+export type ProjectProgress = z.infer<typeof ProjectProgress>;
+
+export const ProjectPerson = z.object({
+  accountId: z.string(),
+  name: z.string(),
+});
+export type ProjectPerson = z.infer<typeof ProjectPerson>;
+
+export const ProjectTeamSummary = z.object({
+  id: z.string(),
+  key: z.string(),
+  name: z.string(),
+});
+export type ProjectTeamSummary = z.infer<typeof ProjectTeamSummary>;
+
+export const ProjectMilestone = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  targetDate: DateOnlyString.nullable(),
+  sortOrder: z.number(),
+  progress: ProjectProgress,
+});
+export type ProjectMilestone = z.infer<typeof ProjectMilestone>;
+
+export const ProjectUpdate = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  author: ProjectPerson,
+  health: ProjectHealth,
+  body: z.string(),
+  createdAt: z.string(),
+  editedAt: z.string().nullable(),
+});
+export type ProjectUpdate = z.infer<typeof ProjectUpdate>;
+
+export const ProjectUpdateList = z.array(ProjectUpdate);
+export type ProjectUpdateList = z.infer<typeof ProjectUpdateList>;
+
+export const ProjectSummary = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: ColorToken,
+  status: ProjectStatus,
+  lead: ProjectPerson.nullable(),
+  teams: z.array(ProjectTeamSummary),
+  startDate: DateOnlyString.nullable(),
+  targetDate: DateOnlyString.nullable(),
+  startedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  canceledAt: z.string().nullable(),
+  archivedAt: z.string().nullable(),
+  sortOrder: z.number(),
+  progress: ProjectProgress,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type ProjectSummary = z.infer<typeof ProjectSummary>;
+
+export const ProjectsList = z.object({
+  projects: z.array(ProjectSummary),
+});
+export type ProjectsList = z.infer<typeof ProjectsList>;
+
+export const ProjectDetail = ProjectSummary.extend({
+  description: z.string().nullable(),
+  members: z.array(ProjectPerson),
+  milestones: z.array(ProjectMilestone),
+  latestUpdate: ProjectUpdate.nullable(),
+  creatorAccountId: z.string(),
+});
+export type ProjectDetail = z.infer<typeof ProjectDetail>;
+
+export const ProjectMembersList = z.object({
+  members: z.array(ProjectPerson),
+});
+export type ProjectMembersList = z.infer<typeof ProjectMembersList>;
+
+const ProjectTeamIds = z
+  .array(z.uuid("Podaj poprawny identyfikator zespołu"))
+  .min(1, "Projekt musi mieć co najmniej jeden zespół")
+  .max(100, "Projekt może mieć najwyżej 100 zespołów")
+  .refine((ids) => new Set(ids).size === ids.length, "Lista zespołów nie może zawierać duplikatów");
+
+const ProjectMemberAccountIds = z
+  .array(z.uuid("Podaj poprawny identyfikator członka projektu"))
+  .max(200, "Projekt może mieć najwyżej 200 członków")
+  .refine((ids) => new Set(ids).size === ids.length, "Lista członków nie może zawierać duplikatów");
+
+export const CreateProjectInput = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nazwa projektu jest wymagana")
+      .max(80, "Nazwa projektu może mieć najwyżej 80 znaków")
+      .refine((value) => !value.includes("\u0000"), "Nazwa projektu nie może zawierać znaku NUL"),
+    description: z
+      .string()
+      .max(10_000, "Opis projektu może mieć najwyżej 10 000 znaków")
+      .refine((value) => !value.includes("\u0000"), "Opis projektu nie może zawierać znaku NUL")
+      .nullable()
+      .optional(),
+    color: ColorToken.default("blue"),
+    status: ProjectStatus.default("PLANNED"),
+    leadAccountId: z.uuid("Podaj poprawny identyfikator osoby prowadzącej").nullable().optional(),
+    startDate: DateOnlyString.nullable().optional(),
+    targetDate: DateOnlyString.nullable().optional(),
+    teamIds: ProjectTeamIds,
+    memberAccountIds: ProjectMemberAccountIds.optional(),
+  })
+  .refine((data) => !data.startDate || !data.targetDate || data.targetDate >= data.startDate, {
+    path: ["targetDate"],
+    message: "Data docelowa nie może być wcześniejsza niż data rozpoczęcia",
+  });
+export type CreateProjectInput = z.input<typeof CreateProjectInput>;
+
+export const UpdateProjectInput = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nazwa projektu nie może być pusta")
+      .max(80, "Nazwa projektu może mieć najwyżej 80 znaków")
+      .refine((value) => !value.includes("\u0000"), "Nazwa projektu nie może zawierać znaku NUL")
+      .optional(),
+    description: z
+      .string()
+      .max(10_000, "Opis projektu może mieć najwyżej 10 000 znaków")
+      .refine((value) => !value.includes("\u0000"), "Opis projektu nie może zawierać znaku NUL")
+      .nullable()
+      .optional(),
+    color: ColorToken.optional(),
+    status: ProjectStatus.optional(),
+    leadAccountId: z.uuid("Podaj poprawny identyfikator osoby prowadzącej").nullable().optional(),
+    startDate: DateOnlyString.nullable().optional(),
+    targetDate: DateOnlyString.nullable().optional(),
+    sortOrder: z.number().finite().optional(),
+    teamIds: ProjectTeamIds.optional(),
+    archived: z.boolean().optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.description !== undefined ||
+      data.color !== undefined ||
+      data.status !== undefined ||
+      data.leadAccountId !== undefined ||
+      data.startDate !== undefined ||
+      data.targetDate !== undefined ||
+      data.sortOrder !== undefined ||
+      data.teamIds !== undefined ||
+      data.archived !== undefined,
+    "Podaj co najmniej jedno pole do zmiany",
+  )
+  .refine((data) => !data.startDate || !data.targetDate || data.targetDate >= data.startDate, {
+    path: ["targetDate"],
+    message: "Data docelowa nie może być wcześniejsza niż data rozpoczęcia",
+  });
+export type UpdateProjectInput = z.input<typeof UpdateProjectInput>;
+
+export const AddProjectMemberInput = z.object({
+  accountId: z.uuid("Podaj poprawny identyfikator konta"),
+});
+export type AddProjectMemberInput = z.input<typeof AddProjectMemberInput>;
+
+export const CreateProjectMilestoneInput = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Nazwa kamienia milowego jest wymagana")
+    .max(80, "Nazwa kamienia milowego może mieć najwyżej 80 znaków")
+    .refine((value) => !value.includes("\u0000"), "Nazwa kamienia milowego nie może zawierać znaku NUL"),
+  description: z
+    .string()
+    .max(2_000, "Opis kamienia milowego może mieć najwyżej 2 000 znaków")
+    .refine((value) => !value.includes("\u0000"), "Opis kamienia milowego nie może zawierać znaku NUL")
+    .nullable()
+    .optional(),
+  targetDate: DateOnlyString.nullable().optional(),
+  sortOrder: z.number().finite().optional(),
+});
+export type CreateProjectMilestoneInput = z.input<typeof CreateProjectMilestoneInput>;
+
+export const UpdateProjectMilestoneInput = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nazwa kamienia milowego nie może być pusta")
+      .max(80, "Nazwa kamienia milowego może mieć najwyżej 80 znaków")
+      .refine((value) => !value.includes("\u0000"), "Nazwa kamienia milowego nie może zawierać znaku NUL")
+      .optional(),
+    description: z
+      .string()
+      .max(2_000, "Opis kamienia milowego może mieć najwyżej 2 000 znaków")
+      .refine((value) => !value.includes("\u0000"), "Opis kamienia milowego nie może zawierać znaku NUL")
+      .nullable()
+      .optional(),
+    targetDate: DateOnlyString.nullable().optional(),
+    sortOrder: z.number().finite().optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.description !== undefined ||
+      data.targetDate !== undefined ||
+      data.sortOrder !== undefined,
+    "Podaj co najmniej jedno pole do zmiany",
+  );
+export type UpdateProjectMilestoneInput = z.input<typeof UpdateProjectMilestoneInput>;
+
+export const CreateProjectUpdateInput = z.object({
+  health: ProjectHealth,
+  body: z
+    .string()
+    .min(1, "Treść aktualizacji jest wymagana")
+    .max(10_000, "Aktualizacja może mieć najwyżej 10 000 znaków")
+    .refine((value) => !value.includes("\u0000"), "Treść aktualizacji nie może zawierać znaku NUL")
+    .refine((value) => value.trim().length > 0, "Treść aktualizacji jest wymagana"),
+});
+export type CreateProjectUpdateInput = z.input<typeof CreateProjectUpdateInput>;
+
+export const UpdateProjectUpdateInput = z
+  .object({
+    health: ProjectHealth.optional(),
+    body: z
+      .string()
+      .min(1, "Treść aktualizacji nie może być pusta")
+      .max(10_000, "Aktualizacja może mieć najwyżej 10 000 znaków")
+      .refine((value) => !value.includes("\u0000"), "Treść aktualizacji nie może zawierać znaku NUL")
+      .refine((value) => value.trim().length > 0, "Treść aktualizacji nie może być pusta")
+      .optional(),
+  })
+  .refine((data) => data.health !== undefined || data.body !== undefined, "Podaj co najmniej jedno pole do zmiany");
+export type UpdateProjectUpdateInput = z.input<typeof UpdateProjectUpdateInput>;
+
+export const ProjectListQuery = z.object({
+  status: ProjectStatus.optional(),
+  teamId: z.uuid("Podaj poprawny identyfikator zespołu").optional(),
+  includeArchived: BooleanQueryParam.default(false),
+});
+export type ProjectListQuery = z.input<typeof ProjectListQuery>;
+export type ParsedProjectListQuery = z.infer<typeof ProjectListQuery>;
+
+export const ProjectUpdatesQuery = z.object({
+  limit: PageLimit,
+  cursor: PageCursor.optional(),
+});
+export type ProjectUpdatesQuery = z.input<typeof ProjectUpdatesQuery>;
+export type ParsedProjectUpdatesQuery = z.infer<typeof ProjectUpdatesQuery>;
 
 export * from "./permissions.js";
