@@ -8,6 +8,7 @@ export type AppShortcutAction =
   | { readonly type: "go-projects" }
   | { readonly type: "go-teams" }
   | { readonly type: "go-board"; readonly teamKey: string }
+  | { readonly type: "go-cycle"; readonly teamKey: string }
   | { readonly type: "go-appearance" }
   | { readonly type: "list-next" }
   | { readonly type: "list-prev" }
@@ -18,6 +19,8 @@ export interface ShortcutResolutionContext {
   readonly canWriteIssues: boolean;
   readonly hasTeams: boolean;
   readonly currentTeamKey: string | null;
+  /** Zespół z włączonymi cyklami, do którego prowadzi `g c` (bieżący albo pierwszy taki zespół). */
+  readonly cyclesTeamKey?: string | null;
   readonly isEditingInput: boolean;
   readonly isModalOpen: boolean;
   readonly listLength?: number;
@@ -61,6 +64,8 @@ export function resolveShortcutAction(
       return { type: "go-teams" };
     case "g b":
       return context.currentTeamKey ? { type: "go-board", teamKey: context.currentTeamKey } : null;
+    case "g c":
+      return context.cyclesTeamKey ? { type: "go-cycle", teamKey: context.cyclesTeamKey } : null;
     case "g w":
       return { type: "go-appearance" };
     case "j":
@@ -96,6 +101,7 @@ export function resolveListCursorIndex(currentIndex: number, direction: "next" |
 export function buildShortcutHelpCategories(options: {
   readonly canWriteIssues: boolean;
   readonly hasBoardTarget: boolean;
+  readonly hasCycleTarget?: boolean;
 }): ShortcutHelpCategory[] {
   const generalItems = [
     { label: "Paleta poleceń i wyszukiwanie", shortcut: "mod+k" },
@@ -110,6 +116,7 @@ export function buildShortcutHelpCategories(options: {
     { label: "Projekty", shortcut: "g p" },
     { label: "Zespoły", shortcut: "g t" },
     ...(options.hasBoardTarget ? [{ label: "Tablica bieżącego zespołu", shortcut: "g b" }] : []),
+    ...(options.hasCycleTarget ? [{ label: "Bieżący cykl zespołu", shortcut: "g c" }] : []),
     { label: "Wygląd", shortcut: "g w" },
   ];
 

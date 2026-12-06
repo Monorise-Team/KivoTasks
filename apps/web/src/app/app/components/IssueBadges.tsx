@@ -26,6 +26,7 @@ import {
   ListTodo,
   Minus,
   Plus,
+  RefreshCcw,
   Settings,
   SignalHigh,
   SignalLow,
@@ -338,7 +339,7 @@ export function TeamHeader({
   onNewIssue,
 }: {
   team: Team;
-  activeTab: "list" | "board" | "members" | "settings";
+  activeTab: "list" | "board" | "cycles" | "members" | "settings";
   canWrite: boolean;
   canManage: boolean;
   onNewIssue: () => void;
@@ -376,6 +377,16 @@ export function TeamHeader({
             <Kanban aria-hidden />
             Tablica
           </Link>
+          {team.cyclesEnabled ? (
+            <Link
+              href={APP_PATHS.teamCycles(team.key)}
+              aria-current={activeTab === "cycles" ? "page" : undefined}
+              className={tabClass(activeTab === "cycles")}
+            >
+              <RefreshCcw aria-hidden />
+              Cykle
+            </Link>
+          ) : null}
           <Link
             href={APP_PATHS.teamMembers(team.key)}
             aria-current={activeTab === "members" ? "page" : undefined}

@@ -438,6 +438,7 @@ export {
   type InboxReadAllResult,
   type InboxUnreadCount,
   type IssueActivityCommentItem,
+  type IssueCycleSummary,
   type IssueActivityEventItem,
   type IssueActivityItem,
   type IssueActivityQuery,

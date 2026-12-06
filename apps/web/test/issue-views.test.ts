@@ -219,6 +219,18 @@ describe("grupowanie listy zadań i filtry w zapytaniu URL", () => {
     const noProject = parseIssueListFilters(new URLSearchParams("projectId=none"));
     expect(noProject.projectId).toBe("none");
 
+    // Filtr cyklu: „none” (bez cyklu) albo UUID; strona cyklu nadpisuje filtr z adresu
+    const cycleUuid = "01950000-0000-7000-8000-000000000077";
+    const byCycle = parseIssueListFilters(new URLSearchParams(`cycleId=${cycleUuid}`));
+    expect(byCycle.cycleId).toBe(cycleUuid);
+    expect(serializeIssueListFilters(byCycle)).toContain(`cycleId=${cycleUuid}`);
+    expect(toApiIssueListQuery(byCycle, { teamId: TEAM_ID }).cycleId).toBe(cycleUuid);
+    expect(parseIssueListFilters(new URLSearchParams("cycleId=none")).cycleId).toBe("none");
+    expect(parseIssueListFilters(new URLSearchParams("cycleId=nie-uuid")).cycleId).toBe("");
+    expect(toApiIssueListQuery(DEFAULT_ISSUE_LIST_FILTERS, { teamId: TEAM_ID, cycleId: cycleUuid }).cycleId).toBe(
+      cycleUuid,
+    );
+
     const dirty = parseIssueListFilters(
       new URLSearchParams("stateId=nie-uuid&projectId=nie-uuid&priority=99&sort=invalid&assignee=unknown"),
     );

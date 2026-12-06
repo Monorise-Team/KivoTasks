@@ -2,6 +2,7 @@
 
 import {
   ApiError,
+  type Cycle,
   type IssueDetail,
   type Label,
   type ProjectMilestone,
@@ -14,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { APP_PATHS, formatApiError } from "../app-views";
+import { formatCycleOptionLabel } from "../cycle-ui";
 import {
   LINEAR_PRIORITY_OPTIONS,
   findCompanyDayOff,
@@ -92,7 +94,7 @@ function CreateIssueForm({
 }) {
   const router = useRouter();
   const { toast } = useToast();
-  const { client, me, teams, markTeamWriteDenied, bumpIssuesRevision, bumpProjectsRevision } = useKivoTasks();
+  const { client, me, teams, todayYmd, markTeamWriteDenied, bumpIssuesRevision, bumpProjectsRevision } = useKivoTasks();
 
   const initialTeamId = useMemo(() => {
     if (defaults.teamId && teams.some((team) => team.id === defaults.teamId)) {
@@ -111,6 +113,11 @@ function CreateIssueForm({
   const [dueDate, setDueDate] = useState("");
   const [projectId, setProjectId] = useState(defaults.projectId ?? "");
   const [projectMilestoneId, setProjectMilestoneId] = useState(defaults.projectMilestoneId ?? "");
+  const [cycleId, setCycleId] = useState(defaults.cycleId ?? "");
+  const [openCyclesState, setOpenCyclesState] = useState<{
+    readonly teamId: string;
+    readonly cycles: readonly Cycle[];
+  } | null>(null);
   const [allProjects, setAllProjects] = useState<readonly ProjectSummary[]>([]);
   const [milestonesByProjectId, setMilestonesByProjectId] = useState<ReadonlyMap<string, readonly ProjectMilestone[]>>(
     () => new Map(),
@@ -208,6 +215,28 @@ function CreateIssueForm({
 
   const assignableProjects = useMemo(() => filterAssignableProjectsForTeam(allProjects, teamId), [allProjects, teamId]);
 
+  // Otwarte cykle wybranego zespołu (pole „Cykl” tylko przy włączonych cyklach)
+  const cyclesEnabled = teams.find((team) => team.id === teamId)?.cyclesEnabled ?? false;
+  useEffect(() => {
+    if (!teamId || !cyclesEnabled) return;
+    let cancelled = false;
+    client.cycles
+      .list(teamId, { status: "active" })
+      .then((res) => {
+        if (cancelled) return;
+        setOpenCyclesState({ teamId, cycles: res.items });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setOpenCyclesState({ teamId, cycles: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, teamId, cyclesEnabled]);
+  const openCycles = openCyclesState?.teamId === teamId ? openCyclesState.cycles : [];
+  const cyclesLoading = cyclesEnabled && openCyclesState?.teamId !== teamId;
+
   useEffect(() => {
     if (!projectId || milestonesByProjectId.has(projectId)) return;
     let cancelled = false;
@@ -245,6 +274,7 @@ function CreateIssueForm({
     setStateId("");
     setAssigneeAccountId("");
     setSelectedLabelIds([]);
+    setCycleId("");
     if (projectId) {
       const nextAssignable = filterAssignableProjectsForTeam(allProjects, nextTeamId);
       if (!nextAssignable.some((project) => project.id === projectId)) {
@@ -300,6 +330,7 @@ function CreateIssueForm({
         parentId: defaults.parentId ?? null,
         projectId: projectId || null,
         projectMilestoneId: projectId && projectMilestoneId ? projectMilestoneId : null,
+        ...(cyclesEnabled && cycleId ? { cycleId } : {}),
       });
 
       bumpIssuesRevision();
@@ -482,6 +513,28 @@ function CreateIssueForm({
           ))}
         </Select>
       </div>
+
+      {cyclesEnabled ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select
+            label="Cykl"
+            value={cycleId}
+            disabled={submitting || cyclesLoading}
+            onChange={(event) => {
+              setCycleId(event.target.value);
+              setSubmitError(null);
+            }}
+          >
+            <option value="">{cyclesLoading ? "Wczytywanie cykli…" : "Bez cyklu"}</option>
+            {cyclesLoading && cycleId ? <option value={cycleId}>Wybrany cykl</option> : null}
+            {openCycles.map((cycle) => (
+              <option key={cycle.id} value={cycle.id}>
+                {formatCycleOptionLabel(cycle, todayYmd)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      ) : null}
 
       {labels.length > 0 ? (
         <div className="flex flex-col gap-1.5">

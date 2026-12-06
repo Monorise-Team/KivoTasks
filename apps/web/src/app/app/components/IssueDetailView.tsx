@@ -3,6 +3,7 @@
 import {
   ApiError,
   ISSUE_RELATION_VIEW_TYPES,
+  type Cycle,
   type IssueAttachment,
   type IssueDetail,
   type IssueListItem,
@@ -66,6 +67,7 @@ import {
 } from "react";
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatAttachmentMarkdown, insertTextAtCursor, resolveUploadedFileName } from "../attachments-ui";
+import { formatCycleName, formatCycleOptionLabel } from "../cycle-ui";
 import {
   ISSUE_RELATION_LABELS,
   LINEAR_PRIORITY_OPTIONS,
@@ -246,6 +248,38 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
       cancelled = true;
     };
   }, [client, issueTeamId]);
+
+  // Otwarte cykle zespołu do pola „Cykl” (tylko gdy zespół ma włączone cykle)
+  const teamCyclesEnabled = team?.cyclesEnabled ?? false;
+  const [openCyclesState, setOpenCyclesState] = useState<{
+    readonly teamId: string;
+    readonly cycles: readonly Cycle[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!issueTeamId || !teamCyclesEnabled) return;
+    let cancelled = false;
+    client.cycles
+      .list(issueTeamId, { status: "active" })
+      .then((res) => {
+        if (cancelled) return;
+        setOpenCyclesState({ teamId: issueTeamId, cycles: res.items });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Pole cyklu jest opcjonalne; błąd pokazuje tylko bieżący cykl zadania
+        setOpenCyclesState({ teamId: issueTeamId, cycles: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client, issueTeamId, teamCyclesEnabled]);
+
+  const openCycles = useMemo(
+    () => (openCyclesState && openCyclesState.teamId === issueTeamId ? openCyclesState.cycles : []),
+    [openCyclesState, issueTeamId],
+  );
+  const openCyclesLoading = teamCyclesEnabled && openCyclesState?.teamId !== issueTeamId;
 
   const issueProjectId = issue?.project?.id ?? null;
 
@@ -1382,6 +1416,53 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
               <p className="text-sm font-medium text-text-primary">{issue.milestone?.name ?? "Bez kamienia"}</p>
             )}
           </div>
+
+          {/* Cykl zespołu */}
+          {teamCyclesEnabled || issue.cycle ? (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="detail-cycle-select" className="text-sm text-text-secondary">
+                  Cykl
+                </label>
+                {issue.cycle && team ? (
+                  <Link
+                    href={APP_PATHS.cycleDetail(team.key, issue.cycle.id)}
+                    className="text-xs font-medium text-link hover:underline"
+                  >
+                    Otwórz cykl
+                  </Link>
+                ) : null}
+              </div>
+              {canWrite && teamCyclesEnabled ? (
+                <Select
+                  id="detail-cycle-select"
+                  value={issue.cycle?.id ?? ""}
+                  disabled={savingField === "cycle" || openCyclesLoading}
+                  onChange={(event) => {
+                    const nextCycleId = event.target.value || null;
+                    if (nextCycleId === (issue.cycle?.id ?? null)) return;
+                    void applyPatch("cycle", { cycleId: nextCycleId });
+                  }}
+                >
+                  <option value="">Bez cyklu</option>
+                  {issue.cycle && !openCycles.some((cycle) => cycle.id === issue.cycle?.id) ? (
+                    <option value={issue.cycle.id}>
+                      {openCyclesLoading ? formatCycleName(issue.cycle) : `${formatCycleName(issue.cycle)} (zamknięty)`}
+                    </option>
+                  ) : null}
+                  {openCycles.map((cycle) => (
+                    <option key={cycle.id} value={cycle.id}>
+                      {formatCycleOptionLabel(cycle, todayYmd)}
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                <p className="text-sm font-medium text-text-primary">
+                  {issue.cycle ? formatCycleName(issue.cycle) : "Bez cyklu"}
+                </p>
+              )}
+            </div>
+          ) : null}
 
           {/* Etykiety (wiele) */}
           <div className="flex flex-col gap-2">

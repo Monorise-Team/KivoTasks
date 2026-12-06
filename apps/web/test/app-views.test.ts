@@ -20,6 +20,7 @@ import {
   resolveAccessDenialMessage,
   sanitizeReturnTo,
   suggestTeamKey,
+  teamKeyFromRoute,
 } from "@/app/app/app-views";
 
 describe("rozpoznawanie widoku z fragmentu adresu (hash)", () => {
@@ -75,6 +76,28 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(APP_PATHS.projectIssues("proj-1")).toBe("/projects/proj-1/issues");
     expect(parseAppRoute("/appearance")).toEqual({ kind: "appearance" });
     expect(parseAppRoute("/nieistnieje/cos")).toEqual({ kind: "unknown" });
+  });
+
+  it("rozpoznaje trasy cykli i klucz zespołu na każdej stronie zespołu", () => {
+    const cycleId = "01950000-0000-7000-8000-000000000077";
+    expect(parseAppRoute("/teams/mag/cycles")).toEqual({ kind: "team-cycles", teamKey: "MAG" });
+    expect(parseAppRoute(`/app/teams/MAG/cycles/${cycleId}`)).toEqual({
+      kind: "cycle-detail",
+      teamKey: "MAG",
+      cycleId,
+    });
+    expect(parseAppRoute(`/teams/MAG/cycles/${cycleId}/board`)).toEqual({
+      kind: "cycle-board",
+      teamKey: "MAG",
+      cycleId,
+    });
+    expect(parseAppRoute(`/teams/MAG/cycles/${cycleId}/inne`)).toEqual({ kind: "unknown" });
+    expect(APP_PATHS.teamCycles("MAG")).toBe("/teams/MAG/cycles");
+    expect(APP_PATHS.cycleBoard("MAG", cycleId)).toBe(`/teams/MAG/cycles/${cycleId}/board`);
+
+    expect(teamKeyFromRoute(parseAppRoute(`/teams/mag/cycles/${cycleId}`))).toBe("MAG");
+    expect(teamKeyFromRoute(parseAppRoute("/teams/ops/settings"))).toBe("OPS");
+    expect(teamKeyFromRoute(parseAppRoute("/projects"))).toBeNull();
   });
 
   it("proponuje i waliduje klucze zespołów (2 do 5 wielkich liter A-Z)", () => {

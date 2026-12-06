@@ -175,15 +175,23 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
       return nextName ? `${actor} ustawia kamień milowy ${nextName}` : `${actor} odpina kamień milowy`;
     }
     case "CYCLE_CHANGED": {
-      const nextName = readString(after, "name");
-      const nextNumber = readNumber(after, "number");
-      const label = nextName ?? (nextNumber !== null ? `Cykl ${nextNumber}` : null);
-      if (label) {
-        return event.actorAccountId === null
-          ? `${actor} przenosi do cyklu ${label}`
-          : `${actor} przypisuje cykl ${label}`;
+      // „do cyklu 3” albo „do cyklu „Sprint wiosenny””; zdarzenia bez osoby to automat cykli
+      const cycleRef = (value: Record<string, unknown> | null | undefined): string | null => {
+        const name = readString(value, "name")?.trim();
+        if (name) return `„${name}”`;
+        const number = readNumber(value, "number");
+        return number !== null ? String(number) : null;
+      };
+      const isSystem = event.actorAccountId === null;
+      const next = cycleRef(after);
+      if (next) {
+        return isSystem ? `${actor} przenosi zadanie do cyklu ${next}` : `${actor} dodaje do cyklu ${next}`;
       }
-      return `${actor} odpina cykl`;
+      const previous = cycleRef(before);
+      if (previous) {
+        return isSystem ? `${actor} wyjmuje zadanie z cyklu ${previous}` : `${actor} usuwa z cyklu ${previous}`;
+      }
+      return `${actor} usuwa z cyklu`;
     }
   }
 }
