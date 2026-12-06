@@ -456,6 +456,23 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(() => CreateProjectInput.parse({ name: "a".repeat(81), teamIds: [SAMPLE_UUID] })).toThrow();
     expect(() => CreateProjectInput.parse({ name: "Ok", teamIds: [] })).toThrow();
     expect(() => CreateProjectInput.parse({ name: "Ok", teamIds: [SAMPLE_UUID, SAMPLE_UUID] })).toThrow();
+    expect(() => CreateProjectInput.parse({ name: "Ok", teamIds: [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()] })).toThrow();
+    expect(() =>
+      CreateProjectInput.parse({
+        name: "Ok",
+        teamIds: [SAMPLE_UUID],
+        memberAccountIds: [SECOND_UUID, SECOND_UUID.toUpperCase()],
+      }),
+    ).toThrow();
+    const upperNormalized = CreateProjectInput.parse({
+      name: "Wielkie litery UUID",
+      teamIds: [SAMPLE_UUID.toUpperCase()],
+      leadAccountId: SECOND_UUID.toUpperCase(),
+      memberAccountIds: [SECOND_UUID.toUpperCase()],
+    });
+    expect(upperNormalized.teamIds).toEqual([SAMPLE_UUID]);
+    expect(upperNormalized.leadAccountId).toBe(SECOND_UUID);
+    expect(upperNormalized.memberAccountIds).toEqual([SECOND_UUID]);
     expect(() =>
       CreateProjectInput.parse({
         name: "Ok",

@@ -7,6 +7,8 @@ export {
   IssueRelationType,
   Prisma,
   PrismaClient,
+  ProjectHealth,
+  ProjectStatus,
   WorkflowStateCategory,
 } from "./generated/prisma/client.js";
 export type * from "./generated/prisma/models.js";

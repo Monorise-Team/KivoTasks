@@ -966,16 +966,24 @@ export const ProjectMembersList = z.object({
 });
 export type ProjectMembersList = z.infer<typeof ProjectMembersList>;
 
+const NormalizedUuid = (message: string) => z.uuid(message).transform((value) => value.toLowerCase());
+
 const ProjectTeamIds = z
-  .array(z.uuid("Podaj poprawny identyfikator zespołu"))
+  .array(NormalizedUuid("Podaj poprawny identyfikator zespołu"))
   .min(1, "Projekt musi mieć co najmniej jeden zespół")
   .max(100, "Projekt może mieć najwyżej 100 zespołów")
-  .refine((ids) => new Set(ids).size === ids.length, "Lista zespołów nie może zawierać duplikatów");
+  .refine(
+    (ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length,
+    "Lista zespołów nie może zawierać duplikatów",
+  );
 
 const ProjectMemberAccountIds = z
-  .array(z.uuid("Podaj poprawny identyfikator członka projektu"))
+  .array(NormalizedUuid("Podaj poprawny identyfikator członka projektu"))
   .max(200, "Projekt może mieć najwyżej 200 członków")
-  .refine((ids) => new Set(ids).size === ids.length, "Lista członków nie może zawierać duplikatów");
+  .refine(
+    (ids) => new Set(ids.map((id) => id.toLowerCase())).size === ids.length,
+    "Lista członków nie może zawierać duplikatów",
+  );
 
 export const CreateProjectInput = z
   .object({
@@ -993,7 +1001,7 @@ export const CreateProjectInput = z
       .optional(),
     color: ColorToken.default("blue"),
     status: ProjectStatus.default("PLANNED"),
-    leadAccountId: z.uuid("Podaj poprawny identyfikator osoby prowadzącej").nullable().optional(),
+    leadAccountId: NormalizedUuid("Podaj poprawny identyfikator osoby prowadzącej").nullable().optional(),
     startDate: DateOnlyString.nullable().optional(),
     targetDate: DateOnlyString.nullable().optional(),
     teamIds: ProjectTeamIds,
@@ -1022,7 +1030,7 @@ export const UpdateProjectInput = z
       .optional(),
     color: ColorToken.optional(),
     status: ProjectStatus.optional(),
-    leadAccountId: z.uuid("Podaj poprawny identyfikator osoby prowadzącej").nullable().optional(),
+    leadAccountId: NormalizedUuid("Podaj poprawny identyfikator osoby prowadzącej").nullable().optional(),
     startDate: DateOnlyString.nullable().optional(),
     targetDate: DateOnlyString.nullable().optional(),
     sortOrder: z.number().finite().optional(),
@@ -1050,7 +1058,7 @@ export const UpdateProjectInput = z
 export type UpdateProjectInput = z.input<typeof UpdateProjectInput>;
 
 export const AddProjectMemberInput = z.object({
-  accountId: z.uuid("Podaj poprawny identyfikator konta"),
+  accountId: NormalizedUuid("Podaj poprawny identyfikator konta"),
 });
 export type AddProjectMemberInput = z.input<typeof AddProjectMemberInput>;
 
@@ -1127,7 +1135,7 @@ export type UpdateProjectUpdateInput = z.input<typeof UpdateProjectUpdateInput>;
 
 export const ProjectListQuery = z.object({
   status: ProjectStatus.optional(),
-  teamId: z.uuid("Podaj poprawny identyfikator zespołu").optional(),
+  teamId: NormalizedUuid("Podaj poprawny identyfikator zespołu").optional(),
   includeArchived: BooleanQueryParam.default(false),
 });
 export type ProjectListQuery = z.input<typeof ProjectListQuery>;
