@@ -59,6 +59,7 @@ import { ProjectProgressDisplay, StateIcon } from "./IssueBadges";
 import { IssueRow } from "./IssueRow";
 
 const CATEGORY_COLORS: Record<WorkflowStateCategory, ColorToken> = {
+  TRIAGE: "gray",
   BACKLOG: "gray",
   UNSTARTED: "blue",
   STARTED: "yellow",

@@ -68,6 +68,11 @@ import {
   type UpdateWorkflowStateInput,
   type WorkflowState,
   type WorkflowStatesList,
+  type AcceptTriageInput,
+  type DeclineTriageInput,
+  type IntakeTeamsList,
+  type TeamTriageSettings,
+  type UpdateTeamTriageSettingsInput,
 } from "@kivotasks/contracts";
 
 export class ApiError extends Error {
@@ -116,6 +121,8 @@ function buildIssueListQuery(query?: IssueListQuery): string {
   if (query.projectId !== undefined) params.set("projectId", query.projectId);
   if (query.projectMilestoneId !== undefined) params.set("projectMilestoneId", query.projectMilestoneId);
   if (query.cycleId !== undefined) params.set("cycleId", query.cycleId);
+  if (query.triage !== undefined) params.set("triage", String(query.triage));
+  if (query.requester !== undefined) params.set("requester", query.requester);
   if (query.q !== undefined) params.set("q", query.q);
   if (query.includeCompleted !== undefined) params.set("includeCompleted", String(query.includeCompleted));
   if (query.sort !== undefined) params.set("sort", query.sort);
@@ -244,6 +251,13 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       update: (teamId: string, input: UpdateTeamInput) =>
         request<Team>("PATCH", `/teams/${encodeSegment(teamId)}`, input),
       members: (teamId: string) => request<TeamMembersList>("GET", `/teams/${encodeSegment(teamId)}/members`),
+      /** Ustawienia triage zespołu z liczbą czekających zgłoszeń (ADR-0108). */
+      getTriageSettings: (teamId: string) =>
+        request<TeamTriageSettings>("GET", `/teams/${encodeSegment(teamId)}/triage-settings`),
+      updateTriageSettings: (teamId: string, input: UpdateTeamTriageSettingsInput) =>
+        request<TeamTriageSettings>("PUT", `/teams/${encodeSegment(teamId)}/triage-settings`, input),
+      /** Zespoły z włączonym triage, do których mogę zgłaszać spoza zespołu (tylko klucz i nazwa). */
+      intake: () => request<IntakeTeamsList>("GET", "/intake-teams"),
     },
     states: {
       list: (teamId: string) => request<WorkflowStatesList>("GET", `/teams/${encodeSegment(teamId)}/states`),
@@ -300,6 +314,12 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       subscribe: (issueId: string) =>
         request<IssueSubscription>("PUT", `/issues/${encodeSegment(issueId)}/subscription`),
       unsubscribe: (issueId: string) => requestVoid("DELETE", `/issues/${encodeSegment(issueId)}/subscription`),
+      /** Przyjmuje zgłoszenie z kolejki triage do wskazanego statusu zespołu. */
+      acceptTriage: (issueId: string, input: AcceptTriageInput) =>
+        request<IssueDetail>("POST", `/issues/${encodeSegment(issueId)}/triage/accept`, input),
+      /** Odrzuca zgłoszenie albo oznacza je jako duplikat (`duplicateOfId`). */
+      declineTriage: (issueId: string, input: DeclineTriageInput) =>
+        request<IssueDetail>("POST", `/issues/${encodeSegment(issueId)}/triage/decline`, input),
     },
     attachments: {
       list: (issueId: string, query?: IssueAttachmentsQuery) =>
@@ -391,6 +411,7 @@ export {
   CYCLE_LIST_STATUSES,
   CYCLE_STATUSES,
   DEFAULT_WORKFLOW_STATES,
+  EDITABLE_WORKFLOW_STATE_CATEGORIES,
   INBOX_FILTERS,
   INBOX_ITEM_KINDS,
   ISSUE_EVENT_TYPES,
@@ -400,10 +421,16 @@ export {
   ISSUE_RELATION_TYPES,
   ISSUE_RELATION_VIEW_TYPES,
   ISSUE_SORT_OPTIONS,
+  ISSUE_VIEWER_ACCESS,
   PROJECT_HEALTHS,
   PROJECT_STATUSES,
   STORAGE_USAGE_STATES,
+  TRIAGE_DECLINE_REASONS,
+  TRIAGE_REQUEST_FIELDS,
+  TRIAGE_REQUESTS_PER_HOUR,
+  TRIAGE_WORKFLOW_STATE,
   WORKFLOW_STATE_CATEGORIES,
+  type AcceptTriageInput,
   type AddProjectMemberInput,
   type AttachmentContentType,
   type Capabilities,
@@ -430,7 +457,11 @@ export {
   type CycleListQuery,
   type CycleListStatus,
   type CycleStatus,
+  type DeclineTriageInput,
+  type EditableWorkflowStateCategory,
   type InboxFilter,
+  type IntakeTeam,
+  type IntakeTeamsList,
   type InboxIssueSummary,
   type InboxItem,
   type InboxItemKind,
@@ -467,6 +498,7 @@ export {
   type IssueSort,
   type IssueStateSummary,
   type IssueSubscription,
+  type IssueViewerAccess,
   type Label,
   type LabelsList,
   type Me,
@@ -494,9 +526,11 @@ export {
   type TeamCandidate,
   type TeamCandidatesList,
   type TeamCycleSettings,
+  type TeamTriageSettings,
   type TeamMember,
   type TeamMembersList,
   type TeamsList,
+  type TriageDeclineReason,
   type UpdateCycleInput,
   type UpdateInboxItemInput,
   type UpdateIssueCommentInput,
@@ -507,6 +541,7 @@ export {
   type UpdateProjectUpdateInput,
   type UpdateTeamCycleSettingsInput,
   type UpdateTeamInput,
+  type UpdateTeamTriageSettingsInput,
   type UpdateWorkflowStateInput,
   type WorkflowState,
   type WorkflowStateCategory,

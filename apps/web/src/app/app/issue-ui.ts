@@ -19,14 +19,16 @@ import {
 } from "@kivotasks/client";
 
 export const WORKFLOW_CATEGORY_ORDER: Record<WorkflowStateCategory, number> = {
-  BACKLOG: 0,
-  UNSTARTED: 1,
-  STARTED: 2,
-  COMPLETED: 3,
-  CANCELED: 4,
+  TRIAGE: 0,
+  BACKLOG: 1,
+  UNSTARTED: 2,
+  STARTED: 3,
+  COMPLETED: 4,
+  CANCELED: 5,
 };
 
 export const WORKFLOW_CATEGORY_LABELS: Record<WorkflowStateCategory, string> = {
+  TRIAGE: "Triage",
   BACKLOG: "Backlog",
   UNSTARTED: "Do zrobienia",
   STARTED: "W toku",
@@ -529,6 +531,7 @@ export function groupIssuesByState(
 }
 
 const CATEGORY_DEFAULT_COLORS: Record<WorkflowStateCategory, ColorToken> = {
+  TRIAGE: "gray",
   BACKLOG: "gray",
   UNSTARTED: "blue",
   STARTED: "yellow",

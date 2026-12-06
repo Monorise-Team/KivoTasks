@@ -2300,7 +2300,8 @@ export const TeamScalarFieldEnum = {
   cycleDurationWeeks: 'cycleDurationWeeks',
   cycleStartWeekday: 'cycleStartWeekday',
   cycleUpcomingCount: 'cycleUpcomingCount',
-  nextCycleNumber: 'nextCycleNumber'
+  nextCycleNumber: 'nextCycleNumber',
+  triageEnabled: 'triageEnabled'
 } as const
 
 export type TeamScalarFieldEnum = (typeof TeamScalarFieldEnum)[keyof typeof TeamScalarFieldEnum]
@@ -2352,6 +2353,7 @@ export const IssueScalarFieldEnum = {
   projectId: 'projectId',
   projectMilestoneId: 'projectMilestoneId',
   cycleId: 'cycleId',
+  requesterAccountId: 'requesterAccountId',
   sortOrder: 'sortOrder',
   startedAt: 'startedAt',
   completedAt: 'completedAt',

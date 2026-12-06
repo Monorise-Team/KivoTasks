@@ -59,6 +59,7 @@ export type TeamMinAggregateOutputType = {
   cycleStartWeekday: number | null
   cycleUpcomingCount: number | null
   nextCycleNumber: number | null
+  triageEnabled: boolean | null
 }
 
 export type TeamMaxAggregateOutputType = {
@@ -76,6 +77,7 @@ export type TeamMaxAggregateOutputType = {
   cycleStartWeekday: number | null
   cycleUpcomingCount: number | null
   nextCycleNumber: number | null
+  triageEnabled: boolean | null
 }
 
 export type TeamCountAggregateOutputType = {
@@ -93,6 +95,7 @@ export type TeamCountAggregateOutputType = {
   cycleStartWeekday: number
   cycleUpcomingCount: number
   nextCycleNumber: number
+  triageEnabled: number
   _all: number
 }
 
@@ -130,6 +133,7 @@ export type TeamMinAggregateInputType = {
   cycleStartWeekday?: true
   cycleUpcomingCount?: true
   nextCycleNumber?: true
+  triageEnabled?: true
 }
 
 export type TeamMaxAggregateInputType = {
@@ -147,6 +151,7 @@ export type TeamMaxAggregateInputType = {
   cycleStartWeekday?: true
   cycleUpcomingCount?: true
   nextCycleNumber?: true
+  triageEnabled?: true
 }
 
 export type TeamCountAggregateInputType = {
@@ -164,6 +169,7 @@ export type TeamCountAggregateInputType = {
   cycleStartWeekday?: true
   cycleUpcomingCount?: true
   nextCycleNumber?: true
+  triageEnabled?: true
   _all?: true
 }
 
@@ -268,6 +274,7 @@ export type TeamGroupByOutputType = {
   cycleStartWeekday: number
   cycleUpcomingCount: number
   nextCycleNumber: number
+  triageEnabled: boolean
   _count: TeamCountAggregateOutputType | null
   _avg: TeamAvgAggregateOutputType | null
   _sum: TeamSumAggregateOutputType | null
@@ -308,6 +315,7 @@ export type TeamWhereInput = {
   cycleStartWeekday?: Prisma.IntFilter<"Team"> | number
   cycleUpcomingCount?: Prisma.IntFilter<"Team"> | number
   nextCycleNumber?: Prisma.IntFilter<"Team"> | number
+  triageEnabled?: Prisma.BoolFilter<"Team"> | boolean
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
@@ -330,6 +338,7 @@ export type TeamOrderByWithRelationInput = {
   cycleStartWeekday?: Prisma.SortOrder
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
+  triageEnabled?: Prisma.SortOrder
   workflowStates?: Prisma.WorkflowStateOrderByRelationAggregateInput
   labels?: Prisma.LabelOrderByRelationAggregateInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
@@ -357,6 +366,7 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   cycleStartWeekday?: Prisma.IntFilter<"Team"> | number
   cycleUpcomingCount?: Prisma.IntFilter<"Team"> | number
   nextCycleNumber?: Prisma.IntFilter<"Team"> | number
+  triageEnabled?: Prisma.BoolFilter<"Team"> | boolean
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
@@ -379,6 +389,7 @@ export type TeamOrderByWithAggregationInput = {
   cycleStartWeekday?: Prisma.SortOrder
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
+  triageEnabled?: Prisma.SortOrder
   _count?: Prisma.TeamCountOrderByAggregateInput
   _avg?: Prisma.TeamAvgOrderByAggregateInput
   _max?: Prisma.TeamMaxOrderByAggregateInput
@@ -404,6 +415,7 @@ export type TeamScalarWhereWithAggregatesInput = {
   cycleStartWeekday?: Prisma.IntWithAggregatesFilter<"Team"> | number
   cycleUpcomingCount?: Prisma.IntWithAggregatesFilter<"Team"> | number
   nextCycleNumber?: Prisma.IntWithAggregatesFilter<"Team"> | number
+  triageEnabled?: Prisma.BoolWithAggregatesFilter<"Team"> | boolean
 }
 
 export type TeamCreateInput = {
@@ -421,6 +433,7 @@ export type TeamCreateInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -443,6 +456,7 @@ export type TeamUncheckedCreateInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -465,6 +479,7 @@ export type TeamUpdateInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -487,6 +502,7 @@ export type TeamUncheckedUpdateInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -509,6 +525,7 @@ export type TeamCreateManyInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
 }
 
 export type TeamUpdateManyMutationInput = {
@@ -526,6 +543,7 @@ export type TeamUpdateManyMutationInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type TeamUncheckedUpdateManyInput = {
@@ -543,6 +561,7 @@ export type TeamUncheckedUpdateManyInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type TeamOrganizationIdIdCompoundUniqueInput = {
@@ -570,6 +589,7 @@ export type TeamCountOrderByAggregateInput = {
   cycleStartWeekday?: Prisma.SortOrder
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
+  triageEnabled?: Prisma.SortOrder
 }
 
 export type TeamAvgOrderByAggregateInput = {
@@ -596,6 +616,7 @@ export type TeamMaxOrderByAggregateInput = {
   cycleStartWeekday?: Prisma.SortOrder
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
+  triageEnabled?: Prisma.SortOrder
 }
 
 export type TeamMinOrderByAggregateInput = {
@@ -613,6 +634,7 @@ export type TeamMinOrderByAggregateInput = {
   cycleStartWeekday?: Prisma.SortOrder
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
+  triageEnabled?: Prisma.SortOrder
 }
 
 export type TeamSumOrderByAggregateInput = {
@@ -730,6 +752,7 @@ export type TeamCreateWithoutWorkflowStatesInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
@@ -751,6 +774,7 @@ export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
@@ -788,6 +812,7 @@ export type TeamUpdateWithoutWorkflowStatesInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
@@ -809,6 +834,7 @@ export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
@@ -830,6 +856,7 @@ export type TeamCreateWithoutLabelsInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
@@ -851,6 +878,7 @@ export type TeamUncheckedCreateWithoutLabelsInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
@@ -888,6 +916,7 @@ export type TeamUpdateWithoutLabelsInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
@@ -909,6 +938,7 @@ export type TeamUncheckedUpdateWithoutLabelsInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
@@ -930,6 +960,7 @@ export type TeamCreateWithoutIssuesInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
@@ -951,6 +982,7 @@ export type TeamUncheckedCreateWithoutIssuesInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
@@ -988,6 +1020,7 @@ export type TeamUpdateWithoutIssuesInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
@@ -1009,6 +1042,7 @@ export type TeamUncheckedUpdateWithoutIssuesInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
@@ -1030,6 +1064,7 @@ export type TeamCreateWithoutProjectTeamsInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -1051,6 +1086,7 @@ export type TeamUncheckedCreateWithoutProjectTeamsInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -1088,6 +1124,7 @@ export type TeamUpdateWithoutProjectTeamsInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -1109,6 +1146,7 @@ export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -1130,6 +1168,7 @@ export type TeamCreateWithoutCyclesInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -1151,6 +1190,7 @@ export type TeamUncheckedCreateWithoutCyclesInput = {
   cycleStartWeekday?: number
   cycleUpcomingCount?: number
   nextCycleNumber?: number
+  triageEnabled?: boolean
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -1188,6 +1228,7 @@ export type TeamUpdateWithoutCyclesInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -1209,6 +1250,7 @@ export type TeamUncheckedUpdateWithoutCyclesInput = {
   cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -1297,6 +1339,7 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   cycleStartWeekday?: boolean
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
+  triageEnabled?: boolean
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
   issues?: boolean | Prisma.Team$issuesArgs<ExtArgs>
@@ -1320,6 +1363,7 @@ export type TeamSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   cycleStartWeekday?: boolean
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
+  triageEnabled?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1337,6 +1381,7 @@ export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   cycleStartWeekday?: boolean
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
+  triageEnabled?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectScalar = {
@@ -1354,9 +1399,10 @@ export type TeamSelectScalar = {
   cycleStartWeekday?: boolean
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
+  triageEnabled?: boolean
 }
 
-export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt" | "coreVersion" | "cyclesEnabled" | "cycleDurationWeeks" | "cycleStartWeekday" | "cycleUpcomingCount" | "nextCycleNumber", ExtArgs["result"]["team"]>
+export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt" | "coreVersion" | "cyclesEnabled" | "cycleDurationWeeks" | "cycleStartWeekday" | "cycleUpcomingCount" | "nextCycleNumber" | "triageEnabled", ExtArgs["result"]["team"]>
 export type TeamInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
@@ -1422,6 +1468,10 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      * Kolejny numer cyklu do przydzielenia pod blokadą zespołu.
      */
     nextCycleNumber: number
+    /**
+     * Zespół przyjmuje zgłoszenia od osób spoza zespołu do kolejki triage (etap 3c-3, ADR-0108).
+     */
+    triageEnabled: boolean
   }, ExtArgs["result"]["team"]>
   composites: {}
 }
@@ -1864,6 +1914,7 @@ export interface TeamFieldRefs {
   readonly cycleStartWeekday: Prisma.FieldRef<"Team", 'Int'>
   readonly cycleUpcomingCount: Prisma.FieldRef<"Team", 'Int'>
   readonly nextCycleNumber: Prisma.FieldRef<"Team", 'Int'>
+  readonly triageEnabled: Prisma.FieldRef<"Team", 'Boolean'>
 }
     
 

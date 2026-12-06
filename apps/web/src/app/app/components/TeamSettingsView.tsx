@@ -2,10 +2,11 @@
 
 import {
   ApiError,
-  WORKFLOW_STATE_CATEGORIES,
+  EDITABLE_WORKFLOW_STATE_CATEGORIES,
   type ColorToken,
   type Label,
   type WorkflowState,
+  type EditableWorkflowStateCategory,
   type WorkflowStateCategory,
 } from "@kivotasks/client";
 import {
@@ -113,7 +114,7 @@ function TeamSettingsBody({
   const [editStateColor, setEditStateColor] = useState<ColorToken>("blue");
 
   const [newStateName, setNewStateName] = useState("");
-  const [newStateCategory, setNewStateCategory] = useState<WorkflowStateCategory>("STARTED");
+  const [newStateCategory, setNewStateCategory] = useState<EditableWorkflowStateCategory>("STARTED");
   const [newStateColor, setNewStateColor] = useState<ColorToken>("blue");
   const [addingState, setAddingState] = useState(false);
   const [archiveStateTarget, setArchiveStateTarget] = useState<WorkflowState | null>(null);
@@ -249,7 +250,8 @@ function TeamSettingsBody({
     try {
       const updated = await client.states.update(team.id, stateId, {
         name: trimmed,
-        category: editStateCategory,
+        // Kategorii statusu triage nie zmienia się tutaj (zarządzają nim ustawienia triage zespołu)
+        category: editStateCategory === "TRIAGE" ? undefined : editStateCategory,
         color: editStateColor,
       });
       setStates((prev) => prev.map((item) => (item.id === stateId ? updated : item)));
@@ -518,10 +520,13 @@ function TeamSettingsBody({
                             <Select
                               label="Kategoria"
                               value={editStateCategory}
-                              disabled={busyRow}
+                              disabled={busyRow || editStateCategory === "TRIAGE"}
                               onChange={(event) => setEditStateCategory(event.target.value as WorkflowStateCategory)}
                             >
-                              {WORKFLOW_STATE_CATEGORIES.map((category) => (
+                              {(editStateCategory === "TRIAGE"
+                                ? (["TRIAGE"] as const)
+                                : EDITABLE_WORKFLOW_STATE_CATEGORIES
+                              ).map((category) => (
                                 <option key={category} value={category}>
                                   {WORKFLOW_CATEGORY_LABELS[category]}
                                 </option>
@@ -634,9 +639,9 @@ function TeamSettingsBody({
                     label="Kategoria"
                     value={newStateCategory}
                     disabled={addingState}
-                    onChange={(event) => setNewStateCategory(event.target.value as WorkflowStateCategory)}
+                    onChange={(event) => setNewStateCategory(event.target.value as EditableWorkflowStateCategory)}
                   >
-                    {WORKFLOW_STATE_CATEGORIES.map((category) => (
+                    {EDITABLE_WORKFLOW_STATE_CATEGORIES.map((category) => (
                       <option key={category} value={category}>
                         {WORKFLOW_CATEGORY_LABELS[category]}
                       </option>

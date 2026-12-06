@@ -7529,7 +7529,14 @@
             "maxLength": 40
           },
           "category": {
-            "$ref": "#/components/schemas/WorkflowStateCategory"
+            "type": "string",
+            "enum": [
+              "BACKLOG",
+              "UNSTARTED",
+              "STARTED",
+              "COMPLETED",
+              "CANCELED"
+            ]
           },
           "color": {
             "$ref": "#/components/schemas/ColorToken"
@@ -7843,7 +7850,9 @@
         "enum": [
           "ASSIGNED",
           "MENTIONED",
-          "COMMENTED"
+          "COMMENTED",
+          "TRIAGE_ACCEPTED",
+          "TRIAGE_DECLINED"
         ]
       },
       "InboxItemList": {
@@ -8345,6 +8354,12 @@
           "creatorAccountId": {
             "type": "string"
           },
+          "requesterAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "dueDate": {
             "type": [
               "string",
@@ -8462,6 +8477,13 @@
           },
           "isSubscribed": {
             "type": "boolean"
+          },
+          "viewerAccess": {
+            "type": "string",
+            "enum": [
+              "TEAM",
+              "REQUESTER"
+            ]
           }
         },
         "required": [
@@ -8476,6 +8498,7 @@
           "priority",
           "assigneeAccountId",
           "creatorAccountId",
+          "requesterAccountId",
           "dueDate",
           "estimate",
           "parentId",
@@ -8493,7 +8516,8 @@
           "parent",
           "children",
           "relations",
-          "isSubscribed"
+          "isSubscribed",
+          "viewerAccess"
         ]
       },
       "IssueDetailResponse": {
@@ -8610,7 +8634,9 @@
           "ATTACHMENT_REMOVED",
           "PROJECT_CHANGED",
           "MILESTONE_CHANGED",
-          "CYCLE_CHANGED"
+          "CYCLE_CHANGED",
+          "TRIAGE_ACCEPTED",
+          "TRIAGE_DECLINED"
         ]
       },
       "IssueLabelSummary": {
@@ -8678,6 +8704,12 @@
           },
           "creatorAccountId": {
             "type": "string"
+          },
+          "requesterAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "dueDate": {
             "type": [
@@ -8779,6 +8811,7 @@
           "priority",
           "assigneeAccountId",
           "creatorAccountId",
+          "requesterAccountId",
           "dueDate",
           "estimate",
           "parentId",
@@ -9884,6 +9917,9 @@
           "cyclesEnabled": {
             "type": "boolean"
           },
+          "triageEnabled": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -9904,6 +9940,7 @@
           "name",
           "nextIssueNumber",
           "cyclesEnabled",
+          "triageEnabled",
           "createdAt",
           "updatedAt",
           "archivedAt"
@@ -10510,7 +10547,14 @@
             "maxLength": 40
           },
           "category": {
-            "$ref": "#/components/schemas/WorkflowStateCategory"
+            "type": "string",
+            "enum": [
+              "BACKLOG",
+              "UNSTARTED",
+              "STARTED",
+              "COMPLETED",
+              "CANCELED"
+            ]
           },
           "color": {
             "$ref": "#/components/schemas/ColorToken"
@@ -10570,6 +10614,7 @@
       "WorkflowStateCategory": {
         "type": "string",
         "enum": [
+          "TRIAGE",
           "BACKLOG",
           "UNSTARTED",
           "STARTED",

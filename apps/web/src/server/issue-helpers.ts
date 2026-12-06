@@ -43,7 +43,7 @@ export interface IssueLifecycleTimestamps {
 
 /**
  * Wylicza automatyczne znaczniki czasu `startedAt`, `completedAt` i `canceledAt` na podstawie
- * kategorii statusu obiegu. Przy powrocie do `BACKLOG`/`UNSTARTED` wszystkie trzy pola są zerowane.
+ * kategorii statusu obiegu. Przy powrocie do `TRIAGE`/`BACKLOG`/`UNSTARTED` wszystkie trzy pola są zerowane.
  */
 export function computeStateTimestamps(
   category: WorkflowStateCategory,
@@ -51,6 +51,7 @@ export function computeStateTimestamps(
   now = new Date(),
 ): IssueLifecycleTimestamps {
   switch (category) {
+    case "TRIAGE":
     case "BACKLOG":
     case "UNSTARTED":
       return { startedAt: null, completedAt: null, canceledAt: null };

@@ -118,6 +118,7 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
       name: "Magazyn",
       nextIssueNumber: 4,
       cyclesEnabled: false,
+      triageEnabled: false,
       createdAt: "2026-11-26T10:00:00.000Z",
       updatedAt: "2026-11-26T10:00:00.000Z",
       archivedAt: null,

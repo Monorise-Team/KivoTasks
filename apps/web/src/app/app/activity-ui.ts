@@ -193,6 +193,19 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
       }
       return `${actor} usuwa z cyklu`;
     }
+    case "TRIAGE_ACCEPTED": {
+      const stateName = readString(after, "stateName");
+      return stateName ? `${actor} przyjmuje zgłoszenie do statusu ${stateName}` : `${actor} przyjmuje zgłoszenie`;
+    }
+    case "TRIAGE_DECLINED": {
+      if (readString(after, "reason") === "DUPLICATE") {
+        const duplicateOf = readString(after, "duplicateOfIdentifier");
+        return duplicateOf
+          ? `${actor} oznacza zgłoszenie jako duplikat ${duplicateOf}`
+          : `${actor} oznacza zgłoszenie jako duplikat`;
+      }
+      return `${actor} odrzuca zgłoszenie`;
+    }
   }
 }
 
@@ -236,5 +249,9 @@ export function formatInboxKindText(kind: InboxItemKind, actorName: string | nul
       return `${actor} wspomina o Tobie w komentarzu`;
     case "COMMENTED":
       return `${actor} dodaje komentarz w obserwowanym zadaniu`;
+    case "TRIAGE_ACCEPTED":
+      return `${actor} przyjmuje Twoje zgłoszenie`;
+    case "TRIAGE_DECLINED":
+      return `${actor} odrzuca Twoje zgłoszenie`;
   }
 }

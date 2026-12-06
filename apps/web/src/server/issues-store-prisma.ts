@@ -89,6 +89,7 @@ function serializeTeam(row: {
   name: string;
   nextIssueNumber: number;
   cyclesEnabled: boolean;
+  triageEnabled: boolean;
   createdAt: Date;
   updatedAt: Date;
   archivedAt: Date | null;
@@ -100,6 +101,7 @@ function serializeTeam(row: {
     name: row.name,
     nextIssueNumber: row.nextIssueNumber,
     cyclesEnabled: row.cyclesEnabled,
+    triageEnabled: row.triageEnabled,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
@@ -226,6 +228,7 @@ function serializeIssueListItem(row: HydratedListRow): IssueListItem {
     priority: row.priority,
     assigneeAccountId: row.assigneeAccountId,
     creatorAccountId: row.creatorAccountId,
+    requesterAccountId: row.requesterAccountId,
     dueDate: formatDateOnly(row.dueDate),
     estimate: row.estimate,
     parentId: row.parentId,
@@ -318,6 +321,7 @@ async function hydrateIssueDetail(
     children: row.children.map((child) => serializeIssueReference(child)),
     relations,
     isSubscribed: subRows[0]?.exists === true,
+    viewerAccess: "TEAM",
   };
 }
 
