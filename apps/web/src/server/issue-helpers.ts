@@ -157,18 +157,23 @@ export function toIssueRelationView(
 const IsoDateTimeSchema = z.iso.datetime();
 const DateYmdSchema = DateOnlyString;
 
+export type IssueListOrder = IssueSort | "triage";
+
+const ISSUE_LIST_ORDERS: readonly IssueListOrder[] = [...ISSUE_SORT_OPTIONS, "triage"];
+
 const IssueCursorSchema = z.discriminatedUnion("s", [
   z.object({ s: z.literal("updated"), u: IsoDateTimeSchema, id: z.uuid() }),
   z.object({ s: z.literal("created"), c: IsoDateTimeSchema, id: z.uuid() }),
   z.object({ s: z.literal("priority"), p: z.number().int().min(1).max(5), u: IsoDateTimeSchema, id: z.uuid() }),
   z.object({ s: z.literal("dueDate"), d: DateYmdSchema.nullable(), u: IsoDateTimeSchema, id: z.uuid() }),
   z.object({ s: z.literal("manual"), o: z.number().finite(), id: z.uuid() }),
+  z.object({ s: z.literal("triage"), c: IsoDateTimeSchema, id: z.uuid() }),
 ]);
 
 export type IssueCursorPayload = z.infer<typeof IssueCursorSchema>;
 
 export function buildIssueCursorPayload(
-  sort: IssueSort,
+  sort: IssueListOrder,
   item: {
     id: string;
     priority: number;
@@ -189,6 +194,8 @@ export function buildIssueCursorPayload(
       return { s: "dueDate", d: item.dueDate, u: item.updatedAt, id: item.id };
     case "manual":
       return { s: "manual", o: item.sortOrder, id: item.id };
+    case "triage":
+      return { s: "triage", c: item.createdAt, id: item.id };
   }
 }
 
@@ -202,8 +209,8 @@ function invalidCursorError(): ApiFailure {
   ]);
 }
 
-export function decodeIssueCursor(cursor: string, expectedSort: IssueSort): IssueCursorPayload {
-  if (!BASE64URL_REGEX.test(cursor) || !ISSUE_SORT_OPTIONS.includes(expectedSort)) {
+export function decodeIssueCursor(cursor: string, expectedSort: IssueListOrder): IssueCursorPayload {
+  if (!BASE64URL_REGEX.test(cursor) || !ISSUE_LIST_ORDERS.includes(expectedSort)) {
     throw invalidCursorError();
   }
   let rawJson: unknown;

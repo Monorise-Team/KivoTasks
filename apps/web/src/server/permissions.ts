@@ -191,6 +191,11 @@ export function canWriteTeamIssues(snapshot: PermissionSnapshot, teamId: string)
   return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]), teamId);
 }
 
+/** Zwraca `true`, gdy osoba ma `issues.write` w co najmniej jednym zespole (albo w całej firmie). */
+export function hasAnyIssueWrite(snapshot: PermissionSnapshot): boolean {
+  return scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]).type !== "NONE";
+}
+
 /** Zwraca `true`, gdy osoba ma `teams.manage` na tym zespole. */
 export function canManageTeam(snapshot: PermissionSnapshot, teamId: string): boolean {
   return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]), teamId);

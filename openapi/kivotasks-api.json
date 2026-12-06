@@ -54,6 +54,10 @@
       "description": "Cykle zespołów i ustawienia cykli."
     },
     {
+      "name": "Triage",
+      "description": "Kolejka zgłoszeń zespołu, ustawienia triage oraz przyjmowanie i odrzucanie zgłoszeń."
+    },
+    {
       "name": "Comments",
       "description": "Komentarze w zadaniach, wzmianki (@mentions) i reakcje emoji."
     },
@@ -1111,6 +1115,76 @@
         }
       }
     },
+    "/api/v1/intake-teams": {
+      "get": {
+        "tags": [
+          "Triage"
+        ],
+        "operationId": "listIntakeTeams",
+        "summary": "Zespoły przyjmujące zgłoszenia do triage",
+        "description": "Zwraca aktywne zespoły z włączonym triage, w których zalogowana osoba nie ma jeszcze `kivotasks.issues.write` (wyłącznie `id`, `key`, `name`). Wymaga dostępu do produktu oraz `kivotasks.issues.write` o zakresie innym niż `NONE`.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista zespołów przyjmujących zgłoszenia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeTeamsListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/issues": {
       "get": {
         "tags": [
@@ -1118,7 +1192,7 @@
         ],
         "operationId": "listIssues",
         "summary": "Lista zadań z filtrami, sortowaniem i stronicowaniem kursorowym",
-        "description": "Zwraca stronę zadań wyłącznie z zespołów objętych uprawnieniem `kivotasks.issues.read`. Domyślnie ukrywa zadania ze statusami kategorii `COMPLETED` i `CANCELED` (chyba że podano `includeCompleted=true`, `stateId` lub odpowiadające `stateCategory`). Stronicowanie kursorowe przez `limit` (1-100) i `meta.nextCursor`.",
+        "description": "Zwraca stronę zadań z dostępnych zespołów (`kivotasks.issues.read` lub `issues.write`) albo własnych zgłoszeń triage (`requester=me`, z redakcją pól dla zespołów bez uprawnień). Domyślnie ukrywa zadania ze statusami kategorii `TRIAGE` (chyba że podano `triage=true`, `requester=me`, `stateId` lub `stateCategory=TRIAGE`) oraz `COMPLETED`/`CANCELED` (chyba że podano `includeCompleted=true`, `stateId` lub odpowiadające `stateCategory`). Dla `triage=true` sortuje od najstarszego (`created_at ASC, id ASC`). Stronicowanie kursorowe przez `limit` (1-100) i `meta.nextCursor`.",
         "security": [
           {
             "bearerAuth": []
@@ -1154,7 +1228,7 @@
             "name": "stateCategory",
             "in": "query",
             "required": false,
-            "description": "Filtr po kategorii statusu (`BACKLOG`, `UNSTARTED`, `STARTED`, `COMPLETED`, `CANCELED`).",
+            "description": "Filtr po kategorii statusu (`TRIAGE`, `BACKLOG`, `UNSTARTED`, `STARTED`, `COMPLETED`, `CANCELED`).",
             "schema": {
               "$ref": "#/components/schemas/WorkflowStateCategory"
             }
@@ -1276,6 +1350,29 @@
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 }
               ]
+            }
+          },
+          {
+            "name": "triage",
+            "in": "query",
+            "required": false,
+            "description": "Kolejka triage (`true`): tylko zadania w statusie kategorii `TRIAGE` z widocznych zespołów, od najstarszego.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "requester",
+            "in": "query",
+            "required": false,
+            "description": "Własne zgłoszenia triage (`me`): zgłoszenia zalogowanej osoby w aktywnych zespołach (z redakcją dla niewidocznych zespołów).",
+            "schema": {
+              "type": "string",
+              "const": "me"
             }
           },
           {
@@ -1409,8 +1506,8 @@
           "Issues"
         ],
         "operationId": "createIssue",
-        "summary": "Utworzenie zadania",
-        "description": "Tworzy zadanie w zespole z atomowo przydzielonym numerem (`KEY-number`). Wymaga `kivotasks.issues.write` dla zespołu (zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Domyślny status to pierwszy `BACKLOG`, w przeciwnym razie pierwszy `UNSTARTED`. Osoba przypisana musi być członkiem zespołu z aktywnym kontem.",
+        "summary": "Utworzenie zadania lub zgłoszenia do triage",
+        "description": "Tworzy zadanie w zespole z atomowo przydzielonym numerem (`KEY-number`). Wymaga `kivotasks.issues.write` dla zespołu (zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Gdy osoba ma `issues.write` w innym zespole, a zespół docelowy ma włączony triage, tworzy zgłoszenie w statusie `TRIAGE` (tylko `teamId`, `title`, `description`, `priority`, limit 30 zgłoszeń na godzinę, widok zgłaszającego).",
         "security": [
           {
             "bearerAuth": []
@@ -1421,7 +1518,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Dane nowego zadania.",
+          "description": "Dane nowego zadania lub zgłoszenia do triage.",
           "content": {
             "application/json": {
               "schema": {
@@ -1483,6 +1580,16 @@
           },
           "422": {
             "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Przekroczony limit zapytań (RATE_LIMITED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3309,6 +3416,254 @@
           },
           "404": {
             "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{issueId}/triage/accept": {
+      "post": {
+        "tags": [
+          "Triage"
+        ],
+        "operationId": "acceptTriageIssue",
+        "summary": "Przyjęcie zgłoszenia z kolejki triage",
+        "description": "Przenosi zgłoszenie ze statusu kategorii `TRIAGE` do wskazanego aktywnego statusu spoza `TRIAGE` (`kivotasks.issues.write` w zespole zadania), opcjonalnie ustawia przypisanie, priorytet, etykiety, cykl i projekt, zapisuje `TRIAGE_ACCEPTED` oraz powiadamia zgłaszającego w skrzynce.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "issueId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zadania (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Docelowy status spoza `TRIAGE` oraz opcjonalne pola zadania.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptTriageInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Przyjęte zadanie w pełnym widoku zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{issueId}/triage/decline": {
+      "post": {
+        "tags": [
+          "Triage"
+        ],
+        "operationId": "declineTriageIssue",
+        "summary": "Odrzucenie zgłoszenia z kolejki triage albo oznaczenie jako duplikat",
+        "description": "Przenosi zgłoszenie ze statusu `TRIAGE` do pierwszego aktywnego statusu `CANCELED` zespołu (`kivotasks.issues.write`), opcjonalnie dodaje komentarz i relację `DUPLICATE`, zapisuje `TRIAGE_DECLINED` oraz powiadamia zgłaszającego w skrzynce.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "issueId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zadania (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Opcjonalny komentarz i identyfikator zadania duplikowanego.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineTriageInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Odrzucone zadanie w pełnym widoku zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
             "content": {
               "application/json": {
                 "schema": {
@@ -6870,6 +7225,231 @@
           }
         }
       }
+    },
+    "/api/v1/teams/{teamId}/triage-settings": {
+      "get": {
+        "tags": [
+          "Triage"
+        ],
+        "operationId": "getTeamTriageSettings",
+        "summary": "Ustawienia triage zespołu",
+        "description": "Zwraca stan triage zespołu (`enabled`), identyfikator aktywnego statusu kategorii `TRIAGE` oraz liczbę oczekujących zgłoszeń.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bieżące ustawienia triage zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamTriageSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Triage"
+        ],
+        "operationId": "updateTeamTriageSettings",
+        "summary": "Włączenie albo wyłączenie triage zespołu",
+        "description": "Włącza albo wyłącza kolejkę triage zespołu (`kivotasks.teams.manage`). Włączenie przywraca albo tworzy status `TRIAGE` na pozycji 0; wyłączenie archiwizuje status `TRIAGE` i zwraca `409 CONFLICT`, gdy w kolejce czekają zgłoszenia.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Docelowy stan włączenia triage w zespole.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamTriageSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zapisane ustawienia triage zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamTriageSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6888,6 +7468,68 @@
       }
     },
     "schemas": {
+      "AcceptTriageInput": {
+        "type": "object",
+        "properties": {
+          "stateId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "assigneeAccountId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority": {
+            "$ref": "#/components/schemas/IssuePriority"
+          },
+          "labelIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "cycleId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "stateId"
+        ],
+        "additionalProperties": false
+      },
       "AddProjectMemberInput": {
         "type": "object",
         "properties": {
@@ -7678,6 +8320,22 @@
           "COMPLETED"
         ]
       },
+      "DeclineTriageInput": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "duplicateOfId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "additionalProperties": false
+      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -7949,6 +8607,58 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/InboxUnreadCount"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
+      "IntakeTeam": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name"
+        ]
+      },
+      "IntakeTeamsList": {
+        "type": "object",
+        "properties": {
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IntakeTeam"
+            }
+          }
+        },
+        "required": [
+          "teams"
+        ]
+      },
+      "IntakeTeamsListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IntakeTeamsList"
           },
           "meta": {
             "$ref": "#/components/schemas/ApiMeta"
@@ -8479,11 +9189,7 @@
             "type": "boolean"
           },
           "viewerAccess": {
-            "type": "string",
-            "enum": [
-              "TEAM",
-              "REQUESTER"
-            ]
+            "$ref": "#/components/schemas/IssueViewerAccess"
           }
         },
         "required": [
@@ -9052,6 +9758,13 @@
           "data",
           "meta",
           "error"
+        ]
+      },
+      "IssueViewerAccess": {
+        "type": "string",
+        "enum": [
+          "TEAM",
+          "REQUESTER"
         ]
       },
       "Label": {
@@ -10153,6 +10866,49 @@
           "error"
         ]
       },
+      "TeamTriageSettings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "stateId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pendingCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "enabled",
+          "stateId",
+          "pendingCount"
+        ]
+      },
+      "TeamTriageSettingsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TeamTriageSettings"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
       "TeamsList": {
         "type": "object",
         "properties": {
@@ -10536,6 +11292,17 @@
         },
         "required": [
           "key"
+        ]
+      },
+      "UpdateTeamTriageSettingsInput": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
         ]
       },
       "UpdateWorkflowStateInput": {

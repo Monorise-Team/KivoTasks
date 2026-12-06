@@ -13,6 +13,7 @@ import {
   type IssueActivityItem,
   type IssueComment,
   type IssueSubscription,
+  type IssueViewerAccess,
   type PaginatedResult,
 } from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
@@ -26,7 +27,8 @@ import {
 } from "./collaboration-helpers";
 import { listTeamMembersWithAccount, tryResolveOrganizationMemberNames, UNKNOWN_PERSON_NAME } from "./core-directory";
 import { getIssuesStore, type IssueLocation } from "./issues-store";
-import { canManageTeam, canReadTeamIssues, readableIssueTeamsFilter, requireAuthorizedSnapshot } from "./permissions";
+import { canManageTeam, readableIssueTeamsFilter, requireAuthorizedSnapshot } from "./permissions";
+import { resolveIssueViewerAccess } from "./triage-access";
 
 function queryParamsToRecord(searchParams: URLSearchParams): Record<string, string> {
   const record: Record<string, string> = {};
@@ -42,17 +44,22 @@ async function resolveVisibleIssue(
 ): Promise<{
   snapshot: Awaited<ReturnType<typeof requireAuthorizedSnapshot>>;
   issue: IssueLocation;
+  viewerAccess: IssueViewerAccess;
 }> {
   const snapshot = await requireAuthorizedSnapshot(caller);
   const issue = await getIssuesStore().findIssueLocationById(caller, issueId);
-  // 404 przed 403 dla zadań spoza zasięgu osoby
-  if (!issue || !canReadTeamIssues(snapshot, issue.teamId)) {
+  if (!issue) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
-  return { snapshot, issue };
+  // 404 przed 403 dla zadań spoza zasięgu osoby (uwzględnia wyjątek zgłaszającego triage)
+  const viewerAccess = resolveIssueViewerAccess(issue, readableIssueTeamsFilter(snapshot), caller.accountId);
+  if (!viewerAccess) {
+    throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
+  }
+  return { snapshot, issue, viewerAccess };
 }
 
-async function resolveValidMentions(organizationId: string, teamId: string, body: string): Promise<string[]> {
+export async function resolveValidMentions(organizationId: string, teamId: string, body: string): Promise<string[]> {
   const candidates = extractMentionAccountIds(body);
   if (candidates.length === 0) return [];
   const members = await listTeamMembersWithAccount(organizationId, teamId);
@@ -103,9 +110,10 @@ export async function listIssueComments(
 }
 
 export async function createIssueComment(caller: Caller, issueId: string, rawInput: unknown): Promise<IssueComment> {
-  const { issue } = await resolveVisibleIssue(caller, issueId);
+  const { issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
   const input = CreateIssueCommentInput.parse(rawInput);
-  const mentionedAccountIds = await resolveValidMentions(caller.organizationId, issue.teamId, input.body);
+  const mentionedAccountIds =
+    viewerAccess === "REQUESTER" ? [] : await resolveValidMentions(caller.organizationId, issue.teamId, input.body);
 
   const created = await getIssuesStore().createIssueComment(caller, {
     issueId: issue.id,
@@ -124,7 +132,7 @@ export async function updateIssueComment(
   commentId: string,
   rawInput: unknown,
 ): Promise<IssueComment> {
-  const { issue } = await resolveVisibleIssue(caller, issueId);
+  const { issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
   const store = getIssuesStore();
   const existing = await store.findCommentLocation(caller, issue.id, commentId);
   if (!existing || existing.deletedAt !== null) {
@@ -135,7 +143,8 @@ export async function updateIssueComment(
   }
 
   const input = UpdateIssueCommentInput.parse(rawInput);
-  const mentionedAccountIds = await resolveValidMentions(caller.organizationId, issue.teamId, input.body);
+  const mentionedAccountIds =
+    viewerAccess === "REQUESTER" ? [] : await resolveValidMentions(caller.organizationId, issue.teamId, input.body);
 
   const updated = await store.updateIssueComment(caller, {
     issueId: issue.id,
@@ -214,7 +223,7 @@ export async function listIssueActivity(
   issueId: string,
   searchParams: URLSearchParams,
 ): Promise<PaginatedResult<IssueActivityItem>> {
-  const { snapshot, issue } = await resolveVisibleIssue(caller, issueId);
+  const { snapshot, issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
   const readableTeamIds = readableIssueTeamsFilter(snapshot);
   const parsed = IssueActivityQuery.parse(queryParamsToRecord(searchParams));
   const cursor = parsed.cursor ? decodeActivityCursor(parsed.cursor) : undefined;
@@ -222,6 +231,7 @@ export async function listIssueActivity(
   const page = await getIssuesStore().listIssueActivity(caller, {
     issueId: issue.id,
     readableTeamIds,
+    viewerAccess,
     limit: parsed.limit,
     cursor,
   });

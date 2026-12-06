@@ -421,6 +421,7 @@ export interface IssueEventTeamRefs {
   readonly relatedIssueTeamId?: string | null;
   readonly parentBeforeTeamId?: string | null;
   readonly parentAfterTeamId?: string | null;
+  readonly duplicateOfTeamId?: string | null;
   readonly projectBeforeReadable?: boolean;
   readonly projectAfterReadable?: boolean;
   readonly milestoneBeforeReadable?: boolean;
@@ -560,6 +561,32 @@ export function redactIssueEvent<
       changed = true;
     }
     return changed ? { ...event, before: nextBefore, after: nextAfter } : event;
+  }
+
+  if (event.type === "TRIAGE_DECLINED") {
+    const after = event.after;
+    const hasDuplicateRef = Boolean(
+      after &&
+      (after.duplicateOfId !== null || after.duplicateOfIdentifier !== null || after.duplicateOfTeamId !== null) &&
+      (after.duplicateOfId !== undefined ||
+        after.duplicateOfIdentifier !== undefined ||
+        after.duplicateOfTeamId !== undefined),
+    );
+    if (after && hasDuplicateRef) {
+      const duplicateTeamId = refs?.duplicateOfTeamId ?? readTeamIdField(after, "duplicateOfTeamId");
+      if (!isReadableTeam(duplicateTeamId, readableTeamIds)) {
+        return {
+          ...event,
+          after: {
+            ...after,
+            duplicateOfId: null,
+            duplicateOfIdentifier: null,
+            duplicateOfTeamId: null,
+          },
+        };
+      }
+    }
+    return event;
   }
 
   return event;

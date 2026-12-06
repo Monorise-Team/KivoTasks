@@ -6,6 +6,7 @@
  * dzięki czemu Node 24 uruchamia generator OpenAPI bez dodatkowego kompilatora.
  */
 import {
+  AcceptTriageInput,
   AddProjectMemberInput,
   API_PREFIX,
   AssigneeFilter,
@@ -25,12 +26,14 @@ import {
   CycleFilter,
   CycleList,
   CycleListStatus,
+  DeclineTriageInput,
   Health,
   InboxFilter,
   InboxItem,
   InboxItemList,
   InboxReadAllResult,
   InboxUnreadCount,
+  IntakeTeamsList,
   IssueActivityList,
   IssueAttachment,
   IssueAttachmentList,
@@ -64,6 +67,7 @@ import {
   TeamCycleSettings,
   TeamMembersList,
   TeamsList,
+  TeamTriageSettings,
   UpdateCycleInput,
   UpdateInboxItemInput,
   UpdateIssueCommentInput,
@@ -74,6 +78,7 @@ import {
   UpdateProjectUpdateInput,
   UpdateTeamCycleSettingsInput,
   UpdateTeamInput,
+  UpdateTeamTriageSettingsInput,
   UpdateWorkflowStateInput,
   WorkflowState,
   WorkflowStateCategory,
@@ -93,6 +98,7 @@ export type RouteTag =
   | "Issues"
   | "Projects"
   | "Cycles"
+  | "Triage"
   | "Comments"
   | "Attachments"
   | "Inbox"
@@ -124,6 +130,10 @@ export const TAGS: readonly TagDefinition[] = [
     description: "Projekty ponad zespołami, ich członkowie, kamienie milowe oraz aktualizacje stanu.",
   },
   { name: "Cycles", description: "Cykle zespołów i ustawienia cykli." },
+  {
+    name: "Triage",
+    description: "Kolejka zgłoszeń zespołu, ustawienia triage oraz przyjmowanie i odrzucanie zgłoszeń.",
+  },
   { name: "Comments", description: "Komentarze w zadaniach, wzmianki (@mentions) i reakcje emoji." },
   { name: "Attachments", description: "Załączniki plików w zadaniach oraz limit miejsca na pliki firmy." },
   { name: "Inbox", description: "Skrzynka powiadomień zalogowanej osoby w KivoTasks." },
@@ -724,9 +734,11 @@ export const ROUTES = {
     tag: "Issues",
     summary: "Lista zadań z filtrami, sortowaniem i stronicowaniem kursorowym",
     description:
-      "Zwraca stronę zadań wyłącznie z zespołów objętych uprawnieniem `kivotasks.issues.read`. " +
-      "Domyślnie ukrywa zadania ze statusami kategorii `COMPLETED` i `CANCELED` (chyba że podano `includeCompleted=true`, " +
-      "`stateId` lub odpowiadające `stateCategory`). Stronicowanie kursorowe przez `limit` (1-100) i `meta.nextCursor`.",
+      "Zwraca stronę zadań z dostępnych zespołów (`kivotasks.issues.read` lub `issues.write`) albo własnych zgłoszeń triage " +
+      "(`requester=me`, z redakcją pól dla zespołów bez uprawnień). Domyślnie ukrywa zadania ze statusami kategorii `TRIAGE` " +
+      "(chyba że podano `triage=true`, `requester=me`, `stateId` lub `stateCategory=TRIAGE`) oraz `COMPLETED`/`CANCELED` " +
+      "(chyba że podano `includeCompleted=true`, `stateId` lub odpowiadające `stateCategory`). " +
+      "Dla `triage=true` sortuje od najstarszego (`created_at ASC, id ASC`). Stronicowanie kursorowe przez `limit` (1-100) i `meta.nextCursor`.",
     auth: "user",
     successStatus: 200,
     envelope: true,
@@ -750,7 +762,8 @@ export const ROUTES = {
         name: "stateCategory",
         in: "query",
         required: false,
-        description: "Filtr po kategorii statusu (`BACKLOG`, `UNSTARTED`, `STARTED`, `COMPLETED`, `CANCELED`).",
+        description:
+          "Filtr po kategorii statusu (`TRIAGE`, `BACKLOG`, `UNSTARTED`, `STARTED`, `COMPLETED`, `CANCELED`).",
         schema: WorkflowStateCategory,
       },
       {
@@ -801,6 +814,22 @@ export const ROUTES = {
         required: false,
         description: "Filtr po cyklu zespołu (`none` dla zadań bez cyklu albo UUID cyklu).",
         schema: CycleFilter,
+      },
+      {
+        name: "triage",
+        in: "query",
+        required: false,
+        description:
+          "Kolejka triage (`true`): tylko zadania w statusie kategorii `TRIAGE` z widocznych zespołów, od najstarszego.",
+        schema: BooleanStringParamSchema,
+      },
+      {
+        name: "requester",
+        in: "query",
+        required: false,
+        description:
+          "Własne zgłoszenia triage (`me`): zgłoszenia zalogowanej osoby w aktywnych zespołach (z redakcją dla niewidocznych zespołów).",
+        schema: z.literal("me"),
       },
       {
         name: "q",
@@ -856,18 +885,19 @@ export const ROUTES = {
     path: `${API_PREFIX}/issues`,
     operationId: "createIssue",
     tag: "Issues",
-    summary: "Utworzenie zadania",
+    summary: "Utworzenie zadania lub zgłoszenia do triage",
     description:
       "Tworzy zadanie w zespole z atomowo przydzielonym numerem (`KEY-number`). Wymaga `kivotasks.issues.write` dla zespołu " +
-      "(zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Domyślny status to pierwszy `BACKLOG`, " +
-      "w przeciwnym razie pierwszy `UNSTARTED`. Osoba przypisana musi być członkiem zespołu z aktywnym kontem.",
+      "(zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Gdy osoba ma `issues.write` w innym zespole, " +
+      "a zespół docelowy ma włączony triage, tworzy zgłoszenie w statusie `TRIAGE` (tylko `teamId`, `title`, `description`, `priority`, " +
+      "limit 30 zgłoszeń na godzinę, widok zgłaszającego).",
     auth: "user",
     successStatus: 201,
     envelope: true,
     requestBodySchemaName: "CreateIssueInput",
     requestBodySchema: CreateIssueInput,
     requestBodyRequired: true,
-    requestBodyDescription: "Dane nowego zadania.",
+    requestBodyDescription: "Dane nowego zadania lub zgłoszenia do triage.",
     dataSchemaName: "IssueDetail",
     dataSchema: IssueDetail,
     responseSchemaName: "IssueDetailResponse",
@@ -878,6 +908,7 @@ export const ROUTES = {
       404: ["NOT_FOUND"],
       409: ["CONFLICT"],
       422: ["VALIDATION_FAILED"],
+      429: ["RATE_LIMITED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],
     },
@@ -2151,6 +2182,151 @@ export const ROUTES = {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
       404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Triage (etap 3c-3a, ADR-0108) ─────────────────────────────────────────
+
+  getTeamTriageSettings: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/triage-settings`,
+    operationId: "getTeamTriageSettings",
+    tag: "Triage",
+    summary: "Ustawienia triage zespołu",
+    description:
+      "Zwraca stan triage zespołu (`enabled`), identyfikator aktywnego statusu kategorii `TRIAGE` oraz liczbę oczekujących zgłoszeń.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    dataSchemaName: "TeamTriageSettings",
+    dataSchema: TeamTriageSettings,
+    responseSchemaName: "TeamTriageSettingsResponse",
+    responseDescription: "Bieżące ustawienia triage zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateTeamTriageSettings: {
+    method: "PUT",
+    path: `${API_PREFIX}/teams/{teamId}/triage-settings`,
+    operationId: "updateTeamTriageSettings",
+    tag: "Triage",
+    summary: "Włączenie albo wyłączenie triage zespołu",
+    description:
+      "Włącza albo wyłącza kolejkę triage zespołu (`kivotasks.teams.manage`). Włączenie przywraca albo tworzy status `TRIAGE` " +
+      "na pozycji 0; wyłączenie archiwizuje status `TRIAGE` i zwraca `409 CONFLICT`, gdy w kolejce czekają zgłoszenia.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    requestBodySchemaName: "UpdateTeamTriageSettingsInput",
+    requestBodySchema: UpdateTeamTriageSettingsInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Docelowy stan włączenia triage w zespole.",
+    dataSchemaName: "TeamTriageSettings",
+    dataSchema: TeamTriageSettings,
+    responseSchemaName: "TeamTriageSettingsResponse",
+    responseDescription: "Zapisane ustawienia triage zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  listIntakeTeams: {
+    method: "GET",
+    path: `${API_PREFIX}/intake-teams`,
+    operationId: "listIntakeTeams",
+    tag: "Triage",
+    summary: "Zespoły przyjmujące zgłoszenia do triage",
+    description:
+      "Zwraca aktywne zespoły z włączonym triage, w których zalogowana osoba nie ma jeszcze `kivotasks.issues.write` " +
+      "(wyłącznie `id`, `key`, `name`). Wymaga dostępu do produktu oraz `kivotasks.issues.write` o zakresie innym niż `NONE`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    dataSchemaName: "IntakeTeamsList",
+    dataSchema: IntakeTeamsList,
+    responseSchemaName: "IntakeTeamsListResponse",
+    responseDescription: "Lista zespołów przyjmujących zgłoszenia.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  acceptTriageIssue: {
+    method: "POST",
+    path: `${API_PREFIX}/issues/{issueId}/triage/accept`,
+    operationId: "acceptTriageIssue",
+    tag: "Triage",
+    summary: "Przyjęcie zgłoszenia z kolejki triage",
+    description:
+      "Przenosi zgłoszenie ze statusu kategorii `TRIAGE` do wskazanego aktywnego statusu spoza `TRIAGE` (`kivotasks.issues.write` " +
+      "w zespole zadania), opcjonalnie ustawia przypisanie, priorytet, etykiety, cykl i projekt, zapisuje `TRIAGE_ACCEPTED` " +
+      "oraz powiadamia zgłaszającego w skrzynce.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    requestBodySchemaName: "AcceptTriageInput",
+    requestBodySchema: AcceptTriageInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Docelowy status spoza `TRIAGE` oraz opcjonalne pola zadania.",
+    dataSchemaName: "IssueDetail",
+    dataSchema: IssueDetail,
+    responseSchemaName: "IssueDetailResponse",
+    responseDescription: "Przyjęte zadanie w pełnym widoku zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  declineTriageIssue: {
+    method: "POST",
+    path: `${API_PREFIX}/issues/{issueId}/triage/decline`,
+    operationId: "declineTriageIssue",
+    tag: "Triage",
+    summary: "Odrzucenie zgłoszenia z kolejki triage albo oznaczenie jako duplikat",
+    description:
+      "Przenosi zgłoszenie ze statusu `TRIAGE` do pierwszego aktywnego statusu `CANCELED` zespołu (`kivotasks.issues.write`), " +
+      "opcjonalnie dodaje komentarz i relację `DUPLICATE`, zapisuje `TRIAGE_DECLINED` oraz powiadamia zgłaszającego w skrzynce.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    requestBodySchemaName: "DeclineTriageInput",
+    requestBodySchema: DeclineTriageInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Opcjonalny komentarz i identyfikator zadania duplikowanego.",
+    dataSchemaName: "IssueDetail",
+    dataSchema: IssueDetail,
+    responseSchemaName: "IssueDetailResponse",
+    responseDescription: "Odrzucone zadanie w pełnym widoku zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
       422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],

@@ -151,6 +151,7 @@ async function loadOpenCycleProgressMap(tx: Tx, cycleIds: readonly string[]): Pr
     JOIN "public"."workflow_states" s ON s."id" = i."state_id"
     WHERE i."cycle_id" = ANY(${[...cycleIds]}::uuid[])
       AND i."deleted_at" IS NULL
+      AND s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"
     GROUP BY i."cycle_id"
   `;
 
@@ -384,6 +385,7 @@ export async function syncTeamCycles(tx: Tx, params: SyncTeamCyclesParams): Prom
       WHERE i."cycle_id" = ${locked.id}::uuid
         AND i."team_id" = ${teamId}::uuid
         AND i."deleted_at" IS NULL
+        AND s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"
       ORDER BY i."id" ASC
       FOR UPDATE OF i
     `;
@@ -623,6 +625,7 @@ export const prismaCyclesStore = {
             WHERE i."cycle_id" = ${locked.id}::uuid
               AND i."team_id" = ${teamId}::uuid
               AND i."deleted_at" IS NULL
+              AND s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"
             ORDER BY i."id" ASC
             FOR UPDATE OF i
           `;

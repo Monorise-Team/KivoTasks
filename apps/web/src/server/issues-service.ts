@@ -5,6 +5,7 @@ import {
   IssueListQuery,
   SearchIssuesQuery,
   UpdateIssueInput,
+  type ApiErrorDetail,
   type IssueDetail,
   type IssueListItem,
   type IssueRelationView,
@@ -22,6 +23,7 @@ import {
   isUuid,
   normalizeRelationForStorage,
   parseIssueIdentifier,
+  type IssueListOrder,
 } from "./issue-helpers";
 import {
   getIssuesStore,
@@ -37,15 +39,27 @@ import {
   canReadTeam,
   canReadTeamIssues,
   canWriteTeamIssues,
+  hasAnyIssueWrite,
   PERMISSION_DENIED_MESSAGE,
   readableIssueTeamsFilter,
   requireAuthorizedSnapshot,
   resolveReadableIssuesFilter,
 } from "./permissions";
+import { validateTriageRequestFields } from "./triage-access";
 
 const SEARCH_MAX_RESULTS = 20;
 
-async function assertAssigneeIsTeamMember(
+const REQUESTER_DISALLOWED_FILTERS = [
+  "assignee",
+  "labelId",
+  "parentId",
+  "projectId",
+  "projectMilestoneId",
+  "cycleId",
+  "triage",
+] as const;
+
+export async function assertAssigneeIsTeamMember(
   organizationId: string,
   teamId: string,
   accountId: string,
@@ -77,7 +91,21 @@ export async function listIssues(
 ): Promise<PaginatedResult<IssueListItem>> {
   const readableTeamIds = await resolveReadableIssuesFilter(caller);
   const parsed = IssueListQuery.parse(queryParamsToRecord(searchParams));
-  const cursor = parsed.cursor ? decodeIssueCursor(parsed.cursor, parsed.sort) : undefined;
+
+  if (parsed.requester === "me") {
+    const disallowed: ApiErrorDetail[] = [];
+    for (const field of REQUESTER_DISALLOWED_FILTERS) {
+      if (parsed[field] !== undefined) {
+        disallowed.push({ field, message: "Tego filtra nie można łączyć z requester=me" });
+      }
+    }
+    if (disallowed.length > 0) {
+      throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", disallowed);
+    }
+  }
+
+  const effectiveSort: IssueListOrder = parsed.triage === true ? "triage" : parsed.sort;
+  const cursor = parsed.cursor ? decodeIssueCursor(parsed.cursor, effectiveSort) : undefined;
 
   let assignee: AssigneeStoreFilter | undefined;
   if (parsed.assignee === "me") {
@@ -132,11 +160,13 @@ export async function listIssues(
     projectId,
     projectMilestoneId,
     cycleId,
+    triage: parsed.triage,
+    requesterAccountId: parsed.requester === "me" ? caller.accountId : undefined,
     q: trimmedQuery,
     identifier,
     tsQuery,
     includeCompleted: parsed.includeCompleted ?? false,
-    sort: parsed.sort,
+    sort: effectiveSort,
     limit: parsed.limit,
     cursor,
   });
@@ -145,17 +175,50 @@ export async function listIssues(
 export async function createIssue(caller: Caller, rawInput: unknown): Promise<IssueDetail> {
   const snapshot = await requireAuthorizedSnapshot(caller);
   const input = CreateIssueInput.parse(rawInput);
+  const store = getIssuesStore();
 
-  // 404 przed 403 dla zespołów spoza zasięgu osoby
-  if (!canReadTeam(snapshot, input.teamId)) {
-    throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+  if (!canWriteTeamIssues(snapshot, input.teamId)) {
+    const canReadTargetTeam = canReadTeam(snapshot, input.teamId);
+    if (!hasAnyIssueWrite(snapshot)) {
+      if (!canReadTargetTeam) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+      }
+      const existingTeam = await store.findTeamById(caller, input.teamId);
+      if (!existingTeam) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+      }
+      throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+    }
+
+    const targetTeam = await store.findTeamById(caller, input.teamId);
+    if (!targetTeam) {
+      throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+    }
+    if (!targetTeam.triageEnabled) {
+      if (!canReadTargetTeam) {
+        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+      }
+      throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+    }
+
+    const fieldErrors = validateTriageRequestFields(input);
+    if (fieldErrors.length > 0) {
+      throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", fieldErrors);
+    }
+
+    return store.createTriageIssue(caller, {
+      teamId: input.teamId,
+      title: input.title,
+      description: input.description ?? null,
+      priority: input.priority ?? 0,
+      readableTeamIds: readableIssueTeamsFilter(snapshot),
+      canReadTargetTeam,
+    });
   }
-  const team = await getIssuesStore().findTeamById(caller, input.teamId);
+
+  const team = await store.findTeamById(caller, input.teamId);
   if (!team) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
-  }
-  if (!canWriteTeamIssues(snapshot, input.teamId)) {
-    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
 
   let teamMembers: TeamMember[] = [];
@@ -163,7 +226,7 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     teamMembers = await assertAssigneeIsTeamMember(caller.organizationId, input.teamId, input.assigneeAccountId);
   }
 
-  const created = await getIssuesStore().createIssue(caller, {
+  const created = await store.createIssue(caller, {
     teamId: input.teamId,
     title: input.title,
     description: input.description ?? null,
