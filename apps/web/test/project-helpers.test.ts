@@ -181,7 +181,7 @@ describe("zdarzenia PROJECT_CHANGED i MILESTONE_CHANGED", () => {
     const assigned = buildIssueUpdateEvents(baseSnapshot, {
       ...baseSnapshot,
       project: { id: PROJ_1, name: "Wdrożenie Q1" },
-      milestone: { id: MILE_1, name: "MVP" },
+      milestone: { id: MILE_1, name: "MVP", projectId: PROJ_1 },
     });
     expect(assigned).toEqual([
       {
@@ -192,7 +192,7 @@ describe("zdarzenia PROJECT_CHANGED i MILESTONE_CHANGED", () => {
       {
         type: "MILESTONE_CHANGED",
         before: null,
-        after: { id: MILE_1, name: "MVP" },
+        after: { id: MILE_1, name: "MVP", projectId: PROJ_1 },
       },
     ]);
 
@@ -200,7 +200,7 @@ describe("zdarzenia PROJECT_CHANGED i MILESTONE_CHANGED", () => {
       {
         ...baseSnapshot,
         project: { id: PROJ_1, name: "Wdrożenie Q1" },
-        milestone: { id: MILE_1, name: "MVP" },
+        milestone: { id: MILE_1, name: "MVP", projectId: PROJ_1 },
       },
       {
         ...baseSnapshot,
@@ -216,7 +216,7 @@ describe("zdarzenia PROJECT_CHANGED i MILESTONE_CHANGED", () => {
       },
       {
         type: "MILESTONE_CHANGED",
-        before: { id: MILE_1, name: "MVP" },
+        before: { id: MILE_1, name: "MVP", projectId: PROJ_1 },
         after: null,
       },
     ]);
@@ -255,8 +255,8 @@ describe("zdarzenia PROJECT_CHANGED i MILESTONE_CHANGED", () => {
       ...projectEvent,
       id: "e-2",
       type: "MILESTONE_CHANGED",
-      before: { id: MILE_1, name: "Etap 1" },
-      after: { id: MILE_2, name: "Etap 2" },
+      before: { id: MILE_1, name: "Etap 1", projectId: PROJ_1 },
+      after: { id: MILE_2, name: "Etap 2", projectId: PROJ_2 },
     };
     expect(formatIssueEventText(milestoneEvent, new Map())).toBe("Anna Nowak ustawia kamień milowy Etap 2");
 
@@ -266,8 +266,23 @@ describe("zdarzenia PROJECT_CHANGED i MILESTONE_CHANGED", () => {
     });
     expect(redactedMilestone.before).toEqual({ id: null, name: null, redacted: true });
     expect(redactedMilestone.after).toEqual({ id: null, name: null, redacted: true });
+    expect("projectId" in (redactedMilestone.before ?? {})).toBe(false);
+    expect("projectId" in (redactedMilestone.after ?? {})).toBe(false);
     expect(formatIssueEventText(redactedMilestone, new Map())).toBe(
       "Anna Nowak ustawia kamień milowy (kamień milowy niedostępny)",
     );
+
+    // Fail-closed: brak flag w refs lub brak refs dla ograniczonego zasięgu również redaguje projekt i kamień
+    const failClosedProject = redactIssueEvent(projectEvent, [TEAM_A]);
+    expect(failClosedProject.before).toEqual({ id: null, name: null, redacted: true });
+    expect(failClosedProject.after).toEqual({ id: null, name: null, redacted: true });
+
+    const failClosedMilestone = redactIssueEvent(milestoneEvent, [TEAM_A], {});
+    expect(failClosedMilestone.before).toEqual({ id: null, name: null, redacted: true });
+    expect(failClosedMilestone.after).toEqual({ id: null, name: null, redacted: true });
+    expect("projectId" in (failClosedMilestone.before ?? {})).toBe(false);
+
+    // Pełny zasięg ("ALL") pozostawia zdarzenie bez redakcji
+    expect(redactIssueEvent(milestoneEvent, "ALL")).toEqual(milestoneEvent);
   });
 });

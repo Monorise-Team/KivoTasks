@@ -80,17 +80,25 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           teamIds: [team.id],
           memberAccountIds: [actor.accountId],
         });
-        const milestone = await prismaProjectsStore.createProjectMilestone(actor, {
-          projectId: project.id,
-          name: "Etap 1",
-          description: "Pierwszy etap",
-          targetDate: "2026-12-15",
-        });
-        await prismaProjectsStore.createProjectUpdate(actor, {
-          projectId: project.id,
-          health: "ON_TRACK",
-          body: "Poufna aktualizacja firmy A",
-        });
+        const milestone = await prismaProjectsStore.createProjectMilestone(
+          actor,
+          {
+            projectId: project.id,
+            name: "Etap 1",
+            description: "Pierwszy etap",
+            targetDate: "2026-12-15",
+          },
+          () => {},
+        );
+        await prismaProjectsStore.createProjectUpdate(
+          actor,
+          {
+            projectId: project.id,
+            health: "ON_TRACK",
+            body: "Poufna aktualizacja firmy A",
+          },
+          () => {},
+        );
         const issue1 = await prismaIssuesStore.createIssue(actor, {
           teamId: team.id,
           title: "Zadanie 1 firmy A",

@@ -12,6 +12,7 @@ import {
   type FakeOrganizationBuilder,
 } from "@monorise-team/testing";
 import { KIVOTASKS_PERMISSIONS } from "@kivotasks/contracts";
+import { setTransactionOrganization } from "@kivotasks/db";
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as issueByIdRoute from "@/app/api/v1/issues/[issueId]/route";
@@ -37,6 +38,7 @@ import {
   CORE_PERMISSIONS_READ_SCOPE,
   CORE_PERMISSIONS_REGISTER_SCOPE,
 } from "@/server/core-machine";
+import { getDb } from "@/server/db";
 import { invalidatePermissionCache } from "@/server/permissions";
 import { createFakeCoreWithUnitsFetch } from "./helpers/fake-core-units";
 
@@ -770,7 +772,7 @@ describe("zadania z projektem i kamieniem milowym, postęp oraz usuwanie kamieni
         }),
         expect.objectContaining({
           type: "MILESTONE_CHANGED",
-          before: { id: m1.id, name: "Etap 1" },
+          before: { id: m1.id, name: "Etap 1", projectId: p1.id },
           after: null,
         }),
       ]),
@@ -999,5 +1001,610 @@ describe("aktualizacje projektu oraz izolacja firm (RLS)", () => {
       { projectId: projectInAcme.id },
     );
     expect(getBeta.status).toBe(404);
+  });
+});
+
+describe("przypadki brzegowe: redakcja aktywności, częściowy zakres, zarchiwizowane projekty/zespoły i miękkie usunięcie zadań", () => {
+  it("redaguje nazwy projektu i kamienia w aktywności zadania po odpięciu zespołu i po usunięciu kamienia milowego", async () => {
+    // Jan widzi tylko Magazyn; projekt P obejmuje Magazyn + Finanse z kamieniem M
+    const projectP = (
+      await call(projectsRoute.POST, "/projects", {
+        method: "POST",
+        body: { name: "Poufny projekt Zarządu", teamIds: [unitMagazynId, unitFinanseId] },
+        token: ownerToken,
+      })
+    ).body.data;
+
+    const milestoneM = (
+      await call(
+        projectMilestonesRoute.POST,
+        `/projects/${projectP.id}/milestones`,
+        { method: "POST", body: { name: "Tajny kamień M" }, token: ownerToken },
+        { projectId: projectP.id },
+      )
+    ).body.data;
+
+    // Zadanie w Magazynie dostaje P + M, a następnie zostaje odpięte od P
+    const issue = (
+      await call(issuesRoute.POST, "/issues", {
+        method: "POST",
+        body: { teamId: unitMagazynId, title: "Zadanie z historią projektu" },
+        token: ownerToken,
+      })
+    ).body.data;
+
+    const attachRes = await call(
+      issueByIdRoute.PATCH,
+      `/issues/${issue.id}`,
+      { method: "PATCH", body: { projectId: projectP.id, projectMilestoneId: milestoneM.id }, token: ownerToken },
+      { issueId: issue.id },
+    );
+    expect(attachRes.status).toBe(200);
+
+    const detachRes = await call(
+      issueByIdRoute.PATCH,
+      `/issues/${issue.id}`,
+      { method: "PATCH", body: { projectId: null }, token: ownerToken },
+      { issueId: issue.id },
+    );
+    expect(detachRes.status).toBe(200);
+
+    // Owner odpina Magazyn od projektu P (Jan traci dostęp do P)
+    const removeMag = await call(
+      projectByIdRoute.PATCH,
+      `/projects/${projectP.id}`,
+      { method: "PATCH", body: { teamIds: [unitFinanseId] }, token: ownerToken },
+      { projectId: projectP.id },
+    );
+    expect(removeMag.status).toBe(200);
+
+    const expectEventsRedacted = async () => {
+      const activity = await call(
+        issueActivityRoute.GET,
+        `/issues/${issue.id}/activity`,
+        { token: janToken },
+        { issueId: issue.id },
+      );
+      expect(activity.status).toBe(200);
+      const events = activity.body.data
+        .filter((item: { kind: string }) => item.kind === "event")
+        .map(
+          (item: {
+            event: { type: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
+          }) => item.event,
+        );
+
+      const projectEvents = events.filter((e: { type: string }) => e.type === "PROJECT_CHANGED");
+      const milestoneEvents = events.filter((e: { type: string }) => e.type === "MILESTONE_CHANGED");
+      expect(projectEvents).toHaveLength(2);
+      expect(milestoneEvents).toHaveLength(2);
+
+      for (const e of projectEvents) {
+        if (e.before) expect(e.before).toEqual({ id: null, name: null, redacted: true });
+        if (e.after) expect(e.after).toEqual({ id: null, name: null, redacted: true });
+      }
+      for (const e of milestoneEvents) {
+        if (e.before) {
+          expect(e.before).toEqual({ id: null, name: null, redacted: true });
+          expect("projectId" in e.before).toBe(false);
+        }
+        if (e.after) {
+          expect(e.after).toEqual({ id: null, name: null, redacted: true });
+          expect("projectId" in e.after).toBe(false);
+        }
+      }
+    };
+
+    // Przed usunięciem kamienia M oba rodzaje zdarzeń są zredagowane dla Jana
+    await expectEventsRedacted();
+
+    // Owner usuwa kamień M -> historia nadal pozostaje zredagowana dla Jana (brak wycieku nazwy po usunięciu)
+    const delMilestone = await call(
+      projectMilestoneByIdRoute.DELETE,
+      `/projects/${projectP.id}/milestones/${milestoneM.id}`,
+      { method: "DELETE", token: ownerToken },
+      { projectId: projectP.id, milestoneId: milestoneM.id },
+    );
+    expect(delMilestone.status).toBe(204);
+
+    await expectEventsRedacted();
+  });
+
+  it("odmawia 403 przy częściowym zakresie projects.manage, sprawdza uprawnienia do aktualizacji, idempotentne DELETE członka i walidację pojedynczej daty", async () => {
+    const project = (
+      await call(projectsRoute.POST, "/projects", {
+        method: "POST",
+        body: {
+          name: "Projekt dwuzespołowy",
+          teamIds: [unitMagazynId, unitFinanseId],
+          leadAccountId: jan.accountId,
+          memberAccountIds: [beata.accountId],
+          startDate: "2026-12-10",
+          targetDate: "2026-12-20",
+        },
+        token: ownerToken,
+      })
+    ).body.data;
+    const projectId = project.id as string;
+
+    const milestone = (
+      await call(
+        projectMilestonesRoute.POST,
+        `/projects/${projectId}/milestones`,
+        { method: "POST", body: { name: "Kamień startowy" }, token: ownerToken },
+        { projectId },
+      )
+    ).body.data;
+
+    const janUpdate = (
+      await call(
+        projectUpdatesRoute.POST,
+        `/projects/${projectId}/updates`,
+        { method: "POST", body: { health: "ON_TRACK", body: "Pierwszy status" }, token: janToken },
+        { projectId },
+      )
+    ).body.data;
+
+    // No-op PATCH aktualizacji nie ustawia editedAt
+    const noopUpdatePatch = await call(
+      projectUpdateByIdRoute.PATCH,
+      `/projects/${projectId}/updates/${janUpdate.id}`,
+      { method: "PATCH", body: { health: "ON_TRACK", body: "Pierwszy status" }, token: janToken },
+      { projectId, updateId: janUpdate.id },
+    );
+    expect(noopUpdatePatch.status).toBe(200);
+    expect(noopUpdatePatch.body.data.editedAt).toBeNull();
+
+    // Anna ma projects.manage wyłącznie na Magazynie (projekt ma Magazyn + Finanse) -> 403 na wszystkie mutacje
+    expect(
+      (
+        await call(
+          projectByIdRoute.PATCH,
+          `/projects/${projectId}`,
+          { method: "PATCH", body: { name: "Zmiana nazwy" }, token: annaToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectByIdRoute.PATCH,
+          `/projects/${projectId}`,
+          { method: "PATCH", body: { archived: true }, token: annaToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectByIdRoute.PATCH,
+          `/projects/${projectId}`,
+          { method: "PATCH", body: { teamIds: [unitMagazynId] }, token: annaToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectMembersRoute.POST,
+          `/projects/${projectId}/members`,
+          { method: "POST", body: { accountId: anna.accountId }, token: annaToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectMemberByIdRoute.DELETE,
+          `/projects/${projectId}/members/${beata.accountId}`,
+          { method: "DELETE", token: annaToken },
+          { projectId, accountId: beata.accountId },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectMilestonesRoute.POST,
+          `/projects/${projectId}/milestones`,
+          { method: "POST", body: { name: "Niedozwolony kamień" }, token: annaToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectMilestoneByIdRoute.PATCH,
+          `/projects/${projectId}/milestones/${milestone.id}`,
+          { method: "PATCH", body: { name: "Zmiana kamienia" }, token: annaToken },
+          { projectId, milestoneId: milestone.id },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectMilestoneByIdRoute.DELETE,
+          `/projects/${projectId}/milestones/${milestone.id}`,
+          { method: "DELETE", token: annaToken },
+          { projectId, milestoneId: milestone.id },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectUpdateByIdRoute.DELETE,
+          `/projects/${projectId}/updates/${janUpdate.id}`,
+          { method: "DELETE", token: annaToken },
+          { projectId, updateId: janUpdate.id },
+        )
+      ).status,
+    ).toBe(403);
+
+    // Widz (gość Finansów), który nie jest leadem, członkiem ani managerem -> 403 przy POST /updates
+    expect(
+      (
+        await call(
+          projectUpdatesRoute.POST,
+          `/projects/${projectId}/updates`,
+          { method: "POST", body: { health: "ON_TRACK", body: "Próba gościa" }, token: goscFinanseToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(403);
+
+    // Inny członek (Beata) nie może usunąć aktualizacji Jana -> 403; autor (Jan) może -> 204
+    expect(
+      (
+        await call(
+          projectUpdateByIdRoute.DELETE,
+          `/projects/${projectId}/updates/${janUpdate.id}`,
+          { method: "DELETE", token: beataToken },
+          { projectId, updateId: janUpdate.id },
+        )
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          projectUpdateByIdRoute.DELETE,
+          `/projects/${projectId}/updates/${janUpdate.id}`,
+          { method: "DELETE", token: janToken },
+          { projectId, updateId: janUpdate.id },
+        )
+      ).status,
+    ).toBe(204);
+
+    // Walidacja pojedynczej daty względem zapisanej daty w projekcie (startDate=2026-12-10, targetDate=2026-12-20)
+    const badTarget = await call(
+      projectByIdRoute.PATCH,
+      `/projects/${projectId}`,
+      { method: "PATCH", body: { targetDate: "2026-12-05" }, token: ownerToken },
+      { projectId },
+    );
+    expect(badTarget.status).toBe(422);
+    expect(badTarget.body.error.details[0].field).toBe("targetDate");
+
+    const badStart = await call(
+      projectByIdRoute.PATCH,
+      `/projects/${projectId}`,
+      { method: "PATCH", body: { startDate: "2026-12-25" }, token: ownerToken },
+      { projectId },
+    );
+    expect(badStart.status).toBe(422);
+    expect(badStart.body.error.details[0].field).toBe("targetDate");
+
+    // Drugie DELETE /members/{accountId} jest idempotentne i zwraca 204
+    expect(
+      (
+        await call(
+          projectMemberByIdRoute.DELETE,
+          `/projects/${projectId}/members/${beata.accountId}`,
+          { method: "DELETE", token: ownerToken },
+          { projectId, accountId: beata.accountId },
+        )
+      ).status,
+    ).toBe(204);
+    expect(
+      (
+        await call(
+          projectMemberByIdRoute.DELETE,
+          `/projects/${projectId}/members/${beata.accountId}`,
+          { method: "DELETE", token: ownerToken },
+          { projectId, accountId: beata.accountId },
+        )
+      ).status,
+    ).toBe(204);
+  });
+
+  it("nie blokuje odpięcia zespołu ani usunięcia kamienia po miękkim usunięciu zadania oraz obsługuje zarchiwizowany projekt (409 i zasady na zadaniach)", async () => {
+    const project = (
+      await call(projectsRoute.POST, "/projects", {
+        method: "POST",
+        body: {
+          name: "Projekt z archiwum i miękkim usunięciem",
+          teamIds: [unitMagazynId, unitFinanseId],
+          leadAccountId: jan.accountId,
+          memberAccountIds: [beata.accountId],
+        },
+        token: ownerToken,
+      })
+    ).body.data;
+    const projectId = project.id as string;
+
+    const m1 = (
+      await call(
+        projectMilestonesRoute.POST,
+        `/projects/${projectId}/milestones`,
+        { method: "POST", body: { name: "Kamień 1" }, token: ownerToken },
+        { projectId },
+      )
+    ).body.data;
+    const m2 = (
+      await call(
+        projectMilestonesRoute.POST,
+        `/projects/${projectId}/milestones`,
+        { method: "POST", body: { name: "Kamień 2" }, token: ownerToken },
+        { projectId },
+      )
+    ).body.data;
+
+    const update = (
+      await call(
+        projectUpdatesRoute.POST,
+        `/projects/${projectId}/updates`,
+        { method: "POST", body: { health: "ON_TRACK", body: "Status przed archiwum" }, token: ownerToken },
+        { projectId },
+      )
+    ).body.data;
+
+    // Zadanie w Finansach przypisane do projektu i kamienia m1 -> po miękkim usunięciu nie blokuje ani odpięcia zespołu, ani usunięcia m1
+    const deletedFinIssue = (
+      await call(issuesRoute.POST, "/issues", {
+        method: "POST",
+        body: { teamId: unitFinanseId, title: "Zadanie do miękkiego usunięcia", projectId, projectMilestoneId: m1.id },
+        token: ownerToken,
+      })
+    ).body.data;
+
+    expect(
+      (
+        await call(
+          issueByIdRoute.DELETE,
+          `/issues/${deletedFinIssue.id}`,
+          { method: "DELETE", token: ownerToken },
+          { issueId: deletedFinIssue.id },
+        )
+      ).status,
+    ).toBe(204);
+
+    // Odpięcie Finansów przechodzi mimo miękko usuniętego zadania tego zespołu
+    const removeFin = await call(
+      projectByIdRoute.PATCH,
+      `/projects/${projectId}`,
+      { method: "PATCH", body: { teamIds: [unitMagazynId] }, token: ownerToken },
+      { projectId },
+    );
+    expect(removeFin.status).toBe(200);
+
+    // Usunięcie kamienia m1 przechodzi mimo miękko usuniętego zadania na m1 (FK ON DELETE RESTRICT)
+    expect(
+      (
+        await call(
+          projectMilestoneByIdRoute.DELETE,
+          `/projects/${projectId}/milestones/${m1.id}`,
+          { method: "DELETE", token: ownerToken },
+          { projectId, milestoneId: m1.id },
+        )
+      ).status,
+    ).toBe(204);
+
+    // Aktywne zadanie w Magazynie z projektem i kamieniem m2 (oraz dodatkowy kamień m3 do próby zmiany)
+    const m3 = (
+      await call(
+        projectMilestonesRoute.POST,
+        `/projects/${projectId}/milestones`,
+        { method: "POST", body: { name: "Kamień 3" }, token: ownerToken },
+        { projectId },
+      )
+    ).body.data;
+
+    const magIssue = (
+      await call(issuesRoute.POST, "/issues", {
+        method: "POST",
+        body: {
+          teamId: unitMagazynId,
+          title: "Zadanie przed archiwizacją projektu",
+          projectId,
+          projectMilestoneId: m2.id,
+        },
+        token: ownerToken,
+      })
+    ).body.data;
+
+    // Archiwizacja projektu -> 409 na członków, kamienie i aktualizacje
+    expect(
+      (
+        await call(
+          projectByIdRoute.PATCH,
+          `/projects/${projectId}`,
+          { method: "PATCH", body: { archived: true }, token: ownerToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(200);
+
+    expect(
+      (
+        await call(
+          projectMembersRoute.POST,
+          `/projects/${projectId}/members`,
+          { method: "POST", body: { accountId: anna.accountId }, token: ownerToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          projectMemberByIdRoute.DELETE,
+          `/projects/${projectId}/members/${beata.accountId}`,
+          { method: "DELETE", token: ownerToken },
+          { projectId, accountId: beata.accountId },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          projectMilestonesRoute.POST,
+          `/projects/${projectId}/milestones`,
+          { method: "POST", body: { name: "Nowy w archiwum" }, token: ownerToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          projectMilestoneByIdRoute.PATCH,
+          `/projects/${projectId}/milestones/${m2.id}`,
+          { method: "PATCH", body: { name: "Edycja w archiwum" }, token: ownerToken },
+          { projectId, milestoneId: m2.id },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          projectMilestoneByIdRoute.DELETE,
+          `/projects/${projectId}/milestones/${m2.id}`,
+          { method: "DELETE", token: ownerToken },
+          { projectId, milestoneId: m2.id },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          projectUpdatesRoute.POST,
+          `/projects/${projectId}/updates`,
+          { method: "POST", body: { health: "AT_RISK", body: "Aktualizacja w archiwum" }, token: ownerToken },
+          { projectId },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          projectUpdateByIdRoute.PATCH,
+          `/projects/${projectId}/updates/${update.id}`,
+          { method: "PATCH", body: { body: "Edycja w archiwum" }, token: ownerToken },
+          { projectId, updateId: update.id },
+        )
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await call(
+          projectUpdateByIdRoute.DELETE,
+          `/projects/${projectId}/updates/${update.id}`,
+          { method: "DELETE", token: ownerToken },
+          { projectId, updateId: update.id },
+        )
+      ).status,
+    ).toBe(409);
+
+    // 1. Ponowne wysłanie niezmienionych projectId/projectMilestoneId (no-op) w zarchiwizowanym projekcie -> 200
+    const noopResend = await call(
+      issueByIdRoute.PATCH,
+      `/issues/${magIssue.id}`,
+      {
+        method: "PATCH",
+        body: { title: "Nowy tytuł bez zmiany projektu", projectId, projectMilestoneId: m2.id },
+        token: ownerToken,
+      },
+      { issueId: magIssue.id },
+    );
+    expect(noopResend.status).toBe(200);
+    expect(noopResend.body.data.title).toBe("Nowy tytuł bez zmiany projektu");
+    expect(noopResend.body.data.project.id).toBe(projectId);
+    expect(noopResend.body.data.milestone.id).toBe(m2.id);
+
+    // 2. Zmiana kamienia milowego (na inny lub na null) w ramach tego samego zarchiwizowanego projektu -> 422 field projectId
+    const changeMilestoneOnArchived = await call(
+      issueByIdRoute.PATCH,
+      `/issues/${magIssue.id}`,
+      { method: "PATCH", body: { projectMilestoneId: m3.id }, token: ownerToken },
+      { issueId: magIssue.id },
+    );
+    expect(changeMilestoneOnArchived.status).toBe(422);
+    expect(changeMilestoneOnArchived.body.error.details[0].field).toBe("projectId");
+
+    const clearMilestoneOnArchived = await call(
+      issueByIdRoute.PATCH,
+      `/issues/${magIssue.id}`,
+      { method: "PATCH", body: { projectMilestoneId: null }, token: ownerToken },
+      { issueId: magIssue.id },
+    );
+    expect(clearMilestoneOnArchived.status).toBe(422);
+    expect(clearMilestoneOnArchived.body.error.details[0].field).toBe("projectId");
+
+    // 3. Odpięcie zadania od zarchiwizowanego projektu (projectId: null) pozostaje dozwolone -> 200
+    const detachFromArchived = await call(
+      issueByIdRoute.PATCH,
+      `/issues/${magIssue.id}`,
+      { method: "PATCH", body: { projectId: null }, token: ownerToken },
+      { issueId: magIssue.id },
+    );
+    expect(detachFromArchived.status).toBe(200);
+    expect(detachFromArchived.body.data.project).toBeNull();
+    expect(detachFromArchived.body.data.milestone).toBeNull();
+  });
+
+  it("pozwala zachować już przypięty zarchiwizowany zespół przy dodawaniu innego zespołu, a odrzuca dodanie nowo zarchiwizowanego", async () => {
+    const project = (
+      await call(projectsRoute.POST, "/projects", {
+        method: "POST",
+        body: { name: "Projekt z zespołem zarchiwizowanym w Core", teamIds: [unitMagazynId] },
+        token: ownerToken,
+      })
+    ).body.data;
+    const projectId = project.id as string;
+
+    // Symulacja archiwizacji Magazynu i Kadr przez synchronizację Core (K-12) bezpośrednio w bazie
+    await getDb().$transaction(async (tx) => {
+      await setTransactionOrganization(tx, acme.id);
+      await tx.team.update({ where: { id: unitMagazynId }, data: { archivedAt: new Date() } });
+      await tx.team.update({ where: { id: unitKadryId }, data: { archivedAt: new Date() } });
+    });
+
+    // Zachowanie już przypiętego zarchiwizowanego Magazynu i dodanie aktywnych Finansów -> 200
+    const keepArchivedAddActive = await call(
+      projectByIdRoute.PATCH,
+      `/projects/${projectId}`,
+      { method: "PATCH", body: { teamIds: [unitMagazynId, unitFinanseId] }, token: ownerToken },
+      { projectId },
+    );
+    expect(keepArchivedAddActive.status).toBe(200);
+    expect(keepArchivedAddActive.body.data.teams.map((t: { id: string }) => t.id).sort()).toEqual(
+      [unitMagazynId, unitFinanseId].sort(),
+    );
+
+    // Próba dodania nowo zarchiwizowanych Kadr -> 422 field teamIds
+    const addNewlyArchived = await call(
+      projectByIdRoute.PATCH,
+      `/projects/${projectId}`,
+      { method: "PATCH", body: { teamIds: [unitMagazynId, unitFinanseId, unitKadryId] }, token: ownerToken },
+      { projectId },
+    );
+    expect(addNewlyArchived.status).toBe(422);
+    expect(addNewlyArchived.body.error.details[0].field).toBe("teamIds");
   });
 });

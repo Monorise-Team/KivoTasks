@@ -28,6 +28,11 @@ const DOMAIN_TABLES = [
   "inbox_items",
   "issue_attachments",
   "employee_absences",
+  "projects",
+  "project_teams",
+  "project_members",
+  "project_milestones",
+  "project_updates",
 ] as const;
 
 function expectForeignKeyError(error: unknown): void {
@@ -50,8 +55,18 @@ afterAll(async () => {
       await tx.$executeRaw`DELETE FROM "public"."issue_subscribers"`;
       await tx.issueRelation.deleteMany({});
       await tx.issueLabel.deleteMany({});
-      await tx.issue.updateMany({ where: { parentId: { not: null } }, data: { parentId: null } });
+      await tx.issue.updateMany({
+        where: {
+          OR: [{ parentId: { not: null } }, { projectId: { not: null } }, { projectMilestoneId: { not: null } }],
+        },
+        data: { parentId: null, projectId: null, projectMilestoneId: null },
+      });
       await tx.issue.deleteMany({});
+      await tx.projectUpdate.deleteMany({});
+      await tx.projectMilestone.deleteMany({});
+      await tx.projectMember.deleteMany({});
+      await tx.projectTeam.deleteMany({});
+      await tx.project.deleteMany({});
       await tx.label.deleteMany({});
       await tx.workflowState.deleteMany({});
       await tx.team.deleteMany({});
@@ -1034,6 +1049,276 @@ describe("RLS i uprawnienia roli aplikacji kivo_tasks_app", () => {
         }),
       ),
     ).rejects.toThrow();
+
+    // ── Tabele projektów etapu 3a (RLS, złożone klucze obce i ograniczenia CHECK) ──
+    const acmeProject1Id = uuidv7();
+    const acmeProject2Id = uuidv7();
+    const acmeMilestone1Id = uuidv7();
+    const acmeMilestone2Id = uuidv7();
+    const acmeUpdate1Id = uuidv7();
+    const globexProjectId = uuidv7();
+
+    await withUser(db, anna, async (tx) => {
+      await tx.project.create({
+        data: {
+          id: acmeProject1Id,
+          organizationId: acme,
+          name: "Projekt RLS 1",
+          color: "blue",
+          creatorAccountId: anna.accountId,
+          startDate: new Date("2026-12-01T00:00:00.000Z"),
+          targetDate: new Date("2026-12-31T00:00:00.000Z"),
+        },
+      });
+      await tx.project.create({
+        data: {
+          id: acmeProject2Id,
+          organizationId: acme,
+          name: "Projekt RLS 2",
+          color: "green",
+          creatorAccountId: anna.accountId,
+        },
+      });
+      await tx.projectTeam.create({
+        data: { organizationId: acme, projectId: acmeProject1Id, teamId: acmeTeamAId },
+      });
+      await tx.projectMember.create({
+        data: { organizationId: acme, projectId: acmeProject1Id, accountId: bartek.accountId },
+      });
+      await tx.projectMilestone.create({
+        data: {
+          id: acmeMilestone1Id,
+          organizationId: acme,
+          projectId: acmeProject1Id,
+          name: "Kamień 1",
+        },
+      });
+      await tx.projectMilestone.create({
+        data: {
+          id: acmeMilestone2Id,
+          organizationId: acme,
+          projectId: acmeProject2Id,
+          name: "Kamień 2",
+        },
+      });
+      await tx.projectUpdate.create({
+        data: {
+          id: acmeUpdate1Id,
+          organizationId: acme,
+          projectId: acmeProject1Id,
+          authorAccountId: anna.accountId,
+          health: "ON_TRACK",
+          body: "Wszystko zgodnie z planem",
+        },
+      });
+    });
+
+    await withUser(db, celina, async (tx) => {
+      await tx.project.create({
+        data: {
+          id: globexProjectId,
+          organizationId: globex,
+          name: "Projekt Globex",
+          color: "purple",
+          creatorAccountId: celina.accountId,
+        },
+      });
+    });
+
+    const countProjectTables = async (runner: Pick<typeof db, "$queryRaw">) => {
+      const p = await runner.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "public"."projects"`;
+      const pt = await runner.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "public"."project_teams"`;
+      const pm = await runner.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "public"."project_members"`;
+      const ml = await runner.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "public"."project_milestones"`;
+      const pu = await runner.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM "public"."project_updates"`;
+      return {
+        projects: p[0]!.n,
+        projectTeams: pt[0]!.n,
+        projectMembers: pm[0]!.n,
+        projectMilestones: ml[0]!.n,
+        projectUpdates: pu[0]!.n,
+      };
+    };
+
+    // Brak kontekstu -> 0; inna firma (Globex) widzi wyłącznie swój projekt; Bartek (Acme) widzi dane Acme
+    expect(await countProjectTables(db)).toEqual({
+      projects: 0,
+      projectTeams: 0,
+      projectMembers: 0,
+      projectMilestones: 0,
+      projectUpdates: 0,
+    });
+    expect(await withUser(db, bartek, (tx) => countProjectTables(tx))).toEqual({
+      projects: 2,
+      projectTeams: 1,
+      projectMembers: 1,
+      projectMilestones: 2,
+      projectUpdates: 1,
+    });
+    expect(await withUser(db, celina, (tx) => countProjectTables(tx))).toEqual({
+      projects: 1,
+      projectTeams: 0,
+      projectMembers: 0,
+      projectMilestones: 0,
+      projectUpdates: 0,
+    });
+
+    // Zapis z cudzym organization_id odrzucony przez RLS WITH CHECK na wszystkich 5 tabelach projektów
+    await expect(
+      withUser(db, celina, (tx) =>
+        tx.project.create({
+          data: {
+            id: uuidv7(),
+            organizationId: acme,
+            name: "Obcy projekt",
+            color: "red",
+            creatorAccountId: celina.accountId,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, celina, (tx) =>
+        tx.projectTeam.create({
+          data: { organizationId: acme, projectId: acmeProject1Id, teamId: acmeTeamBId },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, celina, (tx) =>
+        tx.projectMember.create({
+          data: { organizationId: acme, projectId: acmeProject1Id, accountId: celina.accountId },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, celina, (tx) =>
+        tx.projectMilestone.create({
+          data: { id: uuidv7(), organizationId: acme, projectId: acmeProject1Id, name: "Obcy kamień" },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, celina, (tx) =>
+        tx.projectUpdate.create({
+          data: {
+            id: uuidv7(),
+            organizationId: acme,
+            projectId: acmeProject1Id,
+            authorAccountId: celina.accountId,
+            health: "OFF_TRACK",
+            body: "Obca aktualizacja",
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+
+    // Złożone klucze obce odrzucają odwołania między firmami na wszystkich tabelach projektów i zadaniach
+    expectForeignKeyError(
+      await withUser(db, celina, (tx) =>
+        tx.projectTeam.create({
+          data: { organizationId: globex, projectId: acmeProject1Id, teamId: globexTeamId },
+        }),
+      ).catch((e) => e),
+    );
+    expectForeignKeyError(
+      await withUser(db, celina, (tx) =>
+        tx.projectTeam.create({
+          data: { organizationId: globex, projectId: globexProjectId, teamId: acmeTeamAId },
+        }),
+      ).catch((e) => e),
+    );
+    expectForeignKeyError(
+      await withUser(db, celina, (tx) =>
+        tx.projectMember.create({
+          data: { organizationId: globex, projectId: acmeProject1Id, accountId: celina.accountId },
+        }),
+      ).catch((e) => e),
+    );
+    expectForeignKeyError(
+      await withUser(db, celina, (tx) =>
+        tx.projectMilestone.create({
+          data: { id: uuidv7(), organizationId: globex, projectId: acmeProject1Id, name: "Wstrzyknięty kamień" },
+        }),
+      ).catch((e) => e),
+    );
+    expectForeignKeyError(
+      await withUser(db, celina, (tx) =>
+        tx.projectUpdate.create({
+          data: {
+            id: uuidv7(),
+            organizationId: globex,
+            projectId: acmeProject1Id,
+            authorAccountId: celina.accountId,
+            health: "ON_TRACK",
+            body: "Wstrzyknięta aktualizacja",
+          },
+        }),
+      ).catch((e) => e),
+    );
+    expectForeignKeyError(
+      await withUser(db, celina, (tx) =>
+        tx.issue.update({
+          where: { id: globexIssueId },
+          data: { projectId: acmeProject1Id },
+        }),
+      ).catch((e) => e),
+    );
+
+    // Złożony klucz obcy kamienia milowego (organization_id, project_id, project_milestone_id) odrzuca kamień innego projektu
+    expectForeignKeyError(
+      await withUser(db, anna, (tx) =>
+        tx.issue.create({
+          data: {
+            id: uuidv7(),
+            organizationId: acme,
+            teamId: acmeTeamAId,
+            number: 10,
+            title: "Kamień z innego projektu",
+            stateId: acmeStateAId,
+            creatorAccountId: anna.accountId,
+            projectId: acmeProject1Id,
+            projectMilestoneId: acmeMilestone2Id,
+          },
+        }),
+      ).catch((e) => e),
+    );
+
+    // Ograniczenie CHECK issues_milestone_requires_project_check: kamień milowy wymaga ustawionego project_id
+    await expect(
+      withUser(db, anna, (tx) =>
+        tx.issue.create({
+          data: {
+            id: uuidv7(),
+            organizationId: acme,
+            teamId: acmeTeamAId,
+            number: 11,
+            title: "Kamień bez projektu",
+            stateId: acmeStateAId,
+            creatorAccountId: anna.accountId,
+            projectId: null,
+            projectMilestoneId: acmeMilestone1Id,
+          },
+        }),
+      ),
+    ).rejects.toThrow(/issues_milestone_requires_project_check|23514|check/i);
+
+    // Ograniczenie CHECK projects_dates_order_check: target_date >= start_date
+    await expect(
+      withUser(db, anna, (tx) =>
+        tx.project.create({
+          data: {
+            id: uuidv7(),
+            organizationId: acme,
+            name: "Odwrócone daty",
+            color: "orange",
+            creatorAccountId: anna.accountId,
+            startDate: new Date("2026-12-20T00:00:00.000Z"),
+            targetDate: new Date("2026-12-10T00:00:00.000Z"),
+          },
+        }),
+      ),
+    ).rejects.toThrow(/projects_dates_order_check|23514|check/i);
   });
 
   it("atomowo przydziela kolejne numery zadań przy równoległym tworzeniu bez kolizji i luk", async () => {
