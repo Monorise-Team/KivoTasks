@@ -42,6 +42,9 @@ export const PROXY_CLIENT_MAX_BODY_SIZE_BYTES = 27 * 1024 * 1024; // 28_311_552
 export const MAX_ALLOWED_ATTACHMENT_MAX_BYTES =
   PROXY_CLIENT_MAX_BODY_SIZE_BYTES - MULTIPART_CONTENT_LENGTH_OVERHEAD_BYTES;
 
+/** Domyślny interwał zadania w tle synchronizacji cykli: 10 minut. */
+export const DEFAULT_CYCLES_INTERVAL_MS = 600_000;
+
 /** Domyślny maksymalny rozmiar pojedynczego załącznika: 25 MB. */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
 
@@ -102,6 +105,10 @@ export const config = {
   get eventFeedIntervalMs() {
     const fallback = process.env.NODE_ENV === "development" ? 5000 : 0;
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_EVENT_FEED_INTERVAL_MS, fallback);
+  },
+  /** Interwał zadania w tle cykli w ms (domyślnie 600000 = 10 min; 0 wyłącza). */
+  get cyclesIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_CYCLES_INTERVAL_MS, DEFAULT_CYCLES_INTERVAL_MS);
   },
 
   // ── Magazyn plików zgodny z S3 (etap 2b, ADR-0103) ────────────────────────────────────────────────
