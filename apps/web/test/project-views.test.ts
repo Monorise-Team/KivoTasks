@@ -97,6 +97,7 @@ function makeIssue(overrides: {
     parentId: null,
     project: { id: PROJECT_ID, name: "Nowy magazyn w Gdańsku", color: "blue" },
     milestone: overrides.milestone ?? null,
+    cycle: null,
     sortOrder: overrides.number * 1000,
     labels: [],
     startedAt: null,

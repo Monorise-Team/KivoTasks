@@ -14,6 +14,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import * as attachmentById from "@/app/api/v1/attachments/[attachmentId]/route";
 import * as attachmentContent from "@/app/api/v1/attachments/[attachmentId]/content/route";
 import * as calendarDaysOff from "@/app/api/v1/calendar/days-off/route";
+import * as cycleById from "@/app/api/v1/cycles/[cycleId]/route";
 import * as health from "@/app/api/v1/health/route";
 import * as inbox from "@/app/api/v1/inbox/route";
 import * as inboxById from "@/app/api/v1/inbox/[itemId]/route";
@@ -41,6 +42,8 @@ import * as projects from "@/app/api/v1/projects/route";
 import * as search from "@/app/api/v1/search/route";
 import * as storage from "@/app/api/v1/storage/route";
 import * as teamById from "@/app/api/v1/teams/[teamId]/route";
+import * as teamCycleSettings from "@/app/api/v1/teams/[teamId]/cycle-settings/route";
+import * as teamCycles from "@/app/api/v1/teams/[teamId]/cycles/route";
 import * as teamLabels from "@/app/api/v1/teams/[teamId]/labels/route";
 import * as teamLabelById from "@/app/api/v1/teams/[teamId]/labels/[labelId]/route";
 import * as teamMembers from "@/app/api/v1/teams/[teamId]/members/route";
@@ -155,6 +158,11 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "POST /api/v1/projects/{projectId}/updates": adapt(projectUpdates.POST),
   "PATCH /api/v1/projects/{projectId}/updates/{updateId}": adapt(projectUpdateById.PATCH),
   "DELETE /api/v1/projects/{projectId}/updates/{updateId}": adapt(projectUpdateById.DELETE),
+  "GET /api/v1/teams/{teamId}/cycle-settings": adapt(teamCycleSettings.GET),
+  "PUT /api/v1/teams/{teamId}/cycle-settings": adapt(teamCycleSettings.PUT),
+  "GET /api/v1/teams/{teamId}/cycles": adapt(teamCycles.GET),
+  "GET /api/v1/cycles/{cycleId}": adapt(cycleById.GET),
+  "PATCH /api/v1/cycles/{cycleId}": adapt(cycleById.PATCH),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -361,6 +369,15 @@ await defineProductContractTests({
       body: { health: "AT_RISK" },
     },
     { method: "DELETE", path: `/api/v1/projects/${DUMMY_UUID_1}/updates/${DUMMY_UUID_2}` },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/cycle-settings` },
+    {
+      method: "PUT",
+      path: `/api/v1/teams/${DUMMY_UUID_1}/cycle-settings`,
+      body: { enabled: true, durationWeeks: 2, startWeekday: 1, upcomingCount: 2 },
+    },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/cycles` },
+    { method: "GET", path: `/api/v1/cycles/${DUMMY_UUID_1}` },
+    { method: "PATCH", path: `/api/v1/cycles/${DUMMY_UUID_1}`, body: { name: "Sprint 1" } },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {
@@ -401,6 +418,7 @@ describe("OpenAPI KivoTasks API", () => {
         "parentId",
         "projectId",
         "projectMilestoneId",
+        "cycleId",
         "q",
         "includeCompleted",
         "sort",
