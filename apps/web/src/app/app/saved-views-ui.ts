@@ -44,6 +44,7 @@ export function savedViewToIssueFilters(view: Pick<SavedView, "filters" | "sort"
     priority: filters.priority !== undefined ? String(filters.priority) : "",
     q: filters.q ?? "",
     includeCompleted: Boolean(filters.includeCompleted),
+    includeArchived: false,
     sort: view.sort ?? DEFAULT_ISSUE_LIST_FILTERS.sort,
     groupBy: filters.groupBy ?? DEFAULT_ISSUE_LIST_FILTERS.groupBy,
   };

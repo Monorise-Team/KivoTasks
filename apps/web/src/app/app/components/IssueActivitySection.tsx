@@ -45,6 +45,7 @@ export interface IssueActivitySectionProps {
   readonly memberNameByAccountId: ReadonlyMap<string, string>;
   readonly canManageTeam: boolean;
   readonly canWriteIssues: boolean;
+  readonly readOnly?: boolean;
   readonly uploadDisabled?: boolean;
   readonly onUploadAttachment?: (file: File) => Promise<IssueAttachment | null>;
   readonly activityRevision: number;
@@ -64,6 +65,7 @@ export function IssueActivitySection({
   memberNameByAccountId,
   canManageTeam,
   canWriteIssues,
+  readOnly = false,
   uploadDisabled = false,
   onUploadAttachment,
   activityRevision,
@@ -269,6 +271,7 @@ export function IssueActivitySection({
   };
 
   const handleToggleReaction = async (comment: IssueComment, emoji: CommentReactionEmoji) => {
+    if (readOnly) return;
     const busyKey = `${comment.id}:${emoji}`;
     if (reactionBusyKey === busyKey) return;
     const alreadyReacted = comment.reactions.some((r) => r.emoji === emoji && r.reactedByMe);
@@ -375,7 +378,7 @@ export function IssueActivitySection({
                     {comment.editedAt ? <Badge tone="neutral">Edytowano</Badge> : null}
                   </div>
 
-                  {!isEditing && (isAuthor || canDelete) ? (
+                  {!readOnly && !isEditing && (isAuthor || canDelete) ? (
                     <div className="flex items-center gap-1">
                       {isAuthor ? (
                         <Button
@@ -402,7 +405,7 @@ export function IssueActivitySection({
                   ) : null}
                 </div>
 
-                {isEditing ? (
+                {!readOnly && isEditing ? (
                   <CommentEditor
                     value={editBody}
                     onChange={setEditBody}
@@ -424,7 +427,7 @@ export function IssueActivitySection({
                   <MarkdownContent body={comment.body ?? ""} mentionedAccountIds={comment.mentionedAccountIds} />
                 )}
 
-                {!isEditing ? (
+                {!isEditing && (!readOnly || comment.reactions.length > 0) ? (
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {comment.reactions.map((reaction) => {
                       const busy = reactionBusyKey === `${comment.id}:${reaction.emoji}`;
@@ -432,7 +435,7 @@ export function IssueActivitySection({
                         <button
                           key={reaction.emoji}
                           type="button"
-                          disabled={busy}
+                          disabled={readOnly || busy}
                           aria-pressed={reaction.reactedByMe}
                           aria-label={`${REACTION_EMOJI_LABELS[reaction.emoji]} (${reaction.count})`}
                           onClick={() => void handleToggleReaction(comment, reaction.emoji)}
@@ -440,7 +443,9 @@ export function IssueActivitySection({
                             "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors disabled:opacity-50",
                             reaction.reactedByMe
                               ? "border-accent bg-accent/15 font-medium text-accent-strong"
-                              : "border-border-primary bg-bg-tertiary/70 text-text-secondary hover:bg-bg-hover",
+                              : readOnly
+                                ? "border-border-primary bg-bg-tertiary/70 text-text-secondary"
+                                : "border-border-primary bg-bg-tertiary/70 text-text-secondary hover:bg-bg-hover",
                           )}
                         >
                           <span aria-hidden>{reaction.emoji}</span>
@@ -449,27 +454,29 @@ export function IssueActivitySection({
                       );
                     })}
 
-                    <Menu>
-                      <MenuTrigger asChild>
-                        <Button variant="ghost" size="xs" iconOnly aria-label="Dodaj reakcję" title="Dodaj reakcję">
-                          <SmilePlus aria-hidden />
-                        </Button>
-                      </MenuTrigger>
-                      <MenuContent align="start">
-                        {COMMENT_REACTION_EMOJIS.map((emoji) => {
-                          const active = comment.reactions.some((r) => r.emoji === emoji && r.reactedByMe);
-                          return (
-                            <MenuItem key={emoji} onSelect={() => void handleToggleReaction(comment, emoji)}>
-                              <span className="inline-flex items-center gap-2">
-                                <span aria-hidden>{emoji}</span>
-                                <span>{REACTION_EMOJI_LABELS[emoji]}</span>
-                                {active ? <span className="text-xs text-accent-strong">✓</span> : null}
-                              </span>
-                            </MenuItem>
-                          );
-                        })}
-                      </MenuContent>
-                    </Menu>
+                    {!readOnly ? (
+                      <Menu>
+                        <MenuTrigger asChild>
+                          <Button variant="ghost" size="xs" iconOnly aria-label="Dodaj reakcję" title="Dodaj reakcję">
+                            <SmilePlus aria-hidden />
+                          </Button>
+                        </MenuTrigger>
+                        <MenuContent align="start">
+                          {COMMENT_REACTION_EMOJIS.map((emoji) => {
+                            const active = comment.reactions.some((r) => r.emoji === emoji && r.reactedByMe);
+                            return (
+                              <MenuItem key={emoji} onSelect={() => void handleToggleReaction(comment, emoji)}>
+                                <span className="inline-flex items-center gap-2">
+                                  <span aria-hidden>{emoji}</span>
+                                  <span>{REACTION_EMOJI_LABELS[emoji]}</span>
+                                  {active ? <span className="text-xs text-accent-strong">✓</span> : null}
+                                </span>
+                              </MenuItem>
+                            );
+                          })}
+                        </MenuContent>
+                      </Menu>
+                    ) : null}
                   </div>
                 ) : null}
               </li>
@@ -486,20 +493,22 @@ export function IssueActivitySection({
         </div>
       ) : null}
 
-      <div className="rounded-card border border-border-primary bg-bg-secondary/45 p-4">
-        <CommentEditor
-          value={newBody}
-          onChange={setNewBody}
-          onSubmit={handleCreateComment}
-          members={members}
-          busy={creating}
-          submitLabel="Dodaj komentarz"
-          ariaLabel="Nowy komentarz"
-          canUploadAttachment={canWriteIssues}
-          uploadDisabled={uploadDisabled}
-          onUploadAttachment={onUploadAttachment}
-        />
-      </div>
+      {!readOnly ? (
+        <div className="rounded-card border border-border-primary bg-bg-secondary/45 p-4">
+          <CommentEditor
+            value={newBody}
+            onChange={setNewBody}
+            onSubmit={handleCreateComment}
+            members={members}
+            busy={creating}
+            submitLabel="Dodaj komentarz"
+            ariaLabel="Nowy komentarz"
+            canUploadAttachment={canWriteIssues}
+            uploadDisabled={uploadDisabled}
+            onUploadAttachment={onUploadAttachment}
+          />
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={deleteTargetId !== null}

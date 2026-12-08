@@ -67,13 +67,16 @@ export function isRequesterView(issue: Pick<IssueDetail, "viewerAccess">): boole
  * wyszukiwaniem, zakończonymi i sortowaniem, więc pozostałe filtry listy pomijamy.
  */
 export function toRequesterIssueListQuery(
-  filters: Pick<IssueListFilters, "sort" | "stateCategory" | "q" | "includeCompleted">,
+  filters: Pick<IssueListFilters, "sort" | "stateCategory" | "q" | "includeCompleted"> & {
+    readonly includeArchived?: boolean;
+  },
   cursor?: string,
 ): IssueListQuery {
   const query: IssueListQuery = { requester: "me", sort: filters.sort, limit: 50 };
   if (filters.stateCategory) query.stateCategory = filters.stateCategory;
   if (filters.q.trim()) query.q = filters.q.trim();
   if (filters.includeCompleted) query.includeCompleted = true;
+  if (filters.includeArchived) query.archived = "include";
   if (cursor) query.cursor = cursor;
   return query;
 }

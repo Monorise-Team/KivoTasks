@@ -338,6 +338,7 @@ export interface IssueListFilters {
   readonly priority: string;
   readonly q: string;
   readonly includeCompleted: boolean;
+  readonly includeArchived: boolean;
   readonly sort: IssueSort;
   readonly groupBy: IssueGroupBy;
 }
@@ -353,6 +354,7 @@ export const DEFAULT_ISSUE_LIST_FILTERS: IssueListFilters = {
   priority: "",
   q: "",
   includeCompleted: false,
+  includeArchived: false,
   sort: "updated",
   groupBy: "status",
 };
@@ -374,6 +376,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
   const rawPriority = searchParams.get("priority");
   const rawQ = searchParams.get("q") ?? "";
   const rawIncludeCompleted = searchParams.get("includeCompleted");
+  const rawArchived = searchParams.get("archived");
   const rawSort = searchParams.get("sort");
   const rawGroupBy = searchParams.get("group");
 
@@ -407,6 +410,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
     priority,
     q: rawQ.slice(0, 200),
     includeCompleted: rawIncludeCompleted === "true" || rawIncludeCompleted === "1",
+    includeArchived: rawArchived === "include",
     sort,
     groupBy,
   };
@@ -424,6 +428,7 @@ export function serializeIssueListFilters(filters: IssueListFilters): string {
   if (filters.priority !== "") params.set("priority", filters.priority);
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.includeCompleted) params.set("includeCompleted", "true");
+  if (filters.includeArchived) params.set("archived", "include");
   if (filters.sort !== "updated") params.set("sort", filters.sort);
   if (filters.groupBy !== "status") params.set("group", filters.groupBy);
   return params.toString();
@@ -440,7 +445,8 @@ export function hasActiveIssueFilters(filters: IssueListFilters): boolean {
     filters.cycleId ||
     filters.priority !== "" ||
     filters.q.trim() ||
-    filters.includeCompleted,
+    filters.includeCompleted ||
+    filters.includeArchived,
   );
 }
 
@@ -482,6 +488,7 @@ export function toApiIssueListQuery(
   if (filters.priority !== "") query.priority = Number(filters.priority);
   if (filters.q.trim()) query.q = filters.q.trim();
   if (filters.includeCompleted) query.includeCompleted = true;
+  if (filters.includeArchived) query.archived = "include";
   if (overrides.cursor) query.cursor = overrides.cursor;
 
   return query;

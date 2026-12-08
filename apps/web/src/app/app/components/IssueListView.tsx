@@ -257,12 +257,17 @@ function IssueListSurface({
   const teamMeta = useTeamFilterMetadata(activeMetaTeam, { loadCycles: showCycleFilter });
   const { states, members } = teamMeta;
 
+  const effectiveFilters = useMemo(
+    () => (mode === "saved-view" ? { ...filters, includeArchived: false } : filters),
+    [mode, filters],
+  );
+
   const apiQuery = useMemo(
     () =>
       mode === "my-requests"
-        ? toRequesterIssueListQuery(filters)
+        ? toRequesterIssueListQuery(effectiveFilters)
         : {
-            ...toApiIssueListQuery(filters, {
+            ...toApiIssueListQuery(effectiveFilters, {
               teamId: mode === "team" ? team.id : mode === "saved-view" ? (team?.id ?? undefined) : undefined,
               assignee: mode === "my-issues" ? "me" : undefined,
               cycleId: fixedCycleId,
@@ -270,7 +275,7 @@ function IssueListSurface({
             // Strona cyklu pokazuje także zakończone zadania, bo z nich wynika postęp cyklu
             ...(fixedCycleId ? { includeCompleted: true } : {}),
           },
-    [filters, mode, team, fixedCycleId],
+    [effectiveFilters, mode, team, fixedCycleId],
   );
 
   const fetchKey = useMemo(
@@ -329,9 +334,9 @@ function IssueListSurface({
     try {
       const query =
         mode === "my-requests"
-          ? toRequesterIssueListQuery(filters, nextCursor)
+          ? toRequesterIssueListQuery(effectiveFilters, nextCursor)
           : {
-              ...toApiIssueListQuery(filters, {
+              ...toApiIssueListQuery(effectiveFilters, {
                 teamId: mode === "team" ? team.id : mode === "saved-view" ? (team?.id ?? undefined) : undefined,
                 assignee: mode === "my-issues" ? "me" : undefined,
                 cycleId: fixedCycleId,
@@ -436,8 +441,11 @@ function IssueListSurface({
         : canWriteTeam() && teams.length > 0;
   const canManage = mode === "team" ? canManageTeamById(team.id) : false;
   const filtersActive =
-    mode === "saved-view" && !allowTeamChange && team
-      ? hasActiveIssueFilters({ ...filters, teamId: "" })
+    mode === "saved-view"
+      ? hasActiveIssueFilters({
+          ...effectiveFilters,
+          ...(!allowTeamChange && team ? { teamId: "" } : {}),
+        })
       : hasActiveIssueFilters(filters);
   const canSaveAsView = (mode === "team" && !cycle) || mode === "my-issues";
   const isRequests = mode === "my-requests";
@@ -553,11 +561,13 @@ function IssueListSurface({
         showTeamSelect={showTeamSelectInFilterBar}
         showCycleFilter={showCycleFilter}
         showIncludeCompleted={!cycle}
+        showIncludeArchived={mode !== "saved-view" && mode !== "my-requests"}
         teamMeta={teamMeta}
         teams={teams}
         todayYmd={todayYmd}
         actions={
-          canSaveAsView && (filtersActive || filters.groupBy !== "status") ? (
+          canSaveAsView &&
+          (hasActiveIssueFilters({ ...filters, includeArchived: false }) || filters.groupBy !== "status") ? (
             <Button
               variant="secondary"
               size="sm"
