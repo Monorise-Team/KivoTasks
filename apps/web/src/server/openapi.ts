@@ -63,6 +63,7 @@ import {
   ProjectStatus,
   ProjectSummary,
   ProjectTeamSummary,
+  ProjectTimelineMilestone,
   ProjectUpdate,
   SavedView,
   SavedViewFilters,
@@ -258,6 +259,7 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("ProjectProgress", ProjectProgress);
   register("ProjectPerson", ProjectPerson);
   register("ProjectTeamSummary", ProjectTeamSummary);
+  register("ProjectTimelineMilestone", ProjectTimelineMilestone);
   register("ProjectMilestone", ProjectMilestone);
   register("ProjectUpdate", ProjectUpdate);
   register("ProjectSummary", ProjectSummary);

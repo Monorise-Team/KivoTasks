@@ -1607,4 +1607,72 @@ describe("przypadki brzegowe: redakcja aktywności, częściowy zakres, zarchiwi
     expect(addNewlyArchived.status).toBe(422);
     expect(addNewlyArchived.body.error.details[0].field).toBe("teamIds");
   });
+
+  it("zwraca kamienie milowe na liście projektów tylko przy includeMilestones=true w kolejności sortOrder", async () => {
+    const withMilestonesRes = await call(projectsRoute.POST, "/projects", {
+      method: "POST",
+      body: {
+        name: "Otwarcie Gdańska",
+        teamIds: [unitMagazynId],
+        startDate: "2026-12-01",
+        targetDate: "2027-01-31",
+      },
+      token: ownerToken,
+    });
+    expect(withMilestonesRes.status).toBe(201);
+    const projectWithId = withMilestonesRes.body.data.id as string;
+
+    const emptyProjectRes = await call(projectsRoute.POST, "/projects", {
+      method: "POST",
+      body: { name: "Projekt bez kamieni", teamIds: [unitMagazynId] },
+      token: ownerToken,
+    });
+    expect(emptyProjectRes.status).toBe(201);
+    const projectEmptyId = emptyProjectRes.body.data.id as string;
+
+    const secondMilestoneRes = await call(
+      projectMilestonesRoute.POST,
+      `/projects/${projectWithId}/milestones`,
+      {
+        method: "POST",
+        body: { name: "Odbiór końcowy", targetDate: null, sortOrder: 200 },
+        token: ownerToken,
+      },
+      { projectId: projectWithId },
+    );
+    expect(secondMilestoneRes.status).toBe(201);
+
+    const firstMilestoneRes = await call(
+      projectMilestonesRoute.POST,
+      `/projects/${projectWithId}/milestones`,
+      {
+        method: "POST",
+        body: { name: "Regały zamontowane", targetDate: "2026-12-20", sortOrder: 100 },
+        token: ownerToken,
+      },
+      { projectId: projectWithId },
+    );
+    expect(firstMilestoneRes.status).toBe(201);
+
+    // Bez includeMilestones pole milestones nie występuje
+    const listDefault = await call(projectsRoute.GET, "/projects", { token: ownerToken });
+    expect(listDefault.status).toBe(200);
+    for (const item of listDefault.body.data.projects as Record<string, unknown>[]) {
+      expect("milestones" in item).toBe(false);
+    }
+
+    // Z includeMilestones=true zwraca kamienie posortowane po sortOrder (oraz pustą tablicę bez kamieni)
+    const listWithMilestones = await call(projectsRoute.GET, "/projects?includeMilestones=true", {
+      token: ownerToken,
+    });
+    expect(listWithMilestones.status).toBe(200);
+    const byId = new Map(
+      (listWithMilestones.body.data.projects as { id: string; milestones?: unknown }[]).map((p) => [p.id, p]),
+    );
+    expect(byId.get(projectWithId)?.milestones).toEqual([
+      { id: firstMilestoneRes.body.data.id, name: "Regały zamontowane", targetDate: "2026-12-20" },
+      { id: secondMilestoneRes.body.data.id, name: "Odbiór końcowy", targetDate: null },
+    ]);
+    expect(byId.get(projectEmptyId)?.milestones).toEqual([]);
+  });
 });

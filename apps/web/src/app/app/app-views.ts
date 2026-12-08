@@ -15,6 +15,7 @@ export const APP_PATHS = {
   myIssues: "/my-issues",
   myRequests: "/my-issues/requests",
   projects: "/projects",
+  projectsTimeline: "/projects/timeline",
   teams: "/teams",
   appearance: "/appearance",
   projectDetail: (projectId: string) => `/projects/${encodeURIComponent(projectId)}`,
@@ -37,6 +38,7 @@ export type AppRouteMatch =
   | { kind: "my-issues" }
   | { kind: "my-requests" }
   | { kind: "projects" }
+  | { kind: "projects-timeline" }
   | { kind: "project-detail"; projectId: string }
   | { kind: "project-issues"; projectId: string }
   | { kind: "teams" }
@@ -130,6 +132,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   }
   if (normalized === "/projects") {
     return { kind: "projects" };
+  }
+  if (normalized === "/projects/timeline") {
+    return { kind: "projects-timeline" };
   }
   if (normalized === "/teams") {
     return { kind: "teams" };

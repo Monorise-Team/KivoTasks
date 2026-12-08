@@ -162,6 +162,7 @@ function buildProjectListQuery(query?: ProjectListQuery): string {
   if (query.status !== undefined) params.set("status", query.status);
   if (query.teamId !== undefined) params.set("teamId", query.teamId);
   if (query.includeArchived !== undefined) params.set("includeArchived", String(query.includeArchived));
+  if (query.includeMilestones !== undefined) params.set("includeMilestones", String(query.includeMilestones));
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
 }
@@ -539,6 +540,7 @@ export {
   type ProjectStatus,
   type ProjectSummary,
   type ProjectTeamSummary,
+  type ProjectTimelineMilestone,
   type CreateSavedViewInput,
   type SavedView,
   type SavedViewFilters,

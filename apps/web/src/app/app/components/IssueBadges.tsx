@@ -18,6 +18,7 @@ import {
   AlertOctagon,
   Calendar,
   CalendarOff,
+  ChartGantt,
   CheckCircle2,
   Circle,
   CircleDashed,
@@ -28,6 +29,7 @@ import {
   Minus,
   Plus,
   RefreshCcw,
+  RefreshCw,
   Settings,
   SignalHigh,
   SignalLow,
@@ -424,6 +426,72 @@ export function TeamHeader({
           Nowe zadanie
         </Button>
       ) : null}
+    </div>
+  );
+}
+
+export function ProjectsHeader({
+  activeTab,
+  filtersQuery,
+  loading,
+  canManageProjects,
+  onRefresh,
+  onNewProject,
+}: {
+  activeTab: "list" | "timeline";
+  filtersQuery?: string;
+  loading: boolean;
+  canManageProjects: boolean;
+  onRefresh: () => void;
+  onNewProject: () => void;
+}) {
+  const tabClass = (active: boolean) =>
+    cn(
+      "mr-press mr-no-text-shadow inline-flex h-8 items-center gap-1.5 rounded-control px-2.5 text-sm font-medium transition-colors [&_svg]:size-4",
+      active ? "bg-bg-selected text-accent-strong" : "text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+    );
+
+  const querySuffix = filtersQuery ? `?${filtersQuery}` : "";
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-primary pb-4">
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-xl font-semibold text-text-primary">Projekty</h1>
+          <nav aria-label="Widoki projektów" className="flex items-center gap-1">
+            <Link
+              href={`${APP_PATHS.projects}${querySuffix}`}
+              aria-current={activeTab === "list" ? "page" : undefined}
+              className={tabClass(activeTab === "list")}
+            >
+              <ListTodo aria-hidden />
+              Lista
+            </Link>
+            <Link
+              href={`${APP_PATHS.projectsTimeline}${querySuffix}`}
+              aria-current={activeTab === "timeline" ? "page" : undefined}
+              className={tabClass(activeTab === "timeline")}
+            >
+              <ChartGantt aria-hidden />
+              Oś czasu
+            </Link>
+          </nav>
+        </div>
+        <p className="text-sm text-text-secondary">
+          Planuj prace rozpięte na jednym lub wielu zespołach, śledź kamienie milowe i aktualizacje postępu.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" size="sm" icon={<RefreshCw aria-hidden />} disabled={loading} onClick={onRefresh}>
+          Odśwież
+        </Button>
+        {canManageProjects ? (
+          <Button variant="primary" size="sm" icon={<Plus aria-hidden />} onClick={onNewProject}>
+            Nowy projekt
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

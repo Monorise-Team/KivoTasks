@@ -408,6 +408,22 @@ export interface ProjectUiPermissions {
 }
 
 /**
+ * Czy osoba może zmieniać właściwości projektu z listy lub osi czasu (daty, nazwa, kamienie): osoba prowadząca
+ * albo osoba z `projects.manage`; zarchiwizowany projekt jest tylko do odczytu. Ostatecznie decyduje serwer.
+ */
+export function canEditProjectSummary(
+  project: Pick<ProjectSummary, "archivedAt" | "lead">,
+  accountId: string,
+  capabilities: Capabilities,
+  options: { readonly manageDenied?: boolean } = {},
+): boolean {
+  if (project.archivedAt !== null) return false;
+  const isLead = isAccountProjectLead(project, accountId);
+  const canManage = capabilities.hasProductAccess && capabilities.manageProjects && !options.manageDenied;
+  return isLead || canManage;
+}
+
+/**
  * Wylicza widoczność akcji edycji projektu w interfejsie zgodnie z regułami API
  * (ostateczną autoryzację zawsze egzekwuje serwer):
  * - właściwości, członkowie i kamienie: osoba prowadząca lub osoba z `projects.manage`,
@@ -425,6 +441,7 @@ export function resolveProjectPermissions(
   const isLead = isAccountProjectLead(project, accountId);
   const isMember = isAccountProjectMember(project, accountId);
   const canManage = capabilities.hasProductAccess && capabilities.manageProjects && !options.manageDenied;
+  const canEdit = canEditProjectSummary(project, accountId, capabilities, options);
   const normalizedAccountId = accountId.toLowerCase();
 
   return {
@@ -432,9 +449,9 @@ export function resolveProjectPermissions(
     isLead,
     isMember,
     canManage,
-    canEditProperties: !isArchived && (isLead || canManage),
-    canManageMembers: !isArchived && (isLead || canManage),
-    canManageMilestones: !isArchived && (isLead || canManage),
+    canEditProperties: canEdit,
+    canManageMembers: canEdit,
+    canManageMilestones: canEdit,
     canManageTeams: !isArchived && canManage,
     canArchive: !isArchived && canManage,
     canUnarchive: isArchived && canManage,
