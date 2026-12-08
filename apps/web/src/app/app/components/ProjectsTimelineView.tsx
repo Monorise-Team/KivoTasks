@@ -709,9 +709,9 @@ export function ProjectsTimelineView() {
             >
               <div style={{ width: `${LEFT_COLUMN_WIDTH_PX + timelineWindow.totalWidth}px` }}>
                 {/* Przyklejony nagłówek ze skalą czasu */}
-                <div className="sticky top-0 z-30 flex border-b border-border-primary bg-bg-secondary">
+                <div className="sticky top-0 z-30 flex border-b border-border-primary bg-bg-primary">
                   <div
-                    className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border-primary bg-bg-secondary px-4 pb-2 text-xs font-medium text-text-tertiary"
+                    className="sticky left-0 z-40 flex shrink-0 items-end border-r border-border-primary bg-bg-primary px-4 pb-2 text-xs font-medium text-text-tertiary"
                     style={{ width: `${LEFT_COLUMN_WIDTH_PX}px` }}
                   >
                     Projekt
@@ -755,7 +755,7 @@ export function ProjectsTimelineView() {
                       style={{ left: `${todayLineLeft}px` }}
                       className="pointer-events-none absolute top-0 bottom-0 z-10"
                     >
-                      <span className="absolute bottom-0.5 -translate-x-1/2 rounded-control bg-accent px-1.5 py-0.5 text-[10px] leading-none font-semibold text-accent-fg shadow-xs">
+                      <span className="absolute top-1.5 -translate-x-1/2 rounded-control bg-accent px-1.5 py-0.5 text-[10px] leading-none font-semibold text-accent-fg shadow-xs">
                         Dziś
                       </span>
                     </div>
@@ -812,7 +812,7 @@ export function ProjectsTimelineView() {
                       >
                         {/* Stała lewa kolumna z nazwą projektu i osobą prowadzącą */}
                         <div
-                          className="sticky left-0 z-20 flex shrink-0 flex-col justify-center gap-0.5 border-r border-border-primary bg-bg-secondary px-4 transition-colors group-hover/row:bg-bg-tertiary"
+                          className="sticky left-0 z-20 flex shrink-0 flex-col justify-center gap-0.5 border-r border-border-primary bg-bg-primary px-4"
                           style={{ width: `${LEFT_COLUMN_WIDTH_PX}px` }}
                         >
                           <div className="flex min-w-0 items-center gap-2">
