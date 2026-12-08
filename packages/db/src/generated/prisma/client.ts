@@ -178,3 +178,14 @@ export type CycleOrganization = Prisma.CycleOrganizationModel
  * Widok przechowuje tylko filtry; wyniki zawsze liczy `GET /issues` z uprawnieniami osoby, która go otwiera.
  */
 export type SavedView = Prisma.SavedViewModel
+/**
+ * Model IssueTemplate
+ * Szablon zadania zespołu (etap 4a-1, ADR-0103). Interfejs wypełnia nim formularz nowego zadania i wysyła zwykłe
+ * tworzenie zadania, więc szablon nie omija żadnej reguły zadań. Szablony ustawia `teams.manage`, czyta `issues.read`.
+ */
+export type IssueTemplate = Prisma.IssueTemplateModel
+/**
+ * Model IssueTemplateLabel
+ * Etykieta szablonu zadania; złożone klucze obce pilnują, że etykieta należy do zespołu szablonu.
+ */
+export type IssueTemplateLabel = Prisma.IssueTemplateLabelModel

@@ -185,6 +185,7 @@ model Team {
   projectTeams       ProjectTeam[]
   cycles             Cycle[]
   savedViews         SavedView[]
+  issueTemplates     IssueTemplate[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, key])
@@ -207,6 +208,7 @@ model WorkflowState {
   archivedAt     DateTime?             @map("archived_at") @db.Timestamptz(3)
   team           Team                  @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
   issues         Issue[]
+  issueTemplates IssueTemplate[]
 
   @@unique([organizationId, teamId, id])
   @@index([organizationId, teamId, position])
@@ -217,15 +219,16 @@ model WorkflowState {
 
 /// Etykieta zespołu (unikalna w zespole bez rozróżniania wielkości liter dla aktywnych rekordów).
 model Label {
-  id             String       @id @db.Uuid
-  organizationId String       @map("organization_id") @db.Uuid
-  teamId         String       @map("team_id") @db.Uuid
+  id             String               @id @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  teamId         String               @map("team_id") @db.Uuid
   name           String
   color          String
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  archivedAt     DateTime?    @map("archived_at") @db.Timestamptz(3)
-  team           Team         @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  archivedAt     DateTime?            @map("archived_at") @db.Timestamptz(3)
+  team           Team                 @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
   issueLabels    IssueLabel[]
+  templateLabels IssueTemplateLabel[]
 
   @@unique([organizationId, teamId, id])
   @@map("labels")
@@ -527,6 +530,7 @@ model Project {
   milestones       ProjectMilestone[]
   updates          ProjectUpdate[]
   issues           Issue[]
+  issueTemplates   IssueTemplate[]
 
   @@unique([organizationId, id])
   @@index([organizationId, archivedAt, sortOrder])
@@ -672,5 +676,59 @@ model SavedView {
   @@index([organizationId, ownerAccountId, teamId])
   @@index([organizationId, teamId, sortOrder])
   @@map("saved_views")
+  @@schema("public")
+}
+
+/// Szablon zadania zespołu (etap 4a-1, ADR-0103). Interfejs wypełnia nim formularz nowego zadania i wysyła zwykłe
+/// tworzenie zadania, więc szablon nie omija żadnej reguły zadań. Szablony ustawia `teams.manage`, czyta `issues.read`.
+model IssueTemplate {
+  id                 String               @id @db.Uuid
+  organizationId     String               @map("organization_id") @db.Uuid
+  teamId             String               @map("team_id") @db.Uuid
+  /// Nazwa szablonu na liście wyboru (1-80 znaków, unikalna w zespole bez względu na wielkość liter).
+  name               String
+  /// Opis szablonu dla osób wybierających (do 500 znaków).
+  description        String?
+  /// Tytuł nowego zadania; pusty, gdy tytuł wpisuje osoba (do 255 znaków).
+  title              String               @default("")
+  /// Opis nowego zadania w Markdown (do 50 000 znaków jak w zadaniu).
+  issueDescription   String?              @map("issue_description")
+  /// Status nowego zadania; puste = domyślny status zespołu. Statusy się archiwizuje, nie usuwa, stąd Restrict.
+  stateId            String?              @map("state_id") @db.Uuid
+  /// Priorytet jak w zadaniu: 0 brak, 1 pilny, 2 wysoki, 3 średni, 4 niski.
+  priority           Int                  @default(0) @db.SmallInt
+  estimate           Int?                 @db.SmallInt
+  /// Osoba przypisana (konto z MonoriseCore); przy użyciu pomijana, jeśli nie należy już do zespołu.
+  assigneeAccountId  String?              @map("assignee_account_id") @db.Uuid
+  /// Projekt nowego zadania; przy użyciu pomijany, jeśli jest w archiwum albo zespół nie należy już do projektu.
+  projectId          String?              @map("project_id") @db.Uuid
+  sortOrder          Float                @default(0) @map("sort_order")
+  createdByAccountId String               @map("created_by_account_id") @db.Uuid
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  team               Team                 @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  state              WorkflowState?       @relation(fields: [organizationId, teamId, stateId], references: [organizationId, teamId, id], onDelete: Restrict)
+  project            Project?             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
+  labels             IssueTemplateLabel[]
+
+  @@unique([organizationId, teamId, id])
+  @@index([organizationId, teamId, sortOrder])
+  @@index([organizationId, projectId])
+  @@map("issue_templates")
+  @@schema("public")
+}
+
+/// Etykieta szablonu zadania; złożone klucze obce pilnują, że etykieta należy do zespołu szablonu.
+model IssueTemplateLabel {
+  templateId     String        @map("template_id") @db.Uuid
+  labelId        String        @map("label_id") @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  teamId         String        @map("team_id") @db.Uuid
+  template       IssueTemplate @relation(fields: [organizationId, teamId, templateId], references: [organizationId, teamId, id], onDelete: Cascade)
+  label          Label         @relation(fields: [organizationId, teamId, labelId], references: [organizationId, teamId, id], onDelete: Cascade)
+
+  @@id([templateId, labelId])
+  @@index([organizationId, teamId, labelId])
+  @@map("issue_template_labels")
   @@schema("public")
 }
