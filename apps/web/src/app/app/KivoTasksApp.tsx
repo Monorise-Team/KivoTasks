@@ -6,6 +6,7 @@ import {
   type CompanyDayOff,
   type KivoTasksClient,
   type Me,
+  type SavedView,
   type Team,
 } from "@kivotasks/client";
 import { ThemeProvider, ToastProvider, TooltipProvider } from "@monorise-team/ui";
@@ -105,6 +106,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [teamsLoading, setTeamsLoading] = useState(false);
   const [teamsError, setTeamsError] = useState<string | null>(null);
 
+  const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+  const [savedViewsLoading, setSavedViewsLoading] = useState(false);
+  const [savedViewsError, setSavedViewsError] = useState<string | null>(null);
+
   const [deniedWriteTeamIds, setDeniedWriteTeamIds] = useState<Set<string>>(() => new Set());
   const [deniedManageTeamIds, setDeniedManageTeamIds] = useState<Set<string>>(() => new Set());
 
@@ -181,6 +186,28 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     }
   }, [client]);
 
+  const loadSavedViews = useCallback(async () => {
+    setSavedViewsLoading(true);
+    setSavedViewsError(null);
+    try {
+      const result = await client.views.list();
+      setSavedViews(result.views);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        setMe(null);
+        setAuthState("signed-out");
+        return;
+      }
+      if (error instanceof ApiError && error.status === 403) {
+        setSavedViews([]);
+        return;
+      }
+      setSavedViewsError(formatApiError(error, "Nie udało się pobrać zapisanych widoków."));
+    } finally {
+      setSavedViewsLoading(false);
+    }
+  }, [client]);
+
   const reload = useCallback(async () => {
     setAuthState("loading");
     setAuthError(null);
@@ -194,6 +221,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setAuthState("signed-in");
       if (!resolveAccessDenialMessage(profile.capabilities)) {
         void loadTeams();
+        void loadSavedViews();
         void refreshInboxUnreadCount();
       }
     } catch (error) {
@@ -205,7 +233,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setAuthError(formatApiError(error, "Nie udało się połączyć z serwerem KivoTasks."));
       setAuthState("error");
     }
-  }, [client, loadTeams, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
+  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
 
   const refreshSession = useCallback(async () => {
     setActionError(null);
@@ -217,7 +245,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setDeniedWriteTeamIds(new Set());
       setDeniedManageTeamIds(new Set());
       if (!resolveAccessDenialMessage(profile.capabilities)) {
-        await Promise.all([loadTeams(), refreshInboxUnreadCount()]);
+        await Promise.all([loadTeams(), loadSavedViews(), refreshInboxUnreadCount()]);
       }
       setIssuesRevision((prev) => prev + 1);
       setProjectsRevision((prev) => prev + 1);
@@ -229,7 +257,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       }
       setActionError(formatApiError(error, "Nie udało się odświeżyć danych."));
     }
-  }, [client, loadTeams, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
+  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
 
   useEffect(() => {
     let cancelled = false;
@@ -242,6 +270,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
         setAuthState("signed-in");
         if (!resolveAccessDenialMessage(profile.capabilities)) {
           void loadTeams();
+          void loadSavedViews();
           void refreshInboxUnreadCount();
         }
       },
@@ -262,7 +291,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [client, loadTeams, refreshInboxUnreadCount]);
+  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount]);
 
   const hasAppAccess = Boolean(me && !resolveAccessDenialMessage(me.capabilities));
 
@@ -296,6 +325,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       resetCompanyDaysOffCache();
       setMe(null);
       setTeams([]);
+      setSavedViews([]);
       setInboxUnreadCount(0);
       setActionError(null);
       setAuthState("signed-out");
@@ -310,6 +340,17 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       const next = exists ? prev.map((item) => (item.id === updated.id ? updated : item)) : [...prev, updated];
       return next.sort((a, b) => a.name.localeCompare(b.name, "pl") || a.key.localeCompare(b.key));
     });
+  }, []);
+
+  const upsertSavedView = useCallback((updated: SavedView) => {
+    setSavedViews((prev) => {
+      const exists = prev.some((item) => item.id === updated.id);
+      return exists ? prev.map((item) => (item.id === updated.id ? updated : item)) : [updated, ...prev];
+    });
+  }, []);
+
+  const removeSavedView = useCallback((viewId: string) => {
+    setSavedViews((prev) => prev.filter((item) => item.id !== viewId));
   }, []);
 
   const markTeamWriteDenied = useCallback((teamId: string) => {
@@ -378,6 +419,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       teams,
       teamsLoading,
       teamsError,
+      savedViews,
+      savedViewsLoading,
+      savedViewsError,
       currentTeamKey,
       activeProjectCreateDefaults,
       activeCycleCreateDefaults,
@@ -398,6 +442,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       markTeamManageDenied,
       reloadTeams: loadTeams,
       upsertTeam,
+      reloadSavedViews: loadSavedViews,
+      upsertSavedView,
+      removeSavedView,
       openCreateIssue,
       openCreateProject,
       setActiveIssueTeamKey,
@@ -417,6 +464,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     teams,
     teamsLoading,
     teamsError,
+    savedViews,
+    savedViewsLoading,
+    savedViewsError,
     currentTeamKey,
     activeProjectCreateDefaults,
     activeCycleCreateDefaults,
@@ -432,6 +482,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     markTeamManageDenied,
     loadTeams,
     upsertTeam,
+    loadSavedViews,
+    upsertSavedView,
+    removeSavedView,
     openCreateIssue,
     openCreateProject,
     registerSearchFocus,
