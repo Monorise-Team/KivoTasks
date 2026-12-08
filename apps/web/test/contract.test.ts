@@ -52,6 +52,8 @@ import * as teamLabelById from "@/app/api/v1/teams/[teamId]/labels/[labelId]/rou
 import * as teamMembers from "@/app/api/v1/teams/[teamId]/members/route";
 import * as teamStates from "@/app/api/v1/teams/[teamId]/states/route";
 import * as teamStateById from "@/app/api/v1/teams/[teamId]/states/[stateId]/route";
+import * as teamTemplates from "@/app/api/v1/teams/[teamId]/templates/route";
+import * as teamTemplateById from "@/app/api/v1/teams/[teamId]/templates/[templateId]/route";
 import * as teamTriageSettings from "@/app/api/v1/teams/[teamId]/triage-settings/route";
 import * as teamCandidates from "@/app/api/v1/teams/candidates/route";
 import * as teams from "@/app/api/v1/teams/route";
@@ -179,6 +181,11 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/views/{viewId}": adapt(viewById.GET),
   "PATCH /api/v1/views/{viewId}": adapt(viewById.PATCH),
   "DELETE /api/v1/views/{viewId}": adapt(viewById.DELETE),
+  "GET /api/v1/teams/{teamId}/templates": adapt(teamTemplates.GET),
+  "POST /api/v1/teams/{teamId}/templates": adapt(teamTemplates.POST),
+  "GET /api/v1/teams/{teamId}/templates/{templateId}": adapt(teamTemplateById.GET),
+  "PATCH /api/v1/teams/{teamId}/templates/{templateId}": adapt(teamTemplateById.PATCH),
+  "DELETE /api/v1/teams/{teamId}/templates/{templateId}": adapt(teamTemplateById.DELETE),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -408,6 +415,15 @@ await defineProductContractTests({
     { method: "GET", path: `/api/v1/views/${DUMMY_UUID_1}` },
     { method: "PATCH", path: `/api/v1/views/${DUMMY_UUID_1}`, body: { name: "Zmieniony widok" } },
     { method: "DELETE", path: `/api/v1/views/${DUMMY_UUID_1}` },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/templates` },
+    { method: "POST", path: `/api/v1/teams/${DUMMY_UUID_1}/templates`, body: { name: "Awaria wózka" } },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/templates/${DUMMY_UUID_2}` },
+    {
+      method: "PATCH",
+      path: `/api/v1/teams/${DUMMY_UUID_1}/templates/${DUMMY_UUID_2}`,
+      body: { name: "Zmieniony szablon" },
+    },
+    { method: "DELETE", path: `/api/v1/teams/${DUMMY_UUID_1}/templates/${DUMMY_UUID_2}` },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {
