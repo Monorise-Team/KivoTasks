@@ -314,6 +314,7 @@ function TeamArchiveSurface({ team }: { team: Team }) {
                   hideLabels
                   hideDueDate
                   hideAssignee
+                  hideArchivedBadge
                   metaText={issue.archivedAt ? formatArchivedSinceLabel(issue.archivedAt) : null}
                   action={
                     canWrite ? (

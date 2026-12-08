@@ -20,6 +20,8 @@ export interface IssueRowProps {
   readonly hideLabels?: boolean;
   readonly hideDueDate?: boolean;
   readonly hideAssignee?: boolean;
+  /** Strona archiwum pokazuje same zadania z archiwum, więc znaczek „W archiwum” byłby tam zbędny. */
+  readonly hideArchivedBadge?: boolean;
   readonly metaText?: string | null;
   readonly action?: ReactNode;
   readonly onMouseEnter?: () => void;
@@ -41,6 +43,7 @@ export function IssueRow({
   hideLabels = false,
   hideDueDate = false,
   hideAssignee = false,
+  hideArchivedBadge = false,
   metaText = null,
   action = null,
   onMouseEnter,
@@ -78,7 +81,7 @@ export function IssueRow({
         >
           {issue.title}
         </Link>
-        {issue.archivedAt ? <IssueArchivedBadge /> : null}
+        {!hideArchivedBadge && issue.archivedAt ? <IssueArchivedBadge /> : null}
       </div>
 
       {showStateBadge ? (
