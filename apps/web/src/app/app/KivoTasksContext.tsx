@@ -13,6 +13,7 @@ export interface CreateIssueDefaults {
   readonly projectMilestoneId?: string;
   readonly cycleId?: string;
   readonly defaultAssignToMe?: boolean;
+  readonly templateId?: string;
 }
 
 export interface ActiveProjectCreateDefaults {

@@ -990,7 +990,9 @@ export function computeStateReorderUpdates(
 }
 
 /** Zwraca domyślny status dla nowego zadania (pierwszy BACKLOG, a bez niego pierwszy UNSTARTED). */
-export function resolveDefaultWorkflowStateId(states: readonly WorkflowState[]): string | undefined {
+export function resolveDefaultWorkflowStateId(
+  states: readonly Pick<WorkflowState, "id" | "category" | "position" | "createdAt">[],
+): string | undefined {
   const ordered = [...states].sort((a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt));
   const backlog = ordered.find((state) => state.category === "BACKLOG");
   if (backlog) return backlog.id;
