@@ -37,6 +37,7 @@ import {
   IssueActivityEventItem,
   IssueActivityItem,
   IssueAttachment,
+  IssueArchivedFilter,
   IssueAttachmentUploader,
   IssueComment,
   IssueCycleSummary,
@@ -72,6 +73,7 @@ import {
   SavedViewScope,
   StorageUsageState,
   Team,
+  TeamArchiveMonths,
   TeamCandidate,
   TeamMember,
   WorkflowState,
@@ -272,6 +274,8 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("SavedViewFilters", SavedViewFilters);
   register("SavedView", SavedView);
   register("IssueTemplate", IssueTemplate);
+  register("IssueArchivedFilter", IssueArchivedFilter);
+  register("TeamArchiveMonths", TeamArchiveMonths);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {

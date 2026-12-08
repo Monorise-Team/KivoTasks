@@ -75,6 +75,7 @@ export const ModelName = {
   ProjectUpdate: 'ProjectUpdate',
   Cycle: 'Cycle',
   CycleOrganization: 'CycleOrganization',
+  TeamOrganization: 'TeamOrganization',
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
   IssueTemplateLabel: 'IssueTemplateLabel'
@@ -142,7 +143,9 @@ export const TeamScalarFieldEnum = {
   cycleStartWeekday: 'cycleStartWeekday',
   cycleUpcomingCount: 'cycleUpcomingCount',
   nextCycleNumber: 'nextCycleNumber',
-  triageEnabled: 'triageEnabled'
+  triageEnabled: 'triageEnabled',
+  autoArchiveMonths: 'autoArchiveMonths',
+  autoCloseMonths: 'autoCloseMonths'
 } as const
 
 export type TeamScalarFieldEnum = (typeof TeamScalarFieldEnum)[keyof typeof TeamScalarFieldEnum]
@@ -201,7 +204,8 @@ export const IssueScalarFieldEnum = {
   canceledAt: 'canceledAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  deletedAt: 'deletedAt'
+  deletedAt: 'deletedAt',
+  archivedAt: 'archivedAt'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -441,6 +445,14 @@ export const CycleOrganizationScalarFieldEnum = {
 } as const
 
 export type CycleOrganizationScalarFieldEnum = (typeof CycleOrganizationScalarFieldEnum)[keyof typeof CycleOrganizationScalarFieldEnum]
+
+
+export const TeamOrganizationScalarFieldEnum = {
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type TeamOrganizationScalarFieldEnum = (typeof TeamOrganizationScalarFieldEnum)[keyof typeof TeamOrganizationScalarFieldEnum]
 
 
 export const SavedViewScalarFieldEnum = {

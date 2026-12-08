@@ -8,6 +8,7 @@ import type {
   InboxItem,
   IntakeTeam,
   IssueActivityItem,
+  IssueArchivedFilter,
   IssueComment,
   IssueDetail,
   IssueListItem,
@@ -18,8 +19,10 @@ import type {
   Label,
   PaginatedResult,
   Team,
+  TeamArchiveSettings,
   TeamTriageSettings,
   UpdateLabelInput,
+  UpdateTeamArchiveSettingsInput,
   UpdateWorkflowStateInput,
   WorkflowState,
   WorkflowStateCategory,
@@ -112,6 +115,7 @@ export interface ListIssuesStoreParams {
   identifier?: { key: string; number: number } | null;
   tsQuery?: string | null;
   includeCompleted: boolean;
+  archived?: IssueArchivedFilter;
   sort: IssueListOrder;
   limit: number;
   cursor?: IssueCursorPayload;
@@ -130,6 +134,7 @@ export interface IssueLocation {
   teamName: string;
   assigneeAccountId: string | null;
   requesterAccountId: string | null;
+  archivedAt: string | null;
 }
 
 export interface IssueRelationRecordInfo {
@@ -227,6 +232,12 @@ export interface IssuesStore {
   createTeamWithDefaultStates(actor: Actor, input: { id: string; key: string; name: string }): Promise<Team>;
   updateTeamKey(actor: Actor, teamId: string, key: string): Promise<Team | null>;
   updateTeamNames(actor: Actor, updates: readonly { id: string; name: string }[]): Promise<void>;
+  getTeamArchiveSettings(actor: Actor, teamId: string): Promise<TeamArchiveSettings | null>;
+  updateTeamArchiveSettings(
+    actor: Actor,
+    teamId: string,
+    input: UpdateTeamArchiveSettingsInput,
+  ): Promise<TeamArchiveSettings | null>;
 
   // Triage
   getTeamTriageSettings(actor: Actor, teamId: string): Promise<TeamTriageSettings | null>;
@@ -277,6 +288,8 @@ export interface IssuesStore {
     input: UpdateIssueStoreInput,
     readableTeamIds: TeamFilterScope,
   ): Promise<UpdateIssueStoreResult | null>;
+  archiveIssue(actor: Actor, issueId: string, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null>;
+  unarchiveIssue(actor: Actor, issueId: string, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null>;
   softDeleteIssue(actor: Actor, issueId: string): Promise<SoftDeleteIssueResult | null>;
 
   // Relations

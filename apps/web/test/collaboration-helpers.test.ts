@@ -756,6 +756,7 @@ describe("triage: dostęp zgłaszającego, redakcja TRIAGE_DECLINED i walidacja 
         startedAt: null,
         completedAt: null,
         canceledAt: null,
+        archivedAt: null,
         createdAt: "2026-12-06T10:00:00.000Z",
         updatedAt: "2026-12-06T10:00:00.000Z",
         description: "Opis problemu",

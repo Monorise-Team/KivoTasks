@@ -64,6 +64,8 @@ enum IssueEventType {
   CYCLE_CHANGED
   TRIAGE_ACCEPTED
   TRIAGE_DECLINED
+  ARCHIVED
+  UNARCHIVED
 
   @@schema("public")
 }
@@ -179,6 +181,10 @@ model Team {
   nextCycleNumber    Int             @default(1) @map("next_cycle_number")
   /// Zespół przyjmuje zgłoszenia od osób spoza zespołu do kolejki triage (etap 3c-3, ADR-0108).
   triageEnabled      Boolean         @default(false) @map("triage_enabled")
+  /// Po ilu miesiącach od zamknięcia albo anulowania zadanie trafia samo do archiwum (1, 3, 6, 9 albo 12; etap 4b-1).
+  autoArchiveMonths  Int             @default(6) @map("auto_archive_months") @db.SmallInt
+  /// Po ilu miesiącach bez zmian zadanie z backlogu jest samo anulowane (1, 3, 6, 9 albo 12); puste = wyłączone.
+  autoCloseMonths    Int?            @map("auto_close_months") @db.SmallInt
   workflowStates     WorkflowState[]
   labels             Label[]
   issues             Issue[]
@@ -267,6 +273,8 @@ model Issue {
   createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt          DateTime?                @map("deleted_at") @db.Timestamptz(3)
+  /// Zadanie w archiwum (etap 4b-1): znika z list i tablic, zostaje w wyszukiwarce i jest tylko do odczytu do przywrócenia.
+  archivedAt         DateTime?                @map("archived_at") @db.Timestamptz(3)
   /// Kolumna generowana PostgreSQL (konfiguracja 'simple', tytuł waga A, opis waga B) z indeksem GIN.
   searchVector       Unsupported("tsvector")? @map("search_vector")
   team               Team                     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
@@ -291,6 +299,7 @@ model Issue {
   @@unique([organizationId, teamId, id])
   @@unique([teamId, number])
   @@index([organizationId, teamId, deletedAt])
+  @@index([organizationId, teamId, archivedAt])
   @@index([organizationId, stateId, deletedAt])
   @@index([organizationId, assigneeAccountId, deletedAt])
   @@index([organizationId, parentId, deletedAt])
@@ -648,6 +657,16 @@ model CycleOrganization {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("cycle_organizations")
+  @@schema("public")
+}
+
+/// Firmy, które mają zespoły w KivoTasks (etap 4b-1): tylko identyfikatory, bez danych firmowych i bez RLS.
+/// Zadanie w tle archiwum bierze z niej listę firm, a pracę dla firmy wykonuje pod jej RLS.
+model TeamOrganization {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("team_organizations")
   @@schema("public")
 }
 
