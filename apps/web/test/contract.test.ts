@@ -55,6 +55,8 @@ import * as teamStateById from "@/app/api/v1/teams/[teamId]/states/[stateId]/rou
 import * as teamTriageSettings from "@/app/api/v1/teams/[teamId]/triage-settings/route";
 import * as teamCandidates from "@/app/api/v1/teams/candidates/route";
 import * as teams from "@/app/api/v1/teams/route";
+import * as viewById from "@/app/api/v1/views/[viewId]/route";
+import * as views from "@/app/api/v1/views/route";
 import { resetMachineCoreTokenCache } from "@/server/core";
 import {
   CORE_DIRECTORY_READ_SCOPE,
@@ -172,6 +174,11 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/intake-teams": adapt(intakeTeams.GET),
   "POST /api/v1/issues/{issueId}/triage/accept": adapt(issueTriageAccept.POST),
   "POST /api/v1/issues/{issueId}/triage/decline": adapt(issueTriageDecline.POST),
+  "GET /api/v1/views": adapt(views.GET),
+  "POST /api/v1/views": adapt(views.POST),
+  "GET /api/v1/views/{viewId}": adapt(viewById.GET),
+  "PATCH /api/v1/views/{viewId}": adapt(viewById.PATCH),
+  "DELETE /api/v1/views/{viewId}": adapt(viewById.DELETE),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -396,6 +403,11 @@ await defineProductContractTests({
       body: { stateId: DUMMY_UUID_2 },
     },
     { method: "POST", path: `/api/v1/issues/${DUMMY_UUID_1}/triage/decline`, body: {} },
+    { method: "GET", path: "/api/v1/views" },
+    { method: "POST", path: "/api/v1/views", body: { name: "Moje pilne", filters: { priority: 1 } } },
+    { method: "GET", path: `/api/v1/views/${DUMMY_UUID_1}` },
+    { method: "PATCH", path: `/api/v1/views/${DUMMY_UUID_1}`, body: { name: "Zmieniony widok" } },
+    { method: "DELETE", path: `/api/v1/views/${DUMMY_UUID_1}` },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {

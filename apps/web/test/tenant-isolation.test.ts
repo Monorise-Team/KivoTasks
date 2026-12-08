@@ -13,6 +13,7 @@ import { getDb } from "@/server/db";
 import { prismaCyclesStore } from "@/server/cycles-store-prisma";
 import { prismaIssuesStore } from "@/server/issues-store-prisma";
 import { prismaProjectsStore } from "@/server/projects-store-prisma";
+import { prismaSavedViewsStore } from "@/server/saved-views-store-prisma";
 
 afterAll(async () => {
   await getDb().$disconnect();
@@ -38,6 +39,7 @@ async function cleanupTenant(actor: Actor): Promise<void> {
     await tx.projectMember.deleteMany({});
     await tx.projectTeam.deleteMany({});
     await tx.project.deleteMany({});
+    await tx.savedView.deleteMany({});
     await tx.label.deleteMany({});
     await tx.workflowState.deleteMany({});
     await tx.team.deleteMany({});
@@ -176,6 +178,22 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
             },
           }),
         );
+        await prismaSavedViewsStore.createSavedView(actor, {
+          teamId: null,
+          name: "Moje pilne firmy A",
+          description: "Widok osobisty firmy A",
+          filters: { priority: 1, assignee: "me" },
+          layout: "LIST",
+          sort: "priority",
+        });
+        await prismaSavedViewsStore.createSavedView(actor, {
+          teamId: team.id,
+          name: "Reklamacje firmy A",
+          description: null,
+          filters: { teamId: team.id, labelId: label.id },
+          layout: "BOARD",
+          sort: "updated",
+        });
       },
       readAsTenant: async (tenantId) => {
         const actor = actorFor(tenantId);
@@ -214,6 +232,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.projectMilestone.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.projectUpdate.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.cycle.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.savedView.findMany({ select: { id: true, organizationId: true } })),
         ]);
         return allRows;
       },
