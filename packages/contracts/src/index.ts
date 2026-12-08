@@ -248,6 +248,10 @@ export const ISSUE_SORT_OPTIONS = ["priority", "updated", "created", "dueDate", 
 export const IssueSort = z.enum(ISSUE_SORT_OPTIONS);
 export type IssueSort = z.infer<typeof IssueSort>;
 
+export const ISSUE_GROUP_BY_OPTIONS = ["status", "assignee", "priority", "project", "cycle", "label", "none"] as const;
+export const IssueGroupBy = z.enum(ISSUE_GROUP_BY_OPTIONS);
+export type IssueGroupBy = z.infer<typeof IssueGroupBy>;
+
 // ── Zespoły ─────────────────────────────────────────────────────────────────
 
 export const Team = z.object({
@@ -1421,6 +1425,7 @@ export const SavedViewFilters = z
     cycleId: CycleFilter.transform((value) => value.toLowerCase()).optional(),
     q: z.string().trim().max(200, "Wyszukiwana fraza może mieć najwyżej 200 znaków").optional(),
     includeCompleted: z.boolean().optional(),
+    groupBy: IssueGroupBy.optional(),
   })
   .strict();
 export type SavedViewFilters = z.infer<typeof SavedViewFilters>;

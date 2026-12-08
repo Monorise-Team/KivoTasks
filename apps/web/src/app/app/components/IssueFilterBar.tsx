@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  ISSUE_GROUP_BY_OPTIONS,
   ISSUE_SORT_OPTIONS,
   WORKFLOW_STATE_CATEGORIES,
   type Cycle,
+  type IssueGroupBy,
   type IssueSort,
   type Label,
   type ProjectSummary,
@@ -18,6 +20,7 @@ import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "re
 import { formatApiError } from "../app-views";
 import { formatCycleOptionLabel } from "../cycle-ui";
 import {
+  ISSUE_GROUP_BY_LABELS,
   ISSUE_SORT_LABELS,
   PRIORITY_FILTER_OPTIONS,
   WORKFLOW_CATEGORY_LABELS,
@@ -120,6 +123,7 @@ export interface IssueFilterBarProps {
   readonly hasActiveFilters: boolean;
   readonly showTeamSelect?: boolean;
   readonly showSort?: boolean;
+  readonly showGroupBy?: boolean;
   readonly showCycleFilter?: boolean;
   readonly showIncludeCompleted?: boolean;
   readonly teamMeta: TeamFilterMetadata;
@@ -142,6 +146,7 @@ export function IssueFilterBar({
   hasActiveFilters,
   showTeamSelect = false,
   showSort = true,
+  showGroupBy = true,
   showCycleFilter = false,
   showIncludeCompleted = true,
   teamMeta,
@@ -166,6 +171,22 @@ export function IssueFilterBar({
           className="min-w-56 flex-1"
           onChange={(event) => onSearchDraftChange(event.target.value)}
         />
+
+        {showGroupBy ? (
+          <div className="w-48 shrink-0">
+            <Select
+              aria-label="Grupowanie zadań"
+              value={filters.groupBy}
+              onChange={(event) => onUpdateFilters({ groupBy: event.target.value as IssueGroupBy })}
+            >
+              {ISSUE_GROUP_BY_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  Grupuj: {ISSUE_GROUP_BY_LABELS[option]}
+                </option>
+              ))}
+            </Select>
+          </div>
+        ) : null}
 
         {showSort ? (
           <div className="w-48 shrink-0">

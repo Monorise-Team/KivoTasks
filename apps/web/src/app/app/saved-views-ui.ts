@@ -22,6 +22,7 @@ export const ISSUE_FILTER_QUERY_KEYS = [
   "q",
   "includeCompleted",
   "sort",
+  "group",
   "cleared",
 ] as const;
 
@@ -44,6 +45,7 @@ export function savedViewToIssueFilters(view: Pick<SavedView, "filters" | "sort"
     q: filters.q ?? "",
     includeCompleted: Boolean(filters.includeCompleted),
     sort: view.sort ?? DEFAULT_ISSUE_LIST_FILTERS.sort,
+    groupBy: filters.groupBy ?? DEFAULT_ISSUE_LIST_FILTERS.groupBy,
   };
 }
 
@@ -95,6 +97,9 @@ export function issueFiltersToSavedViewFilters(
   if (filters.includeCompleted) {
     saved.includeCompleted = true;
   }
+  if (filters.groupBy && filters.groupBy !== "status") {
+    saved.groupBy = filters.groupBy;
+  }
 
   return saved;
 }
@@ -125,7 +130,8 @@ export function hasSavedViewChanges(
     fa.cycleId !== fb.cycleId ||
     fa.priority !== fb.priority ||
     fa.q !== fb.q ||
-    fa.includeCompleted !== fb.includeCompleted
+    fa.includeCompleted !== fb.includeCompleted ||
+    fa.groupBy !== fb.groupBy
   );
 }
 
@@ -190,6 +196,9 @@ export function prepareFiltersForSharing(filters: SavedViewFilters, targetTeamId
   }
   if (filters.includeCompleted) {
     nextFilters.includeCompleted = true;
+  }
+  if (filters.groupBy && filters.groupBy !== "status") {
+    nextFilters.groupBy = filters.groupBy;
   }
   return nextFilters;
 }
