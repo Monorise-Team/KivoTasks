@@ -33,6 +33,7 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
   - **Etap 3d-3 (oś czasu projektów, gotowy):** zakładka „Oś czasu” projektów (`/projects/timeline`, przełączana z „Listy” z zachowaniem filtrów statusu, zespołu i archiwum w URL oraz poleceniem „Oś czasu projektów” w palecie `⌘K`), parametr `includeMilestones=true` w `GET /api/v1/projects`, paski projektów w kolorze projektu z ciemniejszym wypełnieniem postępu, romby kamieni milowych z podpowiedziami, skale „Tygodnie” / „Miesiące” / „Kwartały”, pionowa linia i przycisk „Dziś”, sekcja „Bez dat”, okno klawiaturowej edycji dat po kliknięciu paska oraz przeciąganie pasków, krawędzi i kamieni milowych z optymistycznym zapisem i wycofaniem przy błędzie dla osoby prowadzącej i osób z `projects.manage`.
   - **Dalsze kroki etapu 3:** wszystkie zaplanowane części etapu 3 są gotowe; kolejnym krokiem jest etap 4 (przegląd).
 - **Etap 4 (przegląd):** mapy drogowe, inicjatywy, statystyki, szablony zadań, SLA, archiwum, import i integracje.
+  - **Etap 4a-1 (szablony zadań w API, gotowy):** szablony zadań zespołu (`/api/v1/teams/{teamId}/templates`, `/api/v1/teams/{teamId}/templates/{templateId}`, `issue_templates` i `issue_template_labels` z wymuszonym RLS) z domyślnymi polami nowego zadania (w tym status, priorytet, wycena, osoba przypisana, projekt i etykiety), limit 50 szablonów i unikalność nazwy w zespole (`409 CONFLICT`), zarządzanie przez `teams.manage`, metody `client.issueTemplates.*` w `@kivotasks/client` oraz 5 tras w katalogu OpenAPI 3.1.
 
 ## Uruchomienie lokalne
 

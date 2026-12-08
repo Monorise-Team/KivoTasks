@@ -53,6 +53,7 @@ import {
   IssueRelationViewType,
   IssueSort,
   IssueStateSummary,
+  IssueTemplate,
   IssueViewerAccess,
   Label,
   Me,
@@ -270,6 +271,7 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("SavedViewScope", SavedViewScope);
   register("SavedViewFilters", SavedViewFilters);
   register("SavedView", SavedView);
+  register("IssueTemplate", IssueTemplate);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {
