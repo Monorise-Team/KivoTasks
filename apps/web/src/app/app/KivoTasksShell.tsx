@@ -1,6 +1,6 @@
 "use client";
 
-import type { SavedView, Team } from "@kivotasks/client";
+import type { IssueTemplate, SavedView, Team } from "@kivotasks/client";
 import {
   AppShell,
   Banner,
@@ -26,6 +26,7 @@ import {
 import {
   Bookmark,
   ChartGantt,
+  FileText,
   FolderKanban,
   FolderPlus,
   Funnel,
@@ -51,12 +52,14 @@ import {
   canManageTeam,
   canReadIssues,
   canWriteIssues,
+  formatApiError,
   parseAppRoute,
   teamKeyFromRoute,
   type AppRouteMatch,
 } from "./app-views";
 import { StateIcon } from "./components/IssueBadges";
 import { pickCurrentCycle } from "./cycle-ui";
+import { sortIssueTemplates } from "./issue-template-ui";
 import { formatPriorityLabel, orderPaletteSearchResults } from "./issue-ui";
 import { useKivoTasks } from "./KivoTasksContext";
 import { SIDEBAR_PERSONAL_VIEWS_LIMIT } from "./saved-views-ui";
@@ -100,6 +103,12 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
   const route = useMemo(() => parseAppRoute(pathname), [pathname]);
   const palette = useCommandPalette();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [templatePaletteOpen, setTemplatePaletteOpen] = useState(false);
+  const [templatePaletteState, setTemplatePaletteState] = useState<{
+    readonly status: "idle" | "loading" | "ready" | "error";
+    readonly groups: readonly { readonly team: Team; readonly templates: readonly IssueTemplate[] }[];
+    readonly error: string | null;
+  }>({ status: "idle", groups: [], error: null });
 
   const canRead = canReadIssues(me.capabilities);
   const canWrite = canWriteIssues(me.capabilities);
@@ -266,6 +275,88 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
 
   useHotkeys(hotkeys, { ignoreWhenModalOpen: true });
 
+  const writableTeams = useMemo(
+    () => teams.filter((team) => canWriteIssues(me.capabilities, team.id, capabilityOverrides)),
+    [teams, me.capabilities, capabilityOverrides],
+  );
+
+  const openTemplatePalette = useCallback(() => {
+    setTemplatePaletteState({ status: "loading", groups: [], error: null });
+    setTemplatePaletteOpen(true);
+  }, []);
+
+  const handleTemplatePaletteOpenChange = useCallback((open: boolean) => {
+    setTemplatePaletteOpen(open);
+    if (!open) {
+      setTemplatePaletteState({ status: "idle", groups: [], error: null });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!templatePaletteOpen) return;
+    const activeTeam = currentTeamKey
+      ? writableTeams.find((team) => team.key.toUpperCase() === currentTeamKey.toUpperCase())
+      : undefined;
+    const targetTeams = activeTeam ? [activeTeam] : writableTeams;
+    if (targetTeams.length === 0) return;
+
+    let cancelled = false;
+    Promise.allSettled(
+      targetTeams.map(async (team) => {
+        const res = await client.issueTemplates.list(team.id);
+        return { team, templates: sortIssueTemplates(res.templates) };
+      }),
+    ).then((results) => {
+      if (cancelled) return;
+      const groups: { readonly team: Team; readonly templates: readonly IssueTemplate[] }[] = [];
+      let firstError: string | null = null;
+      let anySucceeded = false;
+
+      for (const result of results) {
+        if (result.status === "fulfilled") {
+          anySucceeded = true;
+          if (result.value.templates.length > 0) {
+            groups.push(result.value);
+          }
+        } else if (!firstError) {
+          firstError = formatApiError(result.reason, "Nie udało się pobrać szablonów zadań.");
+        }
+      }
+
+      if (!anySucceeded && firstError) {
+        setTemplatePaletteState({ status: "error", groups: [], error: firstError });
+        return;
+      }
+      setTemplatePaletteState({ status: "ready", groups, error: null });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [templatePaletteOpen, currentTeamKey, writableTeams, client]);
+
+  const templatePaletteGroups = useMemo<CommandPaletteGroup[]>(() => {
+    const multipleTeams = templatePaletteState.groups.length > 1;
+    return templatePaletteState.groups.map(({ team, templates }) => ({
+      id: `templates-${team.id}`,
+      label: multipleTeams ? `${team.key} · ${team.name}` : `Szablony zespołu ${team.key}`,
+      items: templates.map((template) => ({
+        id: `template-${template.id}`,
+        label: template.name,
+        description: template.description ?? (template.title || undefined),
+        icon: <FileText size={16} aria-hidden />,
+        keywords: [
+          team.key,
+          team.name,
+          template.name,
+          template.title,
+          ...(template.description ? [template.description] : []),
+        ],
+        onSelect: () => openCreateIssue({ teamId: team.id, templateId: template.id }),
+      })),
+    }));
+  }, [templatePaletteState.groups, openCreateIssue]);
+
   const handlePaletteSearch = useCallback(
     async (query: string, signal: AbortSignal): Promise<CommandPaletteGroup[]> => {
       if (!canRead) return [];
@@ -297,6 +388,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
               keywords: ["nowe", "utworz", "dodaj", "zadanie", "issue"],
               disabled: teams.length === 0,
               onSelect: handleNewIssue,
+            },
+            {
+              id: "action-new-issue-from-template",
+              label: "Nowe zadanie z szablonu",
+              icon: <FileText size={16} aria-hidden />,
+              keywords: ["szablon", "szablony", "template", "nowe", "zadanie"],
+              disabled: writableTeams.length === 0,
+              onSelect: openTemplatePalette,
             },
           ]
         : []),
@@ -510,7 +609,9 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     canWrite,
     canManageProjects,
     teams,
+    writableTeams.length,
     handleNewIssue,
+    openTemplatePalette,
     openCreateProject,
     resolvedMode,
     handleToggleThemeMode,
@@ -632,6 +733,18 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         loadingText="Szukanie zadań…"
         placeholder="Szukaj zadań po identyfikatorze lub tytule albo wybierz polecenie…"
         emptyText="Nic nie pasuje."
+      />
+      <CommandPalette
+        open={templatePaletteOpen}
+        onOpenChange={handleTemplatePaletteOpenChange}
+        groups={templatePaletteGroups}
+        title="Nowe zadanie z szablonu"
+        placeholder="Wybierz szablon zadania…"
+        emptyText={
+          templatePaletteState.status === "loading"
+            ? "Wczytywanie szablonów…"
+            : (templatePaletteState.error ?? "Brak szablonów zadań.")
+        }
       />
       <ShortcutsHelp open={helpOpen} onOpenChange={setHelpOpen} bindShortcut categories={shortcutCategories} />
     </AppShell>

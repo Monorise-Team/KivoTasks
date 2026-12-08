@@ -34,6 +34,7 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
   - **Dalsze kroki etapu 3:** wszystkie zaplanowane części etapu 3 są gotowe; kolejnym krokiem jest etap 4 (przegląd).
 - **Etap 4 (przegląd):** mapy drogowe, inicjatywy, statystyki, szablony zadań, SLA, archiwum, import i integracje.
   - **Etap 4a-1 (szablony zadań w API, gotowy):** szablony zadań zespołu (`/api/v1/teams/{teamId}/templates`, `/api/v1/teams/{teamId}/templates/{templateId}`, `issue_templates` i `issue_template_labels` z wymuszonym RLS) z domyślnymi polami nowego zadania (w tym status, priorytet, wycena, osoba przypisana, projekt i etykiety), limit 50 szablonów i unikalność nazwy w zespole (`409 CONFLICT`), zarządzanie przez `teams.manage`, metody `client.issueTemplates.*` w `@kivotasks/client` oraz 5 tras w katalogu OpenAPI 3.1.
+  - **Etap 4a-2 (szablony zadań w interfejsie, gotowy):** zakładka „Szablony” w ustawieniach zespołu (`/teams/[key]/settings?tab=templates` z tworzeniem, edycją, usuwaniem dla `teams.manage` i podglądem tylko do odczytu), wybór szablonu i pole szacunku w oknie „Nowe zadanie” z pomijaniem niedostępnych wartości oraz polecenie „Nowe zadanie z szablonu” w palecie `⌘K`.
 
 ## Uruchomienie lokalne
 

@@ -5,6 +5,7 @@ import {
   type Cycle,
   type IntakeTeam,
   type IssueDetail,
+  type IssueTemplate,
   type Label,
   type ProjectMilestone,
   type ProjectSummary,
@@ -14,9 +15,15 @@ import {
 import { Banner, Button, Checkbox, Dialog, Select, TextArea, TextField, cn, useToast } from "@monorise-team/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatCycleOptionLabel } from "../cycle-ui";
+import {
+  applyIssueTemplate,
+  formatSkippedTemplateFieldsNote,
+  parseEstimateInput,
+  sortIssueTemplates,
+} from "../issue-template-ui";
 import {
   LINEAR_PRIORITY_OPTIONS,
   findCompanyDayOff,
@@ -109,6 +116,8 @@ function CreateIssueForm({
   const [description, setDescription] = useState("");
   const [stateId, setStateId] = useState(defaults.stateId ?? "");
   const [priority, setPriority] = useState<number>(0);
+  const [estimate, setEstimate] = useState("");
+  const [estimateError, setEstimateError] = useState<string | null>(null);
   const [assigneeAccountId, setAssigneeAccountId] = useState("");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [dueDate, setDueDate] = useState("");
@@ -120,6 +129,7 @@ function CreateIssueForm({
     readonly cycles: readonly Cycle[];
   } | null>(null);
   const [allProjects, setAllProjects] = useState<readonly ProjectSummary[]>([]);
+  const projectsPromiseRef = useRef<Promise<readonly ProjectSummary[]> | null>(null);
   const [milestonesByProjectId, setMilestonesByProjectId] = useState<ReadonlyMap<string, readonly ProjectMilestone[]>>(
     () => new Map(),
   );
@@ -128,6 +138,13 @@ function CreateIssueForm({
   const [openAfterCreate, setOpenAfterCreate] = useState(false);
 
   const [meta, setMeta] = useState<TeamMetaState | null>(null);
+  const [templatesState, setTemplatesState] = useState<{
+    readonly teamId: string;
+    readonly templates: readonly IssueTemplate[];
+  } | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState(defaults.templateId ?? "");
+  const [templateNotice, setTemplateNotice] = useState<string | null>(null);
+  const appliedDefaultTemplateRef = useRef(false);
   const [intakeTeams, setIntakeTeams] = useState<readonly IntakeTeam[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -169,12 +186,34 @@ function CreateIssueForm({
   const isIntake = intakeTeam !== null;
 
   useEffect(() => {
+    let cancelled = false;
+    const promise = client.projects
+      .list({ includeArchived: false })
+      .then((res) => {
+        if (!cancelled) setAllProjects(res.projects);
+        return res.projects;
+      })
+      .catch(() => [] as readonly ProjectSummary[]);
+    projectsPromiseRef.current = promise;
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+
+  useEffect(() => {
     if (!teamId || isIntake) return;
     let cancelled = false;
 
-    Promise.all([client.states.list(teamId), client.labels.list(teamId), client.teams.members(teamId)])
-      .then(([statesRes, labelsRes, membersRes]) => {
+    const projectsPromise = projectsPromiseRef.current ?? Promise.resolve(allProjects);
+
+    Promise.all([
+      Promise.all([client.states.list(teamId), client.labels.list(teamId), client.teams.members(teamId)]),
+      client.issueTemplates.list(teamId).catch(() => ({ templates: [] as IssueTemplate[] })),
+      projectsPromise,
+    ])
+      .then(([[statesRes, labelsRes, membersRes], templatesRes, loadedProjects]) => {
         if (cancelled) return;
+        const sortedTemplates = sortIssueTemplates(templatesRes.templates);
         setMeta({
           teamId,
           states: statesRes.states,
@@ -182,6 +221,36 @@ function CreateIssueForm({
           members: membersRes.members,
           error: null,
         });
+        setTemplatesState({ teamId, templates: sortedTemplates });
+
+        if (defaults.templateId && !appliedDefaultTemplateRef.current) {
+          appliedDefaultTemplateRef.current = true;
+          const matched = sortedTemplates.find((item) => item.id === defaults.templateId);
+          if (matched) {
+            const applied = applyIssueTemplate(matched, {
+              states: statesRes.states,
+              labels: labelsRes.labels,
+              members: membersRes.members,
+              projects: filterAssignableProjectsForTeam(loadedProjects, teamId),
+            });
+            setSelectedTemplateId(matched.id);
+            setTitle(applied.values.title);
+            setDescription(applied.values.description);
+            setStateId(applied.values.stateId);
+            setPriority(applied.values.priority);
+            setEstimate(applied.values.estimate);
+            setAssigneeAccountId(applied.values.assigneeAccountId);
+            setProjectId(applied.values.projectId);
+            setProjectMilestoneId("");
+            setSelectedLabelIds([...applied.values.labelIds]);
+            setTitleError(null);
+            setEstimateError(null);
+            setTemplateNotice(formatSkippedTemplateFieldsNote(applied.skipped));
+            return;
+          }
+          setSelectedTemplateId("");
+        }
+
         setStateId((prev) => {
           if (prev && statesRes.states.some((item) => item.id === prev)) return prev;
           return resolveDefaultWorkflowStateId(statesRes.states) ?? "";
@@ -204,18 +273,21 @@ function CreateIssueForm({
           members: [],
           error: formatApiError(error, "Nie udało się wczytać statusów, etykiet i członków zespołu."),
         });
+        setTemplatesState({ teamId, templates: [] });
       });
 
     return () => {
       cancelled = true;
     };
-  }, [teamId, isIntake, client, defaults.defaultAssignToMe, me.account.id]);
+    // `allProjects` jest czytane jedynie awaryjnie, gdy brak aktywnej obietnicy projektów
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamId, isIntake, client, defaults.defaultAssignToMe, defaults.templateId, me.account.id]);
 
   const currentMeta = meta?.teamId === teamId ? meta : null;
   const metaLoading = Boolean(teamId) && !isIntake && !currentMeta;
-  const states = currentMeta?.states ?? [];
-  const labels = currentMeta?.labels ?? [];
-  const members = currentMeta?.members ?? [];
+  const states = useMemo(() => currentMeta?.states ?? [], [currentMeta]);
+  const labels = useMemo(() => currentMeta?.labels ?? [], [currentMeta]);
+  const members = useMemo(() => currentMeta?.members ?? [], [currentMeta]);
   const metaError = isIntake ? null : (currentMeta?.error ?? null);
   const selectedAssignee = assigneeAccountId
     ? (members.find((member) => member.accountId === assigneeAccountId) ?? null)
@@ -225,23 +297,35 @@ function CreateIssueForm({
     setSelectedLabelIds((prev) => (prev.includes(labelId) ? prev.filter((id) => id !== labelId) : [...prev, labelId]));
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    client.projects
-      .list({ includeArchived: false })
-      .then((res) => {
-        if (cancelled) return;
-        setAllProjects(res.projects);
-      })
-      .catch(() => {
-        // Pole projektu jest opcjonalne; błąd nie blokuje utworzenia zadania
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [client]);
-
   const assignableProjects = useMemo(() => filterAssignableProjectsForTeam(allProjects, teamId), [allProjects, teamId]);
+  const teamTemplates = useMemo(
+    () => (templatesState?.teamId === teamId ? templatesState.templates : []),
+    [templatesState, teamId],
+  );
+
+  const applyTemplate = useCallback(
+    (template: IssueTemplate) => {
+      const result = applyIssueTemplate(template, {
+        states,
+        labels,
+        members,
+        projects: assignableProjects,
+      });
+      setTitle(result.values.title);
+      setDescription(result.values.description);
+      setStateId(result.values.stateId);
+      setPriority(result.values.priority);
+      setEstimate(result.values.estimate);
+      setAssigneeAccountId(result.values.assigneeAccountId);
+      setProjectId(result.values.projectId);
+      setProjectMilestoneId("");
+      setSelectedLabelIds([...result.values.labelIds]);
+      setTitleError(null);
+      setEstimateError(null);
+      setTemplateNotice(formatSkippedTemplateFieldsNote(result.skipped));
+    },
+    [states, labels, members, assignableProjects],
+  );
 
   // Otwarte cykle wybranego zespołu (pole „Cykl” tylko przy włączonych cyklach)
   const cyclesEnabled = teams.find((team) => team.id === teamId)?.cyclesEnabled ?? false;
@@ -303,6 +387,9 @@ function CreateIssueForm({
     setAssigneeAccountId("");
     setSelectedLabelIds([]);
     setCycleId("");
+    setSelectedTemplateId("");
+    setTemplateNotice(null);
+    appliedDefaultTemplateRef.current = true;
     if (projectId) {
       const nextAssignable = filterAssignableProjectsForTeam(allProjects, nextTeamId);
       if (!nextAssignable.some((project) => project.id === projectId)) {
@@ -311,6 +398,19 @@ function CreateIssueForm({
       }
     }
     setSubmitError(null);
+  };
+
+  const handleTemplateChange = (nextTemplateId: string) => {
+    setSelectedTemplateId(nextTemplateId);
+    setSubmitError(null);
+    if (!nextTemplateId) {
+      setTemplateNotice(null);
+      return;
+    }
+    const template = teamTemplates.find((item) => item.id === nextTemplateId);
+    if (template) {
+      applyTemplate(template);
+    }
   };
 
   const handleProjectChange = (nextProjectId: string) => {
@@ -341,7 +441,14 @@ function CreateIssueForm({
       return;
     }
 
+    const parsedEstimate = isIntake ? { valid: true as const, value: null } : parseEstimateInput(estimate);
+    if (!parsedEstimate.valid) {
+      setEstimateError(parsedEstimate.error);
+      return;
+    }
+
     setTitleError(null);
+    setEstimateError(null);
     setSubmitError(null);
     setSubmitting(true);
 
@@ -382,6 +489,7 @@ function CreateIssueForm({
         description: description.trim().length > 0 ? description : null,
         stateId: stateId || undefined,
         priority,
+        estimate: parsedEstimate.value,
         assigneeAccountId: assigneeAccountId || null,
         labelIds: selectedLabelIds,
         dueDate: dueDate || null,
@@ -486,6 +594,29 @@ function CreateIssueForm({
         />
       ) : null}
 
+      {!isIntake && teamTemplates.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <Select
+            label="Szablon"
+            value={selectedTemplateId}
+            disabled={submitting || metaLoading}
+            onChange={(event) => handleTemplateChange(event.target.value)}
+          >
+            <option value="">Bez szablonu</option>
+            {teamTemplates.map((template) => (
+              <option key={template.id} value={template.id}>
+                {template.name}
+              </option>
+            ))}
+          </Select>
+          {templateNotice ? (
+            <p className="text-xs text-warning" role="status">
+              {templateNotice}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       <TextField
         ref={titleInputRef}
         label="Tytuł"
@@ -511,7 +642,7 @@ function CreateIssueForm({
         onChange={(event) => setDescription(event.target.value)}
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Select
           label="Priorytet"
           value={String(priority)}
@@ -526,28 +657,32 @@ function CreateIssueForm({
         </Select>
 
         {isIntake ? null : (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <Select
-                label="Osoba przypisana"
-                value={assigneeAccountId}
-                disabled={submitting || metaLoading}
-                onChange={(event) => setAssigneeAccountId(event.target.value)}
-              >
-                <option value="">Nieprzypisane</option>
-                {members.map((member) => (
-                  <option key={member.accountId} value={member.accountId}>
-                    {formatMemberOptionLabel(member)}
-                  </option>
-                ))}
-              </Select>
-              {selectedAssignee?.absence ? (
-                <div>
-                  <MemberAbsenceBadge absence={selectedAssignee.absence} />
-                </div>
-              ) : null}
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <Select
+              label="Osoba przypisana"
+              value={assigneeAccountId}
+              disabled={submitting || metaLoading}
+              onChange={(event) => setAssigneeAccountId(event.target.value)}
+            >
+              <option value="">Nieprzypisane</option>
+              {members.map((member) => (
+                <option key={member.accountId} value={member.accountId}>
+                  {formatMemberOptionLabel(member)}
+                </option>
+              ))}
+            </Select>
+            {selectedAssignee?.absence ? (
+              <div>
+                <MemberAbsenceBadge absence={selectedAssignee.absence} />
+              </div>
+            ) : null}
+          </div>
+        )}
+      </div>
 
+      {isIntake ? null : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
             <TextField
               label="Termin"
               type="date"
@@ -556,12 +691,24 @@ function CreateIssueForm({
               aria-describedby={dueDateDayOff ? "create-issue-due-date-day-off-hint" : undefined}
               onChange={(event) => setDueDate(event.target.value)}
             />
-          </>
-        )}
-      </div>
 
-      {isIntake ? null : (
-        <>
+            <TextField
+              label="Szacunek"
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              placeholder="Brak"
+              value={estimate}
+              error={estimateError}
+              disabled={submitting}
+              onChange={(event) => {
+                setEstimate(event.target.value);
+                if (estimateError) setEstimateError(null);
+              }}
+            />
+          </div>
+
           {dueDateDayOff ? (
             <p id="create-issue-due-date-day-off-hint" className="-mt-2 text-xs text-warning" role="status">
               {formatCompanyDayOffHint(dueDateDayOff)}
