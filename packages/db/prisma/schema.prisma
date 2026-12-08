@@ -1,7 +1,7 @@
 // Baza kivo_tasks (ADR-0096, ADR-0103, ADR-0105): sesje przeglądarki, kanał zdarzeń Core, domena zadań (etap 1a),
 // domena współpracy (etap 2a: komentarze, wzmianki, reakcje, historia, obserwujący i skrzynka), załączniki (etap 2b)
-// nieobecności pracowników z HiraHR (integracja K-05) oraz projekty ponad zespołami (etap 3a: zespoły i członkowie projektu,
-// kamienie milowe i aktualizacje).
+// nieobecności pracowników z HiraHR (integracja K-05), projekty ponad zespołami (etap 3a: zespoły i członkowie projektu,
+// kamienie milowe i aktualizacje), cykle i triage (etap 3c) oraz zapisane widoki (etap 3d-1).
 // Osoba, pracownik i firma pochodzą z MonoriseCore (sub, employee_id i org_id z tokenu), więc KivoTasks nie ma własnych kont.
 // Schemat "auth": sesje przeglądarki (BFF, @monorise-team/auth). Szukamy ich po skrócie identyfikatora z ciasteczka,
 // zanim wiadomo, czyja to sesja, więc są bez RLS; tokeny w środku są zaszyfrowane.
@@ -99,6 +99,15 @@ enum InboxItemKind {
   @@schema("public")
 }
 
+/// Układ zapisanego widoku (etap 3d-1): lista albo tablica. Tablica wymaga zespołu, bo kolumny to statusy zespołu
+/// (CHECK w migracji).
+enum SavedViewLayout {
+  LIST
+  BOARD
+
+  @@schema("public")
+}
+
 /// Sesja przeglądarki: tokeny z Core zaszyfrowane po stronie serwera (ADR-0050).
 model Session {
   /// SHA-256 identyfikatora z ciasteczka; samego identyfikatora baza nie zna.
@@ -175,6 +184,7 @@ model Team {
   issues             Issue[]
   projectTeams       ProjectTeam[]
   cycles             Cycle[]
+  savedViews         SavedView[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, key])
@@ -634,5 +644,33 @@ model CycleOrganization {
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("cycle_organizations")
+  @@schema("public")
+}
+
+/// Zapisany widok listy zadań (etap 3d-1, plan `Plans/kivotasks-stage-3/plan.md`): nazwa, filtry listy, układ
+/// i sortowanie. Bez zespołu to widok osobisty autora, z zespołem widok udostępniony osobom z `issues.read` w zespole.
+/// Widok przechowuje tylko filtry; wyniki zawsze liczy `GET /issues` z uprawnieniami osoby, która go otwiera.
+model SavedView {
+  id             String          @id @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  /// Autor widoku (konto z MonoriseCore).
+  ownerAccountId String          @map("owner_account_id") @db.Uuid
+  /// Zespół widoku udostępnionego; puste dla widoku osobistego.
+  teamId         String?         @map("team_id") @db.Uuid
+  name           String
+  description    String?
+  /// Filtry listy (`SavedViewFilters` w kontraktach); CHECK: obiekt JSON do 4 KB.
+  filters        Json            @default("{}")
+  layout         SavedViewLayout @default(LIST)
+  /// Sortowanie jak `IssueSort` (CHECK na listę wartości).
+  sort           String          @default("updated")
+  sortOrder      Float           @default(0) @map("sort_order")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  team           Team?           @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
+
+  @@index([organizationId, ownerAccountId, teamId])
+  @@index([organizationId, teamId, sortOrder])
+  @@map("saved_views")
   @@schema("public")
 }

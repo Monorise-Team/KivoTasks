@@ -147,3 +147,10 @@ export type Cycle = Prisma.CycleModel
  * przejrzeć zespołów wszystkich firm naraz. Pracę dla każdej firmy wykonuje już pod RLS tej firmy.
  */
 export type CycleOrganization = Prisma.CycleOrganizationModel
+/**
+ * Model SavedView
+ * Zapisany widok listy zadań (etap 3d-1, plan `Plans/kivotasks-stage-3/plan.md`): nazwa, filtry listy, układ
+ * i sortowanie. Bez zespołu to widok osobisty autora, z zespołem widok udostępniony osobom z `issues.read` w zespole.
+ * Widok przechowuje tylko filtry; wyniki zawsze liczy `GET /issues` z uprawnieniami osoby, która go otwiera.
+ */
+export type SavedView = Prisma.SavedViewModel

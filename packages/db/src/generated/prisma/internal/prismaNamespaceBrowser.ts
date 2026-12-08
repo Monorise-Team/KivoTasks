@@ -74,7 +74,8 @@ export const ModelName = {
   ProjectMilestone: 'ProjectMilestone',
   ProjectUpdate: 'ProjectUpdate',
   Cycle: 'Cycle',
-  CycleOrganization: 'CycleOrganization'
+  CycleOrganization: 'CycleOrganization',
+  SavedView: 'SavedView'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -440,6 +441,24 @@ export const CycleOrganizationScalarFieldEnum = {
 export type CycleOrganizationScalarFieldEnum = (typeof CycleOrganizationScalarFieldEnum)[keyof typeof CycleOrganizationScalarFieldEnum]
 
 
+export const SavedViewScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  ownerAccountId: 'ownerAccountId',
+  teamId: 'teamId',
+  name: 'name',
+  description: 'description',
+  filters: 'filters',
+  layout: 'layout',
+  sort: 'sort',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SavedViewScalarFieldEnum = (typeof SavedViewScalarFieldEnum)[keyof typeof SavedViewScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -454,6 +473,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
