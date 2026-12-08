@@ -30,8 +30,10 @@ import * as commentReaction from "@/app/api/v1/issues/[issueId]/comments/[commen
 import * as issueRelations from "@/app/api/v1/issues/[issueId]/relations/route";
 import * as issueRelationById from "@/app/api/v1/issues/[issueId]/relations/[relationId]/route";
 import * as issueSubscription from "@/app/api/v1/issues/[issueId]/subscription/route";
+import * as issueArchive from "@/app/api/v1/issues/[issueId]/archive/route";
 import * as issueTriageAccept from "@/app/api/v1/issues/[issueId]/triage/accept/route";
 import * as issueTriageDecline from "@/app/api/v1/issues/[issueId]/triage/decline/route";
+import * as issueUnarchive from "@/app/api/v1/issues/[issueId]/unarchive/route";
 import * as issues from "@/app/api/v1/issues/route";
 import * as me from "@/app/api/v1/me/route";
 import * as projectById from "@/app/api/v1/projects/[projectId]/route";
@@ -45,6 +47,7 @@ import * as projects from "@/app/api/v1/projects/route";
 import * as search from "@/app/api/v1/search/route";
 import * as storage from "@/app/api/v1/storage/route";
 import * as teamById from "@/app/api/v1/teams/[teamId]/route";
+import * as teamArchiveSettings from "@/app/api/v1/teams/[teamId]/archive-settings/route";
 import * as teamCycleSettings from "@/app/api/v1/teams/[teamId]/cycle-settings/route";
 import * as teamCycles from "@/app/api/v1/teams/[teamId]/cycles/route";
 import * as teamLabels from "@/app/api/v1/teams/[teamId]/labels/route";
@@ -186,6 +189,10 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/teams/{teamId}/templates/{templateId}": adapt(teamTemplateById.GET),
   "PATCH /api/v1/teams/{teamId}/templates/{templateId}": adapt(teamTemplateById.PATCH),
   "DELETE /api/v1/teams/{teamId}/templates/{templateId}": adapt(teamTemplateById.DELETE),
+  "POST /api/v1/issues/{issueId}/archive": adapt(issueArchive.POST),
+  "POST /api/v1/issues/{issueId}/unarchive": adapt(issueUnarchive.POST),
+  "GET /api/v1/teams/{teamId}/archive-settings": adapt(teamArchiveSettings.GET),
+  "PUT /api/v1/teams/{teamId}/archive-settings": adapt(teamArchiveSettings.PUT),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)

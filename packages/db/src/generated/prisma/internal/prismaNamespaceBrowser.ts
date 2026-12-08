@@ -75,6 +75,7 @@ export const ModelName = {
   ProjectUpdate: 'ProjectUpdate',
   Cycle: 'Cycle',
   CycleOrganization: 'CycleOrganization',
+  TeamOrganization: 'TeamOrganization',
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
   IssueTemplateLabel: 'IssueTemplateLabel'
@@ -444,6 +445,14 @@ export const CycleOrganizationScalarFieldEnum = {
 } as const
 
 export type CycleOrganizationScalarFieldEnum = (typeof CycleOrganizationScalarFieldEnum)[keyof typeof CycleOrganizationScalarFieldEnum]
+
+
+export const TeamOrganizationScalarFieldEnum = {
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type TeamOrganizationScalarFieldEnum = (typeof TeamOrganizationScalarFieldEnum)[keyof typeof TeamOrganizationScalarFieldEnum]
 
 
 export const SavedViewScalarFieldEnum = {

@@ -18,6 +18,7 @@ import { deleteAttachmentObjectsBestEffort } from "./attachments-service";
 import type { Caller } from "./auth";
 import { listTeamMembersWithAccount } from "./core-directory";
 import {
+  assertIssueNotArchived,
   buildPrefixTsQuery,
   decodeIssueCursor,
   isUuid,
@@ -166,6 +167,7 @@ export async function listIssues(
     identifier,
     tsQuery,
     includeCompleted: parsed.includeCompleted ?? false,
+    archived: parsed.archived,
     sort: effectiveSort,
     limit: parsed.limit,
     cursor,
@@ -299,6 +301,8 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
   if (!canWriteTeamIssues(snapshot, existing.teamId)) {
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
+  // Wczesna odpowiedź bez sprawdzania danych; ostateczną kontrolę robi magazyn pod blokadą wiersza
+  assertIssueNotArchived(existing);
 
   const input = UpdateIssueInput.parse(rawInput);
   if (input.teamId !== undefined && input.teamId !== existing.teamId) {
@@ -417,6 +421,8 @@ export async function createIssueRelation(
   if (!canWriteTeamIssues(snapshot, source.teamId) || !canWriteTeamIssues(snapshot, target.teamId)) {
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
+  assertIssueNotArchived(source);
+  assertIssueNotArchived(target);
 
   const normalized = normalizeRelationForStorage(issueId, input.relatedIssueId, input.type);
   return store.createIssueRelation(caller, {

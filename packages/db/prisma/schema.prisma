@@ -660,6 +660,16 @@ model CycleOrganization {
   @@schema("public")
 }
 
+/// Firmy, które mają zespoły w KivoTasks (etap 4b-1): tylko identyfikatory, bez danych firmowych i bez RLS.
+/// Zadanie w tle archiwum bierze z niej listę firm, a pracę dla firmy wykonuje pod jej RLS.
+model TeamOrganization {
+  organizationId String   @id @map("organization_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("team_organizations")
+  @@schema("public")
+}
+
 /// Zapisany widok listy zadań (etap 3d-1, plan `Plans/kivotasks-stage-3/plan.md`): nazwa, filtry listy, układ
 /// i sortowanie. Bez zespołu to widok osobisty autora, z zespołem widok udostępniony osobom z `issues.read` w zespole.
 /// Widok przechowuje tylko filtry; wyniki zawsze liczy `GET /issues` z uprawnieniami osoby, która go otwiera.

@@ -27,6 +27,7 @@ import { decodeTimeIdCursor } from "./collaboration-helpers";
 import { config } from "./config";
 import { tryResolveOrganizationMemberNames, UNKNOWN_PERSON_NAME } from "./core-directory";
 import { deleteObject, getObject, putObject } from "./file-storage";
+import { assertIssueNotArchived } from "./issue-helpers";
 import { getIssuesStore, type AttachmentRecord, type IssueLocation } from "./issues-store";
 import {
   assertProductAccess,
@@ -216,6 +217,8 @@ export async function uploadIssueAttachment(
   if (!canWriteTeamIssues(snapshot, issue.teamId)) {
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
+  // Przed wczytaniem pliku; ostateczną kontrolę robi magazyn pod blokadą wiersza zadania
+  assertIssueNotArchived(issue);
 
   const maxBytes = config.attachmentMaxBytes;
   const quotaBytes = config.storageQuotaBytes;

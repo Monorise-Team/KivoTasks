@@ -23,3 +23,26 @@ CREATE INDEX "issues_organization_id_team_id_archived_at_idx" ON "public"."issue
 -- Kandydaci do samoczynnej archiwizacji dla zadania w tle; indeks częściowy spoza schematu Prisma
 CREATE INDEX "issues_auto_archive_candidates_idx" ON "public"."issues"("team_id", COALESCE("completed_at", "canceled_at"))
     WHERE "archived_at" IS NULL AND "deleted_at" IS NULL AND ("completed_at" IS NOT NULL OR "canceled_at" IS NOT NULL);
+
+-- CreateTable: tylko identyfikatory firm, które mają zespoły, bez danych firmowych i bez RLS (jak
+-- `cycle_organizations`); zadanie w tle archiwum bierze z niej listę firm, a pracę wykonuje pod RLS danej firmy
+CREATE TABLE "public"."team_organizations" (
+    "organization_id" UUID NOT NULL,
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "team_organizations_pkey" PRIMARY KEY ("organization_id")
+);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON "public"."team_organizations" TO kivo_tasks_app;
+
+-- Uzupełnienie listy firm z istniejących zespołów. Migrację uruchamia kivo_tasks_owner, a `teams` ma FORCE RLS,
+-- więc na czas odczytu wyłączamy FORCE RLS i przywracamy je w tej samej transakcji (jak w migracji współpracy).
+ALTER TABLE "public"."teams" NO FORCE ROW LEVEL SECURITY;
+
+INSERT INTO "public"."team_organizations" ("organization_id", "created_at")
+SELECT "organization_id", MIN("created_at")
+FROM "public"."teams"
+GROUP BY "organization_id"
+ON CONFLICT ("organization_id") DO NOTHING;
+
+ALTER TABLE "public"."teams" FORCE ROW LEVEL SECURITY;

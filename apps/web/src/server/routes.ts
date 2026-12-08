@@ -41,6 +41,7 @@ import {
   IssueAttachmentList,
   IssueComment,
   IssueCommentList,
+  IssueArchivedFilter,
   IssueDetail,
   IssueList,
   IssuePriority,
@@ -69,6 +70,7 @@ import {
   SearchIssuesResult,
   StorageUsage,
   Team,
+  TeamArchiveSettings,
   TeamCandidatesList,
   TeamCycleSettings,
   TeamMembersList,
@@ -84,6 +86,7 @@ import {
   UpdateProjectMilestoneInput,
   UpdateProjectUpdateInput,
   UpdateSavedViewInput,
+  UpdateTeamArchiveSettingsInput,
   UpdateTeamCycleSettingsInput,
   UpdateTeamInput,
   UpdateTeamTriageSettingsInput,
@@ -765,7 +768,8 @@ export const ROUTES = {
       "Zwraca stronę zadań z dostępnych zespołów (`kivotasks.issues.read` lub `issues.write`) albo własnych zgłoszeń triage " +
       "(`requester=me`, z redakcją pól dla zespołów bez uprawnień). Domyślnie ukrywa zadania ze statusami kategorii `TRIAGE` " +
       "(chyba że podano `triage=true`, `requester=me`, `stateId` lub `stateCategory=TRIAGE`) oraz `COMPLETED`/`CANCELED` " +
-      "(chyba że podano `includeCompleted=true`, `stateId` lub odpowiadające `stateCategory`). " +
+      "(chyba że podano `includeCompleted=true`, `stateId` lub odpowiadające `stateCategory`) oraz zadania z archiwum " +
+      "(`archived=include` dołącza je, `archived=only` zwraca tylko je, także zamknięte). " +
       "Dla `triage=true` sortuje od najstarszego (`created_at ASC, id ASC`). Stronicowanie kursorowe przez `limit` (1-100) i `meta.nextCursor`.",
     auth: "user",
     successStatus: 200,
@@ -873,6 +877,15 @@ export const ROUTES = {
         description:
           "Czy dołączyć zadania ze statusami `COMPLETED` i `CANCELED` (`true` albo `false`, domyślnie `false`).",
         schema: BooleanStringParamSchema,
+      },
+      {
+        name: "archived",
+        in: "query",
+        required: false,
+        description:
+          "Zadania z archiwum: `include` dołącza je do wyników, `only` zwraca tylko je (razem z zamkniętymi i anulowanymi). " +
+          "Bez parametru lista pomija zadania z archiwum.",
+        schema: IssueArchivedFilter,
       },
       {
         name: "sort",
@@ -2214,6 +2227,122 @@ export const ROUTES = {
     dataSchema: Cycle,
     responseSchemaName: "CycleResponse",
     responseDescription: "Zaktualizowany cykl.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Archiwum zadań (etap 4b-1) ─────────────────────────────────────────────
+
+  archiveIssue: {
+    method: "POST",
+    path: `${API_PREFIX}/issues/{issueId}/archive`,
+    operationId: "archiveIssue",
+    tag: "Issues",
+    summary: "Przeniesienie zadania do archiwum",
+    description:
+      "Przenosi zadanie do archiwum (`kivotasks.issues.write` w zespole zadania) i zapisuje wpis `ARCHIVED` " +
+      'z `reason: "MANUAL"`. Zadanie w archiwum znika z list i tablic, zostaje w wyszukiwarce i jest tylko do odczytu: ' +
+      "zmiany, komentarze, reakcje, załączniki i relacje dają `409 CONFLICT`, a usunięcie i obserwowanie działają. " +
+      "Zadanie już w archiwum daje `409 CONFLICT`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    dataSchemaName: "IssueDetail",
+    dataSchema: IssueDetail,
+    responseSchemaName: "IssueDetailResponse",
+    responseDescription: "Zadanie w archiwum w pełnym widoku zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  unarchiveIssue: {
+    method: "POST",
+    path: `${API_PREFIX}/issues/{issueId}/unarchive`,
+    operationId: "unarchiveIssue",
+    tag: "Issues",
+    summary: "Przywrócenie zadania z archiwum",
+    description:
+      "Przywraca zadanie z archiwum (`kivotasks.issues.write` w zespole zadania) i zapisuje wpis `UNARCHIVED`. " +
+      "Zadanie spoza archiwum daje `409 CONFLICT`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    dataSchemaName: "IssueDetail",
+    dataSchema: IssueDetail,
+    responseSchemaName: "IssueDetailResponse",
+    responseDescription: "Przywrócone zadanie w pełnym widoku zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getTeamArchiveSettings: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/archive-settings`,
+    operationId: "getTeamArchiveSettings",
+    tag: "Teams",
+    summary: "Ustawienia archiwum zespołu",
+    description:
+      "Zwraca, po ilu miesiącach od zamknięcia albo anulowania zadanie trafia samo do archiwum (`autoArchiveMonths`), " +
+      "po ilu miesiącach bez zmian zadanie z backlogu jest samo anulowane (`autoCloseMonths`, `null` = wyłączone) " +
+      "oraz liczbę zadań zespołu w archiwum.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    dataSchemaName: "TeamArchiveSettings",
+    dataSchema: TeamArchiveSettings,
+    responseSchemaName: "TeamArchiveSettingsResponse",
+    responseDescription: "Bieżące ustawienia archiwum zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateTeamArchiveSettings: {
+    method: "PUT",
+    path: `${API_PREFIX}/teams/{teamId}/archive-settings`,
+    operationId: "updateTeamArchiveSettings",
+    tag: "Teams",
+    summary: "Zmiana ustawień archiwum zespołu",
+    description:
+      "Ustawia okresy samoczynnej archiwizacji i anulowania (`kivotasks.teams.manage`): 1, 3, 6, 9 albo 12 miesięcy, " +
+      "`autoCloseMonths: null` wyłącza anulowanie. Zadanie w tle (`KIVOTASKS_ARCHIVE_INTERVAL_MS`) stosuje je przy kolejnym przebiegu.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    requestBodySchemaName: "UpdateTeamArchiveSettingsInput",
+    requestBodySchema: UpdateTeamArchiveSettingsInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Okresy samoczynnej archiwizacji i anulowania w miesiącach.",
+    dataSchemaName: "TeamArchiveSettings",
+    dataSchema: TeamArchiveSettings,
+    responseSchemaName: "TeamArchiveSettingsResponse",
+    responseDescription: "Zapisane ustawienia archiwum zespołu.",
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
