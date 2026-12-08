@@ -408,12 +408,8 @@ export interface ProjectUiPermissions {
 }
 
 /**
- * Wylicza widoczność akcji edycji projektu w interfejsie zgodnie z regułami API
- * (ostateczną autoryzację zawsze egzekwuje serwer):
- * - właściwości, członkowie i kamienie: osoba prowadząca lub osoba z `projects.manage`,
- * - zespoły i archiwizacja/przywracanie: wyłącznie osoba z `projects.manage`,
- * - aktualizacje: prowadzący, członek projektu lub osoba z `projects.manage`; edycja tylko autor; usunięcie autor lub `projects.manage`,
- * - zarchiwizowany projekt jest tylko do odczytu poza akcją „Przywróć”.
+ * Czy osoba może zmieniać właściwości projektu z listy lub osi czasu (daty, nazwa, kamienie): osoba prowadząca
+ * albo osoba z `projects.manage`; zarchiwizowany projekt jest tylko do odczytu. Ostatecznie decyduje serwer.
  */
 export function canEditProjectSummary(
   project: Pick<ProjectSummary, "archivedAt" | "lead">,
@@ -427,6 +423,14 @@ export function canEditProjectSummary(
   return isLead || canManage;
 }
 
+/**
+ * Wylicza widoczność akcji edycji projektu w interfejsie zgodnie z regułami API
+ * (ostateczną autoryzację zawsze egzekwuje serwer):
+ * - właściwości, członkowie i kamienie: osoba prowadząca lub osoba z `projects.manage`,
+ * - zespoły i archiwizacja/przywracanie: wyłącznie osoba z `projects.manage`,
+ * - aktualizacje: prowadzący, członek projektu lub osoba z `projects.manage`; edycja tylko autor; usunięcie autor lub `projects.manage`,
+ * - zarchiwizowany projekt jest tylko do odczytu poza akcją „Przywróć”.
+ */
 export function resolveProjectPermissions(
   project: ProjectDetail,
   accountId: string,
