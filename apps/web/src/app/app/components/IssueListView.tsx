@@ -1,29 +1,30 @@
 "use client";
 
 import type { Cycle, IssueListItem, Team } from "@kivotasks/client";
-import { Badge, Banner, Button, Card, EmptyState, Skeleton, cn, useHotkeys } from "@monorise-team/ui";
-import { BookmarkPlus, ListTodo, Plus, RefreshCw, Send, UserRound, Users } from "lucide-react";
+import { Avatar, Badge, Banner, Button, Card, EmptyState, Skeleton, cn, useHotkeys } from "@monorise-team/ui";
+import { BookmarkPlus, Folder, ListTodo, Plus, RefreshCcw, RefreshCw, Send, Tag, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { APP_PATHS, findTeamByKey, formatApiError, legacyHashToPath } from "../app-views";
 import {
   DEFAULT_ISSUE_LIST_FILTERS,
-  flattenGroupedIssues,
+  ISSUE_GROUP_BY_LABELS,
+  flattenGroupedIssueEntries,
   formatMemberName,
-  groupIssuesByCategory,
-  groupIssuesByState,
+  groupIssues,
   hasActiveIssueFilters,
   parseIssueListFilters,
   serializeIssueListFilters,
   toApiIssueListQuery,
+  type IssueGroup,
   type IssueListFilters,
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
 import { issueFiltersToSavedViewFilters } from "../saved-views-ui";
 import { resolveListCursorIndex } from "../shortcuts";
 import { toRequesterIssueListQuery } from "../triage-ui";
-import { StateIcon, TeamHeader } from "./IssueBadges";
+import { ColorDot, PriorityIcon, StateIcon, TeamHeader } from "./IssueBadges";
 import { IssueFilterBar, useTeamFilterMetadata } from "./IssueFilterBar";
 import { IssueRow } from "./IssueRow";
 import { SaveViewDialog } from "./SavedViewDialogs";
@@ -206,6 +207,9 @@ function IssueListSurface({
 
   const updateFilters = useCallback(
     (patch: Partial<IssueListFilters>) => {
+      if (patch.groupBy !== undefined) {
+        setSelectedIndex(-1);
+      }
       if (mode === "saved-view") {
         onUpdateControlledFilters?.(patch);
         return;
@@ -224,8 +228,8 @@ function IssueListSurface({
       onClearControlledFilters?.();
       return;
     }
-    updateFilters({ ...DEFAULT_ISSUE_LIST_FILTERS, sort: filters.sort });
-  }, [setSearchDraft, mode, onClearControlledFilters, updateFilters, filters.sort]);
+    updateFilters({ ...DEFAULT_ISSUE_LIST_FILTERS, sort: filters.sort, groupBy: filters.groupBy });
+  }, [setSearchDraft, mode, onClearControlledFilters, updateFilters, filters.sort, filters.groupBy]);
 
   useEffect(() => {
     registerSearchFocus(() => {
@@ -353,14 +357,6 @@ function IssueListSurface({
     }
   };
 
-  const isTeamGrouping = mode === "team" || (mode === "saved-view" && team !== null);
-  const groups = useMemo(
-    () => (isTeamGrouping ? groupIssuesByState(issues, states) : groupIssuesByCategory(issues)),
-    [isTeamGrouping, issues, states],
-  );
-
-  const flatIssues = useMemo(() => flattenGroupedIssues(groups), [groups]);
-
   const memberNameByAccountId = useMemo(() => {
     const map = new Map<string, string>();
     map.set(me.account.id, me.employee.fullName);
@@ -370,28 +366,44 @@ function IssueListSurface({
     return map;
   }, [me.account.id, me.employee.fullName, members]);
 
-  const selectedIssue = selectedIndex >= 0 && selectedIndex < flatIssues.length ? flatIssues[selectedIndex] : null;
+  const isTeamGrouping = mode === "team" || (mode === "saved-view" && team !== null);
+  const groups = useMemo(
+    () =>
+      groupIssues(issues, {
+        groupBy: filters.groupBy,
+        isTeamGrouping,
+        knownStates: states,
+        memberNameByAccountId,
+        currentAccountId: me.account.id,
+      }),
+    [issues, filters.groupBy, isTeamGrouping, states, memberNameByAccountId, me.account.id],
+  );
+
+  const flatEntries = useMemo(() => flattenGroupedIssueEntries(groups), [groups]);
+
+  const selectedEntry = selectedIndex >= 0 && selectedIndex < flatEntries.length ? flatEntries[selectedIndex] : null;
+  const selectedIssue = selectedEntry?.issue ?? null;
 
   useEffect(() => {
-    if (!selectedIssue) return;
-    const node = rowRefs.current.get(selectedIssue.id);
+    if (!selectedEntry) return;
+    const node = rowRefs.current.get(selectedEntry.rowKey);
     node?.scrollIntoView?.({ block: "nearest" });
-  }, [selectedIssue]);
+  }, [selectedEntry]);
 
   const listHotkeys = useMemo(
     () => [
       {
         shortcut: "j",
-        enabled: flatIssues.length > 0,
+        enabled: flatEntries.length > 0,
         handler: () => {
-          setSelectedIndex((prev) => resolveListCursorIndex(prev, "next", flatIssues.length));
+          setSelectedIndex((prev) => resolveListCursorIndex(prev, "next", flatEntries.length));
         },
       },
       {
         shortcut: "k",
-        enabled: flatIssues.length > 0,
+        enabled: flatEntries.length > 0,
         handler: () => {
-          setSelectedIndex((prev) => resolveListCursorIndex(prev, "prev", flatIssues.length));
+          setSelectedIndex((prev) => resolveListCursorIndex(prev, "prev", flatEntries.length));
         },
       },
       {
@@ -411,7 +423,7 @@ function IssueListSurface({
         },
       },
     ],
-    [flatIssues.length, selectedIssue, router],
+    [flatEntries.length, selectedIssue, router],
   );
 
   useHotkeys(listHotkeys, { ignoreWhenModalOpen: true });
@@ -545,7 +557,7 @@ function IssueListSurface({
         teams={teams}
         todayYmd={todayYmd}
         actions={
-          canSaveAsView && filtersActive ? (
+          canSaveAsView && (filtersActive || filters.groupBy !== "status") ? (
             <Button
               variant="secondary"
               size="sm"
@@ -611,39 +623,59 @@ function IssueListSurface({
           />
         </Card>
       ) : (
-        <div className="flex flex-col gap-5" role="region" aria-label="Lista zadań pogrupowana według statusów">
+        <div
+          className="flex flex-col gap-5"
+          role="region"
+          aria-label={
+            filters.groupBy === "none"
+              ? "Lista zadań"
+              : filters.groupBy === "status"
+                ? "Lista zadań pogrupowana według statusów"
+                : `Lista zadań pogrupowana: ${ISSUE_GROUP_BY_LABELS[filters.groupBy].toLowerCase()}`
+          }
+        >
           {groups.map((group) => (
-            <section key={group.key} aria-labelledby={`group-heading-${group.key}`} className="flex flex-col gap-1.5">
-              <div className="flex items-center gap-2 px-1">
-                <StateIcon category={group.category} color={group.color} />
-                <h2 id={`group-heading-${group.key}`} className="text-sm font-semibold text-text-primary">
-                  {group.label}
-                </h2>
-                <Badge tone="neutral">{group.issues.length}</Badge>
-              </div>
+            <section
+              key={group.key}
+              aria-labelledby={group.kind === "none" ? undefined : `group-heading-${group.key}`}
+              className="flex flex-col gap-1.5"
+            >
+              {group.kind === "none" ? null : (
+                <div className="flex items-center gap-2 px-1">
+                  <IssueGroupHeaderIcon group={group} />
+                  <h2 id={`group-heading-${group.key}`} className="text-sm font-semibold text-text-primary">
+                    {group.label}
+                  </h2>
+                  <Badge tone="neutral">{group.issues.length}</Badge>
+                </div>
+              )}
 
               <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
                 {group.issues.map((issue) => {
-                  const isSelected = selectedIssue?.id === issue.id;
+                  const rowKey = `${group.key}:${issue.id}`;
+                  const isSelected = selectedEntry?.rowKey === rowKey;
                   const assigneeName = issue.assigneeAccountId
                     ? (memberNameByAccountId.get(issue.assigneeAccountId) ?? "Przypisana osoba")
                     : null;
 
                   return (
                     <IssueRow
-                      key={issue.id}
+                      key={rowKey}
                       issue={issue}
                       todayYmd={todayYmd}
                       companyDaysOffByDate={companyDaysOffByDate}
                       assigneeName={assigneeName}
                       isSelected={isSelected}
-                      showStateBadge={!isTeamGrouping && issue.state.name !== group.label}
+                      showStateIcon={filters.groupBy !== "status"}
+                      showStateBadge={
+                        filters.groupBy === "status" && !isTeamGrouping && issue.state.name !== group.label
+                      }
                       rowRef={(node) => {
-                        if (node) rowRefs.current.set(issue.id, node);
-                        else rowRefs.current.delete(issue.id);
+                        if (node) rowRefs.current.set(rowKey, node);
+                        else rowRefs.current.delete(rowKey);
                       }}
                       onMouseEnter={() => {
-                        const idx = flatIssues.findIndex((item) => item.id === issue.id);
+                        const idx = flatEntries.findIndex((item) => item.rowKey === rowKey);
                         if (idx !== -1) setSelectedIndex(idx);
                       }}
                     />
@@ -676,6 +708,38 @@ function IssueListSurface({
       ) : null}
     </div>
   );
+}
+
+function IssueGroupHeaderIcon({ group }: { group: IssueGroup }) {
+  switch (group.kind) {
+    case "assignee":
+      return group.assigneeAccountId ? (
+        <Avatar name={group.label} seed={group.assigneeAccountId} size="sm" />
+      ) : (
+        <UserRound className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+      );
+    case "priority":
+      return group.priority !== undefined ? <PriorityIcon priority={group.priority} /> : null;
+    case "project":
+      return group.color ? (
+        <ColorDot color={group.color} />
+      ) : (
+        <Folder className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+      );
+    case "cycle":
+      return <RefreshCcw className="size-4 shrink-0 text-text-tertiary" aria-hidden />;
+    case "label":
+      return group.color ? (
+        <ColorDot color={group.color} />
+      ) : (
+        <Tag className="size-4 shrink-0 text-text-tertiary" aria-hidden />
+      );
+    case "none":
+      return null;
+    case "status":
+    default:
+      return group.category && group.color ? <StateIcon category={group.category} color={group.color} /> : null;
+  }
 }
 
 function MyIssuesTabs({ active }: { active: "assigned" | "requests" }) {

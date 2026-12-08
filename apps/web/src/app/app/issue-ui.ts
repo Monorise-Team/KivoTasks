@@ -1,5 +1,6 @@
 import {
   COLOR_TOKENS,
+  ISSUE_GROUP_BY_OPTIONS,
   ISSUE_PRIORITIES,
   ISSUE_PRIORITY_LABELS,
   ISSUE_SORT_OPTIONS,
@@ -7,9 +8,13 @@ import {
   type ColorToken,
   type CompanyDayOff,
   type CoreUnitType,
+  type IssueCycleSummary,
+  type IssueGroupBy,
+  type IssueLabelSummary,
   type IssueListItem,
   type IssueListQuery,
   type IssuePriorityValue,
+  type IssueProjectSummary,
   type IssueRelationViewType,
   type IssueSort,
   type MemberAbsence,
@@ -42,6 +47,16 @@ export const ISSUE_SORT_LABELS: Record<IssueSort, string> = {
   priority: "Priorytet",
   dueDate: "Termin",
   manual: "Kolejność ręczna",
+};
+
+export const ISSUE_GROUP_BY_LABELS: Record<IssueGroupBy, string> = {
+  status: "Status",
+  assignee: "Osoba",
+  priority: "Priorytet",
+  project: "Projekt",
+  cycle: "Cykl",
+  label: "Etykieta",
+  none: "Bez grupowania",
 };
 
 export const ISSUE_RELATION_LABELS: Record<IssueRelationViewType, string> = {
@@ -324,6 +339,7 @@ export interface IssueListFilters {
   readonly q: string;
   readonly includeCompleted: boolean;
   readonly sort: IssueSort;
+  readonly groupBy: IssueGroupBy;
 }
 
 export const DEFAULT_ISSUE_LIST_FILTERS: IssueListFilters = {
@@ -338,6 +354,7 @@ export const DEFAULT_ISSUE_LIST_FILTERS: IssueListFilters = {
   q: "",
   includeCompleted: false,
   sort: "updated",
+  groupBy: "status",
 };
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -358,6 +375,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
   const rawQ = searchParams.get("q") ?? "";
   const rawIncludeCompleted = searchParams.get("includeCompleted");
   const rawSort = searchParams.get("sort");
+  const rawGroupBy = searchParams.get("group");
 
   const stateCategory =
     rawCategory && (WORKFLOW_STATE_CATEGORIES as readonly string[]).includes(rawCategory)
@@ -373,6 +391,10 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
 
   const sort =
     rawSort && (ISSUE_SORT_OPTIONS as readonly string[]).includes(rawSort) ? (rawSort as IssueSort) : "updated";
+  const groupBy =
+    rawGroupBy && (ISSUE_GROUP_BY_OPTIONS as readonly string[]).includes(rawGroupBy)
+      ? (rawGroupBy as IssueGroupBy)
+      : "status";
 
   return {
     teamId: isUuidParam(rawTeamId) ? rawTeamId : "",
@@ -386,6 +408,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
     q: rawQ.slice(0, 200),
     includeCompleted: rawIncludeCompleted === "true" || rawIncludeCompleted === "1",
     sort,
+    groupBy,
   };
 }
 
@@ -402,6 +425,7 @@ export function serializeIssueListFilters(filters: IssueListFilters): string {
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.includeCompleted) params.set("includeCompleted", "true");
   if (filters.sort !== "updated") params.set("sort", filters.sort);
+  if (filters.groupBy !== "status") params.set("group", filters.groupBy);
   return params.toString();
 }
 
@@ -463,16 +487,30 @@ export function toApiIssueListQuery(
   return query;
 }
 
-// ── Grupowanie listy zadań według kolejności kategorii statusów ──────────────
+// ── Grupowanie listy zadań ───────────────────────────────────────────────────
+
+export type IssueGroupKind = IssueGroupBy;
 
 export interface IssueGroup {
   readonly key: string;
   readonly label: string;
-  readonly category: WorkflowStateCategory;
-  readonly color: ColorToken;
+  readonly kind?: IssueGroupKind;
+  readonly category?: WorkflowStateCategory;
+  readonly color?: ColorToken;
   readonly stateId?: string;
+  readonly priority?: IssuePriorityValue;
+  readonly assigneeAccountId?: string | null;
   readonly position: number;
   readonly issues: readonly IssueListItem[];
+}
+
+function appendToBucket<K>(buckets: Map<K, IssueListItem[]>, key: K, issue: IssueListItem): void {
+  const existing = buckets.get(key);
+  if (existing) {
+    existing.push(issue);
+  } else {
+    buckets.set(key, [issue]);
+  }
 }
 
 /**
@@ -497,12 +535,7 @@ export function groupIssuesByState(
     if (!stateMeta.has(issue.state.id)) {
       stateMeta.set(issue.state.id, issue.state);
     }
-    const existing = buckets.get(issue.state.id);
-    if (existing) {
-      existing.push(issue);
-    } else {
-      buckets.set(issue.state.id, [issue]);
-    }
+    appendToBucket(buckets, issue.state.id, issue);
   }
 
   const groups: IssueGroup[] = [];
@@ -511,6 +544,7 @@ export function groupIssuesByState(
     if (!meta) continue;
     groups.push({
       key: stateId,
+      kind: "status",
       stateId,
       label: meta.name,
       category: meta.category,
@@ -521,7 +555,7 @@ export function groupIssuesByState(
   }
 
   groups.sort((a, b) => {
-    const categoryDiff = WORKFLOW_CATEGORY_ORDER[a.category] - WORKFLOW_CATEGORY_ORDER[b.category];
+    const categoryDiff = WORKFLOW_CATEGORY_ORDER[a.category!] - WORKFLOW_CATEGORY_ORDER[b.category!];
     if (categoryDiff !== 0) return categoryDiff;
     if (a.position !== b.position) return a.position - b.position;
     return a.label.localeCompare(b.label, "pl");
@@ -546,12 +580,7 @@ const CATEGORY_DEFAULT_COLORS: Record<WorkflowStateCategory, ColorToken> = {
 export function groupIssuesByCategory(issues: readonly IssueListItem[]): IssueGroup[] {
   const buckets = new Map<WorkflowStateCategory, IssueListItem[]>();
   for (const issue of issues) {
-    const existing = buckets.get(issue.state.category);
-    if (existing) {
-      existing.push(issue);
-    } else {
-      buckets.set(issue.state.category, [issue]);
-    }
+    appendToBucket(buckets, issue.state.category, issue);
   }
 
   const groups: IssueGroup[] = [];
@@ -560,6 +589,7 @@ export function groupIssuesByCategory(issues: readonly IssueListItem[]): IssueGr
     if (!bucketIssues || bucketIssues.length === 0) continue;
     groups.push({
       key: category,
+      kind: "status",
       label: WORKFLOW_CATEGORY_LABELS[category],
       category,
       color: CATEGORY_DEFAULT_COLORS[category],
@@ -571,12 +601,311 @@ export function groupIssuesByCategory(issues: readonly IssueListItem[]): IssueGr
   return groups;
 }
 
+/**
+ * Grupuje zadania według osoby przypisanej: bieżąca osoba pierwsza, pozostali alfabetycznie po polsku,
+ * „Bez osoby” na końcu.
+ */
+export function groupIssuesByAssignee(
+  issues: readonly IssueListItem[],
+  memberNameByAccountId: ReadonlyMap<string, string>,
+  currentAccountId?: string,
+): IssueGroup[] {
+  const buckets = new Map<string, IssueListItem[]>();
+  const unassigned: IssueListItem[] = [];
+
+  for (const issue of issues) {
+    if (!issue.assigneeAccountId) {
+      unassigned.push(issue);
+    } else {
+      appendToBucket(buckets, issue.assigneeAccountId, issue);
+    }
+  }
+
+  const currentIdLower = currentAccountId?.toLowerCase();
+  const assignedGroups: IssueGroup[] = [];
+  for (const [accountId, bucketIssues] of buckets.entries()) {
+    const label = memberNameByAccountId.get(accountId) ?? "Nieznana osoba";
+    assignedGroups.push({
+      key: `assignee:${accountId}`,
+      kind: "assignee",
+      label,
+      assigneeAccountId: accountId,
+      position: 0,
+      issues: bucketIssues,
+    });
+  }
+
+  assignedGroups.sort((a, b) => {
+    const aIsCurrent = Boolean(currentIdLower && a.assigneeAccountId?.toLowerCase() === currentIdLower);
+    const bIsCurrent = Boolean(currentIdLower && b.assigneeAccountId?.toLowerCase() === currentIdLower);
+    if (aIsCurrent !== bIsCurrent) return aIsCurrent ? -1 : 1;
+    const labelCmp = a.label.localeCompare(b.label, "pl");
+    if (labelCmp !== 0) return labelCmp;
+    return a.key.localeCompare(b.key);
+  });
+
+  const groups: IssueGroup[] = assignedGroups.map((group, index) => ({
+    ...group,
+    position: index,
+  }));
+
+  if (unassigned.length > 0) {
+    groups.push({
+      key: "assignee:none",
+      kind: "assignee",
+      label: "Bez osoby",
+      assigneeAccountId: null,
+      position: groups.length,
+      issues: unassigned,
+    });
+  }
+
+  return groups;
+}
+
+/** Grupuje zadania według priorytetu: Pilny, Wysoki, Średni, Niski, a „Bez priorytetu” na końcu. */
+export function groupIssuesByPriority(issues: readonly IssueListItem[]): IssueGroup[] {
+  const buckets = new Map<IssuePriorityValue, IssueListItem[]>();
+  for (const issue of issues) {
+    const priority = (
+      (ISSUE_PRIORITIES as readonly number[]).includes(issue.priority) ? issue.priority : 0
+    ) as IssuePriorityValue;
+    appendToBucket(buckets, priority, issue);
+  }
+
+  const groups: IssueGroup[] = [];
+  PRIORITY_FILTER_OPTIONS.forEach((priority, index) => {
+    const bucketIssues = buckets.get(priority);
+    if (!bucketIssues || bucketIssues.length === 0) return;
+    groups.push({
+      key: `priority:${priority}`,
+      kind: "priority",
+      label: priority === 0 ? "Bez priorytetu" : formatPriorityLabel(priority),
+      priority,
+      position: index,
+      issues: bucketIssues,
+    });
+  });
+
+  return groups;
+}
+
+/** Grupuje zadania według projektu alfabetycznie po nazwie, z „Bez projektu” na końcu. */
+export function groupIssuesByProject(issues: readonly IssueListItem[]): IssueGroup[] {
+  const metaById = new Map<string, IssueProjectSummary>();
+  const buckets = new Map<string, IssueListItem[]>();
+  const withoutProject: IssueListItem[] = [];
+
+  for (const issue of issues) {
+    if (!issue.project) {
+      withoutProject.push(issue);
+      continue;
+    }
+    if (!metaById.has(issue.project.id)) {
+      metaById.set(issue.project.id, issue.project);
+    }
+    appendToBucket(buckets, issue.project.id, issue);
+  }
+
+  const projectGroups: IssueGroup[] = [];
+  for (const [projectId, bucketIssues] of buckets.entries()) {
+    const project = metaById.get(projectId);
+    if (!project) continue;
+    projectGroups.push({
+      key: `project:${project.id}`,
+      kind: "project",
+      label: project.name,
+      color: project.color,
+      position: 0,
+      issues: bucketIssues,
+    });
+  }
+
+  projectGroups.sort((a, b) => a.label.localeCompare(b.label, "pl") || a.key.localeCompare(b.key));
+
+  const groups: IssueGroup[] = projectGroups.map((group, index) => ({
+    ...group,
+    position: index,
+  }));
+
+  if (withoutProject.length > 0) {
+    groups.push({
+      key: "project:none",
+      kind: "project",
+      label: "Bez projektu",
+      position: groups.length,
+      issues: withoutProject,
+    });
+  }
+
+  return groups;
+}
+
+/** Grupuje zadania według cyklu (po dacie rozpoczęcia, numerze i nazwie), z „Bez cyklu” na końcu. */
+export function groupIssuesByCycle(issues: readonly IssueListItem[]): IssueGroup[] {
+  const metaById = new Map<string, IssueCycleSummary>();
+  const buckets = new Map<string, IssueListItem[]>();
+  const withoutCycle: IssueListItem[] = [];
+
+  for (const issue of issues) {
+    if (!issue.cycle) {
+      withoutCycle.push(issue);
+      continue;
+    }
+    if (!metaById.has(issue.cycle.id)) {
+      metaById.set(issue.cycle.id, issue.cycle);
+    }
+    appendToBucket(buckets, issue.cycle.id, issue);
+  }
+
+  const entries = [...buckets.entries()]
+    .map(([cycleId, bucketIssues]) => ({ cycle: metaById.get(cycleId)!, issues: bucketIssues }))
+    .filter((entry) => Boolean(entry.cycle));
+
+  entries.sort((a, b) => {
+    const startCmp = a.cycle.startsOn.localeCompare(b.cycle.startsOn);
+    if (startCmp !== 0) return startCmp;
+    if (a.cycle.number !== b.cycle.number) return a.cycle.number - b.cycle.number;
+    const nameA = a.cycle.name?.trim() || `Cykl ${a.cycle.number}`;
+    const nameB = b.cycle.name?.trim() || `Cykl ${b.cycle.number}`;
+    return nameA.localeCompare(nameB, "pl") || a.cycle.id.localeCompare(b.cycle.id);
+  });
+
+  const groups: IssueGroup[] = entries.map(({ cycle, issues: bucketIssues }, index) => ({
+    key: `cycle:${cycle.id}`,
+    kind: "cycle",
+    label: cycle.name?.trim() || `Cykl ${cycle.number}`,
+    position: index,
+    issues: bucketIssues,
+  }));
+
+  if (withoutCycle.length > 0) {
+    groups.push({
+      key: "cycle:none",
+      kind: "cycle",
+      label: "Bez cyklu",
+      position: groups.length,
+      issues: withoutCycle,
+    });
+  }
+
+  return groups;
+}
+
+/**
+ * Grupuje zadania według etykiet (zadanie z wieloma etykietami pojawia się w każdej z nich),
+ * z „Bez etykiety” na końcu.
+ */
+export function groupIssuesByLabel(issues: readonly IssueListItem[]): IssueGroup[] {
+  const metaById = new Map<string, IssueLabelSummary>();
+  const buckets = new Map<string, IssueListItem[]>();
+  const withoutLabel: IssueListItem[] = [];
+
+  for (const issue of issues) {
+    if (issue.labels.length === 0) {
+      withoutLabel.push(issue);
+      continue;
+    }
+    const seenLabelIds = new Set<string>();
+    for (const label of issue.labels) {
+      if (seenLabelIds.has(label.id)) continue;
+      seenLabelIds.add(label.id);
+      if (!metaById.has(label.id)) {
+        metaById.set(label.id, label);
+      }
+      appendToBucket(buckets, label.id, issue);
+    }
+  }
+
+  const labelGroups: IssueGroup[] = [];
+  for (const [labelId, bucketIssues] of buckets.entries()) {
+    const label = metaById.get(labelId);
+    if (!label) continue;
+    labelGroups.push({
+      key: `label:${label.id}`,
+      kind: "label",
+      label: label.name,
+      color: label.color,
+      position: 0,
+      issues: bucketIssues,
+    });
+  }
+
+  labelGroups.sort((a, b) => a.label.localeCompare(b.label, "pl") || a.key.localeCompare(b.key));
+
+  const groups: IssueGroup[] = labelGroups.map((group, index) => ({
+    ...group,
+    position: index,
+  }));
+
+  if (withoutLabel.length > 0) {
+    groups.push({
+      key: "label:none",
+      kind: "label",
+      label: "Bez etykiety",
+      position: groups.length,
+      issues: withoutLabel,
+    });
+  }
+
+  return groups;
+}
+
+export function groupIssues(
+  issues: readonly IssueListItem[],
+  options: {
+    readonly groupBy: IssueGroupBy;
+    readonly isTeamGrouping: boolean;
+    readonly knownStates?: readonly WorkflowState[];
+    readonly memberNameByAccountId?: ReadonlyMap<string, string>;
+    readonly currentAccountId?: string;
+  },
+): IssueGroup[] {
+  switch (options.groupBy) {
+    case "status":
+      return options.isTeamGrouping ? groupIssuesByState(issues, options.knownStates) : groupIssuesByCategory(issues);
+    case "assignee":
+      return groupIssuesByAssignee(issues, options.memberNameByAccountId ?? new Map(), options.currentAccountId);
+    case "priority":
+      return groupIssuesByPriority(issues);
+    case "project":
+      return groupIssuesByProject(issues);
+    case "cycle":
+      return groupIssuesByCycle(issues);
+    case "label":
+      return groupIssuesByLabel(issues);
+    case "none":
+      return issues.length === 0 ? [] : [{ key: "all", kind: "none", label: "", position: 0, issues }];
+  }
+}
+
 /** Zwraca płaską listę zadań w dokładnej kolejności wyświetlania grup (pod nawigację `j`/`k`/`Enter`). */
 export function flattenGroupedIssues(groups: readonly IssueGroup[]): IssueListItem[] {
   const flat: IssueListItem[] = [];
   for (const group of groups) {
     for (const issue of group.issues) {
       flat.push(issue);
+    }
+  }
+  return flat;
+}
+
+export interface FlattenedIssueEntry {
+  readonly rowKey: string;
+  readonly groupKey: string;
+  readonly issue: IssueListItem;
+}
+
+/** Zwraca płaską listę wpisów wraz z kluczem grupy (obsługuje zadania widoczne w wielu grupach etykiet). */
+export function flattenGroupedIssueEntries(groups: readonly IssueGroup[]): FlattenedIssueEntry[] {
+  const flat: FlattenedIssueEntry[] = [];
+  for (const group of groups) {
+    for (const issue of group.issues) {
+      flat.push({
+        rowKey: `${group.key}:${issue.id}`,
+        groupKey: group.key,
+        issue,
+      });
     }
   }
   return flat;

@@ -248,6 +248,10 @@ export const ISSUE_SORT_OPTIONS = ["priority", "updated", "created", "dueDate", 
 export const IssueSort = z.enum(ISSUE_SORT_OPTIONS);
 export type IssueSort = z.infer<typeof IssueSort>;
 
+export const ISSUE_GROUP_BY_OPTIONS = ["status", "assignee", "priority", "project", "cycle", "label", "none"] as const;
+export const IssueGroupBy = z.enum(ISSUE_GROUP_BY_OPTIONS);
+export type IssueGroupBy = z.infer<typeof IssueGroupBy>;
+
 // ── Zespoły ─────────────────────────────────────────────────────────────────
 
 export const Team = z.object({
@@ -1466,6 +1470,7 @@ export const SavedViewFilters = z
     cycleId: CycleFilter.transform((value) => value.toLowerCase()).optional(),
     q: z.string().trim().max(200, "Wyszukiwana fraza może mieć najwyżej 200 znaków").optional(),
     includeCompleted: z.boolean().optional(),
+    groupBy: IssueGroupBy.optional(),
   })
   .strict();
 export type SavedViewFilters = z.infer<typeof SavedViewFilters>;
@@ -1547,5 +1552,109 @@ export const UpdateSavedViewInput = z
     "Podaj co najmniej jedno pole do zmiany",
   );
 export type UpdateSavedViewInput = z.input<typeof UpdateSavedViewInput>;
+
+// ── Szablony zadań (etap 4a-1, ADR-0103) ─────────────────────────────────────
+
+/** Najwięcej szablonów w jednym zespole. */
+export const ISSUE_TEMPLATES_PER_TEAM_LIMIT = 50;
+
+const IssueTemplateName = z
+  .string()
+  .trim()
+  .min(1, "Nazwa szablonu jest wymagana")
+  .max(80, "Nazwa szablonu może mieć najwyżej 80 znaków")
+  .refine((value) => !value.includes("\u0000"), "Nazwa szablonu nie może zawierać znaku NUL");
+
+const IssueTemplateDescription = z
+  .string()
+  .max(500, "Opis szablonu może mieć najwyżej 500 znaków")
+  .refine((value) => !value.includes("\u0000"), "Opis szablonu nie może zawierać znaku NUL")
+  .nullable();
+
+/** Tytuł nowego zadania; pusty, gdy tytuł wpisuje osoba w formularzu. */
+const IssueTemplateTitle = z
+  .string()
+  .max(255, "Tytuł w szablonie może mieć najwyżej 255 znaków")
+  .refine((value) => !value.includes("\u0000"), "Tytuł w szablonie nie może zawierać znaku NUL");
+
+const IssueTemplateIssueDescription = z
+  .string()
+  .max(50_000, "Opis zadania w szablonie może mieć najwyżej 50 000 znaków")
+  .refine((value) => !value.includes("\u0000"), "Opis zadania w szablonie nie może zawierać znaku NUL")
+  .nullable();
+
+const IssueTemplateEstimate = z.number().int().min(0).max(100).nullable();
+
+const IssueTemplateLabelIds = z
+  .array(NormalizedUuid("Podaj poprawny identyfikator etykiety"))
+  .max(50, "Szablon może mieć najwyżej 50 etykiet")
+  .transform((ids) => [...new Set(ids)]);
+
+/**
+ * Szablon zadania zespołu. Interfejs wypełnia nim formularz nowego zadania i wysyła zwykłe `POST /issues`.
+ * API zwraca tylko wartości, których da się użyć: status, etykiety i projekt w archiwum oraz projekt, do którego
+ * zespół już nie należy, przychodzą jako puste. Osobę przypisaną sprawdza formularz z listą członków zespołu.
+ */
+export const IssueTemplate = z.object({
+  id: z.string(),
+  organizationId: z.string(),
+  teamId: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  title: z.string(),
+  issueDescription: z.string().nullable(),
+  state: IssueStateSummary.nullable(),
+  priority: IssuePriority,
+  estimate: z.number().int().nullable(),
+  assigneeAccountId: z.string().nullable(),
+  project: IssueProjectSummary.nullable(),
+  labels: z.array(IssueLabelSummary),
+  sortOrder: z.number(),
+  createdByAccountId: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type IssueTemplate = z.infer<typeof IssueTemplate>;
+
+export const IssueTemplatesList = z.object({
+  templates: z.array(IssueTemplate),
+});
+export type IssueTemplatesList = z.infer<typeof IssueTemplatesList>;
+
+export const CreateIssueTemplateInput = z.object({
+  name: IssueTemplateName,
+  description: IssueTemplateDescription.optional(),
+  title: IssueTemplateTitle.default(""),
+  issueDescription: IssueTemplateIssueDescription.optional(),
+  /** Status nowego zadania z tego zespołu; bez niego zadanie dostaje domyślny status zespołu. */
+  stateId: NormalizedUuid("Podaj poprawny identyfikator statusu").nullable().optional(),
+  priority: IssuePriority.default(0),
+  estimate: IssueTemplateEstimate.optional(),
+  assigneeAccountId: NormalizedUuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
+  /** Projekt, do którego należy zespół szablonu. */
+  projectId: NormalizedUuid("Podaj poprawny identyfikator projektu").nullable().optional(),
+  /** Etykiety zespołu szablonu (powtórzenia są usuwane). */
+  labelIds: IssueTemplateLabelIds.default([]),
+  sortOrder: z.number().finite().optional(),
+});
+export type CreateIssueTemplateInput = z.input<typeof CreateIssueTemplateInput>;
+
+/** Zmiana szablonu; `labelIds` zastępuje całą listę etykiet, a `null` czyści pole. */
+export const UpdateIssueTemplateInput = z
+  .object({
+    name: IssueTemplateName.optional(),
+    description: IssueTemplateDescription.optional(),
+    title: IssueTemplateTitle.optional(),
+    issueDescription: IssueTemplateIssueDescription.optional(),
+    stateId: NormalizedUuid("Podaj poprawny identyfikator statusu").nullable().optional(),
+    priority: IssuePriority.optional(),
+    estimate: IssueTemplateEstimate.optional(),
+    assigneeAccountId: NormalizedUuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
+    projectId: NormalizedUuid("Podaj poprawny identyfikator projektu").nullable().optional(),
+    labelIds: IssueTemplateLabelIds.optional(),
+    sortOrder: z.number().finite().optional(),
+  })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), "Podaj co najmniej jedno pole do zmiany");
+export type UpdateIssueTemplateInput = z.input<typeof UpdateIssueTemplateInput>;
 
 export * from "./permissions.js";

@@ -16,6 +16,7 @@ import {
   CreateIssueCommentInput,
   CreateIssueInput,
   CreateIssueRelationInput,
+  CreateIssueTemplateInput,
   CreateLabelInput,
   CreateProjectInput,
   CreateProjectMilestoneInput,
@@ -46,6 +47,8 @@ import {
   IssueRelationView,
   IssueSort,
   IssueSubscription,
+  IssueTemplate,
+  IssueTemplatesList,
   Label,
   LabelsList,
   Me,
@@ -75,6 +78,7 @@ import {
   UpdateInboxItemInput,
   UpdateIssueCommentInput,
   UpdateIssueInput,
+  UpdateIssueTemplateInput,
   UpdateLabelInput,
   UpdateProjectInput,
   UpdateProjectMilestoneInput,
@@ -108,7 +112,8 @@ export type RouteTag =
   | "Inbox"
   | "Search"
   | "Calendar"
-  | "Views";
+  | "Views"
+  | "Templates";
 
 /**
  * Wymagane uwierzytelnienie trasy:
@@ -145,6 +150,7 @@ export const TAGS: readonly TagDefinition[] = [
   { name: "Search", description: "Szybkie wyszukiwanie zadań po identyfikatorze i treści." },
   { name: "Calendar", description: "Kalendarz dni wolnych firmy z MonoriseCore (święta ustawowe i dni wolne firmy)." },
   { name: "Views", description: "Zapisane widoki listy zadań (osobiste oraz udostępnione zespołowi)." },
+  { name: "Templates", description: "Szablony zadań zespołu." },
 ];
 
 export type SuccessStatus = 200 | 201 | 204;
@@ -321,6 +327,14 @@ const VIEW_ID_PARAM: ParameterDefinition = {
   in: "path",
   required: true,
   description: "Identyfikator zapisanego widoku (UUID).",
+  schema: UuidSchema,
+};
+
+const TEMPLATE_ID_PARAM: ParameterDefinition = {
+  name: "templateId",
+  in: "path",
+  required: true,
+  description: "Identyfikator szablonu zadania (UUID).",
   schema: UuidSchema,
 };
 
@@ -2493,6 +2507,143 @@ export const ROUTES = {
     envelope: false,
     parameters: [VIEW_ID_PARAM],
     responseDescription: "Widok został trwale usunięty.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Szablony zadań (etap 4a-1) ────────────────────────────────────────────
+
+  listIssueTemplates: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/templates`,
+    operationId: "listIssueTemplates",
+    tag: "Templates",
+    summary: "Szablony zadań zespołu",
+    description:
+      "Zwraca szablony zadań zespołu posortowane według `sortOrder`, a następnie `name`. " +
+      "Zarchiwizowany status, etykiety i projekt oraz projekt bez tego zespołu są pomijane w odpowiedzi.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    dataSchemaName: "IssueTemplatesList",
+    dataSchema: IssueTemplatesList,
+    responseSchemaName: "IssueTemplatesListResponse",
+    responseDescription: "Lista szablonów zadań zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  createIssueTemplate: {
+    method: "POST",
+    path: `${API_PREFIX}/teams/{teamId}/templates`,
+    operationId: "createIssueTemplate",
+    tag: "Templates",
+    summary: "Utworzenie szablonu zadania zespołu",
+    description:
+      "Tworzy szablon zadania w zespole (`kivotasks.teams.manage`). Nazwa jest unikalna w zespole bez rozróżniania " +
+      "wielkości liter (`409 CONFLICT`), a limit wynosi 50 szablonów na zespół (`409 CONFLICT`).",
+    auth: "user",
+    successStatus: 201,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    requestBodySchemaName: "CreateIssueTemplateInput",
+    requestBodySchema: CreateIssueTemplateInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Nazwa, opis szablonu i domyślne pola nowego zadania.",
+    dataSchemaName: "IssueTemplate",
+    dataSchema: IssueTemplate,
+    responseSchemaName: "IssueTemplateResponse",
+    responseDescription: "Utworzony szablon zadania.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getIssueTemplate: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/templates/{templateId}`,
+    operationId: "getIssueTemplate",
+    tag: "Templates",
+    summary: "Szczegóły szablonu zadania zespołu",
+    description:
+      "Zwraca szczegóły pojedynczego szablonu zadania zespołu. Szablon spoza zespołu zwraca `404 NOT_FOUND`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM, TEMPLATE_ID_PARAM],
+    dataSchemaName: "IssueTemplate",
+    dataSchema: IssueTemplate,
+    responseSchemaName: "IssueTemplateResponse",
+    responseDescription: "Szczegóły szablonu zadania.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateIssueTemplate: {
+    method: "PATCH",
+    path: `${API_PREFIX}/teams/{teamId}/templates/{templateId}`,
+    operationId: "updateIssueTemplate",
+    tag: "Templates",
+    summary: "Edycja szablonu zadania zespołu",
+    description:
+      "Aktualizuje wybrane pola szablonu zadania (`kivotasks.teams.manage`). Pole `labelIds` zastępuje całą listę " +
+      "etykiet, a `null` czyści pole opcjonalne.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM, TEMPLATE_ID_PARAM],
+    requestBodySchemaName: "UpdateIssueTemplateInput",
+    requestBodySchema: UpdateIssueTemplateInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Pola szablonu zadania do zmiany.",
+    dataSchemaName: "IssueTemplate",
+    dataSchema: IssueTemplate,
+    responseSchemaName: "IssueTemplateResponse",
+    responseDescription: "Zaktualizowany szablon zadania.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  deleteIssueTemplate: {
+    method: "DELETE",
+    path: `${API_PREFIX}/teams/{teamId}/templates/{templateId}`,
+    operationId: "deleteIssueTemplate",
+    tag: "Templates",
+    summary: "Usunięcie szablonu zadania zespołu",
+    description: "Trwale usuwa szablon zadania z zespołu (`204`, wymaga `kivotasks.teams.manage`).",
+    auth: "user",
+    successStatus: 204,
+    envelope: false,
+    parameters: [TEAM_ID_PARAM, TEMPLATE_ID_PARAM],
+    responseDescription: "Szablon został trwale usunięty.",
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],

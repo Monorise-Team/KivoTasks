@@ -200,6 +200,7 @@ export type LabelWhereInput = {
   archivedAt?: Prisma.DateTimeNullableFilter<"Label"> | Date | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   issueLabels?: Prisma.IssueLabelListRelationFilter
+  templateLabels?: Prisma.IssueTemplateLabelListRelationFilter
 }
 
 export type LabelOrderByWithRelationInput = {
@@ -212,6 +213,7 @@ export type LabelOrderByWithRelationInput = {
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   team?: Prisma.TeamOrderByWithRelationInput
   issueLabels?: Prisma.IssueLabelOrderByRelationAggregateInput
+  templateLabels?: Prisma.IssueTemplateLabelOrderByRelationAggregateInput
 }
 
 export type LabelWhereUniqueInput = Prisma.AtLeast<{
@@ -228,6 +230,7 @@ export type LabelWhereUniqueInput = Prisma.AtLeast<{
   archivedAt?: Prisma.DateTimeNullableFilter<"Label"> | Date | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   issueLabels?: Prisma.IssueLabelListRelationFilter
+  templateLabels?: Prisma.IssueTemplateLabelListRelationFilter
 }, "id" | "organizationId_teamId_id">
 
 export type LabelOrderByWithAggregationInput = {
@@ -264,6 +267,7 @@ export type LabelCreateInput = {
   archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutLabelsInput
   issueLabels?: Prisma.IssueLabelCreateNestedManyWithoutLabelInput
+  templateLabels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutLabelInput
 }
 
 export type LabelUncheckedCreateInput = {
@@ -275,6 +279,7 @@ export type LabelUncheckedCreateInput = {
   createdAt?: Date | string
   archivedAt?: Date | string | null
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutLabelInput
+  templateLabels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutLabelInput
 }
 
 export type LabelUpdateInput = {
@@ -285,6 +290,7 @@ export type LabelUpdateInput = {
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutLabelsNestedInput
   issueLabels?: Prisma.IssueLabelUpdateManyWithoutLabelNestedInput
+  templateLabels?: Prisma.IssueTemplateLabelUpdateManyWithoutLabelNestedInput
 }
 
 export type LabelUncheckedUpdateInput = {
@@ -296,6 +302,7 @@ export type LabelUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutLabelNestedInput
+  templateLabels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutLabelNestedInput
 }
 
 export type LabelCreateManyInput = {
@@ -433,6 +440,20 @@ export type LabelUpdateOneRequiredWithoutIssueLabelsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.LabelUpdateToOneWithWhereWithoutIssueLabelsInput, Prisma.LabelUpdateWithoutIssueLabelsInput>, Prisma.LabelUncheckedUpdateWithoutIssueLabelsInput>
 }
 
+export type LabelCreateNestedOneWithoutTemplateLabelsInput = {
+  create?: Prisma.XOR<Prisma.LabelCreateWithoutTemplateLabelsInput, Prisma.LabelUncheckedCreateWithoutTemplateLabelsInput>
+  connectOrCreate?: Prisma.LabelCreateOrConnectWithoutTemplateLabelsInput
+  connect?: Prisma.LabelWhereUniqueInput
+}
+
+export type LabelUpdateOneRequiredWithoutTemplateLabelsNestedInput = {
+  create?: Prisma.XOR<Prisma.LabelCreateWithoutTemplateLabelsInput, Prisma.LabelUncheckedCreateWithoutTemplateLabelsInput>
+  connectOrCreate?: Prisma.LabelCreateOrConnectWithoutTemplateLabelsInput
+  upsert?: Prisma.LabelUpsertWithoutTemplateLabelsInput
+  connect?: Prisma.LabelWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LabelUpdateToOneWithWhereWithoutTemplateLabelsInput, Prisma.LabelUpdateWithoutTemplateLabelsInput>, Prisma.LabelUncheckedUpdateWithoutTemplateLabelsInput>
+}
+
 export type LabelCreateWithoutTeamInput = {
   id: string
   name: string
@@ -440,6 +461,7 @@ export type LabelCreateWithoutTeamInput = {
   createdAt?: Date | string
   archivedAt?: Date | string | null
   issueLabels?: Prisma.IssueLabelCreateNestedManyWithoutLabelInput
+  templateLabels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutLabelInput
 }
 
 export type LabelUncheckedCreateWithoutTeamInput = {
@@ -449,6 +471,7 @@ export type LabelUncheckedCreateWithoutTeamInput = {
   createdAt?: Date | string
   archivedAt?: Date | string | null
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutLabelInput
+  templateLabels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutLabelInput
 }
 
 export type LabelCreateOrConnectWithoutTeamInput = {
@@ -497,6 +520,7 @@ export type LabelCreateWithoutIssueLabelsInput = {
   createdAt?: Date | string
   archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutLabelsInput
+  templateLabels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutLabelInput
 }
 
 export type LabelUncheckedCreateWithoutIssueLabelsInput = {
@@ -507,6 +531,7 @@ export type LabelUncheckedCreateWithoutIssueLabelsInput = {
   color: string
   createdAt?: Date | string
   archivedAt?: Date | string | null
+  templateLabels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutLabelInput
 }
 
 export type LabelCreateOrConnectWithoutIssueLabelsInput = {
@@ -532,6 +557,7 @@ export type LabelUpdateWithoutIssueLabelsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutLabelsNestedInput
+  templateLabels?: Prisma.IssueTemplateLabelUpdateManyWithoutLabelNestedInput
 }
 
 export type LabelUncheckedUpdateWithoutIssueLabelsInput = {
@@ -542,6 +568,65 @@ export type LabelUncheckedUpdateWithoutIssueLabelsInput = {
   color?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  templateLabels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutLabelNestedInput
+}
+
+export type LabelCreateWithoutTemplateLabelsInput = {
+  id: string
+  name: string
+  color: string
+  createdAt?: Date | string
+  archivedAt?: Date | string | null
+  team: Prisma.TeamCreateNestedOneWithoutLabelsInput
+  issueLabels?: Prisma.IssueLabelCreateNestedManyWithoutLabelInput
+}
+
+export type LabelUncheckedCreateWithoutTemplateLabelsInput = {
+  id: string
+  organizationId: string
+  teamId: string
+  name: string
+  color: string
+  createdAt?: Date | string
+  archivedAt?: Date | string | null
+  issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutLabelInput
+}
+
+export type LabelCreateOrConnectWithoutTemplateLabelsInput = {
+  where: Prisma.LabelWhereUniqueInput
+  create: Prisma.XOR<Prisma.LabelCreateWithoutTemplateLabelsInput, Prisma.LabelUncheckedCreateWithoutTemplateLabelsInput>
+}
+
+export type LabelUpsertWithoutTemplateLabelsInput = {
+  update: Prisma.XOR<Prisma.LabelUpdateWithoutTemplateLabelsInput, Prisma.LabelUncheckedUpdateWithoutTemplateLabelsInput>
+  create: Prisma.XOR<Prisma.LabelCreateWithoutTemplateLabelsInput, Prisma.LabelUncheckedCreateWithoutTemplateLabelsInput>
+  where?: Prisma.LabelWhereInput
+}
+
+export type LabelUpdateToOneWithWhereWithoutTemplateLabelsInput = {
+  where?: Prisma.LabelWhereInput
+  data: Prisma.XOR<Prisma.LabelUpdateWithoutTemplateLabelsInput, Prisma.LabelUncheckedUpdateWithoutTemplateLabelsInput>
+}
+
+export type LabelUpdateWithoutTemplateLabelsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  team?: Prisma.TeamUpdateOneRequiredWithoutLabelsNestedInput
+  issueLabels?: Prisma.IssueLabelUpdateManyWithoutLabelNestedInput
+}
+
+export type LabelUncheckedUpdateWithoutTemplateLabelsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  teamId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutLabelNestedInput
 }
 
 export type LabelCreateManyTeamInput = {
@@ -559,6 +644,7 @@ export type LabelUpdateWithoutTeamInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issueLabels?: Prisma.IssueLabelUpdateManyWithoutLabelNestedInput
+  templateLabels?: Prisma.IssueTemplateLabelUpdateManyWithoutLabelNestedInput
 }
 
 export type LabelUncheckedUpdateWithoutTeamInput = {
@@ -568,6 +654,7 @@ export type LabelUncheckedUpdateWithoutTeamInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutLabelNestedInput
+  templateLabels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutLabelNestedInput
 }
 
 export type LabelUncheckedUpdateManyWithoutTeamInput = {
@@ -585,10 +672,12 @@ export type LabelUncheckedUpdateManyWithoutTeamInput = {
 
 export type LabelCountOutputType = {
   issueLabels: number
+  templateLabels: number
 }
 
 export type LabelCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   issueLabels?: boolean | LabelCountOutputTypeCountIssueLabelsArgs
+  templateLabels?: boolean | LabelCountOutputTypeCountTemplateLabelsArgs
 }
 
 /**
@@ -608,6 +697,13 @@ export type LabelCountOutputTypeCountIssueLabelsArgs<ExtArgs extends runtime.Typ
   where?: Prisma.IssueLabelWhereInput
 }
 
+/**
+ * LabelCountOutputType without action
+ */
+export type LabelCountOutputTypeCountTemplateLabelsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IssueTemplateLabelWhereInput
+}
+
 
 export type LabelSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -619,6 +715,7 @@ export type LabelSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   archivedAt?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   issueLabels?: boolean | Prisma.Label$issueLabelsArgs<ExtArgs>
+  templateLabels?: boolean | Prisma.Label$templateLabelsArgs<ExtArgs>
   _count?: boolean | Prisma.LabelCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["label"]>
 
@@ -658,6 +755,7 @@ export type LabelOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
 export type LabelInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   issueLabels?: boolean | Prisma.Label$issueLabelsArgs<ExtArgs>
+  templateLabels?: boolean | Prisma.Label$templateLabelsArgs<ExtArgs>
   _count?: boolean | Prisma.LabelCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type LabelIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -672,6 +770,7 @@ export type $LabelPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   objects: {
     team: Prisma.$TeamPayload<ExtArgs>
     issueLabels: Prisma.$IssueLabelPayload<ExtArgs>[]
+    templateLabels: Prisma.$IssueTemplateLabelPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1077,6 +1176,7 @@ export interface Prisma__LabelClient<T, Null = never, ExtArgs extends runtime.Ty
   readonly [Symbol.toStringTag]: "PrismaPromise"
   team<T extends Prisma.TeamDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TeamDefaultArgs<ExtArgs>>): Prisma.Prisma__TeamClient<runtime.Types.Result.GetResult<Prisma.$TeamPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   issueLabels<T extends Prisma.Label$issueLabelsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Label$issueLabelsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueLabelPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  templateLabels<T extends Prisma.Label$templateLabelsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Label$templateLabelsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueTemplateLabelPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1535,6 +1635,30 @@ export type Label$issueLabelsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.IssueLabelScalarFieldEnum | Prisma.IssueLabelScalarFieldEnum[]
+}
+
+/**
+ * Label.templateLabels
+ */
+export type Label$templateLabelsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IssueTemplateLabel
+   */
+  select?: Prisma.IssueTemplateLabelSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IssueTemplateLabel
+   */
+  omit?: Prisma.IssueTemplateLabelOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IssueTemplateLabelInclude<ExtArgs> | null
+  where?: Prisma.IssueTemplateLabelWhereInput
+  orderBy?: Prisma.IssueTemplateLabelOrderByWithRelationInput | Prisma.IssueTemplateLabelOrderByWithRelationInput[]
+  cursor?: Prisma.IssueTemplateLabelWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IssueTemplateLabelScalarFieldEnum | Prisma.IssueTemplateLabelScalarFieldEnum[]
 }
 
 /**

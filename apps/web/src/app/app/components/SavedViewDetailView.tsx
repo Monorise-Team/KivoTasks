@@ -165,6 +165,7 @@ function SavedViewDetailSurface({ initialView }: { initialView: SavedView }) {
         ...parsed,
         teamId: lockedTeamId ? lockedTeamId : parsed.teamId,
         sort: view.layout === "BOARD" && !searchParams.has("sort") ? view.sort : parsed.sort,
+        groupBy: view.layout === "BOARD" && !searchParams.has("group") ? savedFilters.groupBy : parsed.groupBy,
       };
     }
     return savedFilters;
@@ -202,6 +203,7 @@ function SavedViewDetailSurface({ initialView }: { initialView: SavedView }) {
       ...DEFAULT_ISSUE_LIST_FILTERS,
       teamId: lockedTeamId,
       sort: activeFilters.sort,
+      groupBy: activeFilters.groupBy,
     };
     const basePath = APP_PATHS.viewDetail(view.id);
     if (!hasSavedViewChanges(view, next, view.team ? { teamId: view.team.id } : undefined)) {
@@ -210,7 +212,7 @@ function SavedViewDetailSurface({ initialView }: { initialView: SavedView }) {
     }
     const serialized = serializeIssueListFilters(next);
     router.replace(`${basePath}?${serialized || "cleared=1"}`, { scroll: false });
-  }, [lockedTeamId, activeFilters.sort, view, router]);
+  }, [lockedTeamId, activeFilters.sort, activeFilters.groupBy, view, router]);
 
   const currentSavedFilters = useMemo(
     () => issueFiltersToSavedViewFilters(activeFilters, view.team ? { teamId: view.team.id } : undefined),

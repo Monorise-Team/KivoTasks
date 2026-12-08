@@ -80,6 +80,10 @@ import {
   type TeamArchiveSettings,
   type UpdateTeamArchiveSettingsInput,
   type UpdateSavedViewInput,
+  type CreateIssueTemplateInput,
+  type IssueTemplate,
+  type IssueTemplatesList,
+  type UpdateIssueTemplateInput,
 } from "@kivotasks/contracts";
 
 export class ApiError extends Error {
@@ -296,6 +300,21 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       delete: (teamId: string, labelId: string) =>
         requestVoid("DELETE", `/teams/${encodeSegment(teamId)}/labels/${encodeSegment(labelId)}`),
     },
+    issueTemplates: {
+      list: (teamId: string) => request<IssueTemplatesList>("GET", `/teams/${encodeSegment(teamId)}/templates`),
+      create: (teamId: string, input: CreateIssueTemplateInput) =>
+        request<IssueTemplate>("POST", `/teams/${encodeSegment(teamId)}/templates`, input),
+      get: (teamId: string, templateId: string) =>
+        request<IssueTemplate>("GET", `/teams/${encodeSegment(teamId)}/templates/${encodeSegment(templateId)}`),
+      update: (teamId: string, templateId: string, input: UpdateIssueTemplateInput) =>
+        request<IssueTemplate>(
+          "PATCH",
+          `/teams/${encodeSegment(teamId)}/templates/${encodeSegment(templateId)}`,
+          input,
+        ),
+      delete: (teamId: string, templateId: string) =>
+        requestVoid("DELETE", `/teams/${encodeSegment(teamId)}/templates/${encodeSegment(templateId)}`),
+    },
     issues: {
       list: (query?: IssueListQuery) => requestPaginated<IssueListItem>("GET", `/issues${buildIssueListQuery(query)}`),
       create: (input: CreateIssueInput) => request<IssueDetail>("POST", "/issues", input),
@@ -446,6 +465,7 @@ export {
   INBOX_FILTERS,
   INBOX_ITEM_KINDS,
   ISSUE_EVENT_TYPES,
+  ISSUE_GROUP_BY_OPTIONS,
   ISSUE_PRIORITIES,
   ISSUE_PRIORITY_LABELS,
   ISSUE_RELATION_DIRECTIONS,
@@ -518,6 +538,7 @@ export {
   type IssueEvent,
   type IssueEventPayload,
   type IssueEventType,
+  type IssueGroupBy,
   type IssueLabelSummary,
   type IssueListItem,
   type IssueListQuery,
@@ -553,6 +574,10 @@ export {
   type ProjectSummary,
   type ProjectTeamSummary,
   type ProjectTimelineMilestone,
+  type CreateIssueTemplateInput,
+  type IssueTemplate,
+  type IssueTemplatesList,
+  type UpdateIssueTemplateInput,
   type CreateSavedViewInput,
   type SavedView,
   type SavedViewFilters,

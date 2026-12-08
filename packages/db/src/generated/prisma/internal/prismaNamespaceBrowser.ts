@@ -75,7 +75,9 @@ export const ModelName = {
   ProjectUpdate: 'ProjectUpdate',
   Cycle: 'Cycle',
   CycleOrganization: 'CycleOrganization',
-  SavedView: 'SavedView'
+  SavedView: 'SavedView',
+  IssueTemplate: 'IssueTemplate',
+  IssueTemplateLabel: 'IssueTemplateLabel'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -460,6 +462,38 @@ export const SavedViewScalarFieldEnum = {
 } as const
 
 export type SavedViewScalarFieldEnum = (typeof SavedViewScalarFieldEnum)[keyof typeof SavedViewScalarFieldEnum]
+
+
+export const IssueTemplateScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  name: 'name',
+  description: 'description',
+  title: 'title',
+  issueDescription: 'issueDescription',
+  stateId: 'stateId',
+  priority: 'priority',
+  estimate: 'estimate',
+  assigneeAccountId: 'assigneeAccountId',
+  projectId: 'projectId',
+  sortOrder: 'sortOrder',
+  createdByAccountId: 'createdByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IssueTemplateScalarFieldEnum = (typeof IssueTemplateScalarFieldEnum)[keyof typeof IssueTemplateScalarFieldEnum]
+
+
+export const IssueTemplateLabelScalarFieldEnum = {
+  templateId: 'templateId',
+  labelId: 'labelId',
+  organizationId: 'organizationId',
+  teamId: 'teamId'
+} as const
+
+export type IssueTemplateLabelScalarFieldEnum = (typeof IssueTemplateLabelScalarFieldEnum)[keyof typeof IssueTemplateLabelScalarFieldEnum]
 
 
 export const SortOrder = {
