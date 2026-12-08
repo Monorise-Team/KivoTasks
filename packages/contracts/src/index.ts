@@ -478,6 +478,8 @@ export const IssueListItem = z.object({
   startedAt: z.string().nullable(),
   completedAt: z.string().nullable(),
   canceledAt: z.string().nullable(),
+  /** Zadanie w archiwum (etap 4b-1): tylko do odczytu, dopóki ktoś go nie przywróci; `null` poza archiwum. */
+  archivedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -596,6 +598,14 @@ export const BooleanQueryParam = z
   .union([z.boolean(), z.enum(["true", "false"])])
   .transform((value) => value === true || value === "true");
 
+/**
+ * Zadania w archiwum na liście: bez parametru lista ich nie pokazuje, `include` dokłada je do wyników,
+ * a `only` zwraca tylko je (strona „Archiwum” zespołu).
+ */
+export const ISSUE_ARCHIVED_FILTERS = ["include", "only"] as const;
+export const IssueArchivedFilter = z.enum(ISSUE_ARCHIVED_FILTERS);
+export type IssueArchivedFilter = z.infer<typeof IssueArchivedFilter>;
+
 export const IssueListQuery = z.object({
   teamId: z.uuid("Podaj poprawny identyfikator zespołu").optional(),
   stateId: z.uuid("Podaj poprawny identyfikator statusu").optional(),
@@ -613,6 +623,7 @@ export const IssueListQuery = z.object({
   requester: z.literal("me", { error: "Podaj 'me'" }).optional(),
   q: z.string().trim().max(200).optional(),
   includeCompleted: BooleanQueryParam.optional(),
+  archived: IssueArchivedFilter.optional(),
   sort: IssueSort.default("updated"),
   limit: PageLimit,
   cursor: PageCursor.optional(),
@@ -663,6 +674,13 @@ export const ISSUE_EVENT_TYPES = [
    * `null` przy zwykłym odrzuceniu i ukryte, gdy osoba nie widzi zespołu duplikatu).
    */
   "TRIAGE_DECLINED",
+  /**
+   * Zadanie trafiło do archiwum (etap 4b-1): `after` = `{ reason: "MANUAL" | "AUTO" }`; przy `AUTO` wpis jest
+   * systemowy (`actorAccountId` puste).
+   */
+  "ARCHIVED",
+  /** Zadanie wróciło z archiwum (etap 4b-1). */
+  "UNARCHIVED",
 ] as const;
 export const IssueEventType = z.enum(ISSUE_EVENT_TYPES);
 export type IssueEventType = z.infer<typeof IssueEventType>;
@@ -866,6 +884,33 @@ export const UpdateTeamTriageSettingsInput = z.object({
   enabled: z.boolean(),
 });
 export type UpdateTeamTriageSettingsInput = z.input<typeof UpdateTeamTriageSettingsInput>;
+
+// ── Archiwum zadań (etap 4b-1, ADR-0103) ─────────────────────────────────────
+
+/** Dozwolone okresy samoczynnej archiwizacji i anulowania, w miesiącach. */
+export const TEAM_ARCHIVE_MONTHS = [1, 3, 6, 9, 12] as const;
+export const TeamArchiveMonths = z.literal(TEAM_ARCHIVE_MONTHS, { error: "Podaj 1, 3, 6, 9 albo 12 miesięcy" });
+export type TeamArchiveMonths = z.infer<typeof TeamArchiveMonths>;
+
+/**
+ * Ustawienia archiwum zespołu. Zadanie w tle archiwizuje zadania zamknięte albo anulowane ponad `autoArchiveMonths`
+ * miesięcy temu, a przy włączonym `autoCloseMonths` anuluje zadania z backlogu bez zmian przez tyle miesięcy
+ * (wpis systemowy `STATE_CHANGED` z `after.reason = "AUTO_CLOSE"`).
+ */
+export const TeamArchiveSettings = z.object({
+  autoArchiveMonths: TeamArchiveMonths,
+  /** `null`: samoczynne anulowanie wyłączone. */
+  autoCloseMonths: TeamArchiveMonths.nullable(),
+  /** Liczba zadań zespołu w archiwum. */
+  archivedCount: z.number().int().min(0),
+});
+export type TeamArchiveSettings = z.infer<typeof TeamArchiveSettings>;
+
+export const UpdateTeamArchiveSettingsInput = z.object({
+  autoArchiveMonths: TeamArchiveMonths,
+  autoCloseMonths: TeamArchiveMonths.nullable(),
+});
+export type UpdateTeamArchiveSettingsInput = z.input<typeof UpdateTeamArchiveSettingsInput>;
 
 /** Zespół, do którego można zgłosić sprawę spoza zespołu (tylko klucz i nazwa, ADR-0108). */
 export const IntakeTeam = z.object({

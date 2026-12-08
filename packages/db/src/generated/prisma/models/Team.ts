@@ -33,6 +33,8 @@ export type TeamAvgAggregateOutputType = {
   cycleStartWeekday: number | null
   cycleUpcomingCount: number | null
   nextCycleNumber: number | null
+  autoArchiveMonths: number | null
+  autoCloseMonths: number | null
 }
 
 export type TeamSumAggregateOutputType = {
@@ -42,6 +44,8 @@ export type TeamSumAggregateOutputType = {
   cycleStartWeekday: number | null
   cycleUpcomingCount: number | null
   nextCycleNumber: number | null
+  autoArchiveMonths: number | null
+  autoCloseMonths: number | null
 }
 
 export type TeamMinAggregateOutputType = {
@@ -60,6 +64,8 @@ export type TeamMinAggregateOutputType = {
   cycleUpcomingCount: number | null
   nextCycleNumber: number | null
   triageEnabled: boolean | null
+  autoArchiveMonths: number | null
+  autoCloseMonths: number | null
 }
 
 export type TeamMaxAggregateOutputType = {
@@ -78,6 +84,8 @@ export type TeamMaxAggregateOutputType = {
   cycleUpcomingCount: number | null
   nextCycleNumber: number | null
   triageEnabled: boolean | null
+  autoArchiveMonths: number | null
+  autoCloseMonths: number | null
 }
 
 export type TeamCountAggregateOutputType = {
@@ -96,6 +104,8 @@ export type TeamCountAggregateOutputType = {
   cycleUpcomingCount: number
   nextCycleNumber: number
   triageEnabled: number
+  autoArchiveMonths: number
+  autoCloseMonths: number
   _all: number
 }
 
@@ -107,6 +117,8 @@ export type TeamAvgAggregateInputType = {
   cycleStartWeekday?: true
   cycleUpcomingCount?: true
   nextCycleNumber?: true
+  autoArchiveMonths?: true
+  autoCloseMonths?: true
 }
 
 export type TeamSumAggregateInputType = {
@@ -116,6 +128,8 @@ export type TeamSumAggregateInputType = {
   cycleStartWeekday?: true
   cycleUpcomingCount?: true
   nextCycleNumber?: true
+  autoArchiveMonths?: true
+  autoCloseMonths?: true
 }
 
 export type TeamMinAggregateInputType = {
@@ -134,6 +148,8 @@ export type TeamMinAggregateInputType = {
   cycleUpcomingCount?: true
   nextCycleNumber?: true
   triageEnabled?: true
+  autoArchiveMonths?: true
+  autoCloseMonths?: true
 }
 
 export type TeamMaxAggregateInputType = {
@@ -152,6 +168,8 @@ export type TeamMaxAggregateInputType = {
   cycleUpcomingCount?: true
   nextCycleNumber?: true
   triageEnabled?: true
+  autoArchiveMonths?: true
+  autoCloseMonths?: true
 }
 
 export type TeamCountAggregateInputType = {
@@ -170,6 +188,8 @@ export type TeamCountAggregateInputType = {
   cycleUpcomingCount?: true
   nextCycleNumber?: true
   triageEnabled?: true
+  autoArchiveMonths?: true
+  autoCloseMonths?: true
   _all?: true
 }
 
@@ -275,6 +295,8 @@ export type TeamGroupByOutputType = {
   cycleUpcomingCount: number
   nextCycleNumber: number
   triageEnabled: boolean
+  autoArchiveMonths: number
+  autoCloseMonths: number | null
   _count: TeamCountAggregateOutputType | null
   _avg: TeamAvgAggregateOutputType | null
   _sum: TeamSumAggregateOutputType | null
@@ -316,6 +338,8 @@ export type TeamWhereInput = {
   cycleUpcomingCount?: Prisma.IntFilter<"Team"> | number
   nextCycleNumber?: Prisma.IntFilter<"Team"> | number
   triageEnabled?: Prisma.BoolFilter<"Team"> | boolean
+  autoArchiveMonths?: Prisma.IntFilter<"Team"> | number
+  autoCloseMonths?: Prisma.IntNullableFilter<"Team"> | number | null
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
@@ -340,6 +364,8 @@ export type TeamOrderByWithRelationInput = {
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
   triageEnabled?: Prisma.SortOrder
+  autoArchiveMonths?: Prisma.SortOrder
+  autoCloseMonths?: Prisma.SortOrderInput | Prisma.SortOrder
   workflowStates?: Prisma.WorkflowStateOrderByRelationAggregateInput
   labels?: Prisma.LabelOrderByRelationAggregateInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
@@ -369,6 +395,8 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   cycleUpcomingCount?: Prisma.IntFilter<"Team"> | number
   nextCycleNumber?: Prisma.IntFilter<"Team"> | number
   triageEnabled?: Prisma.BoolFilter<"Team"> | boolean
+  autoArchiveMonths?: Prisma.IntFilter<"Team"> | number
+  autoCloseMonths?: Prisma.IntNullableFilter<"Team"> | number | null
   workflowStates?: Prisma.WorkflowStateListRelationFilter
   labels?: Prisma.LabelListRelationFilter
   issues?: Prisma.IssueListRelationFilter
@@ -393,6 +421,8 @@ export type TeamOrderByWithAggregationInput = {
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
   triageEnabled?: Prisma.SortOrder
+  autoArchiveMonths?: Prisma.SortOrder
+  autoCloseMonths?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.TeamCountOrderByAggregateInput
   _avg?: Prisma.TeamAvgOrderByAggregateInput
   _max?: Prisma.TeamMaxOrderByAggregateInput
@@ -419,6 +449,8 @@ export type TeamScalarWhereWithAggregatesInput = {
   cycleUpcomingCount?: Prisma.IntWithAggregatesFilter<"Team"> | number
   nextCycleNumber?: Prisma.IntWithAggregatesFilter<"Team"> | number
   triageEnabled?: Prisma.BoolWithAggregatesFilter<"Team"> | boolean
+  autoArchiveMonths?: Prisma.IntWithAggregatesFilter<"Team"> | number
+  autoCloseMonths?: Prisma.IntNullableWithAggregatesFilter<"Team"> | number | null
 }
 
 export type TeamCreateInput = {
@@ -437,6 +469,8 @@ export type TeamCreateInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -461,6 +495,8 @@ export type TeamUncheckedCreateInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -485,6 +521,8 @@ export type TeamUpdateInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -509,6 +547,8 @@ export type TeamUncheckedUpdateInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -533,6 +573,8 @@ export type TeamCreateManyInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
 }
 
 export type TeamUpdateManyMutationInput = {
@@ -551,6 +593,8 @@ export type TeamUpdateManyMutationInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type TeamUncheckedUpdateManyInput = {
@@ -569,6 +613,8 @@ export type TeamUncheckedUpdateManyInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type TeamOrganizationIdIdCompoundUniqueInput = {
@@ -597,6 +643,8 @@ export type TeamCountOrderByAggregateInput = {
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
   triageEnabled?: Prisma.SortOrder
+  autoArchiveMonths?: Prisma.SortOrder
+  autoCloseMonths?: Prisma.SortOrder
 }
 
 export type TeamAvgOrderByAggregateInput = {
@@ -606,6 +654,8 @@ export type TeamAvgOrderByAggregateInput = {
   cycleStartWeekday?: Prisma.SortOrder
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
+  autoArchiveMonths?: Prisma.SortOrder
+  autoCloseMonths?: Prisma.SortOrder
 }
 
 export type TeamMaxOrderByAggregateInput = {
@@ -624,6 +674,8 @@ export type TeamMaxOrderByAggregateInput = {
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
   triageEnabled?: Prisma.SortOrder
+  autoArchiveMonths?: Prisma.SortOrder
+  autoCloseMonths?: Prisma.SortOrder
 }
 
 export type TeamMinOrderByAggregateInput = {
@@ -642,6 +694,8 @@ export type TeamMinOrderByAggregateInput = {
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
   triageEnabled?: Prisma.SortOrder
+  autoArchiveMonths?: Prisma.SortOrder
+  autoCloseMonths?: Prisma.SortOrder
 }
 
 export type TeamSumOrderByAggregateInput = {
@@ -651,6 +705,8 @@ export type TeamSumOrderByAggregateInput = {
   cycleStartWeekday?: Prisma.SortOrder
   cycleUpcomingCount?: Prisma.SortOrder
   nextCycleNumber?: Prisma.SortOrder
+  autoArchiveMonths?: Prisma.SortOrder
+  autoCloseMonths?: Prisma.SortOrder
 }
 
 export type TeamScalarRelationFilter = {
@@ -677,6 +733,14 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
 
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type TeamCreateNestedOneWithoutWorkflowStatesInput = {
@@ -781,6 +845,8 @@ export type TeamCreateWithoutWorkflowStatesInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
@@ -804,6 +870,8 @@ export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
@@ -843,6 +911,8 @@ export type TeamUpdateWithoutWorkflowStatesInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
@@ -866,6 +936,8 @@ export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
@@ -889,6 +961,8 @@ export type TeamCreateWithoutLabelsInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
@@ -912,6 +986,8 @@ export type TeamUncheckedCreateWithoutLabelsInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
@@ -951,6 +1027,8 @@ export type TeamUpdateWithoutLabelsInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
@@ -974,6 +1052,8 @@ export type TeamUncheckedUpdateWithoutLabelsInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
@@ -997,6 +1077,8 @@ export type TeamCreateWithoutIssuesInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
@@ -1020,6 +1102,8 @@ export type TeamUncheckedCreateWithoutIssuesInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
@@ -1059,6 +1143,8 @@ export type TeamUpdateWithoutIssuesInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
@@ -1082,6 +1168,8 @@ export type TeamUncheckedUpdateWithoutIssuesInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
@@ -1105,6 +1193,8 @@ export type TeamCreateWithoutProjectTeamsInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -1128,6 +1218,8 @@ export type TeamUncheckedCreateWithoutProjectTeamsInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -1167,6 +1259,8 @@ export type TeamUpdateWithoutProjectTeamsInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -1190,6 +1284,8 @@ export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -1213,6 +1309,8 @@ export type TeamCreateWithoutCyclesInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -1236,6 +1334,8 @@ export type TeamUncheckedCreateWithoutCyclesInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -1275,6 +1375,8 @@ export type TeamUpdateWithoutCyclesInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -1298,6 +1400,8 @@ export type TeamUncheckedUpdateWithoutCyclesInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -1321,6 +1425,8 @@ export type TeamCreateWithoutSavedViewsInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
@@ -1344,6 +1450,8 @@ export type TeamUncheckedCreateWithoutSavedViewsInput = {
   cycleUpcomingCount?: number
   nextCycleNumber?: number
   triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
   workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
   labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
@@ -1383,6 +1491,8 @@ export type TeamUpdateWithoutSavedViewsInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
@@ -1406,6 +1516,8 @@ export type TeamUncheckedUpdateWithoutSavedViewsInput = {
   cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
   nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
   triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
   labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
@@ -1505,6 +1617,8 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
   triageEnabled?: boolean
+  autoArchiveMonths?: boolean
+  autoCloseMonths?: boolean
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
   issues?: boolean | Prisma.Team$issuesArgs<ExtArgs>
@@ -1530,6 +1644,8 @@ export type TeamSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
   triageEnabled?: boolean
+  autoArchiveMonths?: boolean
+  autoCloseMonths?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1548,6 +1664,8 @@ export type TeamSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
   triageEnabled?: boolean
+  autoArchiveMonths?: boolean
+  autoCloseMonths?: boolean
 }, ExtArgs["result"]["team"]>
 
 export type TeamSelectScalar = {
@@ -1566,9 +1684,11 @@ export type TeamSelectScalar = {
   cycleUpcomingCount?: boolean
   nextCycleNumber?: boolean
   triageEnabled?: boolean
+  autoArchiveMonths?: boolean
+  autoCloseMonths?: boolean
 }
 
-export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt" | "coreVersion" | "cyclesEnabled" | "cycleDurationWeeks" | "cycleStartWeekday" | "cycleUpcomingCount" | "nextCycleNumber" | "triageEnabled", ExtArgs["result"]["team"]>
+export type TeamOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "key" | "name" | "nextIssueNumber" | "createdAt" | "updatedAt" | "archivedAt" | "coreVersion" | "cyclesEnabled" | "cycleDurationWeeks" | "cycleStartWeekday" | "cycleUpcomingCount" | "nextCycleNumber" | "triageEnabled" | "autoArchiveMonths" | "autoCloseMonths", ExtArgs["result"]["team"]>
 export type TeamInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   workflowStates?: boolean | Prisma.Team$workflowStatesArgs<ExtArgs>
   labels?: boolean | Prisma.Team$labelsArgs<ExtArgs>
@@ -1640,6 +1760,14 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      * Zespół przyjmuje zgłoszenia od osób spoza zespołu do kolejki triage (etap 3c-3, ADR-0108).
      */
     triageEnabled: boolean
+    /**
+     * Po ilu miesiącach od zamknięcia albo anulowania zadanie trafia samo do archiwum (1, 3, 6, 9 albo 12; etap 4b-1).
+     */
+    autoArchiveMonths: number
+    /**
+     * Po ilu miesiącach bez zmian zadanie z backlogu jest samo anulowane (1, 3, 6, 9 albo 12); puste = wyłączone.
+     */
+    autoCloseMonths: number | null
   }, ExtArgs["result"]["team"]>
   composites: {}
 }
@@ -2084,6 +2212,8 @@ export interface TeamFieldRefs {
   readonly cycleUpcomingCount: Prisma.FieldRef<"Team", 'Int'>
   readonly nextCycleNumber: Prisma.FieldRef<"Team", 'Int'>
   readonly triageEnabled: Prisma.FieldRef<"Team", 'Boolean'>
+  readonly autoArchiveMonths: Prisma.FieldRef<"Team", 'Int'>
+  readonly autoCloseMonths: Prisma.FieldRef<"Team", 'Int'>
 }
     
 

@@ -206,6 +206,12 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
       }
       return `${actor} odrzuca zgłoszenie`;
     }
+    case "ARCHIVED":
+      return readString(after, "reason") === "AUTO"
+        ? `${actor} przenosi zadanie do archiwum po czasie z ustawień zespołu`
+        : `${actor} przenosi zadanie do archiwum`;
+    case "UNARCHIVED":
+      return `${actor} przywraca zadanie z archiwum`;
   }
 }
 

@@ -77,6 +77,8 @@ import {
   type SavedView,
   type SavedViewListQuery,
   type SavedViewsList,
+  type TeamArchiveSettings,
+  type UpdateTeamArchiveSettingsInput,
   type UpdateSavedViewInput,
 } from "@kivotasks/contracts";
 
@@ -130,6 +132,7 @@ function buildIssueListQuery(query?: IssueListQuery): string {
   if (query.requester !== undefined) params.set("requester", query.requester);
   if (query.q !== undefined) params.set("q", query.q);
   if (query.includeCompleted !== undefined) params.set("includeCompleted", String(query.includeCompleted));
+  if (query.archived !== undefined) params.set("archived", query.archived);
   if (query.sort !== undefined) params.set("sort", query.sort);
   if (query.limit !== undefined) params.set("limit", String(query.limit));
   if (query.cursor !== undefined) params.set("cursor", query.cursor);
@@ -269,6 +272,11 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<TeamTriageSettings>("PUT", `/teams/${encodeSegment(teamId)}/triage-settings`, input),
       /** Zespoły z włączonym triage, do których mogę zgłaszać spoza zespołu (tylko klucz i nazwa). */
       intake: () => request<IntakeTeamsList>("GET", "/intake-teams"),
+      /** Ustawienia archiwum zespołu z liczbą zadań w archiwum (etap 4b-1). */
+      getArchiveSettings: (teamId: string) =>
+        request<TeamArchiveSettings>("GET", `/teams/${encodeSegment(teamId)}/archive-settings`),
+      updateArchiveSettings: (teamId: string, input: UpdateTeamArchiveSettingsInput) =>
+        request<TeamArchiveSettings>("PUT", `/teams/${encodeSegment(teamId)}/archive-settings`, input),
     },
     states: {
       list: (teamId: string) => request<WorkflowStatesList>("GET", `/teams/${encodeSegment(teamId)}/states`),
@@ -295,6 +303,10 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       update: (issueId: string, input: UpdateIssueInput) =>
         request<IssueDetail>("PATCH", `/issues/${encodeSegment(issueId)}`, input),
       delete: (issueId: string) => requestVoid("DELETE", `/issues/${encodeSegment(issueId)}`),
+      /** Przenosi zadanie do archiwum (etap 4b-1). */
+      archive: (issueId: string) => request<IssueDetail>("POST", `/issues/${encodeSegment(issueId)}/archive`),
+      /** Przywraca zadanie z archiwum (etap 4b-1). */
+      unarchive: (issueId: string) => request<IssueDetail>("POST", `/issues/${encodeSegment(issueId)}/unarchive`),
       addRelation: (issueId: string, input: CreateIssueRelationInput) =>
         request<IssueRelationView>("POST", `/issues/${encodeSegment(issueId)}/relations`, input),
       deleteRelation: (issueId: string, relationId: string) =>
@@ -558,6 +570,7 @@ export {
   type Team,
   type TeamCandidate,
   type TeamCandidatesList,
+  type TeamArchiveSettings,
   type TeamCycleSettings,
   type TeamTriageSettings,
   type TeamMember,
@@ -572,6 +585,7 @@ export {
   type UpdateProjectInput,
   type UpdateProjectMilestoneInput,
   type UpdateProjectUpdateInput,
+  type UpdateTeamArchiveSettingsInput,
   type UpdateTeamCycleSettingsInput,
   type UpdateTeamInput,
   type UpdateTeamTriageSettingsInput,
