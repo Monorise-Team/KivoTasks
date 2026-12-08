@@ -1,46 +1,16 @@
 "use client";
 
-import {
-  ISSUE_SORT_OPTIONS,
-  WORKFLOW_STATE_CATEGORIES,
-  type Cycle,
-  type IssueListItem,
-  type IssueSort,
-  type Label,
-  type ProjectSummary,
-  type Team,
-  type TeamMember,
-  type WorkflowState,
-  type WorkflowStateCategory,
-} from "@kivotasks/client";
-import {
-  Badge,
-  Banner,
-  Button,
-  Card,
-  Checkbox,
-  EmptyState,
-  SearchField,
-  Select,
-  Skeleton,
-  cn,
-  useHotkeys,
-} from "@monorise-team/ui";
-import { ListTodo, Plus, RefreshCw, Send, UserRound, Users, X } from "lucide-react";
+import type { Cycle, IssueListItem, Team } from "@kivotasks/client";
+import { Badge, Banner, Button, Card, EmptyState, Skeleton, cn, useHotkeys } from "@monorise-team/ui";
+import { BookmarkPlus, ListTodo, Plus, RefreshCw, Send, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { APP_PATHS, findTeamByKey, formatApiError, legacyHashToPath } from "../app-views";
-import { formatCycleOptionLabel } from "../cycle-ui";
 import {
   DEFAULT_ISSUE_LIST_FILTERS,
-  ISSUE_SORT_LABELS,
-  PRIORITY_FILTER_OPTIONS,
-  WORKFLOW_CATEGORY_LABELS,
   flattenGroupedIssues,
   formatMemberName,
-  formatMemberOptionLabel,
-  formatPriorityLabel,
   groupIssuesByCategory,
   groupIssuesByState,
   hasActiveIssueFilters,
@@ -50,10 +20,13 @@ import {
   type IssueListFilters,
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
+import { issueFiltersToSavedViewFilters } from "../saved-views-ui";
 import { resolveListCursorIndex } from "../shortcuts";
 import { toRequesterIssueListQuery } from "../triage-ui";
 import { StateIcon, TeamHeader } from "./IssueBadges";
+import { IssueFilterBar, useTeamFilterMetadata } from "./IssueFilterBar";
 import { IssueRow } from "./IssueRow";
+import { SaveViewDialog } from "./SavedViewDialogs";
 
 export function MyIssuesView({ handleLegacyHash = false }: { handleLegacyHash?: boolean }) {
   const router = useRouter();
@@ -116,11 +89,77 @@ export function CycleIssuesList({ team, cycle, header }: { team: Team; cycle: Cy
   return <IssueListSurface key={`${team.id}:${cycle.id}`} mode="team" team={team} cycle={cycle} header={header} />;
 }
 
-type IssueListSurfaceProps =
-  | { mode: "my-issues" | "my-requests"; team?: undefined; cycle?: undefined; header?: undefined }
-  | { mode: "team"; team: Team; cycle?: Cycle; header?: ReactNode };
+/** Lista zadań dla zapisanego widoku (z kontrolowanymi filtrami i nagłówkiem widoku). */
+export function SavedViewIssuesList({
+  team,
+  allowTeamChange,
+  filters,
+  onUpdateFilters,
+  onClearFilters,
+  header,
+}: {
+  team: Team | null;
+  allowTeamChange: boolean;
+  filters: IssueListFilters;
+  onUpdateFilters: (patch: Partial<IssueListFilters>) => void;
+  onClearFilters: () => void;
+  header: ReactNode;
+}) {
+  return (
+    <IssueListSurface
+      mode="saved-view"
+      team={team}
+      allowTeamChange={allowTeamChange}
+      controlledFilters={filters}
+      onUpdateControlledFilters={onUpdateFilters}
+      onClearControlledFilters={onClearFilters}
+      header={header}
+    />
+  );
+}
 
-function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) {
+type IssueListSurfaceProps =
+  | {
+      mode: "my-issues" | "my-requests";
+      team?: undefined;
+      cycle?: undefined;
+      header?: undefined;
+      allowTeamChange?: undefined;
+      controlledFilters?: undefined;
+      onUpdateControlledFilters?: undefined;
+      onClearControlledFilters?: undefined;
+    }
+  | {
+      mode: "team";
+      team: Team;
+      cycle?: Cycle;
+      header?: ReactNode;
+      allowTeamChange?: undefined;
+      controlledFilters?: undefined;
+      onUpdateControlledFilters?: undefined;
+      onClearControlledFilters?: undefined;
+    }
+  | {
+      mode: "saved-view";
+      team: Team | null;
+      cycle?: undefined;
+      header: ReactNode;
+      allowTeamChange: boolean;
+      controlledFilters: IssueListFilters;
+      onUpdateControlledFilters: (patch: Partial<IssueListFilters>) => void;
+      onClearControlledFilters: () => void;
+    };
+
+function IssueListSurface({
+  mode,
+  team,
+  cycle,
+  header,
+  allowTeamChange = false,
+  controlledFilters,
+  onUpdateControlledFilters,
+  onClearControlledFilters,
+}: IssueListSurfaceProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -137,7 +176,10 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
     registerSearchFocus,
   } = useKivoTasks();
 
-  const filters = useMemo(() => parseIssueListFilters(searchParams), [searchParams]);
+  const urlFilters = useMemo(() => parseIssueListFilters(searchParams), [searchParams]);
+  const filters = mode === "saved-view" ? controlledFilters : urlFilters;
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+
   const [searchDraftState, setSearchDraftState] = useState<{ syncedQ: string; value: string }>({
     syncedQ: filters.q,
     value: filters.q,
@@ -147,15 +189,6 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
     (value: string) => setSearchDraftState({ syncedQ: filters.q, value }),
     [filters.q],
   );
-
-  const [teamMeta, setTeamMeta] = useState<{
-    readonly teamId: string;
-    readonly states: readonly WorkflowState[];
-    readonly labels: readonly Label[];
-    readonly members: readonly TeamMember[];
-    readonly projects: readonly ProjectSummary[];
-    readonly cycles: readonly Cycle[];
-  } | null>(null);
 
   const [manualRefreshCount, setManualRefreshCount] = useState(0);
   const [listState, setListState] = useState<{
@@ -173,13 +206,26 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
 
   const updateFilters = useCallback(
     (patch: Partial<IssueListFilters>) => {
+      if (mode === "saved-view") {
+        onUpdateControlledFilters?.(patch);
+        return;
+      }
       const next: IssueListFilters = { ...filters, ...patch };
       const serialized = serializeIssueListFilters(next);
       const basePath = pathname === "/app" ? "/" : pathname.startsWith("/app/") ? pathname.slice(4) : pathname;
       router.replace(serialized ? `${basePath}?${serialized}` : basePath, { scroll: false });
     },
-    [filters, pathname, router],
+    [mode, onUpdateControlledFilters, filters, pathname, router],
   );
+
+  const clearFilters = useCallback(() => {
+    setSearchDraft("");
+    if (mode === "saved-view") {
+      onClearControlledFilters?.();
+      return;
+    }
+    updateFilters({ ...DEFAULT_ISSUE_LIST_FILTERS, sort: filters.sort });
+  }, [setSearchDraft, mode, onClearControlledFilters, updateFilters, filters.sort]);
 
   useEffect(() => {
     registerSearchFocus(() => {
@@ -201,56 +247,11 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
 
   // Stały cykl strony cyklu (po identyfikatorze, żeby odświeżenie danych cyklu nie pobierało listy ponownie)
   const fixedCycleId = cycle?.id;
-  // Filtr cyklu na liście zespołu ma sens tylko przy włączonych cyklach i poza stroną cyklu
-  const showCycleFilter = mode === "team" && team.cyclesEnabled && !cycle;
-
-  // Metadane zespołu (statusy, etykiety, członkowie, projekty, otwarte cykle) dla widoku zespołu
-  useEffect(() => {
-    if (mode !== "team" || !team) return;
-    let cancelled = false;
-    Promise.allSettled([
-      client.states.list(team.id),
-      client.labels.list(team.id),
-      client.teams.members(team.id),
-      client.projects.list({ teamId: team.id, includeArchived: true }),
-      showCycleFilter ? client.cycles.list(team.id, { status: "active" }) : Promise.resolve(null),
-    ]).then(([statesRes, labelsRes, membersRes, projectsRes, cyclesRes]) => {
-      if (cancelled) return;
-      setTeamMeta({
-        teamId: team.id,
-        states: statesRes.status === "fulfilled" ? statesRes.value.states : [],
-        labels: labelsRes.status === "fulfilled" ? labelsRes.value.labels : [],
-        members: membersRes.status === "fulfilled" ? membersRes.value.members : [],
-        projects: projectsRes.status === "fulfilled" ? projectsRes.value.projects : [],
-        cycles: cyclesRes.status === "fulfilled" && cyclesRes.value ? cyclesRes.value.items : [],
-      });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [mode, team, client, issuesRevision, showCycleFilter]);
-
-  const states = useMemo(
-    () => (mode === "team" && team && teamMeta?.teamId === team.id ? teamMeta.states : []),
-    [mode, team, teamMeta],
-  );
-  const labels = useMemo(
-    () => (mode === "team" && team && teamMeta?.teamId === team.id ? teamMeta.labels : []),
-    [mode, team, teamMeta],
-  );
-  const members = useMemo(
-    () => (mode === "team" && team && teamMeta?.teamId === team.id ? teamMeta.members : []),
-    [mode, team, teamMeta],
-  );
-  const teamProjects = useMemo(
-    () => (mode === "team" && team && teamMeta?.teamId === team.id ? teamMeta.projects : []),
-    [mode, team, teamMeta],
-  );
-  const teamCycles = useMemo(
-    () => (mode === "team" && team && teamMeta?.teamId === team.id ? teamMeta.cycles : []),
-    [mode, team, teamMeta],
-  );
+  const activeMetaTeam = mode === "team" || mode === "saved-view" ? (team ?? null) : null;
+  // Filtr cyklu ma sens przy włączonych cyklach zespołu (poza stroną pojedynczego cyklu)
+  const showCycleFilter = Boolean(activeMetaTeam?.cyclesEnabled && !cycle);
+  const teamMeta = useTeamFilterMetadata(activeMetaTeam, { loadCycles: showCycleFilter });
+  const { states, members } = teamMeta;
 
   const apiQuery = useMemo(
     () =>
@@ -258,7 +259,7 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
         ? toRequesterIssueListQuery(filters)
         : {
             ...toApiIssueListQuery(filters, {
-              teamId: mode === "team" ? team.id : undefined,
+              teamId: mode === "team" ? team.id : mode === "saved-view" ? (team?.id ?? undefined) : undefined,
               assignee: mode === "my-issues" ? "me" : undefined,
               cycleId: fixedCycleId,
             }),
@@ -327,7 +328,7 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
           ? toRequesterIssueListQuery(filters, nextCursor)
           : {
               ...toApiIssueListQuery(filters, {
-                teamId: mode === "team" ? team.id : undefined,
+                teamId: mode === "team" ? team.id : mode === "saved-view" ? (team?.id ?? undefined) : undefined,
                 assignee: mode === "my-issues" ? "me" : undefined,
                 cycleId: fixedCycleId,
                 cursor: nextCursor,
@@ -352,9 +353,10 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
     }
   };
 
+  const isTeamGrouping = mode === "team" || (mode === "saved-view" && team !== null);
   const groups = useMemo(
-    () => (mode === "team" ? groupIssuesByState(issues, states) : groupIssuesByCategory(issues)),
-    [mode, issues, states],
+    () => (isTeamGrouping ? groupIssuesByState(issues, states) : groupIssuesByCategory(issues)),
+    [isTeamGrouping, issues, states],
   );
 
   const flatIssues = useMemo(() => flattenGroupedIssues(groups), [groups]);
@@ -414,9 +416,18 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
 
   useHotkeys(listHotkeys, { ignoreWhenModalOpen: true });
 
-  const canWrite = mode === "team" ? canWriteTeam(team.id) : canWriteTeam() && teams.length > 0;
+  const canWrite =
+    mode === "team"
+      ? canWriteTeam(team.id)
+      : mode === "saved-view" && team
+        ? canWriteTeam(team.id)
+        : canWriteTeam() && teams.length > 0;
   const canManage = mode === "team" ? canManageTeamById(team.id) : false;
-  const filtersActive = hasActiveIssueFilters(filters);
+  const filtersActive =
+    mode === "saved-view" && !allowTeamChange && team
+      ? hasActiveIssueFilters({ ...filters, teamId: "" })
+      : hasActiveIssueFilters(filters);
+  const canSaveAsView = (mode === "team" && !cycle) || mode === "my-issues";
   const isRequests = mode === "my-requests";
   const createDefaults =
     mode === "team"
@@ -432,6 +443,8 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
           (header ?? (
             <TeamHeader team={team} activeTab="list" canWrite={false} canManage={canManage} onNewIssue={() => {}} />
           ))
+        ) : mode === "saved-view" ? (
+          header
         ) : (
           <h1 className="text-xl font-semibold text-text-primary">Moje zadania</h1>
         )}
@@ -448,6 +461,23 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
     );
   }
 
+  const filterVariant =
+    mode === "team"
+      ? "team"
+      : mode === "my-requests"
+        ? "my-requests"
+        : mode === "my-issues"
+          ? "my-issues"
+          : team
+            ? "team"
+            : "cross-team";
+  const showTeamSelectInFilterBar =
+    (mode === "my-issues" && teams.length > 1) || (mode === "saved-view" && allowTeamChange && teams.length > 0);
+  const saveFiltersPayload =
+    mode === "team"
+      ? issueFiltersToSavedViewFilters(filters, { teamId: team.id })
+      : issueFiltersToSavedViewFilters(filters, { assignee: "me" });
+
   return (
     <div className="flex flex-col gap-5">
       {mode === "team" ? (
@@ -460,6 +490,8 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
             onNewIssue={() => openCreateIssue(createDefaults)}
           />
         ))
+      ) : mode === "saved-view" ? (
+        header
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-primary pb-4">
           <div className="flex flex-col gap-2">
@@ -497,206 +529,34 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
         </div>
       )}
 
-      {/* Pasek filtrów i sortowania */}
-      <div className="flex flex-col gap-3 rounded-card border border-border-primary bg-bg-secondary/50 p-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchField
-            ref={searchInputRef}
-            value={searchDraft}
-            shortcut="/"
-            placeholder="Szukaj po tytule, opisie lub identyfikatorze…"
-            aria-label="Filtruj listę zadań"
-            className="min-w-56 flex-1"
-            onChange={(event) => setSearchDraft(event.target.value)}
-          />
-
-          <div className="w-48 shrink-0">
-            <Select
-              aria-label="Sortowanie zadań"
-              value={filters.sort}
-              onChange={(event) => updateFilters({ sort: event.target.value as IssueSort })}
-            >
-              {ISSUE_SORT_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  Sortuj: {ISSUE_SORT_LABELS[option]}
-                </option>
-              ))}
-            </Select>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {mode === "team" ? (
-            <div className="w-44">
-              <Select
-                aria-label="Filtr statusu"
-                value={filters.stateId}
-                onChange={(event) => updateFilters({ stateId: event.target.value })}
-              >
-                <option value="">Wszystkie statusy</option>
-                {states.map((state) => (
-                  <option key={state.id} value={state.id}>
-                    {state.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : (
-            <>
-              <div className="w-44">
-                <Select
-                  aria-label="Filtr kategorii statusu"
-                  value={filters.stateCategory}
-                  onChange={(event) =>
-                    updateFilters({ stateCategory: event.target.value as WorkflowStateCategory | "" })
-                  }
-                >
-                  <option value="">Wszystkie statusy</option>
-                  {WORKFLOW_STATE_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {WORKFLOW_CATEGORY_LABELS[category]}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              {teams.length > 1 && !isRequests ? (
-                <div className="w-48">
-                  <Select
-                    aria-label="Filtr zespołu"
-                    value={filters.teamId}
-                    onChange={(event) => updateFilters({ teamId: event.target.value })}
-                  >
-                    <option value="">Wszystkie zespoły</option>
-                    {teams.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.key} · {item.name}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              ) : null}
-            </>
-          )}
-
-          {mode === "team" ? (
-            <div className="w-48">
-              <Select
-                aria-label="Filtr osoby przypisanej"
-                value={filters.assignee}
-                onChange={(event) => updateFilters({ assignee: event.target.value })}
-              >
-                <option value="">Wszyscy przypisani</option>
-                <option value="me">Przypisane do mnie</option>
-                <option value="none">Nieprzypisane</option>
-                {members.map((member) => (
-                  <option key={member.accountId} value={member.accountId}>
-                    {formatMemberOptionLabel(member)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : null}
-
-          {mode === "team" && labels.length > 0 ? (
-            <div className="w-44">
-              <Select
-                aria-label="Filtr etykiety"
-                value={filters.labelId}
-                onChange={(event) => updateFilters({ labelId: event.target.value })}
-              >
-                <option value="">Wszystkie etykiety</option>
-                {labels.map((label) => (
-                  <option key={label.id} value={label.id}>
-                    {label.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : null}
-
-          {mode === "team" ? (
-            <div className="w-48">
-              <Select
-                aria-label="Filtr projektu"
-                value={filters.projectId}
-                onChange={(event) => updateFilters({ projectId: event.target.value })}
-              >
-                <option value="">Wszystkie projekty</option>
-                <option value="none">Bez projektu</option>
-                {teamProjects.map((project) => (
-                  <option key={project.id} value={project.id}>
-                    {project.archivedAt ? `${project.name} (zarchiwizowany)` : project.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          ) : null}
-
-          {showCycleFilter ? (
-            <div className="w-56">
-              <Select
-                aria-label="Filtr cyklu"
-                value={filters.cycleId}
-                onChange={(event) => updateFilters({ cycleId: event.target.value })}
-              >
-                <option value="">Wszystkie cykle</option>
-                <option value="none">Bez cyklu</option>
-                {teamCycles.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {formatCycleOptionLabel(item, todayYmd)}
-                  </option>
-                ))}
-                {filters.cycleId &&
-                filters.cycleId !== "none" &&
-                !teamCycles.some((item) => item.id === filters.cycleId) ? (
-                  <option value={filters.cycleId}>Zamknięty cykl</option>
-                ) : null}
-              </Select>
-            </div>
-          ) : null}
-
-          {isRequests ? null : (
-            <div className="w-40">
-              <Select
-                aria-label="Filtr priorytetu"
-                value={filters.priority}
-                onChange={(event) => updateFilters({ priority: event.target.value })}
-              >
-                <option value="">Każdy priorytet</option>
-                {PRIORITY_FILTER_OPTIONS.map((value) => (
-                  <option key={value} value={String(value)}>
-                    {formatPriorityLabel(value)}
-                  </option>
-                ))}
-              </Select>
-            </div>
-          )}
-
-          {cycle ? null : (
-            <div className="flex items-center px-1">
-              <Checkbox
-                label="Pokaż zakończone"
-                checked={filters.includeCompleted}
-                onCheckedChange={(checked) => updateFilters({ includeCompleted: checked === true })}
-              />
-            </div>
-          )}
-
-          {filtersActive ? (
+      <IssueFilterBar
+        variant={filterVariant}
+        filters={filters}
+        searchDraft={searchDraft}
+        onSearchDraftChange={setSearchDraft}
+        searchInputRef={searchInputRef}
+        onUpdateFilters={updateFilters}
+        onClearFilters={clearFilters}
+        hasActiveFilters={filtersActive}
+        showTeamSelect={showTeamSelectInFilterBar}
+        showCycleFilter={showCycleFilter}
+        showIncludeCompleted={!cycle}
+        teamMeta={teamMeta}
+        teams={teams}
+        todayYmd={todayYmd}
+        actions={
+          canSaveAsView && filtersActive ? (
             <Button
-              variant="ghost"
+              variant="secondary"
               size="sm"
-              icon={<X aria-hidden />}
-              onClick={() => {
-                setSearchDraft("");
-                updateFilters({ ...DEFAULT_ISSUE_LIST_FILTERS, sort: filters.sort });
-              }}
+              icon={<BookmarkPlus aria-hidden />}
+              onClick={() => setSaveDialogOpen(true)}
             >
-              Wyczyść filtry
+              Zapisz jako widok
             </Button>
-          ) : null}
-        </div>
-      </div>
+          ) : null
+        }
+      />
 
       {error ? <Banner tone="danger" message={error} onDismiss={clearError} /> : null}
 
@@ -733,20 +593,16 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
                     ? "W tym zespole nie ma jeszcze otwartych zadań. Możesz utworzyć pierwsze zadanie przyciskiem powyżej lub klawiszem C."
                     : isRequests
                       ? "Gdy zauważysz sprawę dla innego zespołu, np. błąd w aplikacji, wybierz go w oknie „Nowe zadanie”, w grupie „Zgłoś do zespołu”."
-                      : "Nie masz obecnie otwartych zadań przypisanych do siebie."
+                      : mode === "saved-view"
+                        ? "Żadne otwarte zadanie nie spełnia kryteriów tego widoku. Możesz zmienić filtry lub włączyć opcję „Pokaż zakończone”."
+                        : "Nie masz obecnie otwartych zadań przypisanych do siebie."
             }
             action={
               filtersActive ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setSearchDraft("");
-                    updateFilters({ ...DEFAULT_ISSUE_LIST_FILTERS, sort: filters.sort });
-                  }}
-                >
+                <Button variant="secondary" onClick={clearFilters}>
                   Wyczyść filtry
                 </Button>
-              ) : canWrite ? (
+              ) : canWrite && mode !== "saved-view" ? (
                 <Button variant="primary" icon={<Plus aria-hidden />} onClick={() => openCreateIssue(createDefaults)}>
                   {isRequests ? "Nowe zgłoszenie" : "Nowe zadanie"}
                 </Button>
@@ -781,7 +637,7 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
                       companyDaysOffByDate={companyDaysOffByDate}
                       assigneeName={assigneeName}
                       isSelected={isSelected}
-                      showStateBadge={mode !== "team" && issue.state.name !== group.label}
+                      showStateBadge={!isTeamGrouping && issue.state.name !== group.label}
                       rowRef={(node) => {
                         if (node) rowRefs.current.set(issue.id, node);
                         else rowRefs.current.delete(issue.id);
@@ -806,6 +662,18 @@ function IssueListSurface({ mode, team, cycle, header }: IssueListSurfaceProps) 
           ) : null}
         </div>
       )}
+
+      {canSaveAsView ? (
+        <SaveViewDialog
+          open={saveDialogOpen}
+          onOpenChange={setSaveDialogOpen}
+          filters={saveFiltersPayload}
+          layout="LIST"
+          sort={filters.sort}
+          team={mode === "team" ? team : null}
+          canShareWithTeam={mode === "team" && canWrite}
+        />
+      ) : null}
     </div>
   );
 }
