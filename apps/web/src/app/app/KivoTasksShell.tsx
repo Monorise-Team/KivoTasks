@@ -24,6 +24,7 @@ import {
   type CommandPaletteItem,
 } from "@monorise-team/ui";
 import {
+  Archive,
   Bookmark,
   ChartGantt,
   FileText,
@@ -367,7 +368,9 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       const items: CommandPaletteItem[] = ordered.map((issue) => ({
         id: `issue-${issue.id}`,
         label: `${issue.identifier} · ${issue.title}`,
-        description: `${issue.state.name} · ${formatPriorityLabel(issue.priority)}`,
+        description: issue.archivedAt
+          ? `${issue.state.name} · ${formatPriorityLabel(issue.priority)} · W archiwum`
+          : `${issue.state.name} · ${formatPriorityLabel(issue.priority)}`,
         icon: <StateIcon category={issue.state.category} color={issue.state.color} />,
         onSelect: () => navigate(APP_PATHS.issueDetail(issue.identifier)),
       }));
@@ -583,14 +586,22 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           keywords: [team.key, team.name, "czlonkowie", "members", "nieobecnosci"],
           onSelect: () => navigate(APP_PATHS.teamMembers(team.key)),
         },
+        {
+          id: `team-archive-${team.id}`,
+          label: `Archiwum zespołu: ${team.key} · ${team.name}`,
+          description: "Zarchiwizowane zadania zespołu",
+          icon: <Archive size={16} aria-hidden />,
+          keywords: [team.key, team.name, "archiwum", "archive", "zarchiwizowane", "przywroc"],
+          onSelect: () => navigate(APP_PATHS.teamArchive(team.key)),
+        },
       ];
       if (canManageTeam(me.capabilities, team.id, capabilityOverrides)) {
         items.push({
           id: `team-settings-${team.id}`,
           label: `Ustawienia: ${team.key} · ${team.name}`,
-          description: "Klucz zespołu, statusy obiegu, etykiety i cykle",
+          description: "Klucz zespołu, statusy obiegu, etykiety, cykle i archiwum",
           icon: <Settings size={16} aria-hidden />,
-          keywords: [team.key, team.name, "ustawienia", "statusy", "etykiety", "cykle"],
+          keywords: [team.key, team.name, "ustawienia", "statusy", "etykiety", "cykle", "archiwum"],
           onSelect: () => navigate(APP_PATHS.teamSettings(team.key)),
         });
       }

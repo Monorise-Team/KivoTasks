@@ -28,6 +28,7 @@ export const APP_PATHS = {
   teamSettings: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/settings`,
   teamCycles: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/cycles`,
   teamTriage: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/triage`,
+  teamArchive: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}/archive`,
   cycleDetail: (key: string, cycleId: string) =>
     `/teams/${encodeURIComponent(key.toUpperCase())}/cycles/${encodeURIComponent(cycleId)}`,
   cycleBoard: (key: string, cycleId: string) =>
@@ -52,6 +53,7 @@ export type AppRouteMatch =
   | { kind: "team-settings"; teamKey: string }
   | { kind: "team-cycles"; teamKey: string }
   | { kind: "team-triage"; teamKey: string }
+  | { kind: "team-archive"; teamKey: string }
   | { kind: "cycle-detail"; teamKey: string; cycleId: string }
   | { kind: "cycle-board"; teamKey: string; cycleId: string }
   | { kind: "issue-detail"; identifier: string }
@@ -180,6 +182,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
     if (segments.length === 3 && segments[2] === "triage") {
       return { kind: "team-triage", teamKey };
     }
+    if (segments.length === 3 && segments[2] === "archive") {
+      return { kind: "team-archive", teamKey };
+    }
     if (segments[2] === "cycles") {
       if (segments.length === 3) {
         return { kind: "team-cycles", teamKey };
@@ -210,6 +215,7 @@ export function teamKeyFromRoute(route: AppRouteMatch): string | null {
     case "team-settings":
     case "team-cycles":
     case "team-triage":
+    case "team-archive":
     case "cycle-detail":
     case "cycle-board":
       return route.teamKey;

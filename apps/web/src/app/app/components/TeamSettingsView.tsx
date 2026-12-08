@@ -24,6 +24,7 @@ import {
   useToast,
 } from "@monorise-team/ui";
 import {
+  Archive,
   ArrowDown,
   ArrowUp,
   CircleDot,
@@ -44,13 +45,22 @@ import { APP_PATHS, findTeamByKey, formatApiError, isValidTeamKey, normalizeTeam
 import { WORKFLOW_CATEGORY_LABELS, computeStateReorderUpdates } from "../issue-ui";
 import { useKivoTasks } from "../KivoTasksContext";
 import { ColorPicker, LabelPill, StateIcon, TeamHeader } from "./IssueBadges";
+import { TeamArchiveSettingsSection } from "./TeamArchiveSettingsSection";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
 import { TeamTemplatesSettingsSection } from "./TeamTemplatesSettingsSection";
 import { TeamTriageSettingsSection } from "./TeamTriageSettingsSection";
 
-type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage";
+type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "archive";
 
-const SETTINGS_TAB_IDS: readonly SettingsTabId[] = ["general", "states", "labels", "templates", "cycles", "triage"];
+const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
+  "general",
+  "states",
+  "labels",
+  "templates",
+  "cycles",
+  "triage",
+  "archive",
+];
 
 /** Sekcja ustawień z adresu (np. `?tab=cycles` z zakładki „Cykle”); nieznana wartość otwiera „Ogólne”. */
 function parseSettingsTab(value: string | null | undefined): SettingsTabId {
@@ -192,6 +202,10 @@ function TeamSettingsBody({
         {activeTab === "templates" ? (
           <Card surface="middle" className="p-6">
             <TeamTemplatesSettingsSection team={team} states={states} labels={labels} canManage={false} />
+          </Card>
+        ) : activeTab === "archive" ? (
+          <Card surface="middle" className="p-6">
+            <TeamArchiveSettingsSection team={team} canManage={false} />
           </Card>
         ) : (
           <>
@@ -453,6 +467,7 @@ function TeamSettingsBody({
     { id: "templates", label: "Szablony", icon: <FileText aria-hidden /> },
     { id: "cycles", label: "Cykle", icon: <RefreshCcw aria-hidden /> },
     { id: "triage", label: "Triage", icon: <Funnel aria-hidden /> },
+    { id: "archive", label: "Archiwum", icon: <Archive aria-hidden /> },
   ];
 
   return (
@@ -828,8 +843,10 @@ function TeamSettingsBody({
           <TeamTemplatesSettingsSection team={team} states={states} labels={labels} canManage={canManage} />
         ) : activeTab === "cycles" ? (
           <TeamCycleSettingsSection team={team} />
-        ) : (
+        ) : activeTab === "triage" ? (
           <TeamTriageSettingsSection team={team} />
+        ) : (
+          <TeamArchiveSettingsSection team={team} canManage={canManage} />
         )}
       </SettingsLayout>
 
