@@ -51,6 +51,7 @@ import {
   IssueRelationDirection,
   IssueRelationView,
   IssueRelationViewType,
+  IssueSort,
   IssueStateSummary,
   IssueViewerAccess,
   Label,
@@ -63,6 +64,10 @@ import {
   ProjectSummary,
   ProjectTeamSummary,
   ProjectUpdate,
+  SavedView,
+  SavedViewFilters,
+  SavedViewLayout,
+  SavedViewScope,
   StorageUsageState,
   Team,
   TeamCandidate,
@@ -214,6 +219,7 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("IssuePriority", IssuePriority);
   register("IssueRelationViewType", IssueRelationViewType);
   register("IssueRelationDirection", IssueRelationDirection);
+  register("IssueSort", IssueSort);
   register("Team", Team);
   register("TeamCandidate", TeamCandidate);
   register("TeamMember", TeamMember);
@@ -258,6 +264,10 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("CycleStatus", CycleStatus);
   register("CycleListStatus", CycleListStatus);
   register("Cycle", Cycle);
+  register("SavedViewLayout", SavedViewLayout);
+  register("SavedViewScope", SavedViewScope);
+  register("SavedViewFilters", SavedViewFilters);
+  register("SavedView", SavedView);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {
