@@ -42,6 +42,7 @@ import {
   PROJECT_HEALTHS,
   PROJECT_STATUSES,
   ProjectListQuery,
+  ProjectTimelineMilestone,
   STORAGE_USAGE_STATES,
   StorageUsage,
   TeamKey,
@@ -517,11 +518,31 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(() => CreateProjectUpdateInput.parse({ health: "ON_TRACK", body: "x".repeat(10_001) })).toThrow();
     expect(() => UpdateProjectUpdateInput.parse({})).toThrow();
 
-    expect(ProjectListQuery.parse({})).toEqual({ includeArchived: false });
-    expect(ProjectListQuery.parse({ status: "STARTED", teamId: SAMPLE_UUID, includeArchived: "true" })).toEqual({
+    expect(ProjectListQuery.parse({})).toEqual({ includeArchived: false, includeMilestones: false });
+    expect(
+      ProjectListQuery.parse({
+        status: "STARTED",
+        teamId: SAMPLE_UUID,
+        includeArchived: "true",
+        includeMilestones: "true",
+      }),
+    ).toEqual({
       status: "STARTED",
       teamId: SAMPLE_UUID,
       includeArchived: true,
+      includeMilestones: true,
+    });
+    expect(
+      ProjectTimelineMilestone.parse({ id: SAMPLE_UUID, name: "Regały zamontowane", targetDate: "2026-12-20" }),
+    ).toEqual({
+      id: SAMPLE_UUID,
+      name: "Regały zamontowane",
+      targetDate: "2026-12-20",
+    });
+    expect(ProjectTimelineMilestone.parse({ id: SAMPLE_UUID, name: "Etap bez daty", targetDate: null })).toEqual({
+      id: SAMPLE_UUID,
+      name: "Etap bez daty",
+      targetDate: null,
     });
 
     expect(

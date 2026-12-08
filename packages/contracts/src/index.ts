@@ -1048,6 +1048,13 @@ export const ProjectMilestone = z.object({
 });
 export type ProjectMilestone = z.infer<typeof ProjectMilestone>;
 
+export const ProjectTimelineMilestone = z.object({
+  id: z.string(),
+  name: z.string(),
+  targetDate: DateOnlyString.nullable(),
+});
+export type ProjectTimelineMilestone = z.infer<typeof ProjectTimelineMilestone>;
+
 export const ProjectUpdate = z.object({
   id: z.string(),
   projectId: z.string(),
@@ -1077,6 +1084,7 @@ export const ProjectSummary = z.object({
   archivedAt: z.string().nullable(),
   sortOrder: z.number(),
   progress: ProjectProgress,
+  milestones: z.array(ProjectTimelineMilestone).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -1272,6 +1280,7 @@ export const ProjectListQuery = z.object({
   status: ProjectStatus.optional(),
   teamId: NormalizedUuid("Podaj poprawny identyfikator zespołu").optional(),
   includeArchived: BooleanQueryParam.default(false),
+  includeMilestones: BooleanQueryParam.default(false),
 });
 export type ProjectListQuery = z.input<typeof ProjectListQuery>;
 export type ParsedProjectListQuery = z.infer<typeof ProjectListQuery>;

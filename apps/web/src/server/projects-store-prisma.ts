@@ -7,6 +7,7 @@ import type {
   ProjectProgress,
   ProjectStatus,
   ProjectTeamSummary,
+  ProjectTimelineMilestone,
 } from "@kivotasks/contracts";
 import { Prisma, uuidv7, withUser, type Actor, type Tx } from "@kivotasks/db";
 import { ApiFailure } from "./api";
@@ -56,6 +57,7 @@ export interface RawProjectSummary {
   archivedAt: string | null;
   sortOrder: number;
   progress: ProjectProgress;
+  milestones?: ProjectTimelineMilestone[];
   createdAt: string;
   updatedAt: string;
 }
@@ -113,6 +115,7 @@ export interface ListProjectsStoreParams {
   status?: ProjectStatus;
   teamId?: string;
   includeArchived: boolean;
+  includeMilestones?: boolean;
 }
 
 export interface CreateProjectStoreInput {
@@ -296,6 +299,36 @@ async function loadTeamsByProject(tx: Tx, projectIds: readonly string[]): Promis
     const summary: ProjectTeamSummary = { id: row.id, key: row.key, name: row.name };
     if (list) list.push(summary);
     else result.set(row.projectId, [summary]);
+  }
+  return result;
+}
+
+async function loadTimelineMilestonesByProject(
+  tx: Tx,
+  projectIds: readonly string[],
+): Promise<Map<string, ProjectTimelineMilestone[]>> {
+  const result = new Map<string, ProjectTimelineMilestone[]>();
+  if (projectIds.length === 0) return result;
+
+  const rows = await tx.$queryRaw<{ projectId: string; id: string; name: string; targetDate: Date | null }[]>`
+    SELECT "project_id"::text AS "projectId",
+           "id"::text AS "id",
+           "name",
+           "target_date" AS "targetDate"
+    FROM "public"."project_milestones"
+    WHERE "project_id" = ANY(${[...projectIds]}::uuid[])
+    ORDER BY "sort_order" ASC, "created_at" ASC, "id" ASC
+  `;
+
+  for (const row of rows) {
+    const milestone: ProjectTimelineMilestone = {
+      id: row.id,
+      name: row.name,
+      targetDate: formatDateOnly(row.targetDate),
+    };
+    const list = result.get(row.projectId);
+    if (list) list.push(milestone);
+    else result.set(row.projectId, [milestone]);
   }
   return result;
 }
@@ -539,25 +572,34 @@ export const prismaProjectsStore = {
       const projectIds = rows.map((row) => row.id);
       const teamsMap = await loadTeamsByProject(tx, projectIds);
       const progressMap = await loadProjectProgressMap(tx, projectIds);
+      const milestonesMap = params.includeMilestones
+        ? await loadTimelineMilestonesByProject(tx, projectIds)
+        : undefined;
 
-      return rows.map((row) => ({
-        id: row.id,
-        name: row.name,
-        color: row.color as ColorToken,
-        status: row.status,
-        leadAccountId: row.leadAccountId,
-        teams: teamsMap.get(row.id) ?? [],
-        startDate: formatDateOnly(row.startDate),
-        targetDate: formatDateOnly(row.targetDate),
-        startedAt: row.startedAt ? row.startedAt.toISOString() : null,
-        completedAt: row.completedAt ? row.completedAt.toISOString() : null,
-        canceledAt: row.canceledAt ? row.canceledAt.toISOString() : null,
-        archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
-        sortOrder: row.sortOrder,
-        progress: progressMap.get(row.id) ?? ZERO_PROGRESS,
-        createdAt: row.createdAt.toISOString(),
-        updatedAt: row.updatedAt.toISOString(),
-      }));
+      return rows.map((row) => {
+        const summary: RawProjectSummary = {
+          id: row.id,
+          name: row.name,
+          color: row.color as ColorToken,
+          status: row.status,
+          leadAccountId: row.leadAccountId,
+          teams: teamsMap.get(row.id) ?? [],
+          startDate: formatDateOnly(row.startDate),
+          targetDate: formatDateOnly(row.targetDate),
+          startedAt: row.startedAt ? row.startedAt.toISOString() : null,
+          completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+          canceledAt: row.canceledAt ? row.canceledAt.toISOString() : null,
+          archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
+          sortOrder: row.sortOrder,
+          progress: progressMap.get(row.id) ?? ZERO_PROGRESS,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+        };
+        if (milestonesMap !== undefined) {
+          summary.milestones = milestonesMap.get(row.id) ?? [];
+        }
+        return summary;
+      });
     });
   },
 

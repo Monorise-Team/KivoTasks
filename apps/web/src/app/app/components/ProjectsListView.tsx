@@ -2,7 +2,7 @@
 
 import { PROJECT_STATUSES, type ProjectStatus, type ProjectSummary } from "@kivotasks/client";
 import { Avatar, Badge, Banner, Button, Card, Checkbox, EmptyState, Select, Skeleton, cn } from "@monorise-team/ui";
-import { Calendar, CalendarOff, FolderKanban, Plus, RefreshCw, X } from "lucide-react";
+import { Calendar, CalendarOff, FolderKanban, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -19,7 +19,7 @@ import {
   toApiProjectListQuery,
   type ProjectListFilters,
 } from "../project-ui";
-import { ColorDot, ProjectProgressDisplay, ProjectStatusBadge } from "./IssueBadges";
+import { ColorDot, ProjectProgressDisplay, ProjectsHeader, ProjectStatusBadge } from "./IssueBadges";
 
 export function ProjectsListView() {
   const router = useRouter();
@@ -88,6 +88,7 @@ export function ProjectsListView() {
   const companyDaysOffByDate = useCompanyDaysOffForDates(targetDates);
 
   const filtersActive = hasActiveProjectFilters(filters);
+  const filtersQuery = useMemo(() => serializeProjectListFilters(filters), [filters]);
 
   if (!canRead) {
     return (
@@ -110,31 +111,14 @@ export function ProjectsListView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-primary pb-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold text-text-primary">Projekty</h1>
-          <p className="text-sm text-text-secondary">
-            Planuj prace rozpięte na jednym lub wielu zespołach, śledź kamienie milowe i aktualizacje postępu.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<RefreshCw aria-hidden />}
-            disabled={loading}
-            onClick={() => setManualRefreshCount((prev) => prev + 1)}
-          >
-            Odśwież
-          </Button>
-          {canManageProjects ? (
-            <Button variant="primary" size="sm" icon={<Plus aria-hidden />} onClick={openCreateProject}>
-              Nowy projekt
-            </Button>
-          ) : null}
-        </div>
-      </div>
+      <ProjectsHeader
+        activeTab="list"
+        filtersQuery={filtersQuery}
+        loading={loading}
+        canManageProjects={canManageProjects}
+        onRefresh={() => setManualRefreshCount((prev) => prev + 1)}
+        onNewProject={openCreateProject}
+      />
 
       {/* Pasek filtrów */}
       <div className="flex flex-wrap items-center gap-2 rounded-card border border-border-primary bg-bg-secondary/50 p-3.5">
