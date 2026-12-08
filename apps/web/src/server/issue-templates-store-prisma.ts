@@ -210,6 +210,27 @@ async function assertActiveProjectForTeam(tx: Tx, teamId: string, projectId: str
   }
 }
 
+/**
+ * Czy w zespole jest już szablon o tej nazwie bez względu na wielkość liter. Porównanie `lower()` jak w indeksie
+ * `issue_templates_team_id_lower_name_key`, bez `ILIKE`, żeby `_` i `%` w nazwie nie działały jak wzorzec.
+ */
+async function hasDuplicateTemplateName(
+  tx: Tx,
+  teamId: string,
+  name: string,
+  excludeTemplateId?: string,
+): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id"::text AS "id"
+    FROM "public"."issue_templates"
+    WHERE "team_id" = ${teamId}::uuid
+      AND lower("name") = lower(${name})
+      AND (${excludeTemplateId ?? null}::uuid IS NULL OR "id" <> ${excludeTemplateId ?? null}::uuid)
+    LIMIT 1
+  `;
+  return rows.length > 0;
+}
+
 export const prismaIssueTemplatesStore = {
   async listIssueTemplates(actor: Actor, teamId: string): Promise<IssueTemplate[]> {
     const rows = await withUser(getDb(), actor, (tx) =>
@@ -246,14 +267,7 @@ export const prismaIssueTemplatesStore = {
           throw new ApiFailure(409, "CONFLICT", templateLimitMessage(team.key));
         }
 
-        const duplicate = await tx.issueTemplate.findFirst({
-          where: {
-            teamId: team.id,
-            name: { equals: input.name, mode: "insensitive" },
-          },
-          select: { id: true },
-        });
-        if (duplicate) {
+        if (await hasDuplicateTemplateName(tx, team.id, input.name)) {
           throw new ApiFailure(409, "CONFLICT", DUPLICATE_TEMPLATE_NAME_MESSAGE);
         }
 
@@ -353,15 +367,7 @@ export const prismaIssueTemplatesStore = {
         }
 
         if (input.name !== undefined) {
-          const duplicate = await tx.issueTemplate.findFirst({
-            where: {
-              teamId,
-              id: { not: templateId },
-              name: { equals: input.name, mode: "insensitive" },
-            },
-            select: { id: true },
-          });
-          if (duplicate) {
+          if (await hasDuplicateTemplateName(tx, teamId, input.name, templateId)) {
             throw new ApiFailure(409, "CONFLICT", DUPLICATE_TEMPLATE_NAME_MESSAGE);
           }
         }
