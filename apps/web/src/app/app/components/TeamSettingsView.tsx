@@ -27,6 +27,7 @@ import {
   ArrowDown,
   ArrowUp,
   CircleDot,
+  FileText,
   Funnel,
   KeyRound,
   Pencil,
@@ -44,11 +45,12 @@ import { WORKFLOW_CATEGORY_LABELS, computeStateReorderUpdates } from "../issue-u
 import { useKivoTasks } from "../KivoTasksContext";
 import { ColorPicker, LabelPill, StateIcon, TeamHeader } from "./IssueBadges";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
+import { TeamTemplatesSettingsSection } from "./TeamTemplatesSettingsSection";
 import { TeamTriageSettingsSection } from "./TeamTriageSettingsSection";
 
-type SettingsTabId = "general" | "states" | "labels" | "cycles" | "triage";
+type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage";
 
-const SETTINGS_TAB_IDS: readonly SettingsTabId[] = ["general", "states", "labels", "cycles", "triage"];
+const SETTINGS_TAB_IDS: readonly SettingsTabId[] = ["general", "states", "labels", "templates", "cycles", "triage"];
 
 /** Sekcja ustawień z adresu (np. `?tab=cycles` z zakładki „Cykle”); nieznana wartość otwiera „Ogólne”. */
 function parseSettingsTab(value: string | null | undefined): SettingsTabId {
@@ -187,15 +189,23 @@ function TeamSettingsBody({
           canManage={false}
           onNewIssue={() => openCreateIssue({ teamId: team.id })}
         />
-        <Banner
-          tone="warning"
-          message="Nie masz uprawnień do zarządzania ustawieniami tego zespołu. Wymagane jest uprawnienie zarządzania zespołami."
-        />
-        <div>
-          <Button asChild variant="secondary">
-            <Link href={APP_PATHS.teamIssues(team.key)}>Wróć do zadań zespołu</Link>
-          </Button>
-        </div>
+        {activeTab === "templates" ? (
+          <Card surface="middle" className="p-6">
+            <TeamTemplatesSettingsSection team={team} states={states} labels={labels} canManage={false} />
+          </Card>
+        ) : (
+          <>
+            <Banner
+              tone="warning"
+              message="Nie masz uprawnień do zarządzania ustawieniami tego zespołu. Wymagane jest uprawnienie zarządzania zespołami."
+            />
+            <div>
+              <Button asChild variant="secondary">
+                <Link href={APP_PATHS.teamIssues(team.key)}>Wróć do zadań zespołu</Link>
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -440,6 +450,7 @@ function TeamSettingsBody({
     { id: "general", label: "Ogólne", icon: <KeyRound aria-hidden /> },
     { id: "states", label: "Statusy obiegu", icon: <CircleDot aria-hidden /> },
     { id: "labels", label: "Etykiety", icon: <Tag aria-hidden /> },
+    { id: "templates", label: "Szablony", icon: <FileText aria-hidden /> },
     { id: "cycles", label: "Cykle", icon: <RefreshCcw aria-hidden /> },
     { id: "triage", label: "Triage", icon: <Funnel aria-hidden /> },
   ];
@@ -813,6 +824,8 @@ function TeamSettingsBody({
               </form>
             </SettingSection>
           </>
+        ) : activeTab === "templates" ? (
+          <TeamTemplatesSettingsSection team={team} states={states} labels={labels} canManage={canManage} />
         ) : activeTab === "cycles" ? (
           <TeamCycleSettingsSection team={team} />
         ) : (
