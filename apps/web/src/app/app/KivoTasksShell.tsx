@@ -1,6 +1,6 @@
 "use client";
 
-import type { Team } from "@kivotasks/client";
+import type { SavedView, Team } from "@kivotasks/client";
 import {
   AppShell,
   Banner,
@@ -24,6 +24,7 @@ import {
   type CommandPaletteItem,
 } from "@monorise-team/ui";
 import {
+  Bookmark,
   ChartGantt,
   FolderKanban,
   FolderPlus,
@@ -58,6 +59,7 @@ import { StateIcon } from "./components/IssueBadges";
 import { pickCurrentCycle } from "./cycle-ui";
 import { formatPriorityLabel, orderPaletteSearchResults } from "./issue-ui";
 import { useKivoTasks } from "./KivoTasksContext";
+import { SIDEBAR_PERSONAL_VIEWS_LIMIT } from "./saved-views-ui";
 import { buildShortcutHelpCategories } from "./shortcuts";
 
 export interface KivoTasksShellProps {
@@ -79,6 +81,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     client,
     me,
     teams,
+    savedViews,
     currentTeamKey,
     todayYmd,
     activeProjectCreateDefaults,
@@ -101,6 +104,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
   const canRead = canReadIssues(me.capabilities);
   const canWrite = canWriteIssues(me.capabilities);
   const boardTeamKey = currentTeamKey ?? teams[0]?.key ?? null;
+  const personalViews = useMemo(() => savedViews.filter((view) => view.scope === "PERSONAL"), [savedViews]);
 
   // `g c` prowadzi do bieżącego cyklu bieżącego zespołu, a gdy ten nie ma cykli, do pierwszego zespołu z cyklami
   const cyclesTeam = useMemo(() => {
@@ -229,6 +233,10 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       {
         shortcut: "g p",
         handler: () => navigate(APP_PATHS.projects),
+      },
+      {
+        shortcut: "g v",
+        handler: () => navigate(APP_PATHS.views),
       },
       {
         shortcut: "g t",
@@ -377,6 +385,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         onSelect: () => navigate(APP_PATHS.projectsTimeline),
       },
       {
+        id: "go-views",
+        label: "Przejdź do widoków",
+        icon: <Bookmark size={16} aria-hidden />,
+        shortcut: "g v",
+        keywords: ["widoki", "zapisane", "filtry", "views", "saved"],
+        onSelect: () => navigate(APP_PATHS.views),
+      },
+      {
         id: "go-teams",
         label: "Zespoły",
         icon: <Users size={16} aria-hidden />,
@@ -519,11 +535,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     [canWrite, teams.length, boardTeamKey, cyclesTeam],
   );
 
+  const currentSavedView =
+    route.kind === "view-detail" ? savedViews.find((view) => view.id === route.viewId) : undefined;
   const isBoardRoute =
     route.kind === "team-board" ||
     route.kind === "cycle-board" ||
     route.kind === "project-issues" ||
-    route.kind === "projects-timeline";
+    route.kind === "projects-timeline" ||
+    currentSavedView?.layout === "BOARD";
 
   return (
     <AppShell>
@@ -572,6 +591,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             }
             onClick={handleLinkClick(APP_PATHS.projects)}
           />
+          <SidebarViewsSection personalViews={personalViews} route={route} onLinkClick={handleLinkClick} />
           <SidebarLink
             href={APP_PATHS.teams}
             icon={<Users aria-hidden />}
@@ -691,6 +711,57 @@ function SidebarQuickActions({
         <span className="flex-1 truncate">Szukaj lub polecenie…</span>
         <Kbd className="px-1">⌘K</Kbd>
       </button>
+    </div>
+  );
+}
+
+function SidebarViewsSection({
+  personalViews,
+  route,
+  onLinkClick,
+}: {
+  personalViews: readonly SavedView[];
+  route: AppRouteMatch;
+  onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const { collapsed } = useSidebar();
+  const visiblePersonalViews = personalViews.slice(0, SIDEBAR_PERSONAL_VIEWS_LIMIT);
+  const hasMorePersonalViews = personalViews.length > SIDEBAR_PERSONAL_VIEWS_LIMIT;
+
+  return (
+    <div className="flex flex-col gap-0.5">
+      <SidebarLink
+        href={APP_PATHS.views}
+        icon={<Bookmark aria-hidden />}
+        label="Widoki"
+        active={route.kind === "views" || (collapsed && route.kind === "view-detail")}
+        onClick={onLinkClick(APP_PATHS.views)}
+      />
+      {!collapsed && visiblePersonalViews.length > 0 ? (
+        <div className="ml-4 flex flex-col gap-0.5 border-l border-border-secondary pl-2">
+          {visiblePersonalViews.map((view) => {
+            const viewHref = APP_PATHS.viewDetail(view.id);
+            return (
+              <SidebarLink
+                key={view.id}
+                href={viewHref}
+                icon={view.layout === "BOARD" ? <Kanban aria-hidden /> : <ListTodo aria-hidden />}
+                label={view.name}
+                active={route.kind === "view-detail" && route.viewId === view.id}
+                onClick={onLinkClick(viewHref)}
+              />
+            );
+          })}
+          {hasMorePersonalViews ? (
+            <SidebarLink
+              href={APP_PATHS.views}
+              label="Wszystkie widoki"
+              active={false}
+              onClick={onLinkClick(APP_PATHS.views)}
+            />
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

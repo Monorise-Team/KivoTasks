@@ -16,8 +16,10 @@ export const APP_PATHS = {
   myRequests: "/my-issues/requests",
   projects: "/projects",
   projectsTimeline: "/projects/timeline",
+  views: "/views",
   teams: "/teams",
   appearance: "/appearance",
+  viewDetail: (viewId: string) => `/views/${encodeURIComponent(viewId)}`,
   projectDetail: (projectId: string) => `/projects/${encodeURIComponent(projectId)}`,
   projectIssues: (projectId: string) => `/projects/${encodeURIComponent(projectId)}/issues`,
   teamIssues: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}`,
@@ -39,6 +41,8 @@ export type AppRouteMatch =
   | { kind: "my-requests" }
   | { kind: "projects" }
   | { kind: "projects-timeline" }
+  | { kind: "views" }
+  | { kind: "view-detail"; viewId: string }
   | { kind: "project-detail"; projectId: string }
   | { kind: "project-issues"; projectId: string }
   | { kind: "teams" }
@@ -136,6 +140,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   if (normalized === "/projects/timeline") {
     return { kind: "projects-timeline" };
   }
+  if (normalized === "/views") {
+    return { kind: "views" };
+  }
   if (normalized === "/teams") {
     return { kind: "teams" };
   }
@@ -144,6 +151,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   }
 
   const segments = normalized.split("/").filter(Boolean);
+  if (segments[0] === "views" && segments[1] && segments.length === 2) {
+    return { kind: "view-detail", viewId: safeDecodeSegment(segments[1]) };
+  }
   if (segments[0] === "projects" && segments[1]) {
     const projectId = safeDecodeSegment(segments[1]);
     if (segments.length === 2) {

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CompanyDayOff, KivoTasksClient, Me, Team } from "@kivotasks/client";
+import type { CompanyDayOff, KivoTasksClient, Me, SavedView, Team } from "@kivotasks/client";
 import { createContext, useContext, useEffect } from "react";
 import type { TeamCapabilityOverrides } from "./app-views";
 import { collectDueDateYears } from "./issue-ui";
@@ -32,6 +32,9 @@ export interface KivoTasksContextValue {
   readonly teams: readonly Team[];
   readonly teamsLoading: boolean;
   readonly teamsError: string | null;
+  readonly savedViews: readonly SavedView[];
+  readonly savedViewsLoading: boolean;
+  readonly savedViewsError: string | null;
   readonly currentTeamKey: string | null;
   readonly activeProjectCreateDefaults: ActiveProjectCreateDefaults | null;
   readonly activeCycleCreateDefaults: ActiveCycleCreateDefaults | null;
@@ -52,6 +55,9 @@ export interface KivoTasksContextValue {
   readonly markTeamManageDenied: (teamId: string) => void;
   readonly reloadTeams: () => Promise<void>;
   readonly upsertTeam: (team: Team) => void;
+  readonly reloadSavedViews: () => Promise<void>;
+  readonly upsertSavedView: (view: SavedView) => void;
+  readonly removeSavedView: (viewId: string) => void;
   readonly openCreateIssue: (defaults?: CreateIssueDefaults) => void;
   readonly openCreateProject: () => void;
   readonly setActiveIssueTeamKey: (teamKey: string | null) => void;

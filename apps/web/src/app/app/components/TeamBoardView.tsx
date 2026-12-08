@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ApiError,
-  type Cycle,
-  type IssueListItem,
-  type Label,
-  type Team,
-  type TeamMember,
-  type WorkflowState,
-} from "@kivotasks/client";
+import { ApiError, type Cycle, type IssueListItem, type Team } from "@kivotasks/client";
 import {
   Badge,
   Banner,
@@ -21,14 +13,13 @@ import {
   MenuLabel,
   MenuSeparator,
   MenuTrigger,
-  SearchField,
-  Select,
   Skeleton,
   cn,
   useToast,
 } from "@monorise-team/ui";
-import { ArrowDown, ArrowRightLeft, ArrowUp, Check, Plus, Users, X } from "lucide-react";
+import { ArrowDown, ArrowRightLeft, ArrowUp, BookmarkPlus, Check, Plus, Users } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { APP_PATHS, findTeamByKey, formatApiError } from "../app-views";
 import {
@@ -40,10 +31,21 @@ import {
   resolveDropSiblingIndex,
   type BoardMovePlan,
 } from "../board-logic";
-import { PRIORITY_FILTER_OPTIONS, formatMemberName, formatMemberOptionLabel, formatPriorityLabel } from "../issue-ui";
+import {
+  DEFAULT_ISSUE_LIST_FILTERS,
+  formatMemberName,
+  hasActiveIssueFilters,
+  parseIssueListFilters,
+  serializeIssueListFilters,
+  toApiIssueListQuery,
+  type IssueListFilters,
+} from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
+import { issueFiltersToSavedViewFilters } from "../saved-views-ui";
 import { BoardCard } from "./BoardCard";
 import { StateIcon, TeamHeader } from "./IssueBadges";
+import { IssueFilterBar, useTeamFilterMetadata } from "./IssueFilterBar";
+import { SaveViewDialog } from "./SavedViewDialogs";
 
 export function TeamBoardView({ teamKey }: { teamKey: string }) {
   const { teams, teamsLoading } = useKivoTasks();
@@ -92,7 +94,50 @@ export function CycleBoard({ team, cycle, header }: { team: Team; cycle: Cycle; 
   return <TeamBoardSurface key={`${team.id}:${cycle.id}`} team={team} cycle={cycle} header={header} />;
 }
 
-function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; header?: ReactNode }) {
+/** Tablica zapisanego widoku z filtrami kontrolowanymi z URL widoku i własnym nagłówkiem. */
+export function SavedViewBoard({
+  team,
+  filters,
+  onUpdateFilters,
+  onClearFilters,
+  header,
+}: {
+  team: Team;
+  filters: IssueListFilters;
+  onUpdateFilters: (patch: Partial<IssueListFilters>) => void;
+  onClearFilters: () => void;
+  header: ReactNode;
+}) {
+  return (
+    <TeamBoardSurface
+      key={`saved-view:${team.id}`}
+      team={team}
+      header={header}
+      controlledFilters={filters}
+      onUpdateControlledFilters={onUpdateFilters}
+      onClearControlledFilters={onClearFilters}
+    />
+  );
+}
+
+function TeamBoardSurface({
+  team,
+  cycle,
+  header,
+  controlledFilters,
+  onUpdateControlledFilters,
+  onClearControlledFilters,
+}: {
+  team: Team;
+  cycle?: Cycle;
+  header?: ReactNode;
+  controlledFilters?: IssueListFilters;
+  onUpdateControlledFilters?: (patch: Partial<IssueListFilters>) => void;
+  onClearControlledFilters?: () => void;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const {
     client,
@@ -107,9 +152,10 @@ function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; 
     registerSearchFocus,
   } = useKivoTasks();
 
-  const [states, setStates] = useState<WorkflowState[]>([]);
-  const [labels, setLabels] = useState<Label[]>([]);
-  const [members, setMembers] = useState<TeamMember[]>([]);
+  const isControlled = Boolean(controlledFilters);
+  const urlFilters = useMemo(() => parseIssueListFilters(searchParams), [searchParams]);
+  const filters = controlledFilters ?? urlFilters;
+
   const [issues, setIssues] = useState<IssueListItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
@@ -117,13 +163,17 @@ function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; 
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
 
-  // Filtry lokalne na tablicy
-  const [searchDraft, setSearchDraft] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [assigneeFilter, setAssigneeFilter] = useState("");
-  const [labelFilter, setLabelFilter] = useState("");
-  const [priorityFilter, setPriorityFilter] = useState("");
+  const [searchDraftState, setSearchDraftState] = useState<{ syncedQ: string; value: string }>({
+    syncedQ: filters.q,
+    value: filters.q,
+  });
+  const searchDraft = searchDraftState.syncedQ === filters.q ? searchDraftState.value : filters.q;
+  const setSearchDraft = useCallback(
+    (value: string) => setSearchDraftState({ syncedQ: filters.q, value }),
+    [filters.q],
+  );
 
   // Stan przeciągania i operacji w toku
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -137,6 +187,33 @@ function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; 
   const fixedCycleId = cycle?.id;
   // Nowe zadanie ze strony otwartego cyklu trafia od razu do tego cyklu
   const cycleDefaults = cycle && cycle.status !== "COMPLETED" ? { cycleId: cycle.id } : {};
+  const showCycleFilter = team.cyclesEnabled && !cycle;
+
+  const teamMeta = useTeamFilterMetadata(team, { loadCycles: showCycleFilter });
+  const { states, members, statesError } = teamMeta;
+
+  const updateFilters = useCallback(
+    (patch: Partial<IssueListFilters>) => {
+      if (isControlled) {
+        onUpdateControlledFilters?.(patch);
+        return;
+      }
+      const next: IssueListFilters = { ...filters, ...patch };
+      const serialized = serializeIssueListFilters(next);
+      const basePath = pathname === "/app" ? "/" : pathname.startsWith("/app/") ? pathname.slice(4) : pathname;
+      router.replace(serialized ? `${basePath}?${serialized}` : basePath, { scroll: false });
+    },
+    [isControlled, onUpdateControlledFilters, filters, pathname, router],
+  );
+
+  const clearFilters = useCallback(() => {
+    setSearchDraft("");
+    if (isControlled) {
+      onClearControlledFilters?.();
+      return;
+    }
+    updateFilters({ ...DEFAULT_ISSUE_LIST_FILTERS, sort: filters.sort });
+  }, [setSearchDraft, isControlled, onClearControlledFilters, updateFilters, filters.sort]);
 
   useEffect(() => {
     registerSearchFocus(() => {
@@ -148,45 +225,25 @@ function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; 
 
   useEffect(() => {
     const trimmed = searchDraft.trim();
-    if (trimmed === searchQuery) return;
-    const timer = window.setTimeout(() => setSearchQuery(trimmed), 250);
+    if (trimmed === filters.q.trim()) return;
+    const timer = window.setTimeout(() => {
+      updateFilters({ q: trimmed });
+    }, 250);
     return () => window.clearTimeout(timer);
-  }, [searchDraft, searchQuery]);
-
-  // Metadane zespołu
-  useEffect(() => {
-    let cancelled = false;
-    Promise.allSettled([client.states.list(team.id), client.labels.list(team.id), client.teams.members(team.id)]).then(
-      ([statesRes, labelsRes, membersRes]) => {
-        if (cancelled) return;
-        if (statesRes.status === "fulfilled") {
-          setStates(statesRes.value.states);
-        } else {
-          setError(formatApiError(statesRes.reason, "Nie udało się pobrać statusów obiegu zespołu."));
-        }
-        setLabels(labelsRes.status === "fulfilled" ? labelsRes.value.labels : []);
-        setMembers(membersRes.status === "fulfilled" ? membersRes.value.members : []);
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [client, team.id, issuesRevision]);
+  }, [searchDraft, filters.q, updateFilters]);
 
   const buildQuery = useCallback(
     (cursor?: string) => ({
-      teamId: team.id,
+      ...toApiIssueListQuery(filters, {
+        teamId: team.id,
+        cycleId: fixedCycleId,
+        limit: 100,
+        cursor,
+      }),
       sort: "manual" as const,
-      includeCompleted: true,
-      limit: 100,
-      ...(fixedCycleId ? { cycleId: fixedCycleId } : {}),
-      ...(assigneeFilter ? { assignee: assigneeFilter } : {}),
-      ...(labelFilter ? { labelId: labelFilter } : {}),
-      ...(priorityFilter !== "" ? { priority: Number(priorityFilter) } : {}),
-      ...(searchQuery ? { q: searchQuery } : {}),
-      ...(cursor ? { cursor } : {}),
+      ...(fixedCycleId ? { includeCompleted: true } : {}),
     }),
-    [team.id, fixedCycleId, assigneeFilter, labelFilter, priorityFilter, searchQuery],
+    [filters, team.id, fixedCycleId],
   );
 
   const boardFetchKey = useMemo(
@@ -361,7 +418,11 @@ function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; 
     void executeMove(plan);
   };
 
-  const hasFilters = Boolean(searchQuery || assigneeFilter || labelFilter || priorityFilter !== "");
+  const filtersActive = isControlled
+    ? hasActiveIssueFilters({ ...filters, teamId: "" })
+    : hasActiveIssueFilters(filters);
+  const canSaveAsView = !isControlled && !cycle;
+  const boardError = error ?? statesError;
 
   if (!canRead) {
     return (
@@ -386,86 +447,37 @@ function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; 
         />
       )}
 
-      {/* Pasek filtrów tablicy */}
-      <div className="flex flex-wrap items-center gap-2 rounded-card border border-border-primary bg-bg-secondary/50 p-3">
-        <SearchField
-          ref={searchInputRef}
-          value={searchDraft}
-          shortcut="/"
-          placeholder="Filtruj karty na tablicy…"
-          aria-label="Filtruj karty na tablicy"
-          className="min-w-48 flex-1"
-          onChange={(event) => setSearchDraft(event.target.value)}
-        />
-
-        <div className="w-44">
-          <Select
-            aria-label="Filtr osoby przypisanej"
-            value={assigneeFilter}
-            onChange={(event) => setAssigneeFilter(event.target.value)}
-          >
-            <option value="">Wszyscy przypisani</option>
-            <option value="me">Przypisane do mnie</option>
-            <option value="none">Nieprzypisane</option>
-            {members.map((member) => (
-              <option key={member.accountId} value={member.accountId}>
-                {formatMemberOptionLabel(member)}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        {labels.length > 0 ? (
-          <div className="w-40">
-            <Select
-              aria-label="Filtr etykiety"
-              value={labelFilter}
-              onChange={(event) => setLabelFilter(event.target.value)}
+      <IssueFilterBar
+        variant="team"
+        filters={filters}
+        searchDraft={searchDraft}
+        onSearchDraftChange={setSearchDraft}
+        searchInputRef={searchInputRef}
+        onUpdateFilters={updateFilters}
+        onClearFilters={clearFilters}
+        hasActiveFilters={filtersActive}
+        showSort={false}
+        showCycleFilter={showCycleFilter}
+        showIncludeCompleted={!cycle}
+        searchPlaceholder="Filtruj karty na tablicy…"
+        searchAriaLabel="Filtruj karty na tablicy"
+        teamMeta={teamMeta}
+        todayYmd={todayYmd}
+        actions={
+          canSaveAsView && filtersActive ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<BookmarkPlus aria-hidden />}
+              onClick={() => setSaveDialogOpen(true)}
             >
-              <option value="">Wszystkie etykiety</option>
-              {labels.map((label) => (
-                <option key={label.id} value={label.id}>
-                  {label.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        ) : null}
+              Zapisz jako widok
+            </Button>
+          ) : null
+        }
+      />
 
-        <div className="w-36">
-          <Select
-            aria-label="Filtr priorytetu"
-            value={priorityFilter}
-            onChange={(event) => setPriorityFilter(event.target.value)}
-          >
-            <option value="">Każdy priorytet</option>
-            {PRIORITY_FILTER_OPTIONS.map((value) => (
-              <option key={value} value={String(value)}>
-                {formatPriorityLabel(value)}
-              </option>
-            ))}
-          </Select>
-        </div>
-
-        {hasFilters ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<X aria-hidden />}
-            onClick={() => {
-              setSearchDraft("");
-              setSearchQuery("");
-              setAssigneeFilter("");
-              setLabelFilter("");
-              setPriorityFilter("");
-            }}
-          >
-            Wyczyść
-          </Button>
-        ) : null}
-      </div>
-
-      {error ? <Banner tone="danger" message={error} onDismiss={() => setError(null)} /> : null}
+      {boardError ? <Banner tone="danger" message={boardError} onDismiss={() => setError(null)} /> : null}
       {moveError ? <Banner tone="danger" message={moveError} onDismiss={() => setMoveError(null)} /> : null}
 
       {loading && states.length === 0 ? (
@@ -642,6 +654,18 @@ function TeamBoardSurface({ team, cycle, header }: { team: Team; cycle?: Cycle; 
             {loadingMore ? "Wczytywanie…" : "Wczytaj więcej zadań"}
           </Button>
         </div>
+      ) : null}
+
+      {canSaveAsView ? (
+        <SaveViewDialog
+          open={saveDialogOpen}
+          onOpenChange={setSaveDialogOpen}
+          filters={issueFiltersToSavedViewFilters(filters, { teamId: team.id })}
+          layout="BOARD"
+          sort="manual"
+          team={team}
+          canShareWithTeam={canWrite}
+        />
       ) : null}
     </div>
   );
