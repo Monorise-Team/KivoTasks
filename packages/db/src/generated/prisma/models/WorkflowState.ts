@@ -258,6 +258,7 @@ export type WorkflowStateWhereInput = {
   archivedAt?: Prisma.DateTimeNullableFilter<"WorkflowState"> | Date | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   issues?: Prisma.IssueListRelationFilter
+  issueTemplates?: Prisma.IssueTemplateListRelationFilter
 }
 
 export type WorkflowStateOrderByWithRelationInput = {
@@ -273,6 +274,7 @@ export type WorkflowStateOrderByWithRelationInput = {
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   team?: Prisma.TeamOrderByWithRelationInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
+  issueTemplates?: Prisma.IssueTemplateOrderByRelationAggregateInput
 }
 
 export type WorkflowStateWhereUniqueInput = Prisma.AtLeast<{
@@ -292,6 +294,7 @@ export type WorkflowStateWhereUniqueInput = Prisma.AtLeast<{
   archivedAt?: Prisma.DateTimeNullableFilter<"WorkflowState"> | Date | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   issues?: Prisma.IssueListRelationFilter
+  issueTemplates?: Prisma.IssueTemplateListRelationFilter
 }, "id" | "organizationId_teamId_id">
 
 export type WorkflowStateOrderByWithAggregationInput = {
@@ -339,6 +342,7 @@ export type WorkflowStateCreateInput = {
   archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutWorkflowStatesInput
   issues?: Prisma.IssueCreateNestedManyWithoutStateInput
+  issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutStateInput
 }
 
 export type WorkflowStateUncheckedCreateInput = {
@@ -353,6 +357,7 @@ export type WorkflowStateUncheckedCreateInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutStateInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutStateInput
 }
 
 export type WorkflowStateUpdateInput = {
@@ -366,6 +371,7 @@ export type WorkflowStateUpdateInput = {
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutWorkflowStatesNestedInput
   issues?: Prisma.IssueUpdateManyWithoutStateNestedInput
+  issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutStateNestedInput
 }
 
 export type WorkflowStateUncheckedUpdateInput = {
@@ -380,6 +386,7 @@ export type WorkflowStateUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issues?: Prisma.IssueUncheckedUpdateManyWithoutStateNestedInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutStateNestedInput
 }
 
 export type WorkflowStateCreateManyInput = {
@@ -487,6 +494,11 @@ export type WorkflowStateScalarRelationFilter = {
   isNot?: Prisma.WorkflowStateWhereInput
 }
 
+export type WorkflowStateNullableScalarRelationFilter = {
+  is?: Prisma.WorkflowStateWhereInput | null
+  isNot?: Prisma.WorkflowStateWhereInput | null
+}
+
 export type WorkflowStateCreateNestedManyWithoutTeamInput = {
   create?: Prisma.XOR<Prisma.WorkflowStateCreateWithoutTeamInput, Prisma.WorkflowStateUncheckedCreateWithoutTeamInput> | Prisma.WorkflowStateCreateWithoutTeamInput[] | Prisma.WorkflowStateUncheckedCreateWithoutTeamInput[]
   connectOrCreate?: Prisma.WorkflowStateCreateOrConnectWithoutTeamInput | Prisma.WorkflowStateCreateOrConnectWithoutTeamInput[]
@@ -547,6 +559,22 @@ export type WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.WorkflowStateUpdateToOneWithWhereWithoutIssuesInput, Prisma.WorkflowStateUpdateWithoutIssuesInput>, Prisma.WorkflowStateUncheckedUpdateWithoutIssuesInput>
 }
 
+export type WorkflowStateCreateNestedOneWithoutIssueTemplatesInput = {
+  create?: Prisma.XOR<Prisma.WorkflowStateCreateWithoutIssueTemplatesInput, Prisma.WorkflowStateUncheckedCreateWithoutIssueTemplatesInput>
+  connectOrCreate?: Prisma.WorkflowStateCreateOrConnectWithoutIssueTemplatesInput
+  connect?: Prisma.WorkflowStateWhereUniqueInput
+}
+
+export type WorkflowStateUpdateOneWithoutIssueTemplatesNestedInput = {
+  create?: Prisma.XOR<Prisma.WorkflowStateCreateWithoutIssueTemplatesInput, Prisma.WorkflowStateUncheckedCreateWithoutIssueTemplatesInput>
+  connectOrCreate?: Prisma.WorkflowStateCreateOrConnectWithoutIssueTemplatesInput
+  upsert?: Prisma.WorkflowStateUpsertWithoutIssueTemplatesInput
+  disconnect?: Prisma.WorkflowStateWhereInput | boolean
+  delete?: Prisma.WorkflowStateWhereInput | boolean
+  connect?: Prisma.WorkflowStateWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.WorkflowStateUpdateToOneWithWhereWithoutIssueTemplatesInput, Prisma.WorkflowStateUpdateWithoutIssueTemplatesInput>, Prisma.WorkflowStateUncheckedUpdateWithoutIssueTemplatesInput>
+}
+
 export type WorkflowStateCreateWithoutTeamInput = {
   id: string
   name: string
@@ -557,6 +585,7 @@ export type WorkflowStateCreateWithoutTeamInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   issues?: Prisma.IssueCreateNestedManyWithoutStateInput
+  issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutStateInput
 }
 
 export type WorkflowStateUncheckedCreateWithoutTeamInput = {
@@ -569,6 +598,7 @@ export type WorkflowStateUncheckedCreateWithoutTeamInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutStateInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutStateInput
 }
 
 export type WorkflowStateCreateOrConnectWithoutTeamInput = {
@@ -623,6 +653,7 @@ export type WorkflowStateCreateWithoutIssuesInput = {
   updatedAt?: Date | string
   archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutWorkflowStatesInput
+  issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutStateInput
 }
 
 export type WorkflowStateUncheckedCreateWithoutIssuesInput = {
@@ -636,6 +667,7 @@ export type WorkflowStateUncheckedCreateWithoutIssuesInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   archivedAt?: Date | string | null
+  issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutStateInput
 }
 
 export type WorkflowStateCreateOrConnectWithoutIssuesInput = {
@@ -664,6 +696,7 @@ export type WorkflowStateUpdateWithoutIssuesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutWorkflowStatesNestedInput
+  issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutStateNestedInput
 }
 
 export type WorkflowStateUncheckedUpdateWithoutIssuesInput = {
@@ -677,6 +710,77 @@ export type WorkflowStateUncheckedUpdateWithoutIssuesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutStateNestedInput
+}
+
+export type WorkflowStateCreateWithoutIssueTemplatesInput = {
+  id: string
+  name: string
+  category: $Enums.WorkflowStateCategory
+  color: string
+  position: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  team: Prisma.TeamCreateNestedOneWithoutWorkflowStatesInput
+  issues?: Prisma.IssueCreateNestedManyWithoutStateInput
+}
+
+export type WorkflowStateUncheckedCreateWithoutIssueTemplatesInput = {
+  id: string
+  organizationId: string
+  teamId: string
+  name: string
+  category: $Enums.WorkflowStateCategory
+  color: string
+  position: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutStateInput
+}
+
+export type WorkflowStateCreateOrConnectWithoutIssueTemplatesInput = {
+  where: Prisma.WorkflowStateWhereUniqueInput
+  create: Prisma.XOR<Prisma.WorkflowStateCreateWithoutIssueTemplatesInput, Prisma.WorkflowStateUncheckedCreateWithoutIssueTemplatesInput>
+}
+
+export type WorkflowStateUpsertWithoutIssueTemplatesInput = {
+  update: Prisma.XOR<Prisma.WorkflowStateUpdateWithoutIssueTemplatesInput, Prisma.WorkflowStateUncheckedUpdateWithoutIssueTemplatesInput>
+  create: Prisma.XOR<Prisma.WorkflowStateCreateWithoutIssueTemplatesInput, Prisma.WorkflowStateUncheckedCreateWithoutIssueTemplatesInput>
+  where?: Prisma.WorkflowStateWhereInput
+}
+
+export type WorkflowStateUpdateToOneWithWhereWithoutIssueTemplatesInput = {
+  where?: Prisma.WorkflowStateWhereInput
+  data: Prisma.XOR<Prisma.WorkflowStateUpdateWithoutIssueTemplatesInput, Prisma.WorkflowStateUncheckedUpdateWithoutIssueTemplatesInput>
+}
+
+export type WorkflowStateUpdateWithoutIssueTemplatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumWorkflowStateCategoryFieldUpdateOperationsInput | $Enums.WorkflowStateCategory
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  team?: Prisma.TeamUpdateOneRequiredWithoutWorkflowStatesNestedInput
+  issues?: Prisma.IssueUpdateManyWithoutStateNestedInput
+}
+
+export type WorkflowStateUncheckedUpdateWithoutIssueTemplatesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  teamId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.EnumWorkflowStateCategoryFieldUpdateOperationsInput | $Enums.WorkflowStateCategory
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  position?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  issues?: Prisma.IssueUncheckedUpdateManyWithoutStateNestedInput
 }
 
 export type WorkflowStateCreateManyTeamInput = {
@@ -700,6 +804,7 @@ export type WorkflowStateUpdateWithoutTeamInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issues?: Prisma.IssueUpdateManyWithoutStateNestedInput
+  issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutStateNestedInput
 }
 
 export type WorkflowStateUncheckedUpdateWithoutTeamInput = {
@@ -712,6 +817,7 @@ export type WorkflowStateUncheckedUpdateWithoutTeamInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issues?: Prisma.IssueUncheckedUpdateManyWithoutStateNestedInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutStateNestedInput
 }
 
 export type WorkflowStateUncheckedUpdateManyWithoutTeamInput = {
@@ -732,10 +838,12 @@ export type WorkflowStateUncheckedUpdateManyWithoutTeamInput = {
 
 export type WorkflowStateCountOutputType = {
   issues: number
+  issueTemplates: number
 }
 
 export type WorkflowStateCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   issues?: boolean | WorkflowStateCountOutputTypeCountIssuesArgs
+  issueTemplates?: boolean | WorkflowStateCountOutputTypeCountIssueTemplatesArgs
 }
 
 /**
@@ -755,6 +863,13 @@ export type WorkflowStateCountOutputTypeCountIssuesArgs<ExtArgs extends runtime.
   where?: Prisma.IssueWhereInput
 }
 
+/**
+ * WorkflowStateCountOutputType without action
+ */
+export type WorkflowStateCountOutputTypeCountIssueTemplatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IssueTemplateWhereInput
+}
+
 
 export type WorkflowStateSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -769,6 +884,7 @@ export type WorkflowStateSelect<ExtArgs extends runtime.Types.Extensions.Interna
   archivedAt?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   issues?: boolean | Prisma.WorkflowState$issuesArgs<ExtArgs>
+  issueTemplates?: boolean | Prisma.WorkflowState$issueTemplatesArgs<ExtArgs>
   _count?: boolean | Prisma.WorkflowStateCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["workflowState"]>
 
@@ -817,6 +933,7 @@ export type WorkflowStateOmit<ExtArgs extends runtime.Types.Extensions.InternalA
 export type WorkflowStateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   issues?: boolean | Prisma.WorkflowState$issuesArgs<ExtArgs>
+  issueTemplates?: boolean | Prisma.WorkflowState$issueTemplatesArgs<ExtArgs>
   _count?: boolean | Prisma.WorkflowStateCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type WorkflowStateIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -831,6 +948,7 @@ export type $WorkflowStatePayload<ExtArgs extends runtime.Types.Extensions.Inter
   objects: {
     team: Prisma.$TeamPayload<ExtArgs>
     issues: Prisma.$IssuePayload<ExtArgs>[]
+    issueTemplates: Prisma.$IssueTemplatePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1239,6 +1357,7 @@ export interface Prisma__WorkflowStateClient<T, Null = never, ExtArgs extends ru
   readonly [Symbol.toStringTag]: "PrismaPromise"
   team<T extends Prisma.TeamDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TeamDefaultArgs<ExtArgs>>): Prisma.Prisma__TeamClient<runtime.Types.Result.GetResult<Prisma.$TeamPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   issues<T extends Prisma.WorkflowState$issuesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkflowState$issuesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  issueTemplates<T extends Prisma.WorkflowState$issueTemplatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.WorkflowState$issueTemplatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1700,6 +1819,30 @@ export type WorkflowState$issuesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.IssueScalarFieldEnum | Prisma.IssueScalarFieldEnum[]
+}
+
+/**
+ * WorkflowState.issueTemplates
+ */
+export type WorkflowState$issueTemplatesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IssueTemplate
+   */
+  select?: Prisma.IssueTemplateSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IssueTemplate
+   */
+  omit?: Prisma.IssueTemplateOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IssueTemplateInclude<ExtArgs> | null
+  where?: Prisma.IssueTemplateWhereInput
+  orderBy?: Prisma.IssueTemplateOrderByWithRelationInput | Prisma.IssueTemplateOrderByWithRelationInput[]
+  cursor?: Prisma.IssueTemplateWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IssueTemplateScalarFieldEnum | Prisma.IssueTemplateScalarFieldEnum[]
 }
 
 /**

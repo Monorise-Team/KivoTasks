@@ -78,6 +78,10 @@ import {
   type SavedViewListQuery,
   type SavedViewsList,
   type UpdateSavedViewInput,
+  type CreateIssueTemplateInput,
+  type IssueTemplate,
+  type IssueTemplatesList,
+  type UpdateIssueTemplateInput,
 } from "@kivotasks/contracts";
 
 export class ApiError extends Error {
@@ -287,6 +291,21 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<Label>("PATCH", `/teams/${encodeSegment(teamId)}/labels/${encodeSegment(labelId)}`, input),
       delete: (teamId: string, labelId: string) =>
         requestVoid("DELETE", `/teams/${encodeSegment(teamId)}/labels/${encodeSegment(labelId)}`),
+    },
+    issueTemplates: {
+      list: (teamId: string) => request<IssueTemplatesList>("GET", `/teams/${encodeSegment(teamId)}/templates`),
+      create: (teamId: string, input: CreateIssueTemplateInput) =>
+        request<IssueTemplate>("POST", `/teams/${encodeSegment(teamId)}/templates`, input),
+      get: (teamId: string, templateId: string) =>
+        request<IssueTemplate>("GET", `/teams/${encodeSegment(teamId)}/templates/${encodeSegment(templateId)}`),
+      update: (teamId: string, templateId: string, input: UpdateIssueTemplateInput) =>
+        request<IssueTemplate>(
+          "PATCH",
+          `/teams/${encodeSegment(teamId)}/templates/${encodeSegment(templateId)}`,
+          input,
+        ),
+      delete: (teamId: string, templateId: string) =>
+        requestVoid("DELETE", `/teams/${encodeSegment(teamId)}/templates/${encodeSegment(templateId)}`),
     },
     issues: {
       list: (query?: IssueListQuery) => requestPaginated<IssueListItem>("GET", `/issues${buildIssueListQuery(query)}`),
@@ -543,6 +562,10 @@ export {
   type ProjectSummary,
   type ProjectTeamSummary,
   type ProjectTimelineMilestone,
+  type CreateIssueTemplateInput,
+  type IssueTemplate,
+  type IssueTemplatesList,
+  type UpdateIssueTemplateInput,
   type CreateSavedViewInput,
   type SavedView,
   type SavedViewFilters,
