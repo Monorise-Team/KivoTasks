@@ -457,6 +457,7 @@ function TeamBoardSurface({
         onClearFilters={clearFilters}
         hasActiveFilters={filtersActive}
         showSort={false}
+        showGroupBy={false}
         showCycleFilter={showCycleFilter}
         showIncludeCompleted={!cycle}
         searchPlaceholder="Filtruj karty na tablicy…"

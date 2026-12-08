@@ -11291,6 +11291,18 @@
           },
           "includeCompleted": {
             "type": "boolean"
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "status",
+              "assignee",
+              "priority",
+              "project",
+              "cycle",
+              "label",
+              "none"
+            ]
           }
         },
         "additionalProperties": false
