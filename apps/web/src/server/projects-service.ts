@@ -85,7 +85,7 @@ function hydrateUpdate(raw: RawProjectUpdate, names: ReadonlyMap<string, string>
 }
 
 function hydrateSummary(raw: RawProjectSummary, names: ReadonlyMap<string, string>, caller: Caller): ProjectSummary {
-  return {
+  const summary: ProjectSummary = {
     id: raw.id,
     name: raw.name,
     color: raw.color,
@@ -103,6 +103,10 @@ function hydrateSummary(raw: RawProjectSummary, names: ReadonlyMap<string, strin
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
+  if (raw.milestones !== undefined) {
+    summary.milestones = raw.milestones;
+  }
+  return summary;
 }
 
 async function hydrateDetail(raw: RawProjectDetail, caller: Caller): Promise<ProjectDetail> {
@@ -257,6 +261,7 @@ export async function listProjects(caller: Caller, searchParams: URLSearchParams
     status: parsed.status,
     teamId: parsed.teamId,
     includeArchived: parsed.includeArchived,
+    includeMilestones: parsed.includeMilestones,
   });
 
   const leadIds = new Set<string>();

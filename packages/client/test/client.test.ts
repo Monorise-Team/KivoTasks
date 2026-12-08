@@ -310,10 +310,11 @@ describe("klient API KivoTasks", () => {
         status: "STARTED",
         teamId: "019a0000-0000-7000-8000-000000000001",
         includeArchived: true,
+        includeMilestones: true,
       }),
     ).resolves.toEqual({ projects: [] });
     expect(seen.url).toBe(
-      "/api/v1/projects?status=STARTED&teamId=019a0000-0000-7000-8000-000000000001&includeArchived=true",
+      "/api/v1/projects?status=STARTED&teamId=019a0000-0000-7000-8000-000000000001&includeArchived=true&includeMilestones=true",
     );
 
     const createClientInst = createClient({

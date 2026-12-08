@@ -3779,7 +3779,7 @@
         ],
         "operationId": "listProjects",
         "summary": "Lista widocznych projektów",
-        "description": "Zwraca projekty, do których zalogowana osoba ma wgląd (`kivotasks.issues.read` albo `kivotasks.issues.write` na co najmniej jednym z zespołów projektu), posortowane według `sortOrder`, a następnie nazwy. Zarchiwizowane projekty są ukryte, chyba że podano `includeArchived=true`. Postęp liczy się po wszystkich nieusuniętych zadaniach projektu.",
+        "description": "Zwraca projekty, do których zalogowana osoba ma wgląd (`kivotasks.issues.read` albo `kivotasks.issues.write` na co najmniej jednym z zespołów projektu), posortowane według `sortOrder`, a następnie nazwy. Zarchiwizowane projekty są ukryte, chyba że podano `includeArchived=true`. Przy `includeMilestones=true` każdy projekt zawiera pole `milestones` z kamieniami milowymi posortowanymi według `sortOrder`. Postęp liczy się po wszystkich nieusuniętych zadaniach projektu.",
         "security": [
           {
             "bearerAuth": []
@@ -3814,6 +3814,19 @@
             "in": "query",
             "required": false,
             "description": "Czy dołączyć zarchiwizowane projekty (`true` albo `false`, domyślnie `false`).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
+            "name": "includeMilestones",
+            "in": "query",
+            "required": false,
+            "description": "Czy dołączyć listę kamieni milowych projektów (`true` albo `false`, domyślnie `false`).",
             "schema": {
               "type": "string",
               "enum": [
@@ -10026,6 +10039,12 @@
           "progress": {
             "$ref": "#/components/schemas/ProjectProgress"
           },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectMilestone"
+            }
+          },
           "createdAt": {
             "type": "string"
           },
@@ -10042,12 +10061,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProjectPerson"
-            }
-          },
-          "milestones": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProjectMilestone"
             }
           },
           "latestUpdate": {
@@ -10079,11 +10092,11 @@
           "archivedAt",
           "sortOrder",
           "progress",
+          "milestones",
           "createdAt",
           "updatedAt",
           "description",
           "members",
-          "milestones",
           "latestUpdate",
           "creatorAccountId"
         ]
@@ -10353,6 +10366,12 @@
           "progress": {
             "$ref": "#/components/schemas/ProjectProgress"
           },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTimelineMilestone"
+            }
+          },
           "createdAt": {
             "type": "string"
           },
@@ -10396,6 +10415,33 @@
           "id",
           "key",
           "name"
+        ]
+      },
+      "ProjectTimelineMilestone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "targetDate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "targetDate"
         ]
       },
       "ProjectUpdate": {
