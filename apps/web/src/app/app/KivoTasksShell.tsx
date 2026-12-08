@@ -24,6 +24,7 @@ import {
   type CommandPaletteItem,
 } from "@monorise-team/ui";
 import {
+  ChartGantt,
   FolderKanban,
   FolderPlus,
   Funnel,
@@ -369,6 +370,13 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         onSelect: () => navigate(APP_PATHS.projects),
       },
       {
+        id: "go-projects-timeline",
+        label: "Oś czasu projektów",
+        icon: <ChartGantt size={16} aria-hidden />,
+        keywords: ["os czasu", "oś czasu", "timeline", "harmonogram", "roadmap", "projekty", "mapa drogowa"],
+        onSelect: () => navigate(APP_PATHS.projectsTimeline),
+      },
+      {
         id: "go-teams",
         label: "Zespoły",
         icon: <Users size={16} aria-hidden />,
@@ -511,7 +519,11 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     [canWrite, teams.length, boardTeamKey, cyclesTeam],
   );
 
-  const isBoardRoute = route.kind === "team-board" || route.kind === "cycle-board" || route.kind === "project-issues";
+  const isBoardRoute =
+    route.kind === "team-board" ||
+    route.kind === "cycle-board" ||
+    route.kind === "project-issues" ||
+    route.kind === "projects-timeline";
 
   return (
     <AppShell>
@@ -552,7 +564,12 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             href={APP_PATHS.projects}
             icon={<FolderKanban aria-hidden />}
             label="Projekty"
-            active={route.kind === "projects" || route.kind === "project-detail" || route.kind === "project-issues"}
+            active={
+              route.kind === "projects" ||
+              route.kind === "projects-timeline" ||
+              route.kind === "project-detail" ||
+              route.kind === "project-issues"
+            }
             onClick={handleLinkClick(APP_PATHS.projects)}
           />
           <SidebarLink

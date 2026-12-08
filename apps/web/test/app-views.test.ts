@@ -62,6 +62,8 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(parseAppRoute("/issue/MAG-12")).toEqual({ kind: "issue-detail", identifier: "MAG-12" });
     expect(parseAppRoute("/projects")).toEqual({ kind: "projects" });
     expect(parseAppRoute("/app/projects")).toEqual({ kind: "projects" });
+    expect(parseAppRoute("/projects/timeline")).toEqual({ kind: "projects-timeline" });
+    expect(parseAppRoute("/app/projects/timeline")).toEqual({ kind: "projects-timeline" });
     expect(parseAppRoute("/projects/01950000-0000-7000-8000-000000000042")).toEqual({
       kind: "project-detail",
       projectId: "01950000-0000-7000-8000-000000000042",
@@ -72,6 +74,7 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     });
     expect(parseAppRoute("/projects/01950000-0000-7000-8000-000000000042/unknown")).toEqual({ kind: "unknown" });
     expect(APP_PATHS.projects).toBe("/projects");
+    expect(APP_PATHS.projectsTimeline).toBe("/projects/timeline");
     expect(APP_PATHS.projectDetail("proj-1")).toBe("/projects/proj-1");
     expect(APP_PATHS.projectIssues("proj-1")).toBe("/projects/proj-1/issues");
     expect(parseAppRoute("/appearance")).toEqual({ kind: "appearance" });
