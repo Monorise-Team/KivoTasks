@@ -4,9 +4,7 @@ import { resolveDefaultWorkflowStateId } from "./issue-ui";
 export type SkippedTemplateField = "assignee" | "project" | "state" | "labels";
 
 export interface ApplyIssueTemplateContext {
-  readonly states: readonly (Pick<WorkflowState, "id" | "category" | "position"> & {
-    readonly createdAt?: string;
-  })[];
+  readonly states: readonly Pick<WorkflowState, "id" | "category" | "position" | "createdAt">[];
   readonly labels: readonly Pick<Label, "id">[];
   readonly members: readonly Pick<TeamMember, "accountId">[];
   readonly projects: readonly Pick<ProjectSummary, "id">[];
@@ -44,13 +42,7 @@ export function applyIssueTemplate(
   context: ApplyIssueTemplateContext,
 ): ApplyIssueTemplateResult {
   const skipped: SkippedTemplateField[] = [];
-  const defaultStateId =
-    resolveDefaultWorkflowStateId(
-      context.states.map((state) => ({
-        ...state,
-        createdAt: state.createdAt ?? "",
-      })) as unknown as readonly WorkflowState[],
-    ) ?? "";
+  const defaultStateId = resolveDefaultWorkflowStateId(context.states) ?? "";
 
   let stateId = defaultStateId;
   if (template.state) {

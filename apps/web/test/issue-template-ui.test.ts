@@ -40,8 +40,8 @@ function makeTemplate(overrides: Partial<IssueTemplate> = {}): IssueTemplate {
 
 const baseContext = {
   states: [
-    { id: "state-backlog", category: "BACKLOG" as const, position: 0 },
-    { id: "state-todo", category: "UNSTARTED" as const, position: 1 },
+    { id: "state-backlog", category: "BACKLOG" as const, position: 0, createdAt: "2026-01-01T10:00:00.000Z" },
+    { id: "state-todo", category: "UNSTARTED" as const, position: 1, createdAt: "2026-01-01T10:00:00.000Z" },
   ],
   labels: [{ id: "lbl-awaria" }, { id: "lbl-wozek" }],
   members: [{ accountId: "acc-jan" }],
