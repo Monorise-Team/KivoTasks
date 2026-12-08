@@ -73,6 +73,11 @@ import {
   type IntakeTeamsList,
   type TeamTriageSettings,
   type UpdateTeamTriageSettingsInput,
+  type CreateSavedViewInput,
+  type SavedView,
+  type SavedViewListQuery,
+  type SavedViewsList,
+  type UpdateSavedViewInput,
 } from "@kivotasks/contracts";
 
 export class ApiError extends Error {
@@ -160,6 +165,11 @@ function buildProjectListQuery(query?: ProjectListQuery): string {
   if (query.includeMilestones !== undefined) params.set("includeMilestones", String(query.includeMilestones));
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
+}
+
+function buildSavedViewListQuery(query?: SavedViewListQuery): string {
+  if (!query?.teamId) return "";
+  return `?${new URLSearchParams({ teamId: query.teamId }).toString()}`;
 }
 
 function buildCycleListQuery(query?: CycleListQuery): string {
@@ -401,6 +411,14 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       update: (cycleId: string, input: UpdateCycleInput) =>
         request<Cycle>("PATCH", `/cycles/${encodeSegment(cycleId)}`, input),
     },
+    views: {
+      list: (query?: SavedViewListQuery) => request<SavedViewsList>("GET", `/views${buildSavedViewListQuery(query)}`),
+      create: (input: CreateSavedViewInput) => request<SavedView>("POST", "/views", input),
+      get: (viewId: string) => request<SavedView>("GET", `/views/${encodeSegment(viewId)}`),
+      update: (viewId: string, input: UpdateSavedViewInput) =>
+        request<SavedView>("PATCH", `/views/${encodeSegment(viewId)}`, input),
+      delete: (viewId: string) => requestVoid("DELETE", `/views/${encodeSegment(viewId)}`),
+    },
   };
 }
 
@@ -424,7 +442,11 @@ export {
   ISSUE_SORT_OPTIONS,
   ISSUE_VIEWER_ACCESS,
   PROJECT_HEALTHS,
+  MAX_SAVED_VIEWS_PER_OWNER,
+  MAX_SAVED_VIEWS_PER_TEAM,
   PROJECT_STATUSES,
+  SAVED_VIEW_LAYOUTS,
+  SAVED_VIEW_SCOPES,
   STORAGE_USAGE_STATES,
   TRIAGE_DECLINE_REASONS,
   TRIAGE_REQUEST_FIELDS,
@@ -519,6 +541,15 @@ export {
   type ProjectSummary,
   type ProjectTeamSummary,
   type ProjectTimelineMilestone,
+  type CreateSavedViewInput,
+  type SavedView,
+  type SavedViewFilters,
+  type SavedViewFiltersInput,
+  type SavedViewLayout,
+  type SavedViewListQuery,
+  type SavedViewScope,
+  type SavedViewsList,
+  type UpdateSavedViewInput,
   type ProjectUpdate,
   type ProjectUpdatesQuery,
   type SearchIssuesResult,

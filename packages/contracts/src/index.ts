@@ -1378,4 +1378,129 @@ export const UpdateCycleInput = z.object({
 });
 export type UpdateCycleInput = z.input<typeof UpdateCycleInput>;
 
+// ── Zapisane widoki (etap 3d-1, ADR-0103, plan `Plans/kivotasks-stage-3/plan.md`) ─────────────────
+
+export const SAVED_VIEW_LAYOUTS = ["LIST", "BOARD"] as const;
+export const SavedViewLayout = z.enum(SAVED_VIEW_LAYOUTS);
+export type SavedViewLayout = z.infer<typeof SavedViewLayout>;
+
+/** `PERSONAL`: widok widzi tylko autor. `TEAM`: widok udostępniony osobom z `issues.read` w zespole. */
+export const SAVED_VIEW_SCOPES = ["PERSONAL", "TEAM"] as const;
+export const SavedViewScope = z.enum(SAVED_VIEW_SCOPES);
+export type SavedViewScope = z.infer<typeof SavedViewScope>;
+
+export const MAX_SAVED_VIEWS_PER_OWNER = 50;
+export const MAX_SAVED_VIEWS_PER_TEAM = 50;
+
+const SavedViewName = z
+  .string()
+  .trim()
+  .min(1, "Nazwa widoku jest wymagana")
+  .max(80, "Nazwa widoku może mieć najwyżej 80 znaków")
+  .refine((value) => !value.includes("\u0000"), "Nazwa widoku nie może zawierać znaku NUL");
+
+const SavedViewDescription = z
+  .string()
+  .max(500, "Opis widoku może mieć najwyżej 500 znaków")
+  .refine((value) => !value.includes("\u0000"), "Opis widoku nie może zawierać znaku NUL")
+  .nullable();
+
+/**
+ * Filtry zapisanego widoku: te same pola co filtry listy zadań (`IssueListQuery`), bez stronicowania i sortowania.
+ * `assignee: "me"` oznacza osobę, która otwiera widok. W widoku zespołu `teamId` jest zawsze zespołem widoku.
+ */
+export const SavedViewFilters = z
+  .object({
+    teamId: NormalizedUuid("Podaj poprawny identyfikator zespołu").optional(),
+    stateId: NormalizedUuid("Podaj poprawny identyfikator statusu").optional(),
+    stateCategory: WorkflowStateCategory.optional(),
+    assignee: AssigneeFilter.transform((value) => value.toLowerCase()).optional(),
+    labelId: NormalizedUuid("Podaj poprawny identyfikator etykiety").optional(),
+    priority: z.number().int().min(0).max(4).optional(),
+    projectId: ProjectFilter.transform((value) => value.toLowerCase()).optional(),
+    cycleId: CycleFilter.transform((value) => value.toLowerCase()).optional(),
+    q: z.string().trim().max(200, "Wyszukiwana fraza może mieć najwyżej 200 znaków").optional(),
+    includeCompleted: z.boolean().optional(),
+  })
+  .strict();
+export type SavedViewFilters = z.infer<typeof SavedViewFilters>;
+export type SavedViewFiltersInput = z.input<typeof SavedViewFilters>;
+
+export const SavedView = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  scope: SavedViewScope,
+  /** Zespół widoku udostępnionego; `null` dla widoku osobistego. */
+  team: ProjectTeamSummary.nullable(),
+  owner: ProjectPerson,
+  filters: SavedViewFilters,
+  layout: SavedViewLayout,
+  sort: IssueSort,
+  sortOrder: z.number(),
+  /** Czy osoba pytająca może zmienić i usunąć widok. */
+  viewerCanEdit: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type SavedView = z.infer<typeof SavedView>;
+
+export const SavedViewsList = z.object({
+  views: z.array(SavedView),
+});
+export type SavedViewsList = z.infer<typeof SavedViewsList>;
+
+export const SavedViewListQuery = z.object({
+  /** Tylko widoki udostępnione temu zespołowi. Bez parametru: moje widoki osobiste i widoki zespołów, które widzę. */
+  teamId: NormalizedUuid("Podaj poprawny identyfikator zespołu").optional(),
+});
+export type SavedViewListQuery = z.input<typeof SavedViewListQuery>;
+export type ParsedSavedViewListQuery = z.infer<typeof SavedViewListQuery>;
+
+const BOARD_REQUIRES_TEAM_MESSAGE = "Układ tablicy wymaga zespołu w filtrach albo widoku zespołu";
+
+export const CreateSavedViewInput = z
+  .object({
+    name: SavedViewName,
+    description: SavedViewDescription.optional(),
+    /** Zespół, któremu udostępniamy widok; bez niego (albo `null`) powstaje widok osobisty. */
+    teamId: NormalizedUuid("Podaj poprawny identyfikator zespołu").nullable().optional(),
+    filters: SavedViewFilters.default({}),
+    layout: SavedViewLayout.default("LIST"),
+    sort: IssueSort.default("updated"),
+    sortOrder: z.number().finite().optional(),
+  })
+  .refine((data) => data.layout !== "BOARD" || Boolean(data.teamId) || Boolean(data.filters.teamId), {
+    path: ["layout"],
+    message: BOARD_REQUIRES_TEAM_MESSAGE,
+  });
+export type CreateSavedViewInput = z.input<typeof CreateSavedViewInput>;
+
+/**
+ * Zmiana widoku. `teamId`: identyfikator zespołu udostępnia widok osobisty zespołowi, `null` cofa udostępnienie
+ * (tylko autor). Serwis sprawdza wymóg zespołu dla tablicy na stanie po zmianie.
+ */
+export const UpdateSavedViewInput = z
+  .object({
+    name: SavedViewName.optional(),
+    description: SavedViewDescription.optional(),
+    teamId: NormalizedUuid("Podaj poprawny identyfikator zespołu").nullable().optional(),
+    filters: SavedViewFilters.optional(),
+    layout: SavedViewLayout.optional(),
+    sort: IssueSort.optional(),
+    sortOrder: z.number().finite().optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.description !== undefined ||
+      data.teamId !== undefined ||
+      data.filters !== undefined ||
+      data.layout !== undefined ||
+      data.sort !== undefined ||
+      data.sortOrder !== undefined,
+    "Podaj co najmniej jedno pole do zmiany",
+  );
+export type UpdateSavedViewInput = z.input<typeof UpdateSavedViewInput>;
+
 export * from "./permissions.js";

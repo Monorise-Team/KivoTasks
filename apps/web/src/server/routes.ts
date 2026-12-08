@@ -20,6 +20,7 @@ import {
   CreateProjectInput,
   CreateProjectMilestoneInput,
   CreateProjectUpdateInput,
+  CreateSavedViewInput,
   CreateTeamInput,
   CreateWorkflowStateInput,
   Cycle,
@@ -60,6 +61,8 @@ import {
   ProjectStatus,
   ProjectUpdate,
   ProjectUpdateList,
+  SavedView,
+  SavedViewsList,
   SearchIssuesResult,
   StorageUsage,
   Team,
@@ -76,6 +79,7 @@ import {
   UpdateProjectInput,
   UpdateProjectMilestoneInput,
   UpdateProjectUpdateInput,
+  UpdateSavedViewInput,
   UpdateTeamCycleSettingsInput,
   UpdateTeamInput,
   UpdateTeamTriageSettingsInput,
@@ -103,7 +107,8 @@ export type RouteTag =
   | "Attachments"
   | "Inbox"
   | "Search"
-  | "Calendar";
+  | "Calendar"
+  | "Views";
 
 /**
  * Wymagane uwierzytelnienie trasy:
@@ -139,6 +144,7 @@ export const TAGS: readonly TagDefinition[] = [
   { name: "Inbox", description: "Skrzynka powiadomień zalogowanej osoby w KivoTasks." },
   { name: "Search", description: "Szybkie wyszukiwanie zadań po identyfikatorze i treści." },
   { name: "Calendar", description: "Kalendarz dni wolnych firmy z MonoriseCore (święta ustawowe i dni wolne firmy)." },
+  { name: "Views", description: "Zapisane widoki listy zadań (osobiste oraz udostępnione zespołowi)." },
 ];
 
 export type SuccessStatus = 200 | 201 | 204;
@@ -307,6 +313,14 @@ const PROJECT_UPDATE_ID_PARAM: ParameterDefinition = {
   in: "path",
   required: true,
   description: "Identyfikator aktualizacji projektu (UUID).",
+  schema: UuidSchema,
+};
+
+const VIEW_ID_PARAM: ParameterDefinition = {
+  name: "viewId",
+  in: "path",
+  required: true,
+  description: "Identyfikator zapisanego widoku (UUID).",
   schema: UuidSchema,
 };
 
@@ -2335,6 +2349,154 @@ export const ROUTES = {
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
       404: ["NOT_FOUND"],
       409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Zapisane widoki (etap 3d-1) ───────────────────────────────────────────
+
+  listSavedViews: {
+    method: "GET",
+    path: `${API_PREFIX}/views`,
+    operationId: "listSavedViews",
+    tag: "Views",
+    summary: "Lista zapisanych widoków",
+    description:
+      "Bez parametru `teamId` zwraca najpierw widoki osobiste zalogowanej osoby (po `sortOrder`, następnie `createdAt`), " +
+      "a potem widoki udostępnione wszystkich niezarchiwizowanych zespołów, których zadania osoba może odczytywać " +
+      "(po kluczu zespołu, `sortOrder`, `createdAt`). Z parametrem `teamId` zwraca wyłącznie widoki tego zespołu (`404`, gdy zespół jest niewidoczny).",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [
+      {
+        name: "teamId",
+        in: "query",
+        required: false,
+        description: "Filtr po identyfikatorze zespołu (UUID): zwraca wyłącznie widoki udostępnione temu zespołowi.",
+        schema: UuidSchema,
+      },
+    ],
+    dataSchemaName: "SavedViewsList",
+    dataSchema: SavedViewsList,
+    responseSchemaName: "SavedViewsListResponse",
+    responseDescription: "Lista dostępnych zapisanych widoków.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  createSavedView: {
+    method: "POST",
+    path: `${API_PREFIX}/views`,
+    operationId: "createSavedView",
+    tag: "Views",
+    summary: "Utworzenie zapisanego widoku",
+    description:
+      "Tworzy widok osobisty (bez `teamId` albo `teamId: null`, dostępny dla każdej osoby z dostępem do KivoTasks) " +
+      "albo widok udostępniony zespołowi (`kivotasks.issues.write` w zespole; `filters.teamId` jest zawsze zespołem widoku). " +
+      "Limit: 50 widoków osobistych na osobę oraz 50 widoków na zespół (`409 CONFLICT`).",
+    auth: "user",
+    successStatus: 201,
+    envelope: true,
+    requestBodySchemaName: "CreateSavedViewInput",
+    requestBodySchema: CreateSavedViewInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Nazwa, opcjonalny opis, zespół (dla widoku zespołu), filtry listy, układ i sortowanie.",
+    dataSchemaName: "SavedView",
+    dataSchema: SavedView,
+    responseSchemaName: "SavedViewResponse",
+    responseDescription: "Utworzony zapisany widok.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getSavedView: {
+    method: "GET",
+    path: `${API_PREFIX}/views/{viewId}`,
+    operationId: "getSavedView",
+    tag: "Views",
+    summary: "Szczegóły zapisanego widoku",
+    description:
+      "Zwraca pojedynczy zapisany widok. Widok osobisty widzi wyłącznie autor; widok zespołu widzą osoby z `issues.read` " +
+      "(lub `issues.write`) w niezarchiwizowanym zespole. Niewidoczny widok zwraca `404 NOT_FOUND`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [VIEW_ID_PARAM],
+    dataSchemaName: "SavedView",
+    dataSchema: SavedView,
+    responseSchemaName: "SavedViewResponse",
+    responseDescription: "Szczegóły zapisanego widoku.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateSavedView: {
+    method: "PATCH",
+    path: `${API_PREFIX}/views/{viewId}`,
+    operationId: "updateSavedView",
+    tag: "Views",
+    summary: "Edycja zapisanego widoku",
+    description:
+      "Zmienia pola widoku (wymaga `viewerCanEdit`: autor dla widoku osobistego, autor z `issues.write` lub `teams.manage` dla widoku zespołu). " +
+      "Zmiana udostępnienia (`teamId`) jest dostępna wyłącznie dla autora i sprawdza limit 50 widoków w zakresie docelowym (`409 CONFLICT`).",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [VIEW_ID_PARAM],
+    requestBodySchemaName: "UpdateSavedViewInput",
+    requestBodySchema: UpdateSavedViewInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Pola zapisanego widoku do zmiany.",
+    dataSchemaName: "SavedView",
+    dataSchema: SavedView,
+    responseSchemaName: "SavedViewResponse",
+    responseDescription: "Zaktualizowany zapisany widok.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  deleteSavedView: {
+    method: "DELETE",
+    path: `${API_PREFIX}/views/{viewId}`,
+    operationId: "deleteSavedView",
+    tag: "Views",
+    summary: "Usunięcie zapisanego widoku",
+    description:
+      "Trwale usuwa zapisany widok (`204`). Wymaga `viewerCanEdit` (niewidoczny widok zwraca `404`, widoczny bez prawa edycji `403`).",
+    auth: "user",
+    successStatus: 204,
+    envelope: false,
+    parameters: [VIEW_ID_PARAM],
+    responseDescription: "Widok został trwale usunięty.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
       422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],

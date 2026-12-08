@@ -86,3 +86,11 @@ export const InboxItemKind = {
 } as const
 
 export type InboxItemKind = (typeof InboxItemKind)[keyof typeof InboxItemKind]
+
+
+export const SavedViewLayout = {
+  LIST: 'LIST',
+  BOARD: 'BOARD'
+} as const
+
+export type SavedViewLayout = (typeof SavedViewLayout)[keyof typeof SavedViewLayout]
