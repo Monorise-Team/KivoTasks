@@ -50,7 +50,9 @@ export const IssueEventType = {
   MILESTONE_CHANGED: 'MILESTONE_CHANGED',
   CYCLE_CHANGED: 'CYCLE_CHANGED',
   TRIAGE_ACCEPTED: 'TRIAGE_ACCEPTED',
-  TRIAGE_DECLINED: 'TRIAGE_DECLINED'
+  TRIAGE_DECLINED: 'TRIAGE_DECLINED',
+  ARCHIVED: 'ARCHIVED',
+  UNARCHIVED: 'UNARCHIVED'
 } as const
 
 export type IssueEventType = (typeof IssueEventType)[keyof typeof IssueEventType]

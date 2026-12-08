@@ -17,6 +17,14 @@ const MAX_PG_INT4 = 2_147_483_647;
 const BASE64URL_REGEX = /^[A-Za-z0-9_-]+$/;
 const MAX_PARENT_DEPTH = 500;
 
+export const ISSUE_ARCHIVED_MESSAGE = "Zadanie jest w archiwum. Przywróć je, aby je zmienić.";
+
+export function assertIssueNotArchived(issue: { archivedAt: Date | string | null }): void {
+  if (issue.archivedAt !== null) {
+    throw new ApiFailure(409, "CONFLICT", ISSUE_ARCHIVED_MESSAGE);
+  }
+}
+
 export function isUuid(value: string): boolean {
   return UUID_REGEX.test(value);
 }

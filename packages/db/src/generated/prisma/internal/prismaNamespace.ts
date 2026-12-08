@@ -421,6 +421,7 @@ export const ModelName = {
   ProjectUpdate: 'ProjectUpdate',
   Cycle: 'Cycle',
   CycleOrganization: 'CycleOrganization',
+  TeamOrganization: 'TeamOrganization',
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
   IssueTemplateLabel: 'IssueTemplateLabel'
@@ -439,7 +440,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2219,6 +2220,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    TeamOrganization: {
+      payload: Prisma.$TeamOrganizationPayload<ExtArgs>
+      fields: Prisma.TeamOrganizationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TeamOrganizationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TeamOrganizationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>
+        }
+        findFirst: {
+          args: Prisma.TeamOrganizationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TeamOrganizationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>
+        }
+        findMany: {
+          args: Prisma.TeamOrganizationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>[]
+        }
+        create: {
+          args: Prisma.TeamOrganizationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>
+        }
+        createMany: {
+          args: Prisma.TeamOrganizationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TeamOrganizationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>[]
+        }
+        delete: {
+          args: Prisma.TeamOrganizationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>
+        }
+        update: {
+          args: Prisma.TeamOrganizationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>
+        }
+        deleteMany: {
+          args: Prisma.TeamOrganizationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TeamOrganizationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TeamOrganizationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>[]
+        }
+        upsert: {
+          args: Prisma.TeamOrganizationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamOrganizationPayload>
+        }
+        aggregate: {
+          args: Prisma.TeamOrganizationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTeamOrganization>
+        }
+        groupBy: {
+          args: Prisma.TeamOrganizationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TeamOrganizationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TeamOrganizationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TeamOrganizationCountAggregateOutputType> | number
+        }
+      }
+    }
     SavedView: {
       payload: Prisma.$SavedViewPayload<ExtArgs>
       fields: Prisma.SavedViewFieldRefs
@@ -2526,7 +2601,9 @@ export const TeamScalarFieldEnum = {
   cycleStartWeekday: 'cycleStartWeekday',
   cycleUpcomingCount: 'cycleUpcomingCount',
   nextCycleNumber: 'nextCycleNumber',
-  triageEnabled: 'triageEnabled'
+  triageEnabled: 'triageEnabled',
+  autoArchiveMonths: 'autoArchiveMonths',
+  autoCloseMonths: 'autoCloseMonths'
 } as const
 
 export type TeamScalarFieldEnum = (typeof TeamScalarFieldEnum)[keyof typeof TeamScalarFieldEnum]
@@ -2585,7 +2662,8 @@ export const IssueScalarFieldEnum = {
   canceledAt: 'canceledAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
-  deletedAt: 'deletedAt'
+  deletedAt: 'deletedAt',
+  archivedAt: 'archivedAt'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -2825,6 +2903,14 @@ export const CycleOrganizationScalarFieldEnum = {
 } as const
 
 export type CycleOrganizationScalarFieldEnum = (typeof CycleOrganizationScalarFieldEnum)[keyof typeof CycleOrganizationScalarFieldEnum]
+
+
+export const TeamOrganizationScalarFieldEnum = {
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type TeamOrganizationScalarFieldEnum = (typeof TeamOrganizationScalarFieldEnum)[keyof typeof TeamOrganizationScalarFieldEnum]
 
 
 export const SavedViewScalarFieldEnum = {
@@ -3280,6 +3366,7 @@ export type GlobalOmitConfig = {
   projectUpdate?: Prisma.ProjectUpdateOmit
   cycle?: Prisma.CycleOmit
   cycleOrganization?: Prisma.CycleOrganizationOmit
+  teamOrganization?: Prisma.TeamOrganizationOmit
   savedView?: Prisma.SavedViewOmit
   issueTemplate?: Prisma.IssueTemplateOmit
   issueTemplateLabel?: Prisma.IssueTemplateLabelOmit

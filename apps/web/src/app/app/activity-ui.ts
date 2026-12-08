@@ -84,6 +84,11 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
     }
     case "STATE_CHANGED": {
       const stateName = readString(after, "stateName");
+      if (readString(after, "reason") === "AUTO_CLOSE") {
+        return stateName
+          ? `${actor} zmienia status na ${stateName}, bo zadanie długo czekało w backlogu bez zmian`
+          : `${actor} anuluje zadanie, bo długo czekało w backlogu bez zmian`;
+      }
       return stateName ? `${actor} zmienia status na ${stateName}` : `${actor} zmienia status zadania`;
     }
     case "PRIORITY_CHANGED": {
@@ -206,6 +211,12 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
       }
       return `${actor} odrzuca zgłoszenie`;
     }
+    case "ARCHIVED":
+      return readString(after, "reason") === "AUTO"
+        ? `${actor} przenosi zadanie do archiwum po czasie z ustawień zespołu`
+        : `${actor} przenosi zadanie do archiwum`;
+    case "UNARCHIVED":
+      return `${actor} przywraca zadanie z archiwum`;
   }
 }
 

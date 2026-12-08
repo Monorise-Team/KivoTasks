@@ -1200,7 +1200,7 @@
         ],
         "operationId": "listIssues",
         "summary": "Lista zadań z filtrami, sortowaniem i stronicowaniem kursorowym",
-        "description": "Zwraca stronę zadań z dostępnych zespołów (`kivotasks.issues.read` lub `issues.write`) albo własnych zgłoszeń triage (`requester=me`, z redakcją pól dla zespołów bez uprawnień). Domyślnie ukrywa zadania ze statusami kategorii `TRIAGE` (chyba że podano `triage=true`, `requester=me`, `stateId` lub `stateCategory=TRIAGE`) oraz `COMPLETED`/`CANCELED` (chyba że podano `includeCompleted=true`, `stateId` lub odpowiadające `stateCategory`). Dla `triage=true` sortuje od najstarszego (`created_at ASC, id ASC`). Stronicowanie kursorowe przez `limit` (1-100) i `meta.nextCursor`.",
+        "description": "Zwraca stronę zadań z dostępnych zespołów (`kivotasks.issues.read` lub `issues.write`) albo własnych zgłoszeń triage (`requester=me`, z redakcją pól dla zespołów bez uprawnień). Domyślnie ukrywa zadania ze statusami kategorii `TRIAGE` (chyba że podano `triage=true`, `requester=me`, `stateId` lub `stateCategory=TRIAGE`) oraz `COMPLETED`/`CANCELED` (chyba że podano `includeCompleted=true`, `stateId` lub odpowiadające `stateCategory`) oraz zadania z archiwum (`archived=include` dołącza je, `archived=only` zwraca tylko je, także zamknięte). Dla `triage=true` sortuje od najstarszego (`created_at ASC, id ASC`). Stronicowanie kursorowe przez `limit` (1-100) i `meta.nextCursor`.",
         "security": [
           {
             "bearerAuth": []
@@ -1404,6 +1404,15 @@
                 "true",
                 "false"
               ]
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "required": false,
+            "description": "Zadania z archiwum: `include` dołącza je do wyników, `only` zwraca tylko je (razem z zamkniętymi i anulowanymi). Bez parametru lista pomija zadania z archiwum.",
+            "schema": {
+              "$ref": "#/components/schemas/IssueArchivedFilter"
             }
           },
           {
@@ -2016,6 +2025,119 @@
           },
           "404": {
             "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{issueId}/archive": {
+      "post": {
+        "tags": [
+          "Issues"
+        ],
+        "operationId": "archiveIssue",
+        "summary": "Przeniesienie zadania do archiwum",
+        "description": "Przenosi zadanie do archiwum (`kivotasks.issues.write` w zespole zadania) i zapisuje wpis `ARCHIVED` z `reason: \"MANUAL\"`. Zadanie w archiwum znika z list i tablic, zostaje w wyszukiwarce i jest tylko do odczytu: zmiany, komentarze, reakcje, załączniki i relacje dają `409 CONFLICT`, a usunięcie i obserwowanie działają. Zadanie już w archiwum daje `409 CONFLICT`.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "issueId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zadania (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Zadanie w archiwum w pełnym widoku zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3625,6 +3747,119 @@
         "responses": {
           "200": {
             "description": "Odrzucone zadanie w pełnym widoku zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueDetailResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{issueId}/unarchive": {
+      "post": {
+        "tags": [
+          "Issues"
+        ],
+        "operationId": "unarchiveIssue",
+        "summary": "Przywrócenie zadania z archiwum",
+        "description": "Przywraca zadanie z archiwum (`kivotasks.issues.write` w zespole zadania) i zapisuje wpis `UNARCHIVED`. Zadanie spoza archiwum daje `409 CONFLICT`.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "issueId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zadania (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Przywrócone zadanie w pełnym widoku zespołu.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5816,6 +6051,221 @@
           },
           "409": {
             "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{teamId}/archive-settings": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "operationId": "getTeamArchiveSettings",
+        "summary": "Ustawienia archiwum zespołu",
+        "description": "Zwraca, po ilu miesiącach od zamknięcia albo anulowania zadanie trafia samo do archiwum (`autoArchiveMonths`), po ilu miesiącach bez zmian zadanie z backlogu jest samo anulowane (`autoCloseMonths`, `null` = wyłączone) oraz liczbę zadań zespołu w archiwum.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bieżące ustawienia archiwum zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamArchiveSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Teams"
+        ],
+        "operationId": "updateTeamArchiveSettings",
+        "summary": "Zmiana ustawień archiwum zespołu",
+        "description": "Ustawia okresy samoczynnej archiwizacji i anulowania (`kivotasks.teams.manage`): 1, 3, 6, 9 albo 12 miesięcy, `autoCloseMonths: null` wyłącza anulowanie. Zadanie w tle (`KIVOTASKS_ARCHIVE_INTERVAL_MS`) stosuje je przy kolejnym przebiegu.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Okresy samoczynnej archiwizacji i anulowania w miesiącach.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamArchiveSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zapisane ustawienia archiwum zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamArchiveSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
             "content": {
               "application/json": {
                 "schema": {
@@ -10032,6 +10482,13 @@
           "error"
         ]
       },
+      "IssueArchivedFilter": {
+        "type": "string",
+        "enum": [
+          "include",
+          "only"
+        ]
+      },
       "IssueAttachment": {
         "type": "object",
         "properties": {
@@ -10427,6 +10884,12 @@
               "null"
             ]
           },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -10492,6 +10955,7 @@
           "startedAt",
           "completedAt",
           "canceledAt",
+          "archivedAt",
           "createdAt",
           "updatedAt",
           "description",
@@ -10618,7 +11082,9 @@
           "MILESTONE_CHANGED",
           "CYCLE_CHANGED",
           "TRIAGE_ACCEPTED",
-          "TRIAGE_DECLINED"
+          "TRIAGE_DECLINED",
+          "ARCHIVED",
+          "UNARCHIVED"
         ]
       },
       "IssueLabelSummary": {
@@ -10774,6 +11240,12 @@
               "null"
             ]
           },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -10805,6 +11277,7 @@
           "startedAt",
           "completedAt",
           "canceledAt",
+          "archivedAt",
           "createdAt",
           "updatedAt"
         ]
@@ -12366,6 +12839,63 @@
           "archivedAt"
         ]
       },
+      "TeamArchiveMonths": {
+        "type": "number",
+        "enum": [
+          1,
+          3,
+          6,
+          9,
+          12
+        ]
+      },
+      "TeamArchiveSettings": {
+        "type": "object",
+        "properties": {
+          "autoArchiveMonths": {
+            "$ref": "#/components/schemas/TeamArchiveMonths"
+          },
+          "autoCloseMonths": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamArchiveMonths"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "archivedCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "autoArchiveMonths",
+          "autoCloseMonths",
+          "archivedCount"
+        ]
+      },
+      "TeamArchiveSettingsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TeamArchiveSettings"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
       "TeamCandidate": {
         "type": "object",
         "properties": {
@@ -13103,6 +13633,28 @@
             "type": "number"
           }
         }
+      },
+      "UpdateTeamArchiveSettingsInput": {
+        "type": "object",
+        "properties": {
+          "autoArchiveMonths": {
+            "$ref": "#/components/schemas/TeamArchiveMonths"
+          },
+          "autoCloseMonths": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamArchiveMonths"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "autoArchiveMonths",
+          "autoCloseMonths"
+        ]
       },
       "UpdateTeamCycleSettingsInput": {
         "type": "object",

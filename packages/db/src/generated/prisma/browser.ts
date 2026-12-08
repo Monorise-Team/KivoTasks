@@ -148,6 +148,12 @@ export type Cycle = Prisma.CycleModel
  */
 export type CycleOrganization = Prisma.CycleOrganizationModel
 /**
+ * Model TeamOrganization
+ * Firmy, które mają zespoły w KivoTasks (etap 4b-1): tylko identyfikatory, bez danych firmowych i bez RLS.
+ * Zadanie w tle archiwum bierze z niej listę firm, a pracę dla firmy wykonuje pod jej RLS.
+ */
+export type TeamOrganization = Prisma.TeamOrganizationModel
+/**
  * Model SavedView
  * Zapisany widok listy zadań (etap 3d-1, plan `Plans/kivotasks-stage-3/plan.md`): nazwa, filtry listy, układ
  * i sortowanie. Bez zespołu to widok osobisty autora, z zespołem widok udostępniony osobom z `issues.read` w zespole.

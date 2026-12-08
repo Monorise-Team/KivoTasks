@@ -290,13 +290,15 @@ describe("schematy etapu 1a: zespoły, statusy, etykiety i zadania", () => {
 });
 
 describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
-  it("definiuje stały zestaw 6 emoji reakcji, 20 typów zdarzeń historii i 5 rodzajów wpisów skrzynki", () => {
+  it("definiuje stały zestaw 6 emoji reakcji, 22 typy zdarzeń historii i 5 rodzajów wpisów skrzynki", () => {
     expect(COMMENT_REACTION_EMOJIS).toEqual(["👍", "❤️", "🎉", "😄", "👀", "🚀"]);
     expect(CommentReactionEmoji.parse("🚀")).toBe("🚀");
     expect(() => CommentReactionEmoji.parse("🔥")).toThrow();
 
-    expect(ISSUE_EVENT_TYPES).toHaveLength(20);
+    expect(ISSUE_EVENT_TYPES).toHaveLength(22);
     expect(ISSUE_EVENT_TYPES).toContain("TRIAGE_DECLINED");
+    expect(ISSUE_EVENT_TYPES).toContain("ARCHIVED");
+    expect(ISSUE_EVENT_TYPES).toContain("UNARCHIVED");
     expect(ISSUE_EVENT_TYPES).toContain("CREATED");
     expect(ISSUE_EVENT_TYPES).toContain("DESCRIPTION_CHANGED");
     expect(ISSUE_EVENT_TYPES).toContain("RELATION_REMOVED");

@@ -104,6 +104,14 @@ Blokady przeciw wyścigom dla projektów (`project_issues:<projectId>`):
 - Archiwizacja projektu, zmiana zespołów projektu (`updateProject`) oraz usuwanie kamienia milowego (`deleteProjectMilestone`) biorą wyłączną blokadę `lockProjectIssues(tx, projectId, "EXCLUSIVE")` przed blokadą wiersza projektu, co serializuje je z przypisywaniem zadań.
 - Każda mutacja projektu, członków, kamieni i aktualizacji w `projects-store-prisma.ts` weryfikuje widoczność, uprawnienia, stan archiwizacji (i spójność zbioru zespołów z katalogiem Core) wewnątrz transakcji `withUser` po zablokowaniu wiersza projektu (`FOR UPDATE` lub `FOR SHARE`).
 
+### Migracja archiwum zadań etapu 4b-1 (`20261208160000_issue_archive`)
+
+Rozszerza `IssueEventType` o `ARCHIVED` i `UNARCHIVED`, dodaje w `teams` kolumny `auto_archive_months` (`SMALLINT NOT NULL DEFAULT 6`, CHECK `IN (1, 3, 6, 9, 12)`) i `auto_close_months` (`SMALLINT`, `NULL` albo te same wartości), w `issues` kolumnę `archived_at` z indeksem `(organization_id, team_id, archived_at)` oraz indeks częściowy `issues_auto_archive_candidates_idx` na `(team_id, COALESCE(completed_at, canceled_at))` dla zadań zamkniętych albo anulowanych spoza archiwum (spoza schematu Prisma).
+
+| Tabela               | Schemat  | RLS | Przeznaczenie                                                                                                                                                                                                                                                                                            |
+| -------------------- | -------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `team_organizations` | `public` | Nie | Identyfikatory firm, które mają zespoły (jak `cycle_organizations`, bez danych firmowych). Wpis dodaje `createTeamWithDefaultStates`; migracja uzupełnia ją z istniejących zespołów (z chwilowym `NO FORCE RLS`). Zadanie w tle archiwum bierze z niej listę firm, a pracę wykonuje pod RLS danej firmy. |
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:

@@ -23,6 +23,8 @@ import {
   type Label,
   type PaginatedResult,
   type Team,
+  type TeamArchiveMonths,
+  type TeamArchiveSettings,
   type TeamTriageSettings,
   type UpdateLabelInput,
   type UpdateWorkflowStateInput,
@@ -44,6 +46,7 @@ import {
 } from "./collaboration-helpers";
 import { getDb } from "./db";
 import {
+  assertIssueNotArchived,
   buildIssueCursorPayload,
   computeStateTimestamps,
   encodeIssueCursor,
@@ -268,6 +271,7 @@ function serializeIssueListItem(row: HydratedListRow): IssueListItem {
     startedAt: row.startedAt ? row.startedAt.toISOString() : null,
     completedAt: row.completedAt ? row.completedAt.toISOString() : null,
     canceledAt: row.canceledAt ? row.canceledAt.toISOString() : null,
+    archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -491,7 +495,7 @@ async function lockDefaultState(tx: Tx, teamId: string): Promise<LockedState | n
 }
 
 /** Domyślny status anulowania zespołu przy odrzucaniu zgłoszenia triage (najniższa pozycja, FOR SHARE). */
-async function lockDefaultCanceledState(tx: Tx, teamId: string): Promise<LockedState | null> {
+export async function lockDefaultCanceledState(tx: Tx, teamId: string): Promise<LockedState | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const rows = await tx.$queryRaw<LockedState[]>`
       SELECT "id"::text AS "id", "name", "category"::text AS "category"
@@ -548,6 +552,105 @@ async function lockActiveIssue(tx: Tx, issueId: string): Promise<{ id: string; t
     FOR SHARE OF i
   `;
   return rows[0] ?? null;
+}
+
+/**
+ * Jak `lockActiveIssue`, ale przed zmianą treści zadania (komentarze, reakcje, relacje): rzuca 409, gdy zadanie jest
+ * w archiwum. FOR SHARE koliduje z FOR UPDATE archiwizacji, więc obie operacje widzą nawzajem swój wynik.
+ */
+async function lockWritableIssue(tx: Tx, issueId: string): Promise<{ id: string; teamId: string } | null> {
+  const rows = await tx.$queryRaw<{ id: string; teamId: string; archivedAt: Date | null }[]>`
+    SELECT i."id"::text AS "id", i."team_id"::text AS "teamId", i."archived_at" AS "archivedAt"
+    FROM "public"."issues" i
+    JOIN "public"."teams" t ON t."id" = i."team_id"
+    WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
+    FOR SHARE OF i
+  `;
+  const row = rows[0];
+  if (!row) return null;
+  assertIssueNotArchived(row);
+  return { id: row.id, teamId: row.teamId };
+}
+
+/** Rzuca 409, gdy któreś z zadań (także usuniętych) jest w archiwum; blokuje je FOR SHARE w kolejności identyfikatorów. */
+async function assertIssuesNotArchived(tx: Tx, issueIds: readonly string[]): Promise<void> {
+  const rows = await tx.$queryRaw<{ archivedAt: Date | null }[]>`
+    SELECT "archived_at" AS "archivedAt"
+    FROM "public"."issues"
+    WHERE "id" = ANY(${[...issueIds]}::uuid[])
+    ORDER BY "id"
+    FOR SHARE
+  `;
+  for (const row of rows) {
+    assertIssueNotArchived(row);
+  }
+}
+
+const ARCHIVED_PARENT_MESSAGE = "Zadanie nadrzędne jest w archiwum. Przywróć je, aby dodać do niego podzadanie.";
+
+async function readTeamArchiveSettings(tx: Tx, teamId: string): Promise<TeamArchiveSettings | null> {
+  const team = await tx.team.findFirst({
+    where: { id: teamId, archivedAt: null },
+    select: { autoArchiveMonths: true, autoCloseMonths: true },
+  });
+  if (!team) return null;
+  const archivedCount = await tx.issue.count({
+    where: { teamId, deletedAt: null, archivedAt: { not: null } },
+  });
+  return {
+    // Kolumny pilnuje CHECK z dozwolonymi okresami (1, 3, 6, 9, 12)
+    autoArchiveMonths: team.autoArchiveMonths as TeamArchiveMonths,
+    autoCloseMonths: team.autoCloseMonths as TeamArchiveMonths | null,
+    archivedCount,
+  };
+}
+
+/**
+ * Ręczna archiwizacja albo przywrócenie zadania pod blokadą FOR UPDATE (serializuje z edycją, komentarzami
+ * i usunięciem). Zapisuje wpis `ARCHIVED` z `reason: "MANUAL"` albo `UNARCHIVED`; drugi raz to samo daje 409.
+ */
+async function setIssueArchived(
+  actor: Actor,
+  issueId: string,
+  readableTeamIds: TeamFilterScope,
+  archive: boolean,
+): Promise<IssueDetail | null> {
+  return withUser(getDb(), actor, async (tx) => {
+    const rows = await tx.$queryRaw<{ id: string; teamId: string; archivedAt: Date | null }[]>`
+      SELECT i."id"::text AS "id", i."team_id"::text AS "teamId", i."archived_at" AS "archivedAt"
+      FROM "public"."issues" i
+      JOIN "public"."teams" t ON t."id" = i."team_id"
+      WHERE i."id" = ${issueId}::uuid AND i."deleted_at" IS NULL AND t."archived_at" IS NULL
+      FOR UPDATE OF i
+    `;
+    const locked = rows[0];
+    if (!locked) return null;
+    if (archive && locked.archivedAt !== null) {
+      throw new ApiFailure(409, "CONFLICT", "Zadanie jest już w archiwum");
+    }
+    if (!archive && locked.archivedAt === null) {
+      throw new ApiFailure(409, "CONFLICT", "Zadanie nie jest w archiwum");
+    }
+
+    const now = new Date();
+    await tx.issue.update({
+      where: { id: issueId },
+      data: { archivedAt: archive ? now : null, updatedAt: now },
+    });
+    await insertIssueEvents(tx, [
+      {
+        organizationId: actor.organizationId,
+        teamId: locked.teamId,
+        issueId,
+        actorAccountId: actor.accountId,
+        type: archive ? "ARCHIVED" : "UNARCHIVED",
+        before: archive ? null : { archivedAt: locked.archivedAt!.toISOString() },
+        after: archive ? { reason: "MANUAL" } : null,
+        createdAt: now,
+      },
+    ]);
+    return hydrateIssueDetail(tx, issueId, readableTeamIds, actor.accountId);
+  });
 }
 
 function computeNextProjectAndMilestone(
@@ -717,7 +820,7 @@ async function validateIssueCycle(
 
 // ── Wspólne pomocniki zapisu historii, obserwujących, komentarzy i skrzynki ─
 
-interface PendingIssueEventRow {
+export interface PendingIssueEventRow {
   organizationId: string;
   teamId: string;
   issueId: string;
@@ -728,7 +831,7 @@ interface PendingIssueEventRow {
   createdAt: Date;
 }
 
-async function insertIssueEvents(tx: Tx, events: readonly PendingIssueEventRow[]): Promise<void> {
+export async function insertIssueEvents(tx: Tx, events: readonly PendingIssueEventRow[]): Promise<void> {
   if (events.length === 0) return;
 
   const ids: string[] = [];
@@ -1136,6 +1239,7 @@ async function applyIssueUpdate(
       },
     });
     if (!existing) return null;
+    assertIssueNotArchived(existing);
 
     if (mode === "triage_accept" && existing.state.category !== "TRIAGE") {
       throw new ApiFailure(409, "CONFLICT", "Zgłoszenie zostało już rozpatrzone");
@@ -1207,12 +1311,15 @@ async function applyIssueUpdate(
         }
         const parent = await tx.issue.findFirst({
           where: { id: input.parentId, teamId: existing.teamId, deletedAt: null },
-          select: { id: true, number: true, team: { select: { key: true } } },
+          select: { id: true, number: true, archivedAt: true, team: { select: { key: true } } },
         });
         if (!parent) {
           throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
             { field: "parentId", message: "Zadanie nadrzędne musi istnieć w tym samym zespole" },
           ]);
+        }
+        if (parent.archivedAt !== null && parent.id !== existing.parentId) {
+          throw new ApiFailure(409, "CONFLICT", ARCHIVED_PARENT_MESSAGE);
         }
         const createsCycle = await wouldCreateParentCycle(issueId, input.parentId, async (id) => {
           const row = await tx.issue.findFirst({
@@ -1538,6 +1645,12 @@ export const prismaIssuesStore: IssuesStore = {
             position: state.position,
           })),
         });
+        // Lista firm dla zadania w tle archiwum (tabela bez RLS, tylko identyfikator firmy)
+        await tx.$executeRaw`
+          INSERT INTO "public"."team_organizations" ("organization_id", "created_at")
+          VALUES (${actor.organizationId}::uuid, ${team.createdAt})
+          ON CONFLICT ("organization_id") DO NOTHING
+        `;
         return team;
       });
       return serializeTeam(created);
@@ -1586,6 +1699,27 @@ export const prismaIssuesStore: IssuesStore = {
           data: { name: update.name },
         });
       }
+    });
+  },
+
+  // ── Archiwum zadań (etap 4b-1) ─────────────────────────────────────────────
+
+  async getTeamArchiveSettings(actor, teamId): Promise<TeamArchiveSettings | null> {
+    return withUser(getDb(), actor, (tx) => readTeamArchiveSettings(tx, teamId));
+  },
+
+  async updateTeamArchiveSettings(actor, teamId, input): Promise<TeamArchiveSettings | null> {
+    return withUser(getDb(), actor, async (tx) => {
+      const updated = await tx.team.updateMany({
+        where: { id: teamId, archivedAt: null },
+        data: {
+          autoArchiveMonths: input.autoArchiveMonths,
+          autoCloseMonths: input.autoCloseMonths,
+          updatedAt: new Date(),
+        },
+      });
+      if (updated.count === 0) return null;
+      return readTeamArchiveSettings(tx, teamId);
     });
   },
 
@@ -1962,10 +2096,12 @@ export const prismaIssuesStore: IssuesStore = {
           startedAt: true,
           completedAt: true,
           canceledAt: true,
+          archivedAt: true,
           state: { select: { id: true, name: true, category: true } },
         },
       });
       if (!existing) return null;
+      assertIssueNotArchived(existing);
 
       if (existing.state.category !== "TRIAGE") {
         throw new ApiFailure(409, "CONFLICT", "Zgłoszenie zostało już rozpatrzone");
@@ -2397,8 +2533,15 @@ export const prismaIssuesStore: IssuesStore = {
       } else if (!isRequesterMode && !params.stateId && params.stateCategory !== "TRIAGE") {
         conditions.push(Prisma.sql`s."category" <> 'TRIAGE'::"public"."WorkflowStateCategory"`);
       }
+      // Archiwum (etap 4b-1): domyślnie bez zadań z archiwum; `only` pokazuje je wszystkie, także zamknięte
+      if (params.archived === "only") {
+        conditions.push(Prisma.sql`i."archived_at" IS NOT NULL`);
+      } else if (params.archived !== "include") {
+        conditions.push(Prisma.sql`i."archived_at" IS NULL`);
+      }
       if (
         !params.includeCompleted &&
+        params.archived !== "only" &&
         !params.stateId &&
         params.stateCategory !== "COMPLETED" &&
         params.stateCategory !== "CANCELED"
@@ -2539,12 +2682,15 @@ export const prismaIssuesStore: IssuesStore = {
         await lockTeamIssueHierarchy(tx, input.teamId);
         const parent = await tx.issue.findFirst({
           where: { id: input.parentId, teamId: input.teamId, deletedAt: null },
-          select: { id: true },
+          select: { id: true, archivedAt: true },
         });
         if (!parent) {
           throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
             { field: "parentId", message: "Zadanie nadrzędne musi istnieć w tym samym zespole" },
           ]);
+        }
+        if (parent.archivedAt !== null) {
+          throw new ApiFailure(409, "CONFLICT", ARCHIVED_PARENT_MESSAGE);
         }
       }
 
@@ -2694,6 +2840,7 @@ export const prismaIssuesStore: IssuesStore = {
           teamId: true,
           assigneeAccountId: true,
           requesterAccountId: true,
+          archivedAt: true,
           team: { select: { name: true } },
         },
       }),
@@ -2705,6 +2852,7 @@ export const prismaIssuesStore: IssuesStore = {
           teamName: row.team.name,
           assigneeAccountId: row.assigneeAccountId,
           requesterAccountId: row.requesterAccountId,
+          archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
         }
       : null;
   },
@@ -2738,6 +2886,14 @@ export const prismaIssuesStore: IssuesStore = {
     readableTeamIds: TeamFilterScope,
   ): Promise<UpdateIssueStoreResult | null> {
     return applyIssueUpdate(actor, issueId, input, readableTeamIds, "update");
+  },
+
+  async archiveIssue(actor, issueId, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null> {
+    return setIssueArchived(actor, issueId, readableTeamIds, true);
+  },
+
+  async unarchiveIssue(actor, issueId, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null> {
+    return setIssueArchived(actor, issueId, readableTeamIds, false);
   },
 
   async softDeleteIssue(actor, issueId) {
@@ -2808,8 +2964,8 @@ export const prismaIssuesStore: IssuesStore = {
     try {
       return await withUser(getDb(), actor, async (tx) => {
         // Oba zadania muszą nadal istnieć: blokada FOR SHARE czeka na równoległe usunięcie i widzi jego wynik
-        const source = await lockActiveIssue(tx, input.storedIssueId);
-        const target = await lockActiveIssue(tx, input.storedRelatedIssueId);
+        const source = await lockWritableIssue(tx, input.storedIssueId);
+        const target = await lockWritableIssue(tx, input.storedRelatedIssueId);
         if (!source || !target) {
           throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
         }
@@ -2944,6 +3100,7 @@ export const prismaIssuesStore: IssuesStore = {
         },
       });
       if (!existing) return false;
+      await assertIssuesNotArchived(tx, [existing.issue.id, existing.relatedIssue.id]);
       const deleted = await tx.issueRelation.deleteMany({ where: { id: relationId } });
       if (deleted.count === 0) return false;
 
@@ -3124,7 +3281,7 @@ export const prismaIssuesStore: IssuesStore = {
 
   async createIssueComment(actor, input) {
     return withUser(getDb(), actor, async (tx) => {
-      const activeIssue = await lockActiveIssue(tx, input.issueId);
+      const activeIssue = await lockWritableIssue(tx, input.issueId);
       if (!activeIssue || activeIssue.teamId !== input.teamId) {
         throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
       }
@@ -3209,6 +3366,7 @@ export const prismaIssuesStore: IssuesStore = {
 
   async updateIssueComment(actor, input) {
     return withUser(getDb(), actor, async (tx) => {
+      if (!(await lockWritableIssue(tx, input.issueId))) return null;
       const existingRows = await tx.$queryRaw<RawCommentRow[]>`
         SELECT c."id"::text AS "id",
                c."organization_id"::text AS "organizationId",
@@ -3308,6 +3466,7 @@ export const prismaIssuesStore: IssuesStore = {
 
   async softDeleteIssueComment(actor, issueId, commentId) {
     return withUser(getDb(), actor, async (tx) => {
+      if (!(await lockWritableIssue(tx, issueId))) return false;
       const now = new Date();
       const updated = await tx.$executeRaw`
         UPDATE "public"."issue_comments"
@@ -3323,6 +3482,7 @@ export const prismaIssuesStore: IssuesStore = {
 
   async addCommentReaction(actor, input): Promise<CommentReactionsResult | null> {
     return withUser(getDb(), actor, async (tx) => {
+      if (!(await lockWritableIssue(tx, input.issueId))) return null;
       const exists = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id"::text AS "id"
         FROM "public"."issue_comments"
@@ -3358,6 +3518,7 @@ export const prismaIssuesStore: IssuesStore = {
 
   async removeCommentReaction(actor, input): Promise<boolean> {
     return withUser(getDb(), actor, async (tx) => {
+      if (!(await lockWritableIssue(tx, input.issueId))) return false;
       const exists = await tx.$queryRaw<{ id: string }[]>`
         SELECT "id"::text AS "id"
         FROM "public"."issue_comments"
@@ -3873,8 +4034,8 @@ export const prismaIssuesStore: IssuesStore = {
   async createIssueAttachment(actor, input: CreateIssueAttachmentStoreInput): Promise<AttachmentRecord> {
     return withUser(getDb(), actor, async (tx) => {
       // 1. Blokada wiersza zadania FOR UPDATE (zadanie nadal istnieje i nie jest usunięte)
-      const issueRows = await tx.$queryRaw<{ id: string; teamId: string }[]>`
-        SELECT i."id"::text AS "id", i."team_id"::text AS "teamId"
+      const issueRows = await tx.$queryRaw<{ id: string; teamId: string; archivedAt: Date | null }[]>`
+        SELECT i."id"::text AS "id", i."team_id"::text AS "teamId", i."archived_at" AS "archivedAt"
         FROM "public"."issues" i
         JOIN "public"."teams" t ON t."id" = i."team_id"
         WHERE i."id" = ${input.issueId}::uuid
@@ -3886,6 +4047,7 @@ export const prismaIssuesStore: IssuesStore = {
       if (!lockedIssue || lockedIssue.teamId !== input.teamId) {
         throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
       }
+      assertIssueNotArchived(lockedIssue);
 
       // 2. Blokada doradcza na firmę serializuje sprawdzenie limitu miejsca przy równoległych uploadach
       await tx.$executeRaw`
@@ -4037,8 +4199,8 @@ export const prismaIssuesStore: IssuesStore = {
     return withUser(getDb(), actor, async (tx) => {
       // Kolejność blokad zawsze issues -> issue_attachments (jak w createIssueAttachment i softDeleteIssue),
       // aby uniknąć zakleszczenia z miękkim usunięciem zadania i blokadą KEY SHARE przy wpisie do issue_events.
-      const lockedIssues = await tx.$queryRaw<{ id: string }[]>`
-        SELECT i."id"::text AS "id"
+      const lockedIssues = await tx.$queryRaw<{ id: string; archivedAt: Date | null }[]>`
+        SELECT i."id"::text AS "id", i."archived_at" AS "archivedAt"
         FROM "public"."issues" i
         JOIN "public"."teams" t ON t."id" = i."team_id"
         WHERE i."id" = (
@@ -4053,6 +4215,7 @@ export const prismaIssuesStore: IssuesStore = {
       `;
       const lockedIssue = lockedIssues[0];
       if (!lockedIssue) return null;
+      assertIssueNotArchived(lockedIssue);
 
       const now = new Date();
       const updatedRows = await tx.$queryRaw<

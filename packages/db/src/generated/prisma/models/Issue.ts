@@ -65,6 +65,7 @@ export type IssueMinAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   deletedAt: Date | null
+  archivedAt: Date | null
 }
 
 export type IssueMaxAggregateOutputType = {
@@ -92,6 +93,7 @@ export type IssueMaxAggregateOutputType = {
   createdAt: Date | null
   updatedAt: Date | null
   deletedAt: Date | null
+  archivedAt: Date | null
 }
 
 export type IssueCountAggregateOutputType = {
@@ -119,6 +121,7 @@ export type IssueCountAggregateOutputType = {
   createdAt: number
   updatedAt: number
   deletedAt: number
+  archivedAt: number
   _all: number
 }
 
@@ -162,6 +165,7 @@ export type IssueMinAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   deletedAt?: true
+  archivedAt?: true
 }
 
 export type IssueMaxAggregateInputType = {
@@ -189,6 +193,7 @@ export type IssueMaxAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   deletedAt?: true
+  archivedAt?: true
 }
 
 export type IssueCountAggregateInputType = {
@@ -216,6 +221,7 @@ export type IssueCountAggregateInputType = {
   createdAt?: true
   updatedAt?: true
   deletedAt?: true
+  archivedAt?: true
   _all?: true
 }
 
@@ -330,6 +336,7 @@ export type IssueGroupByOutputType = {
   createdAt: Date
   updatedAt: Date
   deletedAt: Date | null
+  archivedAt: Date | null
   _count: IssueCountAggregateOutputType | null
   _avg: IssueAvgAggregateOutputType | null
   _sum: IssueSumAggregateOutputType | null
@@ -380,6 +387,7 @@ export type IssueWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
+  archivedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   state?: Prisma.XOR<Prisma.WorkflowStateScalarRelationFilter, Prisma.WorkflowStateWhereInput>
   parent?: Prisma.XOR<Prisma.IssueNullableScalarRelationFilter, Prisma.IssueWhereInput> | null
@@ -422,6 +430,7 @@ export type IssueOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   team?: Prisma.TeamOrderByWithRelationInput
   state?: Prisma.WorkflowStateOrderByWithRelationInput
   parent?: Prisma.IssueOrderByWithRelationInput
@@ -470,6 +479,7 @@ export type IssueWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
+  archivedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   state?: Prisma.XOR<Prisma.WorkflowStateScalarRelationFilter, Prisma.WorkflowStateWhereInput>
   parent?: Prisma.XOR<Prisma.IssueNullableScalarRelationFilter, Prisma.IssueWhereInput> | null
@@ -512,6 +522,7 @@ export type IssueOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.IssueCountOrderByAggregateInput
   _avg?: Prisma.IssueAvgOrderByAggregateInput
   _max?: Prisma.IssueMaxOrderByAggregateInput
@@ -547,6 +558,7 @@ export type IssueScalarWhereWithAggregatesInput = {
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Issue"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Issue"> | Date | string
   deletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Issue"> | Date | string | null
+  archivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Issue"> | Date | string | null
 }
 
 export type IssueCreateInput = {
@@ -567,6 +579,7 @@ export type IssueCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -609,6 +622,7 @@ export type IssueUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -638,6 +652,7 @@ export type IssueUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -680,6 +695,7 @@ export type IssueUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -716,6 +732,7 @@ export type IssueCreateManyInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
 }
 
 export type IssueUpdateManyMutationInput = {
@@ -736,6 +753,7 @@ export type IssueUpdateManyMutationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type IssueUncheckedUpdateManyInput = {
@@ -763,6 +781,7 @@ export type IssueUncheckedUpdateManyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type IssueListRelationFilter = {
@@ -821,6 +840,7 @@ export type IssueCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrder
 }
 
 export type IssueAvgOrderByAggregateInput = {
@@ -855,6 +875,7 @@ export type IssueMaxOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrder
 }
 
 export type IssueMinOrderByAggregateInput = {
@@ -882,6 +903,7 @@ export type IssueMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   deletedAt?: Prisma.SortOrder
+  archivedAt?: Prisma.SortOrder
 }
 
 export type IssueSumOrderByAggregateInput = {
@@ -1002,14 +1024,6 @@ export type IssueUncheckedCreateNestedManyWithoutParentInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
-}
-
-export type NullableIntFieldUpdateOperationsInput = {
-  set?: number | null
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
 }
 
 export type FloatFieldUpdateOperationsInput = {
@@ -1314,6 +1328,7 @@ export type IssueCreateWithoutTeamInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
@@ -1353,6 +1368,7 @@ export type IssueUncheckedCreateWithoutTeamInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -1418,6 +1434,7 @@ export type IssueScalarWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Issue"> | Date | string
   deletedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
+  archivedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
 }
 
 export type IssueCreateWithoutStateInput = {
@@ -1438,6 +1455,7 @@ export type IssueCreateWithoutStateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
@@ -1476,6 +1494,7 @@ export type IssueUncheckedCreateWithoutStateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -1531,6 +1550,7 @@ export type IssueCreateWithoutChildrenInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -1572,6 +1592,7 @@ export type IssueUncheckedCreateWithoutChildrenInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
   incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
@@ -1605,6 +1626,7 @@ export type IssueCreateWithoutParentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
@@ -1643,6 +1665,7 @@ export type IssueUncheckedCreateWithoutParentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -1693,6 +1716,7 @@ export type IssueUpdateWithoutChildrenInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -1734,6 +1758,7 @@ export type IssueUncheckedUpdateWithoutChildrenInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
   incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
@@ -1778,6 +1803,7 @@ export type IssueCreateWithoutIssueLabelsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -1819,6 +1845,7 @@ export type IssueUncheckedCreateWithoutIssueLabelsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
   incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
@@ -1863,6 +1890,7 @@ export type IssueUpdateWithoutIssueLabelsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -1904,6 +1932,7 @@ export type IssueUncheckedUpdateWithoutIssueLabelsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
   incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
@@ -1932,6 +1961,7 @@ export type IssueCreateWithoutOutgoingRelationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -1973,6 +2003,7 @@ export type IssueUncheckedCreateWithoutOutgoingRelationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
@@ -2006,6 +2037,7 @@ export type IssueCreateWithoutIncomingRelationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2047,6 +2079,7 @@ export type IssueUncheckedCreateWithoutIncomingRelationsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2091,6 +2124,7 @@ export type IssueUpdateWithoutOutgoingRelationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2132,6 +2166,7 @@ export type IssueUncheckedUpdateWithoutOutgoingRelationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
@@ -2171,6 +2206,7 @@ export type IssueUpdateWithoutIncomingRelationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2212,6 +2248,7 @@ export type IssueUncheckedUpdateWithoutIncomingRelationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2240,6 +2277,7 @@ export type IssueCreateWithoutCommentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2281,6 +2319,7 @@ export type IssueUncheckedCreateWithoutCommentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2325,6 +2364,7 @@ export type IssueUpdateWithoutCommentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2366,6 +2406,7 @@ export type IssueUncheckedUpdateWithoutCommentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2394,6 +2435,7 @@ export type IssueCreateWithoutEventsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2435,6 +2477,7 @@ export type IssueUncheckedCreateWithoutEventsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2479,6 +2522,7 @@ export type IssueUpdateWithoutEventsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2520,6 +2564,7 @@ export type IssueUncheckedUpdateWithoutEventsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2548,6 +2593,7 @@ export type IssueCreateWithoutAttachmentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2589,6 +2635,7 @@ export type IssueUncheckedCreateWithoutAttachmentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2633,6 +2680,7 @@ export type IssueUpdateWithoutAttachmentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2674,6 +2722,7 @@ export type IssueUncheckedUpdateWithoutAttachmentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2702,6 +2751,7 @@ export type IssueCreateWithoutSubscribersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2743,6 +2793,7 @@ export type IssueUncheckedCreateWithoutSubscribersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2787,6 +2838,7 @@ export type IssueUpdateWithoutSubscribersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2828,6 +2880,7 @@ export type IssueUncheckedUpdateWithoutSubscribersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2856,6 +2909,7 @@ export type IssueCreateWithoutInboxItemsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2897,6 +2951,7 @@ export type IssueUncheckedCreateWithoutInboxItemsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2941,6 +2996,7 @@ export type IssueUpdateWithoutInboxItemsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2982,6 +3038,7 @@ export type IssueUncheckedUpdateWithoutInboxItemsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3010,6 +3067,7 @@ export type IssueCreateWithoutProjectInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3049,6 +3107,7 @@ export type IssueUncheckedCreateWithoutProjectInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3104,6 +3163,7 @@ export type IssueCreateWithoutProjectMilestoneInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3142,6 +3202,7 @@ export type IssueUncheckedCreateWithoutProjectMilestoneInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3197,6 +3258,7 @@ export type IssueCreateWithoutCycleInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3235,6 +3297,7 @@ export type IssueUncheckedCreateWithoutCycleInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3295,6 +3358,7 @@ export type IssueCreateManyTeamInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
 }
 
 export type IssueUpdateWithoutTeamInput = {
@@ -3315,6 +3379,7 @@ export type IssueUpdateWithoutTeamInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
@@ -3354,6 +3419,7 @@ export type IssueUncheckedUpdateWithoutTeamInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3388,6 +3454,7 @@ export type IssueUncheckedUpdateManyWithoutTeamInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type IssueCreateManyStateInput = {
@@ -3412,6 +3479,7 @@ export type IssueCreateManyStateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
 }
 
 export type IssueUpdateWithoutStateInput = {
@@ -3432,6 +3500,7 @@ export type IssueUpdateWithoutStateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
@@ -3470,6 +3539,7 @@ export type IssueUncheckedUpdateWithoutStateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3503,6 +3573,7 @@ export type IssueUncheckedUpdateManyWithoutStateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type IssueCreateManyParentInput = {
@@ -3527,6 +3598,7 @@ export type IssueCreateManyParentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
 }
 
 export type IssueUpdateWithoutParentInput = {
@@ -3547,6 +3619,7 @@ export type IssueUpdateWithoutParentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
@@ -3585,6 +3658,7 @@ export type IssueUncheckedUpdateWithoutParentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3618,6 +3692,7 @@ export type IssueUncheckedUpdateManyWithoutParentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type IssueCreateManyProjectInput = {
@@ -3643,6 +3718,7 @@ export type IssueCreateManyProjectInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
 }
 
 export type IssueUpdateWithoutProjectInput = {
@@ -3663,6 +3739,7 @@ export type IssueUpdateWithoutProjectInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -3702,6 +3779,7 @@ export type IssueUncheckedUpdateWithoutProjectInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3736,6 +3814,7 @@ export type IssueUncheckedUpdateManyWithoutProjectInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type IssueCreateManyProjectMilestoneInput = {
@@ -3760,6 +3839,7 @@ export type IssueCreateManyProjectMilestoneInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
 }
 
 export type IssueUpdateWithoutProjectMilestoneInput = {
@@ -3780,6 +3860,7 @@ export type IssueUpdateWithoutProjectMilestoneInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -3818,6 +3899,7 @@ export type IssueUncheckedUpdateWithoutProjectMilestoneInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3851,6 +3933,7 @@ export type IssueUncheckedUpdateManyWithoutProjectMilestoneInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type IssueCreateManyCycleInput = {
@@ -3875,6 +3958,7 @@ export type IssueCreateManyCycleInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
 }
 
 export type IssueUpdateWithoutCycleInput = {
@@ -3895,6 +3979,7 @@ export type IssueUpdateWithoutCycleInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -3933,6 +4018,7 @@ export type IssueUncheckedUpdateWithoutCycleInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3966,6 +4052,7 @@ export type IssueUncheckedUpdateManyWithoutCycleInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -4096,6 +4183,7 @@ export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
+  archivedAt?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
   parent?: boolean | Prisma.Issue$parentArgs<ExtArgs>
@@ -4139,6 +4227,7 @@ export type IssueSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
+  archivedAt?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
   parent?: boolean | Prisma.Issue$parentArgs<ExtArgs>
@@ -4172,6 +4261,7 @@ export type IssueSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
+  archivedAt?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
   parent?: boolean | Prisma.Issue$parentArgs<ExtArgs>
@@ -4205,9 +4295,10 @@ export type IssueSelectScalar = {
   createdAt?: boolean
   updatedAt?: boolean
   deletedAt?: boolean
+  archivedAt?: boolean
 }
 
-export type IssueOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "teamId" | "number" | "title" | "description" | "stateId" | "priority" | "assigneeAccountId" | "creatorAccountId" | "dueDate" | "estimate" | "parentId" | "projectId" | "projectMilestoneId" | "cycleId" | "requesterAccountId" | "sortOrder" | "startedAt" | "completedAt" | "canceledAt" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["issue"]>
+export type IssueOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "teamId" | "number" | "title" | "description" | "stateId" | "priority" | "assigneeAccountId" | "creatorAccountId" | "dueDate" | "estimate" | "parentId" | "projectId" | "projectMilestoneId" | "cycleId" | "requesterAccountId" | "sortOrder" | "startedAt" | "completedAt" | "canceledAt" | "createdAt" | "updatedAt" | "deletedAt" | "archivedAt", ExtArgs["result"]["issue"]>
 export type IssueInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
@@ -4309,6 +4400,10 @@ export type $IssuePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     createdAt: Date
     updatedAt: Date
     deletedAt: Date | null
+    /**
+     * Zadanie w archiwum (etap 4b-1): znika z list i tablic, zostaje w wyszukiwarce i jest tylko do odczytu do przywrócenia.
+     */
+    archivedAt: Date | null
   }, ExtArgs["result"]["issue"]>
   composites: {}
 }
@@ -4771,6 +4866,7 @@ export interface IssueFieldRefs {
   readonly createdAt: Prisma.FieldRef<"Issue", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Issue", 'DateTime'>
   readonly deletedAt: Prisma.FieldRef<"Issue", 'DateTime'>
+  readonly archivedAt: Prisma.FieldRef<"Issue", 'DateTime'>
 }
     
 
