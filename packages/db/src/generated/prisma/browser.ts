@@ -171,3 +171,15 @@ export type IssueTemplate = Prisma.IssueTemplateModel
  * Etykieta szablonu zadania; złożone klucze obce pilnują, że etykieta należy do zespołu szablonu.
  */
 export type IssueTemplateLabel = Prisma.IssueTemplateLabelModel
+/**
+ * Model Initiative
+ * Inicjatywa (etap 4c, plan `Plans/kivotasks-stage-4/plan.md`): łączy projekty firmy wokół jednego celu, np. „Otwarcie
+ * oddziału w Gdańsku”. Zakłada i zmienia ją `projects.manage` w zakresie całej firmy; inne osoby widzą w niej tylko
+ * projekty, które mogą czytać.
+ */
+export type Initiative = Prisma.InitiativeModel
+/**
+ * Model InitiativeProject
+ * Projekt w inicjatywie; projekt może należeć do kilku inicjatyw (jak w Linear).
+ */
+export type InitiativeProject = Prisma.InitiativeProjectModel

@@ -79,6 +79,15 @@ export const ProjectHealth = {
 export type ProjectHealth = (typeof ProjectHealth)[keyof typeof ProjectHealth]
 
 
+export const InitiativeStatus = {
+  PLANNED: 'PLANNED',
+  ACTIVE: 'ACTIVE',
+  COMPLETED: 'COMPLETED'
+} as const
+
+export type InitiativeStatus = (typeof InitiativeStatus)[keyof typeof InitiativeStatus]
+
+
 export const InboxItemKind = {
   ASSIGNED: 'ASSIGNED',
   MENTIONED: 'MENTIONED',

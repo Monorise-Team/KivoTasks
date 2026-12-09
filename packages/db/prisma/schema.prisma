@@ -91,6 +91,15 @@ enum ProjectHealth {
   @@schema("public")
 }
 
+/// Status inicjatywy (etap 4c): planowana, aktywna albo zakończona.
+enum InitiativeStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+
+  @@schema("public")
+}
+
 enum InboxItemKind {
   ASSIGNED
   MENTIONED
@@ -517,29 +526,30 @@ model EmployeeAbsence {
 /// Projekt ponad zespołami (etap 3a, ADR-0103): osoba prowadząca, członkowie, status, daty, kamienie milowe i aktualizacje.
 /// Projektów się nie usuwa, tylko archiwizuje (`archived_at`); zadania zachowują powiązanie.
 model Project {
-  id               String             @id @db.Uuid
-  organizationId   String             @map("organization_id") @db.Uuid
+  id               String              @id @db.Uuid
+  organizationId   String              @map("organization_id") @db.Uuid
   name             String
   description      String?
   color            String
-  status           ProjectStatus      @default(PLANNED)
-  leadAccountId    String?            @map("lead_account_id") @db.Uuid
-  startDate        DateTime?          @map("start_date") @db.Date
-  targetDate       DateTime?          @map("target_date") @db.Date
-  sortOrder        Float              @default(0) @map("sort_order")
-  creatorAccountId String             @map("creator_account_id") @db.Uuid
-  startedAt        DateTime?          @map("started_at") @db.Timestamptz(3)
-  completedAt      DateTime?          @map("completed_at") @db.Timestamptz(3)
-  canceledAt       DateTime?          @map("canceled_at") @db.Timestamptz(3)
-  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  archivedAt       DateTime?          @map("archived_at") @db.Timestamptz(3)
+  status           ProjectStatus       @default(PLANNED)
+  leadAccountId    String?             @map("lead_account_id") @db.Uuid
+  startDate        DateTime?           @map("start_date") @db.Date
+  targetDate       DateTime?           @map("target_date") @db.Date
+  sortOrder        Float               @default(0) @map("sort_order")
+  creatorAccountId String              @map("creator_account_id") @db.Uuid
+  startedAt        DateTime?           @map("started_at") @db.Timestamptz(3)
+  completedAt      DateTime?           @map("completed_at") @db.Timestamptz(3)
+  canceledAt       DateTime?           @map("canceled_at") @db.Timestamptz(3)
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt       DateTime?           @map("archived_at") @db.Timestamptz(3)
   teams            ProjectTeam[]
   members          ProjectMember[]
   milestones       ProjectMilestone[]
   updates          ProjectUpdate[]
   issues           Issue[]
   issueTemplates   IssueTemplate[]
+  initiatives      InitiativeProject[]
 
   @@unique([organizationId, id])
   @@index([organizationId, archivedAt, sortOrder])
@@ -749,5 +759,48 @@ model IssueTemplateLabel {
   @@id([templateId, labelId])
   @@index([organizationId, teamId, labelId])
   @@map("issue_template_labels")
+  @@schema("public")
+}
+
+/// Inicjatywa (etap 4c, plan `Plans/kivotasks-stage-4/plan.md`): łączy projekty firmy wokół jednego celu, np. „Otwarcie
+/// oddziału w Gdańsku”. Zakłada i zmienia ją `projects.manage` w zakresie całej firmy; inne osoby widzą w niej tylko
+/// projekty, które mogą czytać.
+model Initiative {
+  id               String              @id @db.Uuid
+  organizationId   String              @map("organization_id") @db.Uuid
+  /// Nazwa (1-80 znaków).
+  name             String
+  /// Opis w Markdown (do 10 000 znaków).
+  description      String?
+  status           InitiativeStatus    @default(PLANNED)
+  /// Właściciel inicjatywy (konto z MonoriseCore).
+  ownerAccountId   String?             @map("owner_account_id") @db.Uuid
+  targetDate       DateTime?           @map("target_date") @db.Date
+  sortOrder        Float               @default(0) @map("sort_order")
+  creatorAccountId String              @map("creator_account_id") @db.Uuid
+  createdAt        DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt       DateTime?           @map("archived_at") @db.Timestamptz(3)
+  projects         InitiativeProject[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, archivedAt, sortOrder])
+  @@map("initiatives")
+  @@schema("public")
+}
+
+/// Projekt w inicjatywie; projekt może należeć do kilku inicjatyw (jak w Linear).
+model InitiativeProject {
+  organizationId String     @map("organization_id") @db.Uuid
+  initiativeId   String     @map("initiative_id") @db.Uuid
+  projectId      String     @map("project_id") @db.Uuid
+  sortOrder      Float      @default(0) @map("sort_order")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  initiative     Initiative @relation(fields: [organizationId, initiativeId], references: [organizationId, id], onDelete: Cascade)
+  project        Project    @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([initiativeId, projectId])
+  @@index([organizationId, projectId])
+  @@map("initiative_projects")
   @@schema("public")
 }
