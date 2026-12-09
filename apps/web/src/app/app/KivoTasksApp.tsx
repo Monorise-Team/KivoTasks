@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import {
   AUTH_ERROR_MESSAGES,
   canCreateTeams,
+  canManageInitiatives,
   canManageProjects,
   canManageTeam,
   canReadIssues,
@@ -124,6 +125,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [activeCycleCreateDefaults, setActiveCycleCreateDefaults] = useState<ActiveCycleCreateDefaults | null>(null);
   const [issuesRevision, setIssuesRevision] = useState(0);
   const [projectsRevision, setProjectsRevision] = useState(0);
+  const [initiativesRevision, setInitiativesRevision] = useState(0);
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
   const [todayYmd, setTodayYmd] = useState("");
   const [companyDaysOffByDate, setCompanyDaysOffByDate] = useState<Map<string, CompanyDayOff>>(() => new Map());
@@ -252,6 +254,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       }
       setIssuesRevision((prev) => prev + 1);
       setProjectsRevision((prev) => prev + 1);
+      setInitiativesRevision((prev) => prev + 1);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setMe(null);
@@ -404,6 +407,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     setProjectsRevision((prev) => prev + 1);
   }, []);
 
+  const bumpInitiativesRevision = useCallback(() => {
+    setInitiativesRevision((prev) => prev + 1);
+  }, []);
+
   const dismissActionError = useCallback(() => {
     setActionError(null);
   }, []);
@@ -433,6 +440,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       capabilityOverrides,
       issuesRevision,
       projectsRevision,
+      initiativesRevision,
       inboxUnreadCount,
       todayYmd,
       companyDaysOffByDate,
@@ -443,6 +451,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       canManageTeamById: (teamId) => canManageTeam(me.capabilities, teamId, capabilityOverrides),
       canCreateTeam: canCreateTeams(me.capabilities),
       canManageProjects: canManageProjects(me.capabilities),
+      canManageInitiatives: canManageInitiatives(me.capabilities),
       markTeamWriteDenied,
       markTeamManageDenied,
       reloadTeams: loadTeams,
@@ -458,6 +467,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       registerSearchFocus,
       bumpIssuesRevision,
       bumpProjectsRevision,
+      bumpInitiativesRevision,
       refreshInboxUnreadCount,
       setInboxUnreadCount,
       refreshSession,
@@ -479,6 +489,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     capabilityOverrides,
     issuesRevision,
     projectsRevision,
+    initiativesRevision,
     inboxUnreadCount,
     todayYmd,
     companyDaysOffByDate,
@@ -496,6 +507,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     registerSearchFocus,
     bumpIssuesRevision,
     bumpProjectsRevision,
+    bumpInitiativesRevision,
     refreshInboxUnreadCount,
     refreshSession,
     signOut,

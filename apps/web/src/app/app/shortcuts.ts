@@ -6,6 +6,7 @@ export type AppShortcutAction =
   | { readonly type: "go-inbox" }
   | { readonly type: "go-my-issues" }
   | { readonly type: "go-projects" }
+  | { readonly type: "go-initiatives" }
   | { readonly type: "go-views" }
   | { readonly type: "go-teams" }
   | { readonly type: "go-board"; readonly teamKey: string }
@@ -61,6 +62,8 @@ export function resolveShortcutAction(
       return { type: "go-my-issues" };
     case "g p":
       return { type: "go-projects" };
+    case "g r":
+      return { type: "go-initiatives" };
     case "g v":
       return { type: "go-views" };
     case "g t":
@@ -117,6 +120,7 @@ export function buildShortcutHelpCategories(options: {
     { label: "Skrzynka", shortcut: "g n" },
     { label: "Moje zadania", shortcut: "g i" },
     { label: "Projekty", shortcut: "g p" },
+    { label: "Inicjatywy", shortcut: "g r" },
     { label: "Widoki", shortcut: "g v" },
     { label: "Zespoły", shortcut: "g t" },
     ...(options.hasBoardTarget ? [{ label: "Tablica bieżącego zespołu", shortcut: "g b" }] : []),

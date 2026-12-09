@@ -43,6 +43,7 @@ export interface KivoTasksContextValue {
   readonly capabilityOverrides: TeamCapabilityOverrides;
   readonly issuesRevision: number;
   readonly projectsRevision: number;
+  readonly initiativesRevision: number;
   readonly inboxUnreadCount: number;
   readonly todayYmd: string;
   readonly companyDaysOffByDate: ReadonlyMap<string, CompanyDayOff>;
@@ -53,6 +54,7 @@ export interface KivoTasksContextValue {
   readonly canManageTeamById: (teamId?: string | null) => boolean;
   readonly canCreateTeam: boolean;
   readonly canManageProjects: boolean;
+  readonly canManageInitiatives: boolean;
   readonly markTeamWriteDenied: (teamId: string) => void;
   readonly markTeamManageDenied: (teamId: string) => void;
   readonly reloadTeams: () => Promise<void>;
@@ -68,6 +70,7 @@ export interface KivoTasksContextValue {
   readonly registerSearchFocus: (focusFn: (() => void) | null) => void;
   readonly bumpIssuesRevision: () => void;
   readonly bumpProjectsRevision: () => void;
+  readonly bumpInitiativesRevision: () => void;
   readonly refreshInboxUnreadCount: () => Promise<void>;
   readonly setInboxUnreadCount: (next: number | ((prev: number) => number)) => void;
   readonly refreshSession: () => Promise<void>;
