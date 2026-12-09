@@ -3,9 +3,10 @@
 import type { CompanyDayOff, IssueListItem } from "@kivotasks/client";
 import { Avatar, Badge, cn } from "@monorise-team/ui";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { APP_PATHS } from "../app-views";
 import { findCompanyDayOff, isIssueOverdue } from "../issue-ui";
-import { DueDateChip, LabelPill, PriorityIcon, ProjectBadge, StateIcon } from "./IssueBadges";
+import { DueDateChip, IssueArchivedBadge, LabelPill, PriorityIcon, ProjectBadge, StateIcon } from "./IssueBadges";
 
 export interface IssueRowProps {
   readonly issue: IssueListItem;
@@ -16,12 +17,19 @@ export interface IssueRowProps {
   readonly showStateIcon?: boolean;
   readonly showStateBadge?: boolean;
   readonly hideProjectBadge?: boolean;
+  readonly hideLabels?: boolean;
+  readonly hideDueDate?: boolean;
+  readonly hideAssignee?: boolean;
+  /** Strona archiwum pokazuje same zadania z archiwum, więc znaczek „W archiwum” byłby tam zbędny. */
+  readonly hideArchivedBadge?: boolean;
+  readonly metaText?: string | null;
+  readonly action?: ReactNode;
   readonly onMouseEnter?: () => void;
   readonly rowRef?: (node: HTMLDivElement | null) => void;
 }
 
 /**
- * Wspólny wiersz zadania używany na liście zadań zespołu, w „Moich zadaniach” oraz w zakładce „Zadania” projektu.
+ * Wspólny wiersz zadania używany na liście zadań zespołu, w „Moich zadaniach”, na stronie archiwum oraz w zakładce „Zadania” projektu.
  */
 export function IssueRow({
   issue,
@@ -32,6 +40,12 @@ export function IssueRow({
   showStateIcon = false,
   showStateBadge = false,
   hideProjectBadge = false,
+  hideLabels = false,
+  hideDueDate = false,
+  hideAssignee = false,
+  hideArchivedBadge = false,
+  metaText = null,
+  action = null,
   onMouseEnter,
   rowRef,
 }: IssueRowProps) {
@@ -60,12 +74,15 @@ export function IssueRow({
         </span>
       </div>
 
-      <Link
-        href={APP_PATHS.issueDetail(issue.identifier)}
-        className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
-      >
-        {issue.title}
-      </Link>
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <Link
+          href={APP_PATHS.issueDetail(issue.identifier)}
+          className="min-w-0 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
+        >
+          {issue.title}
+        </Link>
+        {!hideArchivedBadge && issue.archivedAt ? <IssueArchivedBadge /> : null}
+      </div>
 
       {showStateBadge ? (
         <Badge tone="neutral" className="shrink-0">
@@ -75,7 +92,7 @@ export function IssueRow({
 
       {!hideProjectBadge && issue.project ? <ProjectBadge project={issue.project} className="shrink-0" /> : null}
 
-      {issue.labels.length > 0 ? (
+      {!hideLabels && issue.labels.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1">
           {issue.labels.slice(0, 3).map((label) => (
             <LabelPill key={label.id} label={label} />
@@ -85,23 +102,29 @@ export function IssueRow({
       ) : null}
 
       <div className="ml-auto flex shrink-0 items-center gap-3">
-        {issue.dueDate ? (
+        {!hideDueDate && issue.dueDate ? (
           <DueDateChip dueDate={issue.dueDate} overdue={overdue} dayOff={dayOff} todayYmd={todayYmd} size="md" />
         ) : null}
 
-        {assigneeName ? (
-          <span
-            className="inline-flex items-center gap-1.5 text-xs text-text-secondary"
-            title={`Osoba przypisana: ${assigneeName}`}
-          >
-            <Avatar name={assigneeName} seed={issue.assigneeAccountId ?? assigneeName} size="sm" />
-            <span className="hidden max-w-28 truncate md:inline">{assigneeName}</span>
-          </span>
-        ) : (
-          <span className="hidden w-24 text-right text-xs text-text-tertiary md:inline" aria-label="Nieprzypisane">
-            Nieprzypisane
-          </span>
-        )}
+        {!hideAssignee ? (
+          assigneeName ? (
+            <span
+              className="inline-flex items-center gap-1.5 text-xs text-text-secondary"
+              title={`Osoba przypisana: ${assigneeName}`}
+            >
+              <Avatar name={assigneeName} seed={issue.assigneeAccountId ?? assigneeName} size="sm" />
+              <span className="hidden max-w-28 truncate md:inline">{assigneeName}</span>
+            </span>
+          ) : (
+            <span className="hidden w-24 text-right text-xs text-text-tertiary md:inline" aria-label="Nieprzypisane">
+              Nieprzypisane
+            </span>
+          )
+        ) : null}
+
+        {metaText ? <span className="text-xs text-text-tertiary tabular-nums">{metaText}</span> : null}
+
+        {action}
       </div>
     </div>
   );

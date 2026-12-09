@@ -13,6 +13,7 @@ export interface IssueAttachmentsSectionProps {
   readonly issueId: string;
   readonly teamId: string;
   readonly canWrite: boolean;
+  readonly readOnly?: boolean;
   readonly attachmentsRevision: number;
   readonly storageUsage: StorageUsage | null;
   readonly onAttachmentsChanged: () => void;
@@ -34,6 +35,7 @@ export function IssueAttachmentsSection({
   issueId,
   teamId,
   canWrite,
+  readOnly = false,
   attachmentsRevision,
   storageUsage,
   onAttachmentsChanged,
@@ -278,7 +280,7 @@ export function IssueAttachmentsSection({
         ) : null}
       </div>
 
-      {storageBanner ? <Banner tone={storageBanner.tone} message={storageBanner.message} /> : null}
+      {!readOnly && storageBanner ? <Banner tone={storageBanner.tone} message={storageBanner.message} /> : null}
       {loadError ? <Banner tone="danger" message={loadError} /> : null}
       {actionError ? <Banner tone="danger" message={actionError} onDismiss={() => setActionError(null)} /> : null}
 
@@ -366,7 +368,7 @@ export function IssueAttachmentsSection({
                     Pobierz
                   </a>
                 </Button>
-                {attachment.canDelete ? (
+                {!readOnly && attachment.canDelete ? (
                   <Button
                     type="button"
                     variant="ghost"

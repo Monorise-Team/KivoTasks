@@ -126,6 +126,7 @@ export interface IssueFilterBarProps {
   readonly showGroupBy?: boolean;
   readonly showCycleFilter?: boolean;
   readonly showIncludeCompleted?: boolean;
+  readonly showIncludeArchived?: boolean;
   readonly teamMeta: TeamFilterMetadata;
   readonly teams?: readonly Team[];
   readonly todayYmd?: string;
@@ -149,6 +150,7 @@ export function IssueFilterBar({
   showGroupBy = true,
   showCycleFilter = false,
   showIncludeCompleted = true,
+  showIncludeArchived = false,
   teamMeta,
   teams = [],
   todayYmd = "",
@@ -375,6 +377,16 @@ export function IssueFilterBar({
               label="Pokaż zakończone"
               checked={filters.includeCompleted}
               onCheckedChange={(checked) => onUpdateFilters({ includeCompleted: checked === true })}
+            />
+          </div>
+        ) : null}
+
+        {showIncludeArchived ? (
+          <div className="flex items-center px-1">
+            <Checkbox
+              label="Pokaż archiwalne"
+              checked={filters.includeArchived}
+              onCheckedChange={(checked) => onUpdateFilters({ includeArchived: checked === true })}
             />
           </div>
         ) : null}

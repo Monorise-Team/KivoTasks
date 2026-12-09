@@ -234,12 +234,15 @@ function TeamBoardSurface({
 
   const buildQuery = useCallback(
     (cursor?: string) => ({
-      ...toApiIssueListQuery(filters, {
-        teamId: team.id,
-        cycleId: fixedCycleId,
-        limit: 100,
-        cursor,
-      }),
+      ...toApiIssueListQuery(
+        { ...filters, includeArchived: false },
+        {
+          teamId: team.id,
+          cycleId: fixedCycleId,
+          limit: 100,
+          cursor,
+        },
+      ),
       sort: "manual" as const,
       ...(fixedCycleId ? { includeCompleted: true } : {}),
     }),
@@ -418,9 +421,11 @@ function TeamBoardSurface({
     void executeMove(plan);
   };
 
-  const filtersActive = isControlled
-    ? hasActiveIssueFilters({ ...filters, teamId: "" })
-    : hasActiveIssueFilters(filters);
+  const filtersActive = hasActiveIssueFilters({
+    ...filters,
+    includeArchived: false,
+    ...(isControlled ? { teamId: "" } : {}),
+  });
   const canSaveAsView = !isControlled && !cycle;
   const boardError = error ?? statesError;
 

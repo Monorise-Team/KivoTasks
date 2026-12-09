@@ -188,6 +188,14 @@ export function ProjectHealthBadge({ health, className }: { health: ProjectHealt
   );
 }
 
+export function IssueArchivedBadge({ className }: { className?: string }) {
+  return (
+    <Badge tone="neutral" className={cn("shrink-0", className)}>
+      W archiwum
+    </Badge>
+  );
+}
+
 export function ProjectProgressDisplay({
   progress,
   showCounts = false,

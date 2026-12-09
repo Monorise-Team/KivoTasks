@@ -39,6 +39,7 @@ import {
   useToast,
 } from "@monorise-team/ui";
 import {
+  Archive,
   ArrowLeft,
   Bell,
   BellOff,
@@ -68,6 +69,7 @@ import {
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatAttachmentMarkdown, insertTextAtCursor, resolveUploadedFileName } from "../attachments-ui";
 import { formatCycleName, formatCycleOptionLabel } from "../cycle-ui";
+import { formatArchivedIssueBanner } from "../issue-archive-ui";
 import {
   ISSUE_RELATION_LABELS,
   LINEAR_PRIORITY_OPTIONS,
@@ -87,6 +89,7 @@ import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
 import {
   ColorDot,
   CompanyDayOffBadge,
+  IssueArchivedBadge,
   LabelPill,
   MemberAbsenceBadge,
   PriorityIcon,
@@ -158,7 +161,9 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   } | null>(null);
   const [relationBusy, setRelationBusy] = useState(false);
 
-  // Usuwanie zadania, obserwowanie, załączniki i odświeżanie strumienia aktywności
+  // Archiwizacja i usuwanie zadania, obserwowanie, załączniki i odświeżanie strumienia aktywności
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archiveBusy, setArchiveBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [subscriptionBusy, setSubscriptionBusy] = useState(false);
@@ -499,8 +504,10 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     );
   }
 
-  const canWrite = !requesterView && canWriteTeam(issue.teamId);
-  const canManage = !requesterView && canManageTeamById(issue.teamId);
+  const isArchived = Boolean(issue.archivedAt);
+  const hasWriteAccess = !requesterView && canWriteTeam(issue.teamId);
+  const canWrite = hasWriteAccess && !isArchived;
+  const canManage = !requesterView && canManageTeamById(issue.teamId) && !isArchived;
   const teamKey = team?.key ?? issue.identifier.split("-")[0] ?? "";
   const descriptionDirty = descriptionDraft !== (issue.description ?? "");
   const overdue = isIssueOverdue(issue, todayYmd);
@@ -680,6 +687,67 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     }
   };
 
+  const handleArchiveIssue = async () => {
+    if (archiveBusy) return;
+    setArchiveBusy(true);
+    setActionError(null);
+    try {
+      const updated = await client.issues.archive(issue.id);
+      setIssue(updated);
+      setTitleDraft(updated.title);
+      setDescriptionDraft(updated.description ?? "");
+      setDescriptionPreview(false);
+      setEstimateDraft(updated.estimate !== null ? String(updated.estimate) : "");
+      setSubIssueFormOpen(false);
+      setParentPickerOpen(false);
+      setRelationFormOpen(false);
+      setArchiveOpen(false);
+      bumpIssuesRevision();
+      setActivityRevision((prev) => prev + 1);
+      toast({
+        title: `Przeniesiono zadanie ${updated.identifier} do archiwum`,
+        tone: "neutral",
+      });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403 && error.code === "PERMISSION_DENIED") {
+        markTeamWriteDenied(issue.teamId);
+      }
+      const message = formatApiError(error, "Nie udało się zarchiwizować zadania.");
+      setActionError(message);
+      toast({ title: "Nie udało się zarchiwizować zadania", description: message, tone: "danger" });
+    } finally {
+      setArchiveBusy(false);
+    }
+  };
+
+  const handleUnarchiveIssue = async () => {
+    if (archiveBusy) return;
+    setArchiveBusy(true);
+    setActionError(null);
+    try {
+      const updated = await client.issues.unarchive(issue.id);
+      setIssue(updated);
+      setTitleDraft(updated.title);
+      setDescriptionDraft(updated.description ?? "");
+      setEstimateDraft(updated.estimate !== null ? String(updated.estimate) : "");
+      bumpIssuesRevision();
+      setActivityRevision((prev) => prev + 1);
+      toast({
+        title: `Przywrócono zadanie ${updated.identifier}`,
+        tone: "success",
+      });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 403 && error.code === "PERMISSION_DENIED") {
+        markTeamWriteDenied(issue.teamId);
+      }
+      const message = formatApiError(error, "Nie udało się przywrócić zadania.");
+      setActionError(message);
+      toast({ title: "Nie udało się przywrócić zadania", description: message, tone: "danger" });
+    } finally {
+      setArchiveBusy(false);
+    }
+  };
+
   const handleDeleteIssue = async () => {
     setDeleting(true);
     setActionError(null);
@@ -760,6 +828,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
           <Badge tone="accent" className="px-2 font-mono text-xs">
             {issue.identifier}
           </Badge>
+          {isArchived ? <IssueArchivedBadge /> : null}
           <Button
             variant="ghost"
             size="xs"
@@ -784,12 +853,24 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
             {issue.isSubscribed ? "Przestań obserwować" : "Obserwuj"}
           </Button>
 
-          {canWrite ? (
+          {hasWriteAccess && !isArchived ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Archive aria-hidden />}
+              disabled={archiveBusy || deleting}
+              onClick={() => setArchiveOpen(true)}
+            >
+              Archiwizuj
+            </Button>
+          ) : null}
+
+          {hasWriteAccess ? (
             <Button
               variant="ghost"
               size="sm"
               icon={<Trash2 aria-hidden />}
-              disabled={deleting}
+              disabled={deleting || archiveBusy}
               className="text-danger hover:text-danger"
               onClick={() => setDeleteOpen(true)}
             >
@@ -800,6 +881,23 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
       </div>
 
       {actionError ? <Banner tone="danger" message={actionError} onDismiss={() => setActionError(null)} /> : null}
+
+      {issue.archivedAt ? (
+        <Banner
+          tone="neutral"
+          icon={<Archive aria-hidden />}
+          message={formatArchivedIssueBanner(issue.archivedAt)}
+          action={
+            hasWriteAccess
+              ? {
+                  label: archiveBusy ? "Przywracanie…" : "Przywróć",
+                  onClick: () => void handleUnarchiveIssue(),
+                  disabled: archiveBusy || deleting,
+                }
+              : undefined
+          }
+        />
+      ) : null}
 
       {requesterView ? (
         <Banner
@@ -951,6 +1049,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 issueId={issue.id}
                 teamId={issue.teamId}
                 canWrite={canWrite}
+                readOnly={isArchived}
                 attachmentsRevision={attachmentsRevision}
                 storageUsage={storageUsage}
                 onAttachmentsChanged={handleAttachmentsChanged}
@@ -1229,6 +1328,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
             memberNameByAccountId={memberNameByAccountId}
             canManageTeam={canManage}
             canWriteIssues={canWrite}
+            readOnly={isArchived}
             uploadDisabled={storageUsage?.state === "FULL"}
             onUploadAttachment={handleUploadInlineAttachment}
             activityRevision={activityRevision}
@@ -1744,9 +1844,30 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 <dd className="text-text-secondary tabular-nums">{formatDateTime(issue.canceledAt)}</dd>
               </div>
             ) : null}
+            {issue.archivedAt ? (
+              <div className="flex justify-between gap-2">
+                <dt>W archiwum od</dt>
+                <dd className="text-text-secondary tabular-nums">{formatDateTime(issue.archivedAt)}</dd>
+              </div>
+            ) : null}
           </dl>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={archiveOpen}
+        onOpenChange={(open) => {
+          if (!open && !archiveBusy) setArchiveOpen(false);
+        }}
+        title={`Przenieść zadanie ${issue.identifier} do archiwum?`}
+        description={
+          issue.state.category !== "COMPLETED" && issue.state.category !== "CANCELED"
+            ? "To zadanie jest nadal otwarte. Po przeniesieniu do archiwum zniknie z list i tablic oraz stanie się tylko do odczytu. W każdej chwili można je przywrócić."
+            : "Zadanie zniknie z list i tablic oraz stanie się tylko do odczytu. Pozostanie w wyszukiwarce i w każdej chwili można je przywrócić."
+        }
+        confirmLabel="Archiwizuj"
+        onConfirm={() => void handleArchiveIssue()}
+      />
 
       <ConfirmDialog
         open={deleteOpen}
