@@ -20,13 +20,20 @@ import {
 import {
   assertPermission,
   assertPermissionScope,
+  canCommentOnIssue,
   canReadTeam,
   canReadTeamIssues,
   getPermissionSnapshot,
   getUserCapabilities,
+  guestProjectIdsFromSnapshot,
+  hasAnyIssueWrite,
+  hasAnyKivotasksPermission,
+  hasAnyProjectManage,
   invalidatePermissionCache,
   PRODUCT_ACCESS_REQUIRED_MESSAGE,
+  resolveProjectViewerAccess,
   resolveReadableIssuesFilter,
+  resolveReadableIssueScope,
   resolveReadableTeamsFilter,
 } from "@/server/permissions";
 
@@ -137,7 +144,7 @@ beforeEach(async () => {
   guestRoleId = acme.addRole({
     name: "Gość",
     product: "kivotasks",
-    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"]],
+    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"], KIVOTASKS_PERMISSIONS.keys["issues.comment"]],
   }).id;
 
   invalidatePermissionCache();
@@ -165,6 +172,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       hasProductAccess: false,
       readIssues: false,
       writeIssues: false,
+      commentIssues: false,
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
@@ -186,6 +194,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       hasProductAccess: true,
       readIssues: true,
       writeIssues: true,
+      commentIssues: true,
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
@@ -237,6 +246,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       hasProductAccess: true,
       readIssues: true,
       writeIssues: true,
+      commentIssues: true,
       manageTeams: true,
       createTeams: false,
       manageProjects: true,
@@ -251,6 +261,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       hasProductAccess: true,
       readIssues: true,
       writeIssues: true,
+      commentIssues: true,
       manageTeams: true,
       createTeams: true,
       manageProjects: true,
@@ -282,6 +293,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       hasProductAccess: true,
       readIssues: true,
       writeIssues: true,
+      commentIssues: true,
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
@@ -366,5 +378,99 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
     const req2 = new NextRequest("http://kivo.localhost:3500/api/v1/me");
     const res2 = await handler(req2, { params: Promise.resolve({}) });
     expect(res2.status).toBe(503);
+  });
+
+  it("odczytuje project:<uuid> z RESOURCE, ignoruje RESOURCE dla uprawnień zapisu/zarządzania oraz pilnuje reguły komentowania", async () => {
+    const sharedProjectId = "019a0000-0000-7000-8000-0000000000aa";
+    const otherProjectId = "019a0000-0000-7000-8000-0000000000bb";
+
+    // 1. Gość z rolą kivotasks.guest (issues.read + issues.comment) wyłącznie na projekcie RESOURCE
+    const gosc = acme.addEmployee({ firstName: "Anna", lastName: "Gość", products: ["kivotasks"] });
+    acme.assignRole({
+      accountId: gosc.accountId,
+      roleId: guestRoleId,
+      scope: { type: "RESOURCE", resourceId: `project:${sharedProjectId}` },
+    });
+    acme.assignRole({
+      accountId: gosc.accountId,
+      roleId: guestRoleId,
+      scope: { type: "RESOURCE", resourceId: "other:019a0000-0000-7000-8000-0000000000cc" },
+    });
+    const guestCaller = makeCaller(acme.id, gosc.accountId, gosc.employeeId);
+    const guestSnap = await getPermissionSnapshot(guestCaller);
+
+    expect(guestProjectIdsFromSnapshot(guestSnap)).toEqual([sharedProjectId]);
+    expect(hasAnyKivotasksPermission(guestSnap)).toBe(true);
+    expect(await getUserCapabilities(guestCaller)).toEqual({
+      hasProductAccess: true,
+      readIssues: true,
+      writeIssues: false,
+      commentIssues: true,
+      manageTeams: false,
+      createTeams: false,
+      manageProjects: false,
+    });
+    expect(resolveProjectViewerAccess(guestSnap, { id: sharedProjectId, teamIds: [unitMagazynId] })).toBe("GUEST");
+    expect(resolveProjectViewerAccess(guestSnap, { id: otherProjectId, teamIds: [unitMagazynId] })).toBeNull();
+    expect(canCommentOnIssue(guestSnap, { teamId: unitMagazynId, projectId: sharedProjectId }, "GUEST")).toBe(true);
+    expect(canCommentOnIssue(guestSnap, { teamId: unitMagazynId, projectId: otherProjectId }, "GUEST")).toBe(false);
+    expect((await resolveReadableIssueScope(guestCaller)).readScope).toEqual({
+      teams: [],
+      guestProjectIds: [sharedProjectId],
+    });
+    await expect(resolveReadableTeamsFilter(guestCaller)).rejects.toMatchObject({
+      status: 403,
+      code: "PERMISSION_DENIED",
+    });
+
+    // 2. Osoba z samym issues.read w zespole nie może komentować (zmiana ADR-0109 pkt 5)
+    const readOnlyRoleId = acme.addRole({
+      name: "Tylko odczyt",
+      product: "kivotasks",
+      permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"]],
+    }).id;
+    const reader = acme.addEmployee({ firstName: "Tomasz", lastName: "Czytelnik", products: ["kivotasks"] });
+    acme.assignRole({
+      accountId: reader.accountId,
+      roleId: readOnlyRoleId,
+      scope: { type: "UNIT", unitId: unitMagazynId },
+    });
+    const readerCaller = makeCaller(acme.id, reader.accountId, reader.employeeId);
+    const readerSnap = await getPermissionSnapshot(readerCaller);
+    expect(canCommentOnIssue(readerSnap, { teamId: unitMagazynId, projectId: null }, "TEAM")).toBe(false);
+    expect(canCommentOnIssue(readerSnap, { teamId: unitKrakowId, projectId: null }, "REQUESTER")).toBe(true);
+    expect((await getUserCapabilities(readerCaller)).commentIssues).toBe(false);
+
+    // 3. Uprawnienia zapisu/zarządzania w zakresie RESOURCE są wszędzie ignorowane
+    const sneakyRoleId = acme.addRole({
+      name: "Zapis zasobowy",
+      product: "kivotasks",
+      permissions: [
+        KIVOTASKS_PERMISSIONS.keys["issues.write"],
+        KIVOTASKS_PERMISSIONS.keys["teams.manage"],
+        KIVOTASKS_PERMISSIONS.keys["projects.manage"],
+      ],
+    }).id;
+    const sneaky = acme.addEmployee({ firstName: "Zbyszek", lastName: "Zasobowy", products: ["kivotasks"] });
+    acme.assignRole({
+      accountId: sneaky.accountId,
+      roleId: sneakyRoleId,
+      scope: { type: "RESOURCE", resourceId: `project:${sharedProjectId}` },
+    });
+    const sneakyCaller = makeCaller(acme.id, sneaky.accountId, sneaky.employeeId);
+    const sneakySnap = await getPermissionSnapshot(sneakyCaller);
+    expect(guestProjectIdsFromSnapshot(sneakySnap)).toEqual([]);
+    expect(hasAnyKivotasksPermission(sneakySnap)).toBe(false);
+    expect(hasAnyIssueWrite(sneakySnap)).toBe(false);
+    expect(hasAnyProjectManage(sneakySnap)).toBe(false);
+    expect(await getUserCapabilities(sneakyCaller)).toEqual({
+      hasProductAccess: true,
+      readIssues: false,
+      writeIssues: false,
+      commentIssues: false,
+      manageTeams: false,
+      createTeams: false,
+      manageProjects: false,
+    });
   });
 });

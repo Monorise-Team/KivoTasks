@@ -31,7 +31,7 @@ import type { Actor } from "@kivotasks/db";
 import type { ActivityCursorPayload, TimeIdCursorPayload } from "./collaboration-helpers";
 import type { IssueCursorPayload, IssueListOrder } from "./issue-helpers";
 import { prismaIssuesStore } from "./issues-store-prisma";
-import type { TeamFilterScope } from "./permissions";
+import type { IssueReadScope, TeamFilterScope } from "./permissions";
 
 export interface CreateIssueStoreInput {
   teamId: string;
@@ -48,7 +48,7 @@ export interface CreateIssueStoreInput {
   projectId?: string | null;
   projectMilestoneId?: string | null;
   cycleId?: string | null;
-  readableTeamIds?: TeamFilterScope;
+  readScope?: IssueReadScope;
 }
 
 export interface UpdateIssueStoreInput {
@@ -78,7 +78,7 @@ export interface CreateTriageIssueStoreInput {
   title: string;
   description: string | null;
   priority: number;
-  readableTeamIds: TeamFilterScope;
+  readScope: IssueReadScope;
   canReadTargetTeam: boolean;
 }
 
@@ -98,7 +98,7 @@ export interface DeclineTriageStoreInput {
 }
 
 export interface ListIssuesStoreParams {
-  readableTeamIds: TeamFilterScope;
+  readScope: IssueReadScope;
   teamId?: string;
   stateId?: string;
   stateCategory?: WorkflowStateCategory;
@@ -122,7 +122,7 @@ export interface ListIssuesStoreParams {
 }
 
 export interface SearchIssuesStoreParams {
-  readableTeamIds: TeamFilterScope;
+  readScope: IssueReadScope;
   identifier: { key: string; number: number } | null;
   tsQuery: string | null;
   limit: number;
@@ -132,6 +132,7 @@ export interface IssueLocation {
   id: string;
   teamId: string;
   teamName: string;
+  projectId: string | null;
   assigneeAccountId: string | null;
   requesterAccountId: string | null;
   archivedAt: string | null;
@@ -161,7 +162,7 @@ export interface ListIssueCommentsStoreParams {
 
 export interface ListIssueActivityStoreParams {
   issueId: string;
-  readableTeamIds: TeamFilterScope;
+  readScope: IssueReadScope;
   viewerAccess: IssueViewerAccess;
   limit: number;
   cursor?: ActivityCursorPayload;
@@ -173,7 +174,7 @@ export interface UpdateIssueStoreResult {
 }
 
 export interface ListInboxStoreParams {
-  readableTeamIds: TeamFilterScope;
+  readScope: IssueReadScope;
   filter: InboxFilter;
   limit: number;
   cursor?: TimeIdCursorPayload;
@@ -181,7 +182,7 @@ export interface ListInboxStoreParams {
 
 export interface UpdateInboxItemStoreParams {
   itemId: string;
-  readableTeamIds: TeamFilterScope;
+  readScope: IssueReadScope;
   read?: boolean;
   archived?: boolean;
 }
@@ -191,6 +192,7 @@ export interface AttachmentRecord {
   organizationId: string;
   teamId: string;
   issueId: string;
+  issueProjectId: string | null;
   uploaderAccountId: string;
   fileName: string;
   contentType: AttachmentContentType;
@@ -248,13 +250,13 @@ export interface IssuesStore {
     actor: Actor,
     issueId: string,
     input: AcceptTriageStoreInput,
-    readableTeamIds: TeamFilterScope,
+    readScope: IssueReadScope,
   ): Promise<UpdateIssueStoreResult | null>;
   declineTriageIssue(
     actor: Actor,
     issueId: string,
     input: DeclineTriageStoreInput,
-    readableTeamIds: TeamFilterScope,
+    readScope: IssueReadScope,
   ): Promise<IssueDetail | null>;
 
   // Workflow states
@@ -281,15 +283,15 @@ export interface IssuesStore {
   listIssues(actor: Actor, params: ListIssuesStoreParams): Promise<PaginatedResult<IssueListItem>>;
   createIssue(actor: Actor, input: CreateIssueStoreInput): Promise<IssueDetail>;
   findIssueLocationById(actor: Actor, issueId: string): Promise<IssueLocation | null>;
-  findIssueDetail(actor: Actor, lookup: IssueLookup, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null>;
+  findIssueDetail(actor: Actor, lookup: IssueLookup, readScope: IssueReadScope): Promise<IssueDetail | null>;
   updateIssue(
     actor: Actor,
     issueId: string,
     input: UpdateIssueStoreInput,
-    readableTeamIds: TeamFilterScope,
+    readScope: IssueReadScope,
   ): Promise<UpdateIssueStoreResult | null>;
-  archiveIssue(actor: Actor, issueId: string, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null>;
-  unarchiveIssue(actor: Actor, issueId: string, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null>;
+  archiveIssue(actor: Actor, issueId: string, readScope: IssueReadScope): Promise<IssueDetail | null>;
+  unarchiveIssue(actor: Actor, issueId: string, readScope: IssueReadScope): Promise<IssueDetail | null>;
   softDeleteIssue(actor: Actor, issueId: string): Promise<SoftDeleteIssueResult | null>;
 
   // Relations
@@ -338,9 +340,9 @@ export interface IssuesStore {
 
   // Inbox
   listInboxItems(actor: Actor, params: ListInboxStoreParams): Promise<PaginatedResult<InboxItem>>;
-  getInboxUnreadCount(actor: Actor, readableTeamIds: TeamFilterScope): Promise<number>;
+  getInboxUnreadCount(actor: Actor, readScope: IssueReadScope): Promise<number>;
   updateInboxItem(actor: Actor, params: UpdateInboxItemStoreParams): Promise<InboxItem | null>;
-  markAllInboxRead(actor: Actor, readableTeamIds: TeamFilterScope): Promise<number>;
+  markAllInboxRead(actor: Actor, readScope: IssueReadScope): Promise<number>;
 
   // Attachments & storage
   listIssueAttachments(

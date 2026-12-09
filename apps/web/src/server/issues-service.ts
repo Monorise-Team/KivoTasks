@@ -13,6 +13,7 @@ import {
   type SearchIssuesResult,
   type TeamMember,
 } from "@kivotasks/contracts";
+import type { PermissionSnapshot } from "@monorise-team/permissions";
 import { ApiFailure } from "./api";
 import { deleteAttachmentObjectsBestEffort } from "./attachments-service";
 import type { Caller } from "./auth";
@@ -37,16 +38,28 @@ import {
 } from "./issues-store";
 import { notifyIssueAssigned, resolveAssignmentActorName, shouldNotifyIssueAssignment } from "./notifications";
 import {
+  canCommentOnIssue,
   canReadTeam,
   canReadTeamIssues,
   canWriteTeamIssues,
   hasAnyIssueWrite,
   PERMISSION_DENIED_MESSAGE,
-  readableIssueTeamsFilter,
+  readableIssueScope,
   requireAuthorizedSnapshot,
-  resolveReadableIssuesFilter,
+  resolveReadableIssueScope,
 } from "./permissions";
 import { validateTriageRequestFields } from "./triage-access";
+
+function withViewerCanComment(detail: IssueDetail, snapshot: PermissionSnapshot): IssueDetail {
+  return {
+    ...detail,
+    viewerCanComment: canCommentOnIssue(
+      snapshot,
+      { teamId: detail.teamId, projectId: detail.project?.id ?? null },
+      detail.viewerAccess,
+    ),
+  };
+}
 
 const SEARCH_MAX_RESULTS = 20;
 
@@ -90,7 +103,7 @@ export async function listIssues(
   caller: Caller,
   searchParams: URLSearchParams,
 ): Promise<PaginatedResult<IssueListItem>> {
-  const readableTeamIds = await resolveReadableIssuesFilter(caller);
+  const { readScope } = await resolveReadableIssueScope(caller);
   const parsed = IssueListQuery.parse(queryParamsToRecord(searchParams));
 
   if (parsed.requester === "me") {
@@ -150,7 +163,7 @@ export async function listIssues(
   const tsQuery = trimmedQuery ? buildPrefixTsQuery(trimmedQuery) : null;
 
   return getIssuesStore().listIssues(caller, {
-    readableTeamIds,
+    readScope,
     teamId: parsed.teamId,
     stateId: parsed.stateId,
     stateCategory: parsed.stateCategory,
@@ -208,14 +221,15 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
       throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", fieldErrors);
     }
 
-    return store.createTriageIssue(caller, {
+    const createdTriage = await store.createTriageIssue(caller, {
       teamId: input.teamId,
       title: input.title,
       description: input.description ?? null,
       priority: input.priority ?? 0,
-      readableTeamIds: readableIssueTeamsFilter(snapshot),
+      readScope: readableIssueScope(snapshot),
       canReadTargetTeam,
     });
+    return withViewerCanComment(createdTriage, snapshot);
   }
 
   const team = await store.findTeamById(caller, input.teamId);
@@ -243,7 +257,7 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     projectId: input.projectId ?? null,
     projectMilestoneId: input.projectMilestoneId ?? null,
     cycleId: input.cycleId ?? null,
-    readableTeamIds: readableIssueTeamsFilter(snapshot),
+    readScope: readableIssueScope(snapshot),
   });
 
   if (
@@ -263,11 +277,11 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     });
   }
 
-  return created;
+  return withViewerCanComment(created, snapshot);
 }
 
 export async function getIssue(caller: Caller, idOrIdentifier: string): Promise<IssueDetail> {
-  const readableTeamIds = await resolveReadableIssuesFilter(caller);
+  const { snapshot, readScope } = await resolveReadableIssueScope(caller);
 
   let lookup: IssueLookup;
   if (isUuid(idOrIdentifier)) {
@@ -280,11 +294,11 @@ export async function getIssue(caller: Caller, idOrIdentifier: string): Promise<
     lookup = { type: "identifier", key: parsedIdentifier.key, number: parsedIdentifier.number };
   }
 
-  const detail = await getIssuesStore().findIssueDetail(caller, lookup, readableTeamIds);
+  const detail = await getIssuesStore().findIssueDetail(caller, lookup, readScope);
   if (!detail) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
-  return detail;
+  return withViewerCanComment(detail, snapshot);
 }
 
 export async function updateIssue(caller: Caller, issueId: string, rawInput: unknown): Promise<IssueDetail> {
@@ -320,7 +334,7 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
     teamMembers = await assertAssigneeIsTeamMember(caller.organizationId, existing.teamId, input.assigneeAccountId);
   }
 
-  const visibleTeams = readableIssueTeamsFilter(snapshot);
+  const readScope = readableIssueScope(snapshot);
   const result = await store.updateIssue(
     caller,
     issueId,
@@ -339,7 +353,7 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
       cycleId: input.cycleId,
       sortOrder: input.sortOrder,
     },
-    visibleTeams,
+    readScope,
   );
   if (!result) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
@@ -364,7 +378,7 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
     });
   }
 
-  return result.issue;
+  return withViewerCanComment(result.issue, snapshot);
 }
 
 export async function deleteIssue(caller: Caller, issueId: string): Promise<void> {
@@ -457,7 +471,7 @@ export async function deleteIssueRelation(caller: Caller, issueId: string, relat
 }
 
 export async function searchIssues(caller: Caller, searchParams: URLSearchParams): Promise<SearchIssuesResult> {
-  const readableTeamIds = await resolveReadableIssuesFilter(caller);
+  const { readScope } = await resolveReadableIssueScope(caller);
   const { q } = SearchIssuesQuery.parse({ q: searchParams.get("q") ?? "" });
   if (q.length === 0) {
     return { issues: [] };
@@ -466,7 +480,7 @@ export async function searchIssues(caller: Caller, searchParams: URLSearchParams
   const identifier = parseIssueIdentifier(q);
   const tsQuery = buildPrefixTsQuery(q);
   const issues = await getIssuesStore().searchIssues(caller, {
-    readableTeamIds,
+    readScope,
     identifier,
     tsQuery,
     limit: SEARCH_MAX_RESULTS,

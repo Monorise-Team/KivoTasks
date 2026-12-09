@@ -27,7 +27,13 @@ import {
 } from "./collaboration-helpers";
 import { listTeamMembersWithAccount, tryResolveOrganizationMemberNames, UNKNOWN_PERSON_NAME } from "./core-directory";
 import { getIssuesStore, type IssueLocation } from "./issues-store";
-import { canManageTeam, readableIssueTeamsFilter, requireAuthorizedSnapshot } from "./permissions";
+import {
+  canCommentOnIssue,
+  canManageTeam,
+  PERMISSION_DENIED_MESSAGE,
+  readableIssueScope,
+  requireAuthorizedSnapshot,
+} from "./permissions";
 import { resolveIssueViewerAccess } from "./triage-access";
 
 function queryParamsToRecord(searchParams: URLSearchParams): Record<string, string> {
@@ -51,12 +57,22 @@ async function resolveVisibleIssue(
   if (!issue) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
-  // 404 przed 403 dla zadań spoza zasięgu osoby (uwzględnia wyjątek zgłaszającego triage)
-  const viewerAccess = resolveIssueViewerAccess(issue, readableIssueTeamsFilter(snapshot), caller.accountId);
+  // 404 przed 403 dla zadań spoza zasięgu osoby (uwzględnia gości projektów oraz zgłaszających triage)
+  const viewerAccess = resolveIssueViewerAccess(issue, readableIssueScope(snapshot), caller.accountId);
   if (!viewerAccess) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
   return { snapshot, issue, viewerAccess };
+}
+
+function assertCanComment(
+  snapshot: Awaited<ReturnType<typeof requireAuthorizedSnapshot>>,
+  issue: IssueLocation,
+  viewerAccess: IssueViewerAccess,
+): void {
+  if (!canCommentOnIssue(snapshot, issue, viewerAccess)) {
+    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+  }
 }
 
 export async function resolveValidMentions(organizationId: string, teamId: string, body: string): Promise<string[]> {
@@ -110,7 +126,8 @@ export async function listIssueComments(
 }
 
 export async function createIssueComment(caller: Caller, issueId: string, rawInput: unknown): Promise<IssueComment> {
-  const { issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
+  const { snapshot, issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
+  assertCanComment(snapshot, issue, viewerAccess);
   const input = CreateIssueCommentInput.parse(rawInput);
   const mentionedAccountIds =
     viewerAccess === "REQUESTER" ? [] : await resolveValidMentions(caller.organizationId, issue.teamId, input.body);
@@ -132,7 +149,8 @@ export async function updateIssueComment(
   commentId: string,
   rawInput: unknown,
 ): Promise<IssueComment> {
-  const { issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
+  const { snapshot, issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
+  assertCanComment(snapshot, issue, viewerAccess);
   const store = getIssuesStore();
   const existing = await store.findCommentLocation(caller, issue.id, commentId);
   if (!existing || existing.deletedAt !== null) {
@@ -185,7 +203,8 @@ export async function addCommentReaction(
   commentId: string,
   rawEmoji: string,
 ): Promise<CommentReactionsResult> {
-  const { issue } = await resolveVisibleIssue(caller, issueId);
+  const { snapshot, issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
+  assertCanComment(snapshot, issue, viewerAccess);
   const emoji = parseReactionEmojiParam(rawEmoji);
   const result = await getIssuesStore().addCommentReaction(caller, {
     issueId: issue.id,
@@ -204,7 +223,8 @@ export async function removeCommentReaction(
   commentId: string,
   rawEmoji: string,
 ): Promise<void> {
-  const { issue } = await resolveVisibleIssue(caller, issueId);
+  const { snapshot, issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
+  assertCanComment(snapshot, issue, viewerAccess);
   const emoji = parseReactionEmojiParam(rawEmoji);
   const ok = await getIssuesStore().removeCommentReaction(caller, {
     issueId: issue.id,
@@ -224,13 +244,13 @@ export async function listIssueActivity(
   searchParams: URLSearchParams,
 ): Promise<PaginatedResult<IssueActivityItem>> {
   const { snapshot, issue, viewerAccess } = await resolveVisibleIssue(caller, issueId);
-  const readableTeamIds = readableIssueTeamsFilter(snapshot);
+  const readScope = readableIssueScope(snapshot);
   const parsed = IssueActivityQuery.parse(queryParamsToRecord(searchParams));
   const cursor = parsed.cursor ? decodeActivityCursor(parsed.cursor) : undefined;
 
   const page = await getIssuesStore().listIssueActivity(caller, {
     issueId: issue.id,
-    readableTeamIds,
+    readScope,
     viewerAccess,
     limit: parsed.limit,
     cursor,
@@ -289,12 +309,12 @@ export async function listInboxItems(
   searchParams: URLSearchParams,
 ): Promise<PaginatedResult<InboxItem>> {
   const snapshot = await requireAuthorizedSnapshot(caller);
-  const readableTeamIds = readableIssueTeamsFilter(snapshot);
+  const readScope = readableIssueScope(snapshot);
   const parsed = InboxListQuery.parse(queryParamsToRecord(searchParams));
   const cursor = parsed.cursor ? decodeTimeIdCursor(parsed.cursor) : undefined;
 
   const page = await getIssuesStore().listInboxItems(caller, {
-    readableTeamIds,
+    readScope,
     filter: parsed.filter,
     limit: parsed.limit,
     cursor,
@@ -312,19 +332,19 @@ export async function listInboxItems(
 
 export async function getInboxUnreadCount(caller: Caller): Promise<InboxUnreadCount> {
   const snapshot = await requireAuthorizedSnapshot(caller);
-  const readableTeamIds = readableIssueTeamsFilter(snapshot);
-  const unreadCount = await getIssuesStore().getInboxUnreadCount(caller, readableTeamIds);
+  const readScope = readableIssueScope(snapshot);
+  const unreadCount = await getIssuesStore().getInboxUnreadCount(caller, readScope);
   return { unreadCount };
 }
 
 export async function updateInboxItem(caller: Caller, itemId: string, rawInput: unknown): Promise<InboxItem> {
   const snapshot = await requireAuthorizedSnapshot(caller);
-  const readableTeamIds = readableIssueTeamsFilter(snapshot);
+  const readScope = readableIssueScope(snapshot);
   const input = UpdateInboxItemInput.parse(rawInput);
 
   const updated = await getIssuesStore().updateInboxItem(caller, {
     itemId,
-    readableTeamIds,
+    readScope,
     read: input.read,
     archived: input.archived,
   });
@@ -341,7 +361,7 @@ export async function updateInboxItem(caller: Caller, itemId: string, rawInput: 
 
 export async function markAllInboxRead(caller: Caller): Promise<InboxReadAllResult> {
   const snapshot = await requireAuthorizedSnapshot(caller);
-  const readableTeamIds = readableIssueTeamsFilter(snapshot);
-  const updatedCount = await getIssuesStore().markAllInboxRead(caller, readableTeamIds);
+  const readScope = readableIssueScope(snapshot);
+  const updatedCount = await getIssuesStore().markAllInboxRead(caller, readScope);
   return { updatedCount };
 }

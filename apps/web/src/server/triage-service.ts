@@ -17,10 +17,12 @@ import { getIssuesStore } from "./issues-store";
 import { notifyIssueAssigned, resolveAssignmentActorName, shouldNotifyIssueAssignment } from "./notifications";
 import {
   assertPermissionScope,
+  canCommentOnIssue,
   canReadTeamIssues,
   canWriteTeamIssues,
+  hasTeamOrOrgScope,
   PERMISSION_DENIED_MESSAGE,
-  readableIssueTeamsFilter,
+  readableIssueScope,
   requireAuthorizedSnapshot,
 } from "./permissions";
 import { requireTeamAccess } from "./teams-service";
@@ -56,6 +58,9 @@ export async function updateTeamTriageSettings(
  */
 export async function listIntakeTeams(caller: Caller): Promise<IntakeTeamsList> {
   const writeScope = await assertPermissionScope(caller, KIVOTASKS_PERMISSIONS.keys["issues.write"]);
+  if (!hasTeamOrOrgScope(writeScope)) {
+    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+  }
   if (writeScope.type === "ORGANIZATION") {
     return { teams: [] };
   }
@@ -89,8 +94,8 @@ export async function acceptTriageIssue(caller: Caller, issueId: string, rawInpu
     teamMembers = await assertAssigneeIsTeamMember(caller.organizationId, existing.teamId, input.assigneeAccountId);
   }
 
-  const visibleTeams = readableIssueTeamsFilter(snapshot);
-  const result = await store.acceptTriageIssue(caller, issueId, input, visibleTeams);
+  const readScope = readableIssueScope(snapshot);
+  const result = await store.acceptTriageIssue(caller, issueId, input, readScope);
   if (!result) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
@@ -113,7 +118,14 @@ export async function acceptTriageIssue(caller: Caller, issueId: string, rawInpu
     });
   }
 
-  return result.issue;
+  return {
+    ...result.issue,
+    viewerCanComment: canCommentOnIssue(
+      snapshot,
+      { teamId: result.issue.teamId, projectId: result.issue.project?.id ?? null },
+      result.issue.viewerAccess,
+    ),
+  };
 }
 
 /**
@@ -160,10 +172,17 @@ export async function declineTriageIssue(caller: Caller, issueId: string, rawInp
       mentionedAccountIds,
       duplicateOfId: input.duplicateOfId,
     },
-    readableIssueTeamsFilter(snapshot),
+    readableIssueScope(snapshot),
   );
   if (!updated) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
-  return updated;
+  return {
+    ...updated,
+    viewerCanComment: canCommentOnIssue(
+      snapshot,
+      { teamId: updated.teamId, projectId: updated.project?.id ?? null },
+      updated.viewerAccess,
+    ),
+  };
 }

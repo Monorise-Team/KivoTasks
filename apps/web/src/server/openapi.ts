@@ -58,6 +58,7 @@ import {
   IssueViewerAccess,
   Label,
   Me,
+  ProjectGuest,
   ProjectHealth,
   ProjectMilestone,
   ProjectPerson,
@@ -67,6 +68,7 @@ import {
   ProjectTeamSummary,
   ProjectTimelineMilestone,
   ProjectUpdate,
+  ProjectViewerAccess,
   SavedView,
   SavedViewFilters,
   SavedViewLayout,
@@ -265,7 +267,9 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("ProjectTimelineMilestone", ProjectTimelineMilestone);
   register("ProjectMilestone", ProjectMilestone);
   register("ProjectUpdate", ProjectUpdate);
+  register("ProjectViewerAccess", ProjectViewerAccess);
   register("ProjectSummary", ProjectSummary);
+  register("ProjectGuest", ProjectGuest);
   register("CycleStatus", CycleStatus);
   register("CycleListStatus", CycleListStatus);
   register("Cycle", Cycle);

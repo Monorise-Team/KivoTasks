@@ -4,10 +4,11 @@ import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { getIssuesStore } from "./issues-store";
 import {
+  canCommentOnIssue,
   canReadTeamIssues,
   canWriteTeamIssues,
   PERMISSION_DENIED_MESSAGE,
-  readableIssueTeamsFilter,
+  readableIssueScope,
   requireAuthorizedSnapshot,
 } from "./permissions";
 import { requireTeamAccess } from "./teams-service";
@@ -40,15 +41,22 @@ async function changeIssueArchive(
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
 
-  const visibleTeams = readableIssueTeamsFilter(snapshot);
+  const readScope = readableIssueScope(snapshot);
   const detail =
     action === "archive"
-      ? await store.archiveIssue(caller, issueId, visibleTeams)
-      : await store.unarchiveIssue(caller, issueId, visibleTeams);
+      ? await store.archiveIssue(caller, issueId, readScope)
+      : await store.unarchiveIssue(caller, issueId, readScope);
   if (!detail) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
-  return detail;
+  return {
+    ...detail,
+    viewerCanComment: canCommentOnIssue(
+      snapshot,
+      { teamId: detail.teamId, projectId: detail.project?.id ?? null },
+      detail.viewerAccess,
+    ),
+  };
 }
 
 /** Ustawienia archiwum zespołu i liczba zadań w archiwum (odczyt zespołu). */

@@ -32,12 +32,13 @@ import { getIssuesStore, type AttachmentRecord, type IssueLocation } from "./iss
 import {
   assertProductAccess,
   canManageTeam,
-  canReadTeamIssues,
   canWriteTeamIssues,
   getPermissionSnapshot,
   PERMISSION_DENIED_MESSAGE,
+  readableIssueScope,
   requireAuthorizedSnapshot,
 } from "./permissions";
+import { canSeeLinkedIssue } from "./triage-access";
 
 const CONTENT_SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -107,7 +108,7 @@ async function resolveVisibleIssue(
 ): Promise<{ snapshot: PermissionSnapshot; issue: IssueLocation }> {
   const snapshot = await requireAuthorizedSnapshot(caller);
   const issue = await getIssuesStore().findIssueLocationById(caller, issueId);
-  if (!issue || !canReadTeamIssues(snapshot, issue.teamId)) {
+  if (!issue || !canSeeLinkedIssue(issue, readableIssueScope(snapshot), caller.accountId)) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
   return { snapshot, issue };
@@ -119,7 +120,14 @@ async function resolveVisibleAttachment(
 ): Promise<{ snapshot: PermissionSnapshot; attachment: AttachmentRecord }> {
   const snapshot = await requireAuthorizedSnapshot(caller);
   const attachment = await getIssuesStore().findAttachmentById(caller, attachmentId);
-  if (!attachment || !canReadTeamIssues(snapshot, attachment.teamId)) {
+  if (
+    !attachment ||
+    !canSeeLinkedIssue(
+      { teamId: attachment.teamId, projectId: attachment.issueProjectId, requesterAccountId: null },
+      readableIssueScope(snapshot),
+      caller.accountId,
+    )
+  ) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono załącznika");
   }
   return { snapshot, attachment };

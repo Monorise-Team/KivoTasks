@@ -7,6 +7,7 @@
  */
 import {
   AcceptTriageInput,
+  AddProjectGuestInput,
   AddProjectMemberInput,
   API_PREFIX,
   AssigneeFilter,
@@ -58,6 +59,8 @@ import {
   ParentFilter,
   ProjectDetail,
   ProjectFilter,
+  ProjectGuest,
+  ProjectGuestsList,
   ProjectMembersList,
   ProjectMilestone,
   ProjectMilestoneFilter,
@@ -306,6 +309,14 @@ const ACCOUNT_ID_PARAM: ParameterDefinition = {
   in: "path",
   required: true,
   description: "Identyfikator konta MonoriseCore (UUID).",
+  schema: UuidSchema,
+};
+
+const ASSIGNMENT_ID_PARAM: ParameterDefinition = {
+  name: "assignmentId",
+  in: "path",
+  required: true,
+  description: "Identyfikator przypisania roli zasobowej w MonoriseCore (UUID).",
   schema: UuidSchema,
 };
 
@@ -1734,6 +1745,14 @@ export const ROUTES = {
         description: "Czy dołączyć listę kamieni milowych projektów (`true` albo `false`, domyślnie `false`).",
         schema: BooleanStringParamSchema,
       },
+      {
+        name: "sharedWithMe",
+        in: "query",
+        required: false,
+        description:
+          "Gdy `true`, zwraca wyłącznie projekty udostępnione osobie jako Gość (`viewerAccess: GUEST`, ADR-0109).",
+        schema: BooleanStringParamSchema,
+      },
     ],
     dataSchemaName: "ProjectsList",
     dataSchema: ProjectsList,
@@ -1886,6 +1905,88 @@ export const ROUTES = {
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
       404: ["NOT_FOUND"],
       409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  listProjectGuests: {
+    method: "GET",
+    path: `${API_PREFIX}/projects/{projectId}/guests`,
+    operationId: "listProjectGuests",
+    tag: "Projects",
+    summary: "Lista gości projektu",
+    description:
+      "Zwraca gości udostępnionego projektu z MonoriseCore (`project:<id>`, rola `kivotasks.guest`, ADR-0109). " +
+      "Wymaga widoczności projektu na poziomie zespołu (`canSeeProject`), inaczej `404 NOT_FOUND`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [PROJECT_ID_PARAM],
+    dataSchemaName: "ProjectGuestsList",
+    dataSchema: ProjectGuestsList,
+    responseSchemaName: "ProjectGuestsListResponse",
+    responseDescription: "Lista gości projektu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  addProjectGuest: {
+    method: "POST",
+    path: `${API_PREFIX}/projects/{projectId}/guests`,
+    operationId: "addProjectGuest",
+    tag: "Projects",
+    summary: "Udostępnienie projektu gościowi",
+    description:
+      "Nadaje osobie z firmy rolę `kivotasks.guest` na zasobie `project:<id>` w MonoriseCore (ADR-0109). " +
+      "Wymaga widoczności projektu (`404` przed `403`) oraz `kivotasks.projects.manage` na wszystkich zespołach projektu. " +
+      "Brak włączonego KivoTasks u osoby docelowej zwraca `409 APP_ACCESS_REQUIRED`.",
+    auth: "user",
+    successStatus: 201,
+    envelope: true,
+    parameters: [PROJECT_ID_PARAM],
+    requestBodySchemaName: "AddProjectGuestInput",
+    requestBodySchema: AddProjectGuestInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Identyfikator konta gościa oraz opcjonalna data wygaśnięcia dostępu.",
+    dataSchemaName: "ProjectGuest",
+    dataSchema: ProjectGuest,
+    responseSchemaName: "ProjectGuestResponse",
+    responseDescription: "Utworzone przypisanie gościa projektu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["APP_ACCESS_REQUIRED", "CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  removeProjectGuest: {
+    method: "DELETE",
+    path: `${API_PREFIX}/projects/{projectId}/guests/{assignmentId}`,
+    operationId: "removeProjectGuest",
+    tag: "Projects",
+    summary: "Odebranie dostępu gościa do projektu",
+    description:
+      "Odbiera wskazane przypisanie roli `kivotasks.guest` należące do tego projektu w MonoriseCore (`204`, ADR-0109). " +
+      "Wymaga widoczności projektu (`404` przed `403`) oraz `kivotasks.projects.manage` na wszystkich zespołach projektu. " +
+      "Przypisanie z innego projektu albo nieistniejące zwraca `404 NOT_FOUND`.",
+    auth: "user",
+    successStatus: 204,
+    envelope: false,
+    parameters: [PROJECT_ID_PARAM, ASSIGNMENT_ID_PARAM],
+    responseDescription: "Dostęp gościa został odebrany.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
       422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],

@@ -8,6 +8,7 @@ import { definePermissions, type PermissionKeyOf } from "@monorise-team/permissi
 export const KIVOTASKS_PERMISSIONS = definePermissions("kivotasks", {
   "issues.read": "Podgląd zadań w dostępnych zespołach i projektach",
   "issues.write": "Tworzenie i edycja zadań w dostępnych zespołach",
+  "issues.comment": "Komentowanie i reakcje w dostępnych zadaniach",
   "teams.manage": "Ustawienia zespołów: klucze, statusy i etykiety",
   "projects.manage": "Tworzenie i zarządzanie projektami",
 });
@@ -47,7 +48,7 @@ export const KIVOTASKS_ROLE_TEMPLATES = [
   {
     key: "kivotasks.guest",
     name: "Gość",
-    description: "Przegląda zadania w udostępnionych projektach",
-    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"]],
+    description: "Przegląda zadania i komentuje je w udostępnionych projektach lub zespołach",
+    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"], KIVOTASKS_PERMISSIONS.keys["issues.comment"]],
   },
 ] as const satisfies readonly KivotasksRoleTemplate[];

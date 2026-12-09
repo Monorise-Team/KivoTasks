@@ -2,6 +2,7 @@ import { permissionKeySchema, permissionManifestSchema } from "@monorise-team/pe
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
+  AddProjectGuestInput,
   AddProjectMemberInput,
   ApiErrorResponse,
   ApiListMeta,
@@ -81,7 +82,7 @@ const SAMPLE_UUID = "019a0000-0000-7000-8000-000000000001";
 describe("manifest uprawnień KivoTasks", () => {
   it("spełnia schemat manifestu z @monorise-team/permissions", () => {
     const parsed = permissionManifestSchema.parse(KIVOTASKS_PERMISSION_MANIFEST);
-    expect(parsed).toHaveLength(4);
+    expect(parsed).toHaveLength(5);
     expect(KIVOTASKS_PERMISSIONS.product).toBe("kivotasks");
   });
 
@@ -89,6 +90,7 @@ describe("manifest uprawnień KivoTasks", () => {
     expect(Object.values(KIVOTASKS_PERMISSIONS.keys)).toEqual([
       "kivotasks.issues.read",
       "kivotasks.issues.write",
+      "kivotasks.issues.comment",
       "kivotasks.teams.manage",
       "kivotasks.projects.manage",
     ]);
@@ -144,8 +146,8 @@ describe("gotowe role (szablony) KivoTasks", () => {
     expect(byKey.get("kivotasks.guest")).toEqual({
       key: "kivotasks.guest",
       name: "Gość",
-      description: "Przegląda zadania w udostępnionych projektach",
-      permissions: ["kivotasks.issues.read"],
+      description: "Przegląda zadania i komentuje je w udostępnionych projektach lub zespołach",
+      permissions: ["kivotasks.issues.read", "kivotasks.issues.comment"],
     });
   });
 });
@@ -160,6 +162,7 @@ describe("schematy kopert API i profilu Me", () => {
         hasProductAccess: true,
         readIssues: true,
         writeIssues: true,
+        commentIssues: true,
         manageTeams: false,
         createTeams: false,
         manageProjects: false,
@@ -169,6 +172,7 @@ describe("schematy kopert API i profilu Me", () => {
       hasProductAccess: true,
       readIssues: true,
       writeIssues: true,
+      commentIssues: true,
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
@@ -177,6 +181,7 @@ describe("schematy kopert API i profilu Me", () => {
 
   it("zawiera PRODUCT_ACCESS_REQUIRED oraz waliduje koperty sukcesu, listy i błędu", () => {
     expect(ERROR_CODES).toContain("PRODUCT_ACCESS_REQUIRED");
+    expect(ERROR_CODES).toContain("APP_ACCESS_REQUIRED");
     expect(
       ApiErrorResponse.parse({
         data: null,
@@ -506,6 +511,12 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(AddProjectMemberInput.parse({ accountId: SAMPLE_UUID })).toEqual({ accountId: SAMPLE_UUID });
     expect(() => AddProjectMemberInput.parse({ accountId: "nie-uuid" })).toThrow();
 
+    expect(AddProjectGuestInput.parse({ accountId: SAMPLE_UUID })).toEqual({ accountId: SAMPLE_UUID });
+    expect(
+      AddProjectGuestInput.parse({ accountId: SAMPLE_UUID.toUpperCase(), validUntil: "2027-03-31T23:59:59Z" }),
+    ).toEqual({ accountId: SAMPLE_UUID, validUntil: "2027-03-31T23:59:59Z" });
+    expect(() => AddProjectGuestInput.parse({ accountId: SAMPLE_UUID, validUntil: "2027-03-31" })).toThrow();
+
     expect(CreateProjectMilestoneInput.parse({ name: "Etap 1" })).toEqual({ name: "Etap 1" });
     expect(() => CreateProjectMilestoneInput.parse({ name: "a".repeat(81) })).toThrow();
     expect(() => CreateProjectMilestoneInput.parse({ name: "Ok", description: "d".repeat(2_001) })).toThrow();
@@ -520,19 +531,25 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(() => CreateProjectUpdateInput.parse({ health: "ON_TRACK", body: "x".repeat(10_001) })).toThrow();
     expect(() => UpdateProjectUpdateInput.parse({})).toThrow();
 
-    expect(ProjectListQuery.parse({})).toEqual({ includeArchived: false, includeMilestones: false });
+    expect(ProjectListQuery.parse({})).toEqual({
+      includeArchived: false,
+      includeMilestones: false,
+      sharedWithMe: false,
+    });
     expect(
       ProjectListQuery.parse({
         status: "STARTED",
         teamId: SAMPLE_UUID,
         includeArchived: "true",
         includeMilestones: "true",
+        sharedWithMe: "true",
       }),
     ).toEqual({
       status: "STARTED",
       teamId: SAMPLE_UUID,
       includeArchived: true,
       includeMilestones: true,
+      sharedWithMe: true,
     });
     expect(
       ProjectTimelineMilestone.parse({ id: SAMPLE_UUID, name: "Regały zamontowane", targetDate: "2026-12-20" }),
