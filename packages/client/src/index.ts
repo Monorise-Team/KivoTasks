@@ -4,6 +4,7 @@
  */
 import {
   API_PREFIX,
+  type AddProjectGuestInput,
   type AddProjectMemberInput,
   type ApiErrorBody,
   type ApiResponse,
@@ -42,6 +43,8 @@ import {
   type Me,
   type PaginatedResult,
   type ProjectDetail,
+  type ProjectGuest,
+  type ProjectGuestsList,
   type ProjectListQuery,
   type ProjectMembersList,
   type ProjectMilestone,
@@ -170,6 +173,7 @@ function buildProjectListQuery(query?: ProjectListQuery): string {
   if (query.teamId !== undefined) params.set("teamId", query.teamId);
   if (query.includeArchived !== undefined) params.set("includeArchived", String(query.includeArchived));
   if (query.includeMilestones !== undefined) params.set("includeMilestones", String(query.includeMilestones));
+  if (query.sharedWithMe !== undefined) params.set("sharedWithMe", String(query.sharedWithMe));
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
 }
@@ -405,6 +409,12 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<ProjectMembersList>("POST", `/projects/${encodeSegment(projectId)}/members`, input),
       removeMember: (projectId: string, accountId: string) =>
         requestVoid("DELETE", `/projects/${encodeSegment(projectId)}/members/${encodeSegment(accountId)}`),
+      listGuests: (projectId: string) =>
+        request<ProjectGuestsList>("GET", `/projects/${encodeSegment(projectId)}/guests`),
+      addGuest: (projectId: string, input: AddProjectGuestInput) =>
+        request<ProjectGuest>("POST", `/projects/${encodeSegment(projectId)}/guests`, input),
+      removeGuest: (projectId: string, assignmentId: string) =>
+        requestVoid("DELETE", `/projects/${encodeSegment(projectId)}/guests/${encodeSegment(assignmentId)}`),
       createMilestone: (projectId: string, input: CreateProjectMilestoneInput) =>
         request<ProjectMilestone>("POST", `/projects/${encodeSegment(projectId)}/milestones`, input),
       updateMilestone: (projectId: string, milestoneId: string, input: UpdateProjectMilestoneInput) =>
@@ -477,6 +487,7 @@ export {
   MAX_SAVED_VIEWS_PER_OWNER,
   MAX_SAVED_VIEWS_PER_TEAM,
   PROJECT_STATUSES,
+  PROJECT_VIEWER_ACCESS,
   SAVED_VIEW_LAYOUTS,
   SAVED_VIEW_SCOPES,
   STORAGE_USAGE_STATES,
@@ -486,6 +497,7 @@ export {
   TRIAGE_WORKFLOW_STATE,
   WORKFLOW_STATE_CATEGORIES,
   type AcceptTriageInput,
+  type AddProjectGuestInput,
   type AddProjectMemberInput,
   type AttachmentContentType,
   type Capabilities,
@@ -562,6 +574,8 @@ export {
   type PaginatedResult,
   type ProjectDetail,
   type ProjectFilter,
+  type ProjectGuest,
+  type ProjectGuestsList,
   type ProjectHealth,
   type ProjectListQuery,
   type ProjectMembersList,
@@ -574,6 +588,7 @@ export {
   type ProjectSummary,
   type ProjectTeamSummary,
   type ProjectTimelineMilestone,
+  type ProjectViewerAccess,
   type CreateIssueTemplateInput,
   type IssueTemplate,
   type IssueTemplatesList,

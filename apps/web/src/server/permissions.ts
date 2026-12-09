@@ -7,7 +7,13 @@ import {
   type PermissionCacheFilter,
   type PermissionSnapshot,
 } from "@monorise-team/permissions";
-import { KIVOTASKS_PERMISSIONS, type Capabilities, type KivotasksPermissionKey } from "@kivotasks/contracts";
+import {
+  KIVOTASKS_PERMISSIONS,
+  type Capabilities,
+  type IssueViewerAccess,
+  type KivotasksPermissionKey,
+  type ProjectViewerAccess,
+} from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { getMachineCoreClient } from "./core";
@@ -60,19 +66,67 @@ export function assertProductAccess(snapshot: PermissionSnapshot): void {
   }
 }
 
+/** Prefiks identyfikatorów projektów w zakresie `RESOURCE` MonoriseCore (`project:<uuid>`, ADR-0109). */
+export const PROJECT_RESOURCE_PREFIX = "project:";
+
+const RESOURCE_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Formatuje identyfikator projektu jako `resourceId` w MonoriseCore (`project:<uuid>`). */
+export function formatProjectResourceId(projectId: string): string {
+  return `${PROJECT_RESOURCE_PREFIX}${projectId.toLowerCase()}`;
+}
+
+/** Zwraca `true`, gdy zakres daje uprawnienie w firmie albo co najmniej jednej jednostce (ignoruje `RESOURCE`). */
+export function hasTeamOrOrgScope(scope: AccessScope): boolean {
+  return scope.type === "ORGANIZATION" || (scope.type === "LIMITED" && scope.unitIds.length > 0);
+}
+
+/** Wyłuskuje poprawne UUID projektów z `scope.resourceIds` o prefiksie `project:` (inne prefiksy pomija). */
+export function projectIdsFromScope(scope: AccessScope): string[] {
+  if (scope.type !== "LIMITED" || scope.resourceIds.length === 0) return [];
+  const ids = new Set<string>();
+  for (const resourceId of scope.resourceIds) {
+    if (!resourceId.startsWith(PROJECT_RESOURCE_PREFIX)) continue;
+    const projectId = resourceId.slice(PROJECT_RESOURCE_PREFIX.length).toLowerCase();
+    if (RESOURCE_UUID_REGEX.test(projectId)) {
+      ids.add(projectId);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * Zwraca unikalne identyfikatory projektów udostępnionych osobie w zakresie `RESOURCE`
+ * (z `issues.read` oraz `issues.comment`, prefiks `project:`; inne prefiksy i pozostałe uprawnienia ignoruje).
+ */
+export function guestProjectIdsFromSnapshot(snapshot: PermissionSnapshot): string[] {
+  const readIds = projectIdsFromScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.read"]));
+  const commentIds = projectIdsFromScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.comment"]));
+  return [...new Set([...readIds, ...commentIds])];
+}
+
 /**
  * Wylicza możliwości widoczne w interfejsie KivoTasks na podstawie migawki uprawnień z Core.
+ * Zakresy `RESOURCE` dla `issues.write`, `teams.manage` i `projects.manage` są wszędzie ignorowane.
  */
 export function capabilitiesFromSnapshot(snapshot: PermissionSnapshot): Capabilities {
+  const readScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.read"]);
+  const writeScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]);
+  const commentScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.comment"]);
   const manageTeamsScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]);
-  const canWriteIssues = can(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]);
+  const manageProjectsScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]);
+  const canWriteIssues = hasTeamOrOrgScope(writeScope);
+  const hasGuestProjects = guestProjectIdsFromSnapshot(snapshot).length > 0;
+  const canCommentViaCommentPermission =
+    hasTeamOrOrgScope(commentScope) || projectIdsFromScope(commentScope).length > 0;
   return {
     hasProductAccess: snapshot.products.includes(KIVOTASKS_PERMISSIONS.product),
-    readIssues: can(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.read"]) || canWriteIssues,
+    readIssues: hasTeamOrOrgScope(readScope) || canWriteIssues || hasGuestProjects,
     writeIssues: canWriteIssues,
-    manageTeams: can(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]),
+    commentIssues: canWriteIssues || canCommentViaCommentPermission,
+    manageTeams: hasTeamOrOrgScope(manageTeamsScope),
     createTeams: manageTeamsScope.type === "ORGANIZATION",
-    manageProjects: can(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]),
+    manageProjects: hasTeamOrOrgScope(manageProjectsScope),
   };
 }
 
@@ -129,10 +183,12 @@ export function scopeCoversTeam(scope: AccessScope, teamId: string): boolean {
 /** Zwraca `true`, jeśli konto ma co najmniej jedno aktywne uprawnienie KivoTasks (albo jest Ownerem). */
 export function hasAnyKivotasksPermission(snapshot: PermissionSnapshot): boolean {
   return (
-    can(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.read"]) ||
-    can(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]) ||
-    can(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]) ||
-    can(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"])
+    hasTeamOrOrgScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.read"])) ||
+    hasTeamOrOrgScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"])) ||
+    hasTeamOrOrgScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.comment"])) ||
+    hasTeamOrOrgScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"])) ||
+    hasTeamOrOrgScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"])) ||
+    guestProjectIdsFromSnapshot(snapshot).length > 0
   );
 }
 
@@ -150,6 +206,12 @@ export async function requireAuthorizedSnapshot(caller: Caller): Promise<Permiss
 }
 
 export type TeamFilterScope = "ALL" | string[];
+
+/** Zakres odczytu zadań i projektów: zespoły (`TEAM`) oraz udostępnione projekty (`GUEST`, ADR-0109). */
+export interface IssueReadScope {
+  readonly teams: TeamFilterScope;
+  readonly guestProjectIds: readonly string[];
+}
 
 /** Zamienia efektywny zakres uprawnienia na filtr `teamId` (`"ALL"` albo lista UUID zespołów). */
 export function teamFilterFromScope(scope: AccessScope): TeamFilterScope {
@@ -175,6 +237,16 @@ export function readableIssueTeamsFilter(snapshot: PermissionSnapshot): TeamFilt
   );
 }
 
+/**
+ * Zwraca pełny zakres odczytu zadań i projektów: zespoły (`TEAM`) oraz udostępnione projekty (`GUEST`).
+ */
+export function readableIssueScope(snapshot: PermissionSnapshot): IssueReadScope {
+  return {
+    teams: readableIssueTeamsFilter(snapshot),
+    guestProjectIds: guestProjectIdsFromSnapshot(snapshot),
+  };
+}
+
 /** Zwraca `true`, gdy osoba ma `issues.read` lub `issues.write` na tym zespole. */
 export function canReadTeamIssues(snapshot: PermissionSnapshot, teamId: string): boolean {
   const filter = readableIssueTeamsFilter(snapshot);
@@ -191,9 +263,43 @@ export function canWriteTeamIssues(snapshot: PermissionSnapshot, teamId: string)
   return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]), teamId);
 }
 
-/** Zwraca `true`, gdy osoba ma `issues.write` w co najmniej jednym zespole (albo w całej firmie). */
+/** Zwraca `true`, gdy osoba ma `issues.write` w co najmniej jednym zespole (albo w całej firmie; ignoruje `RESOURCE`). */
 export function hasAnyIssueWrite(snapshot: PermissionSnapshot): boolean {
-  return scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]).type !== "NONE";
+  return hasTeamOrOrgScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]));
+}
+
+/** Zwraca `true`, gdy osoba ma `projects.manage` w co najmniej jednym zespole (albo w całej firmie; ignoruje `RESOURCE`). */
+export function hasAnyProjectManage(snapshot: PermissionSnapshot): boolean {
+  return hasTeamOrOrgScope(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]));
+}
+
+/**
+ * Jedna reguła dla komentowania i reakcji (ADR-0108, ADR-0109):
+ * dozwolone dla `REQUESTER`, albo gdy `issues.write`/`issues.comment` obejmuje zespół zadania,
+ * albo gdy `issues.comment` obejmuje `project:<issue.projectId>`.
+ */
+export function canCommentOnIssue(
+  snapshot: PermissionSnapshot,
+  issue: { readonly teamId: string; readonly projectId: string | null },
+  viewerAccess: IssueViewerAccess,
+): boolean {
+  if (viewerAccess === "REQUESTER") {
+    return true;
+  }
+  if (canWriteTeamIssues(snapshot, issue.teamId)) {
+    return true;
+  }
+  const commentScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.comment"]);
+  if (scopeCoversTeam(commentScope, issue.teamId)) {
+    return true;
+  }
+  if (issue.projectId !== null) {
+    const commentProjectIds = projectIdsFromScope(commentScope);
+    if (commentProjectIds.includes(issue.projectId.toLowerCase())) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Zwraca `true`, gdy osoba ma `teams.manage` na tym zespole. */
@@ -211,40 +317,70 @@ export function canManageProjectsForAllTeams(snapshot: PermissionSnapshot, teamI
   return teamIds.length > 0 && teamIds.every((teamId) => canManageProjectsForTeam(snapshot, teamId));
 }
 
-/** Zwraca `true`, gdy osoba widzi projekt (`issues.read` lub `issues.write` na co najmniej jednym zespole projektu). */
+/** Zwraca `true`, gdy osoba widzi projekt z poziomu zespołu (`issues.read` lub `issues.write` na co najmniej jednym zespole projektu). */
 export function canSeeProject(snapshot: PermissionSnapshot, projectTeamIds: readonly string[]): boolean {
   return projectTeamIds.some((teamId) => canReadTeamIssues(snapshot, teamId));
 }
 
 /**
+ * Rozstrzyga poziom dostępu osoby do projektu (`TEAM` > `GUEST` > `null`, ADR-0109).
+ */
+export function resolveProjectViewerAccess(
+  snapshot: PermissionSnapshot,
+  project: { readonly id: string; readonly teamIds: readonly string[] },
+): ProjectViewerAccess | null {
+  if (canSeeProject(snapshot, project.teamIds)) {
+    return "TEAM";
+  }
+  if (guestProjectIdsFromSnapshot(snapshot).includes(project.id.toLowerCase())) {
+    return "GUEST";
+  }
+  return null;
+}
+
+/**
+ * Zwraca zakres odczytu zadań i projektów (`teams` + `guestProjectIds`) oraz migawkę uprawnień.
+ * Rzuca `403 PERMISSION_DENIED`, gdy osoba nie ma dostępu do żadnego zespołu ani udostępnionego projektu.
+ */
+export async function resolveReadableIssueScope(
+  caller: Caller,
+): Promise<{ snapshot: PermissionSnapshot; readScope: IssueReadScope }> {
+  const snapshot = await getPermissionSnapshot(caller);
+  assertProductAccess(snapshot);
+  const readScope = readableIssueScope(snapshot);
+  if (readScope.teams !== "ALL" && readScope.teams.length === 0 && readScope.guestProjectIds.length === 0) {
+    throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+  }
+  return { snapshot, readScope };
+}
+
+/**
  * Zwraca zbiór zespołów, których zadania osoba może odczytywać (`issues.read` lub `issues.write`).
- * Zwraca `403 PERMISSION_DENIED` wyłącznie wtedy, gdy oba uprawnienia mają zakres `NONE`.
+ * Zwraca `403 PERMISSION_DENIED`, gdy oba uprawnienia nie obejmują żadnego zespołu (także dla samego `RESOURCE`).
  */
 export async function resolveReadableIssuesFilter(caller: Caller): Promise<TeamFilterScope> {
   const snapshot = await getPermissionSnapshot(caller);
   assertProductAccess(snapshot);
-  const readScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.read"]);
-  const writeScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]);
-  if (readScope.type === "NONE" && writeScope.type === "NONE") {
+  const filter = readableIssueTeamsFilter(snapshot);
+  if (filter !== "ALL" && filter.length === 0) {
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
-  return readableIssueTeamsFilter(snapshot);
+  return filter;
 }
 
 /**
  * Zwraca zbiór zespołów widocznych na liście `GET /api/v1/teams` (`issues.read`, `issues.write` lub `teams.manage`).
- * Brak któregokolwiek z tych uprawnień daje `403 PERMISSION_DENIED`.
+ * Brak jakiegokolwiek zespołu (w tym osoba mająca wyłącznie `RESOURCE`) daje `403 PERMISSION_DENIED`.
  */
 export async function resolveReadableTeamsFilter(caller: Caller): Promise<TeamFilterScope> {
   const snapshot = await getPermissionSnapshot(caller);
   assertProductAccess(snapshot);
-  const readScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.read"]);
-  const writeScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["issues.write"]);
   const manageScope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]);
-  if (readScope.type === "NONE" && writeScope.type === "NONE" && manageScope.type === "NONE") {
+  const filter = mergeTeamFilters(readableIssueTeamsFilter(snapshot), teamFilterFromScope(manageScope));
+  if (filter !== "ALL" && filter.length === 0) {
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
-  return mergeTeamFilters(readableIssueTeamsFilter(snapshot), teamFilterFromScope(manageScope));
+  return filter;
 }
 
 /** Wymaga `kivotasks.teams.manage` w zakresie całej firmy (`ORGANIZATION`, obejmuje również Ownera). */

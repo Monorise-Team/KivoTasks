@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   "UNAUTHENTICATED",
   "PERMISSION_DENIED",
   "PRODUCT_ACCESS_REQUIRED",
+  "APP_ACCESS_REQUIRED",
   "NOT_FOUND",
   "VALIDATION_FAILED",
   "CONFLICT",
@@ -105,6 +106,7 @@ export const Capabilities = z.object({
   hasProductAccess: z.boolean(),
   readIssues: z.boolean(),
   writeIssues: z.boolean(),
+  commentIssues: z.boolean(),
   manageTeams: z.boolean(),
   createTeams: z.boolean(),
   manageProjects: z.boolean(),
@@ -493,10 +495,12 @@ export const IssueList = z.array(IssueListItem);
 export type IssueList = z.infer<typeof IssueList>;
 
 /**
- * Dostęp osoby oglądającej zadanie: `TEAM` z uprawnień do zespołu, `REQUESTER` tylko jako zgłaszający
- * (ADR-0108: podgląd własnego zgłoszenia i komentowanie, bez etykiet, cyklu, projektu i zadań zespołu).
+ * Dostęp osoby oglądającej zadanie: `TEAM` z uprawnień do zespołu, `GUEST` z udostępnienia projektu
+ * (ADR-0109: podgląd i komentowanie w udostępnionym projekcie bez cyklu i zadań spoza projektu),
+ * `REQUESTER` tylko jako zgłaszający (ADR-0108: podgląd własnego zgłoszenia i komentowanie, bez etykiet,
+ * cyklu, projektu i zadań zespołu).
  */
-export const ISSUE_VIEWER_ACCESS = ["TEAM", "REQUESTER"] as const;
+export const ISSUE_VIEWER_ACCESS = ["TEAM", "GUEST", "REQUESTER"] as const;
 export const IssueViewerAccess = z.enum(ISSUE_VIEWER_ACCESS);
 export type IssueViewerAccess = z.infer<typeof IssueViewerAccess>;
 
@@ -507,6 +511,7 @@ export const IssueDetail = IssueListItem.extend({
   relations: z.array(IssueRelationView),
   isSubscribed: z.boolean(),
   viewerAccess: IssueViewerAccess,
+  viewerCanComment: z.boolean(),
 });
 export type IssueDetail = z.infer<typeof IssueDetail>;
 
@@ -1118,6 +1123,10 @@ export type ProjectUpdate = z.infer<typeof ProjectUpdate>;
 export const ProjectUpdateList = z.array(ProjectUpdate);
 export type ProjectUpdateList = z.infer<typeof ProjectUpdateList>;
 
+export const PROJECT_VIEWER_ACCESS = ["TEAM", "GUEST"] as const;
+export const ProjectViewerAccess = z.enum(PROJECT_VIEWER_ACCESS);
+export type ProjectViewerAccess = z.infer<typeof ProjectViewerAccess>;
+
 export const ProjectSummary = z.object({
   id: z.string(),
   name: z.string(),
@@ -1134,6 +1143,7 @@ export const ProjectSummary = z.object({
   sortOrder: z.number(),
   progress: ProjectProgress,
   milestones: z.array(ProjectTimelineMilestone).optional(),
+  viewerAccess: ProjectViewerAccess,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -1150,6 +1160,7 @@ export const ProjectDetail = ProjectSummary.extend({
   milestones: z.array(ProjectMilestone),
   latestUpdate: ProjectUpdate.nullable(),
   creatorAccountId: z.string(),
+  canManageGuests: z.boolean(),
 });
 export type ProjectDetail = z.infer<typeof ProjectDetail>;
 
@@ -1157,6 +1168,22 @@ export const ProjectMembersList = z.object({
   members: z.array(ProjectPerson),
 });
 export type ProjectMembersList = z.infer<typeof ProjectMembersList>;
+
+export const ProjectGuest = z.object({
+  assignmentId: z.string(),
+  accountId: z.string(),
+  name: z.string(),
+  validUntil: z.string().nullable(),
+  grantedByAccountId: z.string(),
+  grantedByName: z.string(),
+  createdAt: z.string(),
+});
+export type ProjectGuest = z.infer<typeof ProjectGuest>;
+
+export const ProjectGuestsList = z.object({
+  guests: z.array(ProjectGuest),
+});
+export type ProjectGuestsList = z.infer<typeof ProjectGuestsList>;
 
 const NormalizedUuid = (message: string) => z.uuid(message).transform((value) => value.toLowerCase());
 
@@ -1254,6 +1281,15 @@ export const AddProjectMemberInput = z.object({
 });
 export type AddProjectMemberInput = z.input<typeof AddProjectMemberInput>;
 
+export const AddProjectGuestInput = z.object({
+  accountId: NormalizedUuid("Podaj poprawny identyfikator konta"),
+  validUntil: z.iso
+    .datetime({ offset: true, message: "Podaj poprawną datę wygaśnięcia w formacie ISO 8601" })
+    .nullable()
+    .optional(),
+});
+export type AddProjectGuestInput = z.input<typeof AddProjectGuestInput>;
+
 export const CreateProjectMilestoneInput = z.object({
   name: z
     .string()
@@ -1330,6 +1366,7 @@ export const ProjectListQuery = z.object({
   teamId: NormalizedUuid("Podaj poprawny identyfikator zespołu").optional(),
   includeArchived: BooleanQueryParam.default(false),
   includeMilestones: BooleanQueryParam.default(false),
+  sharedWithMe: BooleanQueryParam.default(false),
 });
 export type ProjectListQuery = z.input<typeof ProjectListQuery>;
 export type ParsedProjectListQuery = z.infer<typeof ProjectListQuery>;

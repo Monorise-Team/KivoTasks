@@ -20,6 +20,7 @@ const SAMPLE_ME: Me = {
     hasProductAccess: true,
     readIssues: true,
     writeIssues: true,
+    commentIssues: true,
     manageTeams: false,
     createTeams: false,
     manageProjects: false,
