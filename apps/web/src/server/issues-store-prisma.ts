@@ -81,15 +81,19 @@ import type {
   UpdateIssueStoreInput,
   UpdateIssueStoreResult,
 } from "./issues-store";
-import { PERMISSION_DENIED_MESSAGE, type TeamFilterScope } from "./permissions";
+import { PERMISSION_DENIED_MESSAGE, type IssueReadScope, type TeamFilterScope } from "./permissions";
 import { lockTeamCycles } from "./cycles-store-prisma";
 import { lockProjectIssues } from "./projects-store-prisma";
 import {
+  canSeeLinkedIssue,
+  GUEST_VISIBLE_EVENT_TYPES,
   redactIssueDetailForViewer,
   redactIssueListItemForViewer,
   REQUESTER_VISIBLE_EVENT_TYPES,
   resolveIssueViewerAccess,
 } from "./triage-access";
+
+const ALL_TEAMS_READ_SCOPE: IssueReadScope = { teams: "ALL", guestProjectIds: [] };
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
@@ -211,6 +215,7 @@ const ISSUE_LIST_INCLUDE = {
   project: { select: { id: true, name: true, color: true } },
   projectMilestone: { select: { id: true, name: true } },
   cycle: { select: { id: true, number: true, name: true, startsOn: true, endsOn: true } },
+  parent: { select: { teamId: true, projectId: true, requesterAccountId: true, deletedAt: true } },
   issueLabels: {
     where: { label: { archivedAt: null } },
     include: { label: { select: { id: true, name: true, color: true } } },
@@ -221,6 +226,8 @@ const ISSUE_LIST_INCLUDE = {
 const ISSUE_REF_SELECT = {
   id: true,
   teamId: true,
+  projectId: true,
+  requesterAccountId: true,
   number: true,
   title: true,
   priority: true,
@@ -280,7 +287,7 @@ function serializeIssueListItem(row: HydratedListRow): IssueListItem {
 async function hydrateIssueDetail(
   tx: Tx,
   issueId: string,
-  readableTeamIds: TeamFilterScope,
+  readScope: IssueReadScope,
   viewerAccountId: string,
 ): Promise<IssueDetail | null> {
   const row = await tx.issue.findFirst({
@@ -307,7 +314,7 @@ async function hydrateIssueDetail(
   if (!row) {
     return null;
   }
-  const viewerAccess = resolveIssueViewerAccess(row, readableTeamIds, viewerAccountId);
+  const viewerAccess = resolveIssueViewerAccess(row, readScope, viewerAccountId);
   if (!viewerAccess) {
     return null;
   }
@@ -316,13 +323,13 @@ async function hydrateIssueDetail(
 
   for (const rel of row.outgoingRelations) {
     if (rel.relatedIssue.deletedAt !== null) continue;
-    if (!teamAllowed(readableTeamIds, rel.relatedIssue.teamId)) continue;
+    if (!canSeeLinkedIssue(rel.relatedIssue, readScope, viewerAccountId)) continue;
     relations.push(toIssueRelationView(row.id, rel, serializeIssueReference(rel.relatedIssue)));
   }
 
   for (const rel of row.incomingRelations) {
     if (rel.issue.deletedAt !== null) continue;
-    if (!teamAllowed(readableTeamIds, rel.issue.teamId)) continue;
+    if (!canSeeLinkedIssue(rel.issue, readScope, viewerAccountId)) continue;
     relations.push(toIssueRelationView(row.id, rel, serializeIssueReference(rel.issue)));
   }
 
@@ -335,22 +342,37 @@ async function hydrateIssueDetail(
     ) AS "exists"
   `;
 
+  const visibleParent =
+    row.parent && row.parent.deletedAt === null && canSeeLinkedIssue(row.parent, readScope, viewerAccountId)
+      ? serializeIssueReference(row.parent)
+      : null;
+  const visibleChildren = row.children
+    .filter((child) => canSeeLinkedIssue(child, readScope, viewerAccountId))
+    .map((child) => serializeIssueReference(child));
+
   const base = serializeIssueListItem(row);
   return redactIssueDetailForViewer(
     {
       ...base,
       description: row.description,
-      parent: row.parent && row.parent.deletedAt === null ? serializeIssueReference(row.parent) : null,
-      children: row.children.map((child) => serializeIssueReference(child)),
+      parent: visibleParent,
+      children: visibleChildren,
       relations,
       isSubscribed: subRows[0]?.exists === true,
       viewerAccess,
+      // Nadpisywane w warstwie serwisu przez `canCommentOnIssue(snapshot, ...)` z pełnej migawki uprawnień.
+      viewerCanComment: viewerAccess === "REQUESTER",
     },
     viewerAccess,
   );
 }
 
-async function hydrateIssuesInOrder(tx: Tx, orderedIds: readonly string[]): Promise<IssueListItem[]> {
+async function hydrateIssuesInOrder(
+  tx: Tx,
+  orderedIds: readonly string[],
+  readScope: IssueReadScope,
+  viewerAccountId: string,
+): Promise<IssueListItem[]> {
   if (orderedIds.length === 0) return [];
   const rows = await tx.issue.findMany({
     where: { id: { in: [...orderedIds] }, deletedAt: null },
@@ -358,7 +380,11 @@ async function hydrateIssuesInOrder(tx: Tx, orderedIds: readonly string[]): Prom
   });
   const byId = new Map<string, IssueListItem>();
   for (const row of rows) {
-    byId.set(row.id, serializeIssueListItem(row));
+    const item = serializeIssueListItem(row);
+    const viewerAccess = resolveIssueViewerAccess(row, readScope, viewerAccountId) ?? "REQUESTER";
+    const parentVisible =
+      row.parent !== null && row.parent.deletedAt === null && canSeeLinkedIssue(row.parent, readScope, viewerAccountId);
+    byId.set(row.id, redactIssueListItemForViewer(item, viewerAccess, { parentVisible }));
   }
   const ordered: IssueListItem[] = [];
   for (const id of orderedIds) {
@@ -430,17 +456,33 @@ function buildOrderByClause(sort: IssueListOrder): Prisma.Sql {
 }
 
 /**
- * Warunek widoczności zadania we wpisach skrzynki powiadomień (ADR-0108):
- * zespół zadania w `readableTeamIds` ALBO zalogowana osoba jest jego zgłaszającym.
+ * Jedyny pomocnik budujący warunek SQL widoczności zadania `i` dla odczytów (lista, wyszukiwarka, skrzynka):
+ * `(zespół widoczny) OR (projekt udostępniony gościowi)` oraz opcjonalnie `requester_account_id` dla skrzynki.
  */
-function buildInboxIssueVisibilityCondition(readableTeamIds: TeamFilterScope, recipientAccountId: string): Prisma.Sql {
-  if (readableTeamIds === "ALL") {
+function buildIssueReadVisibilityCondition(
+  readScope: IssueReadScope,
+  options: { readonly includeGuestProjects?: boolean; readonly requesterAccountId?: string } = {},
+): Prisma.Sql {
+  if (readScope.teams === "ALL") {
     return Prisma.sql`TRUE`;
   }
-  if (readableTeamIds.length === 0) {
-    return Prisma.sql`i."requester_account_id" = ${recipientAccountId}::uuid`;
+  const clauses: Prisma.Sql[] = [];
+  if (readScope.teams.length > 0) {
+    clauses.push(Prisma.sql`i."team_id" = ANY(${[...readScope.teams]}::uuid[])`);
   }
-  return Prisma.sql`(i."team_id" = ANY(${readableTeamIds}::uuid[]) OR i."requester_account_id" = ${recipientAccountId}::uuid)`;
+  if (options.includeGuestProjects !== false && readScope.guestProjectIds.length > 0) {
+    clauses.push(Prisma.sql`i."project_id" = ANY(${[...readScope.guestProjectIds]}::uuid[])`);
+  }
+  if (options.requesterAccountId) {
+    clauses.push(Prisma.sql`i."requester_account_id" = ${options.requesterAccountId}::uuid`);
+  }
+  if (clauses.length === 0) {
+    return Prisma.sql`FALSE`;
+  }
+  if (clauses.length === 1) {
+    return clauses[0]!;
+  }
+  return Prisma.sql`(${Prisma.join(clauses, " OR ")})`;
 }
 
 async function lockTeamStates(tx: Tx, teamId: string): Promise<void> {
@@ -612,7 +654,7 @@ async function readTeamArchiveSettings(tx: Tx, teamId: string): Promise<TeamArch
 async function setIssueArchived(
   actor: Actor,
   issueId: string,
-  readableTeamIds: TeamFilterScope,
+  readScope: IssueReadScope,
   archive: boolean,
 ): Promise<IssueDetail | null> {
   return withUser(getDb(), actor, async (tx) => {
@@ -649,7 +691,7 @@ async function setIssueArchived(
         createdAt: now,
       },
     ]);
-    return hydrateIssueDetail(tx, issueId, readableTeamIds, actor.accountId);
+    return hydrateIssueDetail(tx, issueId, readScope, actor.accountId);
   });
 }
 
@@ -1161,7 +1203,7 @@ async function applyIssueUpdate(
   actor: Actor,
   issueId: string,
   input: UpdateIssueStoreInput,
-  readableTeamIds: TeamFilterScope,
+  readScope: IssueReadScope,
   mode: "update" | "triage_accept",
 ): Promise<UpdateIssueStoreResult | null> {
   return withUser(getDb(), actor, async (tx) => {
@@ -1422,7 +1464,7 @@ async function applyIssueUpdate(
             teamId: existing.teamId,
             projectId: nextProjectId,
             milestoneId: nextMilestoneId,
-            readableTeamIds,
+            readableTeamIds: readScope.teams,
           });
           nextProjectSnapshot = validated.project;
           nextMilestoneSnapshot = validated.milestone;
@@ -1581,7 +1623,7 @@ async function applyIssueUpdate(
       await insertInboxItems(tx, inboxToInsert);
     }
 
-    const detail = await hydrateIssueDetail(tx, issueId, readableTeamIds, actor.accountId);
+    const detail = await hydrateIssueDetail(tx, issueId, readScope, actor.accountId);
     return detail ? { issue: detail, previousAssigneeAccountId: existing.assigneeAccountId } : null;
   });
 }
@@ -2002,7 +2044,7 @@ export const prismaIssuesStore: IssuesStore = {
         createdAt: now,
       });
 
-      const detail = await hydrateIssueDetail(tx, id, input.readableTeamIds, actor.accountId);
+      const detail = await hydrateIssueDetail(tx, id, input.readScope, actor.accountId);
       if (!detail) {
         throw new ApiFailure(500, "INTERNAL_ERROR", "Nie udało się odczytać utworzonego zgłoszenia");
       }
@@ -2014,7 +2056,7 @@ export const prismaIssuesStore: IssuesStore = {
     actor,
     issueId,
     input: AcceptTriageStoreInput,
-    readableTeamIds: TeamFilterScope,
+    readScope: IssueReadScope,
   ): Promise<UpdateIssueStoreResult | null> {
     return applyIssueUpdate(
       actor,
@@ -2027,7 +2069,7 @@ export const prismaIssuesStore: IssuesStore = {
         cycleId: input.cycleId,
         projectId: input.projectId,
       },
-      readableTeamIds,
+      readScope,
       "triage_accept",
     );
   },
@@ -2036,7 +2078,7 @@ export const prismaIssuesStore: IssuesStore = {
     actor,
     issueId,
     input: DeclineTriageStoreInput,
-    readableTeamIds: TeamFilterScope,
+    readScope: IssueReadScope,
   ): Promise<IssueDetail | null> {
     return withUser(getDb(), actor, async (tx) => {
       type DuplicateTarget = { id: string; teamId: string; number: number; teamKey: string };
@@ -2065,7 +2107,7 @@ export const prismaIssuesStore: IssuesStore = {
           FOR SHARE OF i
         `;
         const row = rows[0];
-        if (!row || !teamAllowed(readableTeamIds, row.teamId)) {
+        if (!row || !teamAllowed(readScope.teams, row.teamId)) {
           throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
         }
         return row;
@@ -2263,7 +2305,7 @@ export const prismaIssuesStore: IssuesStore = {
         await insertInboxItems(tx, inboxToInsert);
       }
 
-      return hydrateIssueDetail(tx, issueId, readableTeamIds, actor.accountId);
+      return hydrateIssueDetail(tx, issueId, readScope, actor.accountId);
     });
   },
 
@@ -2499,11 +2541,17 @@ export const prismaIssuesStore: IssuesStore = {
 
   async listIssues(actor, params: ListIssuesStoreParams): Promise<PaginatedResult<IssueListItem>> {
     const isRequesterMode = params.requesterAccountId !== undefined;
+    // Gość nie widzi cykli ani kolejek triage, więc projekty gości dołączamy tylko poza tymi trybami
+    const includeGuestProjects =
+      !isRequesterMode && params.triage !== true && params.stateCategory !== "TRIAGE" && !params.cycleId;
+    const hasReadableTeams = params.readScope.teams === "ALL" || params.readScope.teams.length > 0;
+    const hasGuestProjects = includeGuestProjects && params.readScope.guestProjectIds.length > 0;
+
     if (!isRequesterMode) {
-      if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
+      if (!hasReadableTeams && !hasGuestProjects) {
         return { items: [], nextCursor: null };
       }
-      if (params.teamId && !teamAllowed(params.readableTeamIds, params.teamId)) {
+      if (params.teamId && !teamAllowed(params.readScope.teams, params.teamId) && !hasGuestProjects) {
         return { items: [], nextCursor: null };
       }
     }
@@ -2516,8 +2564,8 @@ export const prismaIssuesStore: IssuesStore = {
 
       if (isRequesterMode) {
         conditions.push(Prisma.sql`i."requester_account_id" = ${params.requesterAccountId!}::uuid`);
-      } else if (params.readableTeamIds !== "ALL") {
-        conditions.push(Prisma.sql`i."team_id" = ANY(${params.readableTeamIds}::uuid[])`);
+      } else {
+        conditions.push(buildIssueReadVisibilityCondition(params.readScope, { includeGuestProjects }));
       }
       if (params.teamId) {
         conditions.push(Prisma.sql`i."team_id" = ${params.teamId}::uuid`);
@@ -2583,15 +2631,6 @@ export const prismaIssuesStore: IssuesStore = {
           conditions.push(Prisma.sql`i."project_id" IS NULL`);
         } else {
           conditions.push(Prisma.sql`i."project_id" = ${params.projectId.projectId}::uuid`);
-          if (params.readableTeamIds !== "ALL") {
-            conditions.push(
-              Prisma.sql`EXISTS (
-                SELECT 1 FROM "public"."project_teams" pt
-                WHERE pt."project_id" = i."project_id"
-                  AND pt."team_id" = ANY(${params.readableTeamIds}::uuid[])
-              )`,
-            );
-          }
         }
       }
       if (params.projectMilestoneId) {
@@ -2637,13 +2676,7 @@ export const prismaIssuesStore: IssuesStore = {
 
       const hasMore = idRows.length > params.limit;
       const pageIds = (hasMore ? idRows.slice(0, params.limit) : idRows).map((r) => r.id);
-      const hydrated = await hydrateIssuesInOrder(tx, pageIds);
-      const items = isRequesterMode
-        ? hydrated.map((item) => {
-            const viewerAccess = resolveIssueViewerAccess(item, params.readableTeamIds, actor.accountId);
-            return redactIssueListItemForViewer(item, viewerAccess ?? "REQUESTER");
-          })
-        : hydrated;
+      const items = await hydrateIssuesInOrder(tx, pageIds, params.readScope, actor.accountId);
       const last = items[items.length - 1];
       const nextCursor = hasMore && last ? encodeIssueCursor(buildIssueCursorPayload(params.sort, last)) : null;
 
@@ -2704,7 +2737,7 @@ export const prismaIssuesStore: IssuesStore = {
         teamId: input.teamId,
         projectId: requestedProjectId,
         milestoneId: requestedMilestoneId,
-        readableTeamIds: input.readableTeamIds ?? "ALL",
+        readableTeamIds: input.readScope?.teams ?? "ALL",
       });
 
       // 3c. Sprawdź cykl pod współdzieloną blokadą cykli zespołu i FOR SHARE wiersza cyklu
@@ -2823,7 +2856,7 @@ export const prismaIssuesStore: IssuesStore = {
         );
       }
 
-      const detail = await hydrateIssueDetail(tx, id, input.readableTeamIds ?? "ALL", actor.accountId);
+      const detail = await hydrateIssueDetail(tx, id, input.readScope ?? ALL_TEAMS_READ_SCOPE, actor.accountId);
       if (!detail) {
         throw new ApiFailure(500, "INTERNAL_ERROR", "Nie udało się odczytać utworzonego zadania");
       }
@@ -2838,6 +2871,7 @@ export const prismaIssuesStore: IssuesStore = {
         select: {
           id: true,
           teamId: true,
+          projectId: true,
           assigneeAccountId: true,
           requesterAccountId: true,
           archivedAt: true,
@@ -2850,6 +2884,7 @@ export const prismaIssuesStore: IssuesStore = {
           id: row.id,
           teamId: row.teamId,
           teamName: row.team.name,
+          projectId: row.projectId,
           assigneeAccountId: row.assigneeAccountId,
           requesterAccountId: row.requesterAccountId,
           archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
@@ -2857,7 +2892,7 @@ export const prismaIssuesStore: IssuesStore = {
       : null;
   },
 
-  async findIssueDetail(actor, lookup: IssueLookup, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null> {
+  async findIssueDetail(actor, lookup: IssueLookup, readScope: IssueReadScope): Promise<IssueDetail | null> {
     return withUser(getDb(), actor, async (tx) => {
       let targetId: string;
       if (lookup.type === "id") {
@@ -2875,7 +2910,7 @@ export const prismaIssuesStore: IssuesStore = {
         if (!found || found.deletedAt !== null) return null;
         targetId = found.id;
       }
-      return hydrateIssueDetail(tx, targetId, readableTeamIds, actor.accountId);
+      return hydrateIssueDetail(tx, targetId, readScope, actor.accountId);
     });
   },
 
@@ -2883,17 +2918,17 @@ export const prismaIssuesStore: IssuesStore = {
     actor,
     issueId,
     input: UpdateIssueStoreInput,
-    readableTeamIds: TeamFilterScope,
+    readScope: IssueReadScope,
   ): Promise<UpdateIssueStoreResult | null> {
-    return applyIssueUpdate(actor, issueId, input, readableTeamIds, "update");
+    return applyIssueUpdate(actor, issueId, input, readScope, "update");
   },
 
-  async archiveIssue(actor, issueId, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null> {
-    return setIssueArchived(actor, issueId, readableTeamIds, true);
+  async archiveIssue(actor, issueId, readScope: IssueReadScope): Promise<IssueDetail | null> {
+    return setIssueArchived(actor, issueId, readScope, true);
   },
 
-  async unarchiveIssue(actor, issueId, readableTeamIds: TeamFilterScope): Promise<IssueDetail | null> {
-    return setIssueArchived(actor, issueId, readableTeamIds, false);
+  async unarchiveIssue(actor, issueId, readScope: IssueReadScope): Promise<IssueDetail | null> {
+    return setIssueArchived(actor, issueId, readScope, false);
   },
 
   async softDeleteIssue(actor, issueId) {
@@ -3149,7 +3184,9 @@ export const prismaIssuesStore: IssuesStore = {
   },
 
   async searchIssues(actor, params: SearchIssuesStoreParams): Promise<IssueListItem[]> {
-    if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
+    const hasReadableTeams = params.readScope.teams === "ALL" || params.readScope.teams.length > 0;
+    const hasGuestProjects = params.readScope.guestProjectIds.length > 0;
+    if (!hasReadableTeams && !hasGuestProjects) {
       return [];
     }
     if (!params.identifier && !params.tsQuery) {
@@ -3157,10 +3194,7 @@ export const prismaIssuesStore: IssuesStore = {
     }
 
     return withUser(getDb(), actor, async (tx) => {
-      const teamFilterSql =
-        params.readableTeamIds === "ALL"
-          ? Prisma.sql`TRUE`
-          : Prisma.sql`i."team_id" = ANY(${params.readableTeamIds}::uuid[])`;
+      const visibilitySql = buildIssueReadVisibilityCondition(params.readScope);
 
       const orderedIds: string[] = [];
 
@@ -3171,7 +3205,7 @@ export const prismaIssuesStore: IssuesStore = {
           JOIN "public"."teams" t ON t."id" = i."team_id"
           WHERE i."deleted_at" IS NULL
             AND t."archived_at" IS NULL
-            AND ${teamFilterSql}
+            AND ${visibilitySql}
             AND t."key" = ${params.identifier.key}
             AND i."number" = ${params.identifier.number}
           LIMIT 1
@@ -3190,7 +3224,7 @@ export const prismaIssuesStore: IssuesStore = {
           JOIN "public"."teams" t ON t."id" = i."team_id"
           WHERE i."deleted_at" IS NULL
             AND t."archived_at" IS NULL
-            AND ${teamFilterSql}
+            AND ${visibilitySql}
             ${excludeSql}
             AND i."search_vector" @@ to_tsquery('simple', ${params.tsQuery})
           ORDER BY ts_rank_cd(i."search_vector", to_tsquery('simple', ${params.tsQuery})) DESC,
@@ -3203,7 +3237,7 @@ export const prismaIssuesStore: IssuesStore = {
         }
       }
 
-      return hydrateIssuesInOrder(tx, orderedIds);
+      return hydrateIssuesInOrder(tx, orderedIds, params.readScope, actor.accountId);
     });
   },
 
@@ -3546,7 +3580,9 @@ export const prismaIssuesStore: IssuesStore = {
       const eventTypeFilter =
         params.viewerAccess === "REQUESTER"
           ? Prisma.sql`AND e."type" = ANY(${[...REQUESTER_VISIBLE_EVENT_TYPES]}::"public"."IssueEventType"[])`
-          : Prisma.empty;
+          : params.viewerAccess === "GUEST"
+            ? Prisma.sql`AND e."type" = ANY(${[...GUEST_VISIBLE_EVENT_TYPES]}::"public"."IssueEventType"[])`
+            : Prisma.empty;
 
       const cursorWhere = params.cursor
         ? (() => {
@@ -3588,62 +3624,69 @@ export const prismaIssuesStore: IssuesStore = {
       if (eventIds.length > 0) {
         type RawActivityEventRow = RawEventRow & {
           resolvedRelatedTeamId: string | null;
+          resolvedRelatedProjectId: string | null;
           resolvedParentBeforeTeamId: string | null;
           resolvedParentAfterTeamId: string | null;
           resolvedDuplicateOfTeamId: string | null;
+          resolvedDuplicateOfProjectId: string | null;
           projectBeforeReadable: boolean;
           projectAfterReadable: boolean;
           milestoneBeforeReadable: boolean;
           milestoneAfterReadable: boolean;
         };
-        const readableIdsParam = params.readableTeamIds === "ALL" ? null : params.readableTeamIds;
+        const readableIdsParam = params.readScope.teams === "ALL" ? null : [...params.readScope.teams];
+        const guestProjectIdsParam = [...params.readScope.guestProjectIds];
+        const buildProjectIdReadableSql = (projectIdExpr: Prisma.Sql): Prisma.Sql => {
+          if (readableIdsParam === null) return Prisma.sql`TRUE`;
+          const clauses: Prisma.Sql[] = [];
+          if (readableIdsParam.length > 0) {
+            clauses.push(
+              Prisma.sql`EXISTS (
+                SELECT 1 FROM "public"."project_teams" pt
+                WHERE pt."project_id" = ${projectIdExpr}
+                  AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
+              )`,
+            );
+          }
+          if (guestProjectIdsParam.length > 0) {
+            clauses.push(Prisma.sql`${projectIdExpr} = ANY(${guestProjectIdsParam}::uuid[])`);
+          }
+          if (clauses.length === 0) return Prisma.sql`FALSE`;
+          return clauses.length === 1 ? clauses[0]! : Prisma.sql`(${Prisma.join(clauses, " OR ")})`;
+        };
         const projectBeforeExpr = readableIdsParam
           ? Prisma.sql`CASE
               WHEN e."type" = 'PROJECT_CHANGED'::"public"."IssueEventType" AND e."before" IS NOT NULL
-              THEN EXISTS (
-                SELECT 1 FROM "public"."project_teams" pt
-                WHERE pt."project_id" = NULLIF(e."before"->>'id', '')::uuid
-                  AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
-              )
+              THEN ${buildProjectIdReadableSql(Prisma.sql`NULLIF(e."before"->>'id', '')::uuid`)}
               ELSE TRUE
             END`
           : Prisma.sql`TRUE`;
         const projectAfterExpr = readableIdsParam
           ? Prisma.sql`CASE
               WHEN e."type" = 'PROJECT_CHANGED'::"public"."IssueEventType" AND e."after" IS NOT NULL
-              THEN EXISTS (
-                SELECT 1 FROM "public"."project_teams" pt
-                WHERE pt."project_id" = NULLIF(e."after"->>'id', '')::uuid
-                  AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
-              )
+              THEN ${buildProjectIdReadableSql(Prisma.sql`NULLIF(e."after"->>'id', '')::uuid`)}
               ELSE TRUE
             END`
           : Prisma.sql`TRUE`;
+        const milestoneBeforeProjectExpr = Prisma.sql`COALESCE(
+          NULLIF(e."before"->>'projectId', '')::uuid,
+          (SELECT pm."project_id" FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."before"->>'id', '')::uuid)
+        )`;
+        const milestoneAfterProjectExpr = Prisma.sql`COALESCE(
+          NULLIF(e."after"->>'projectId', '')::uuid,
+          (SELECT pm."project_id" FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."after"->>'id', '')::uuid)
+        )`;
         const milestoneBeforeExpr = readableIdsParam
           ? Prisma.sql`CASE
               WHEN e."type" = 'MILESTONE_CHANGED'::"public"."IssueEventType" AND e."before" IS NOT NULL
-              THEN EXISTS (
-                SELECT 1 FROM "public"."project_teams" pt
-                WHERE pt."project_id" = COALESCE(
-                  NULLIF(e."before"->>'projectId', '')::uuid,
-                  (SELECT pm."project_id" FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."before"->>'id', '')::uuid)
-                )
-                  AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
-              )
+              THEN ${buildProjectIdReadableSql(milestoneBeforeProjectExpr)}
               ELSE TRUE
             END`
           : Prisma.sql`TRUE`;
         const milestoneAfterExpr = readableIdsParam
           ? Prisma.sql`CASE
               WHEN e."type" = 'MILESTONE_CHANGED'::"public"."IssueEventType" AND e."after" IS NOT NULL
-              THEN EXISTS (
-                SELECT 1 FROM "public"."project_teams" pt
-                WHERE pt."project_id" = COALESCE(
-                  NULLIF(e."after"->>'projectId', '')::uuid,
-                  (SELECT pm."project_id" FROM "public"."project_milestones" pm WHERE pm."id" = NULLIF(e."after"->>'id', '')::uuid)
-                )
-                  AND pt."team_id" = ANY(${readableIdsParam}::uuid[])
-              )
+              THEN ${buildProjectIdReadableSql(milestoneAfterProjectExpr)}
               ELSE TRUE
             END`
           : Prisma.sql`TRUE`;
@@ -3658,9 +3701,11 @@ export const prismaIssuesStore: IssuesStore = {
                  e."after",
                  e."created_at" AS "createdAt",
                  rel_i."team_id"::text AS "resolvedRelatedTeamId",
+                 rel_i."project_id"::text AS "resolvedRelatedProjectId",
                  pb_i."team_id"::text AS "resolvedParentBeforeTeamId",
                  pa_i."team_id"::text AS "resolvedParentAfterTeamId",
                  dup_i."team_id"::text AS "resolvedDuplicateOfTeamId",
+                 dup_i."project_id"::text AS "resolvedDuplicateOfProjectId",
                  ${projectBeforeExpr} AS "projectBeforeReadable",
                  ${projectAfterExpr} AS "projectAfterReadable",
                  ${milestoneBeforeExpr} AS "milestoneBeforeReadable",
@@ -3681,11 +3726,35 @@ export const prismaIssuesStore: IssuesStore = {
           WHERE e."id" = ANY(${eventIds}::uuid[])
         `;
         for (const row of eventRows) {
-          const event = redactIssueEvent(serializeIssueEvent(row), params.readableTeamIds, {
+          const relatedIssueReadable =
+            row.resolvedRelatedTeamId !== null &&
+            canSeeLinkedIssue(
+              {
+                teamId: row.resolvedRelatedTeamId,
+                projectId: row.resolvedRelatedProjectId,
+                requesterAccountId: null,
+              },
+              params.readScope,
+              actor.accountId,
+            );
+          const duplicateOfReadable =
+            row.resolvedDuplicateOfTeamId !== null &&
+            canSeeLinkedIssue(
+              {
+                teamId: row.resolvedDuplicateOfTeamId,
+                projectId: row.resolvedDuplicateOfProjectId,
+                requesterAccountId: null,
+              },
+              params.readScope,
+              actor.accountId,
+            );
+          const event = redactIssueEvent(serializeIssueEvent(row), params.readScope.teams, {
             relatedIssueTeamId: row.resolvedRelatedTeamId,
+            relatedIssueReadable,
             parentBeforeTeamId: row.resolvedParentBeforeTeamId,
             parentAfterTeamId: row.resolvedParentAfterTeamId,
             duplicateOfTeamId: row.resolvedDuplicateOfTeamId,
+            duplicateOfReadable,
             projectBeforeReadable: row.projectBeforeReadable,
             projectAfterReadable: row.projectAfterReadable,
             milestoneBeforeReadable: row.milestoneBeforeReadable,
@@ -3784,7 +3853,7 @@ export const prismaIssuesStore: IssuesStore = {
         Prisma.sql`i."deleted_at" IS NULL`,
         Prisma.sql`t."archived_at" IS NULL`,
         Prisma.sql`(ii."comment_id" IS NULL OR c."deleted_at" IS NULL)`,
-        buildInboxIssueVisibilityCondition(params.readableTeamIds, actor.accountId),
+        buildIssueReadVisibilityCondition(params.readScope, { requesterAccountId: actor.accountId }),
       ];
       if (params.filter === "unread") {
         conditions.push(Prisma.sql`ii."read_at" IS NULL`);
@@ -3840,9 +3909,9 @@ export const prismaIssuesStore: IssuesStore = {
     });
   },
 
-  async getInboxUnreadCount(actor, readableTeamIds): Promise<number> {
+  async getInboxUnreadCount(actor, readScope): Promise<number> {
     return withUser(getDb(), actor, async (tx) => {
-      const visibilityFilter = buildInboxIssueVisibilityCondition(readableTeamIds, actor.accountId);
+      const visibilityFilter = buildIssueReadVisibilityCondition(readScope, { requesterAccountId: actor.accountId });
       const rows = await tx.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS "count"
         FROM "public"."inbox_items" ii
@@ -3863,7 +3932,9 @@ export const prismaIssuesStore: IssuesStore = {
 
   async updateInboxItem(actor, params: UpdateInboxItemStoreParams): Promise<InboxItem | null> {
     return withUser(getDb(), actor, async (tx) => {
-      const visibilityFilter = buildInboxIssueVisibilityCondition(params.readableTeamIds, actor.accountId);
+      const visibilityFilter = buildIssueReadVisibilityCondition(params.readScope, {
+        requesterAccountId: actor.accountId,
+      });
       const existingRows = await tx.$queryRaw<RawInboxRow[]>`
         SELECT ii."id"::text AS "id",
                ii."organization_id"::text AS "organizationId",
@@ -3925,9 +3996,9 @@ export const prismaIssuesStore: IssuesStore = {
     });
   },
 
-  async markAllInboxRead(actor, readableTeamIds): Promise<number> {
+  async markAllInboxRead(actor, readScope): Promise<number> {
     return withUser(getDb(), actor, async (tx) => {
-      const visibilityFilter = buildInboxIssueVisibilityCondition(readableTeamIds, actor.accountId);
+      const visibilityFilter = buildIssueReadVisibilityCondition(readScope, { requesterAccountId: actor.accountId });
       const now = new Date();
       const updated = await tx.$executeRaw`
         UPDATE "public"."inbox_items" ii
@@ -3982,6 +4053,7 @@ export const prismaIssuesStore: IssuesStore = {
           organizationId: string;
           teamId: string;
           issueId: string;
+          issueProjectId: string | null;
           uploaderAccountId: string;
           fileName: string;
           contentType: string;
@@ -3995,6 +4067,7 @@ export const prismaIssuesStore: IssuesStore = {
                a."organization_id"::text AS "organizationId",
                a."team_id"::text AS "teamId",
                a."issue_id"::text AS "issueId",
+               i."project_id"::text AS "issueProjectId",
                a."uploader_account_id"::text AS "uploaderAccountId",
                a."file_name" AS "fileName",
                a."content_type" AS "contentType",
@@ -4017,6 +4090,7 @@ export const prismaIssuesStore: IssuesStore = {
         organizationId: row.organizationId,
         teamId: row.teamId,
         issueId: row.issueId,
+        issueProjectId: row.issueProjectId,
         uploaderAccountId: row.uploaderAccountId,
         fileName: row.fileName,
         contentType: row.contentType as AttachmentContentType,
@@ -4034,8 +4108,10 @@ export const prismaIssuesStore: IssuesStore = {
   async createIssueAttachment(actor, input: CreateIssueAttachmentStoreInput): Promise<AttachmentRecord> {
     return withUser(getDb(), actor, async (tx) => {
       // 1. Blokada wiersza zadania FOR UPDATE (zadanie nadal istnieje i nie jest usunięte)
-      const issueRows = await tx.$queryRaw<{ id: string; teamId: string; archivedAt: Date | null }[]>`
-        SELECT i."id"::text AS "id", i."team_id"::text AS "teamId", i."archived_at" AS "archivedAt"
+      const issueRows = await tx.$queryRaw<
+        { id: string; teamId: string; projectId: string | null; archivedAt: Date | null }[]
+      >`
+        SELECT i."id"::text AS "id", i."team_id"::text AS "teamId", i."project_id"::text AS "projectId", i."archived_at" AS "archivedAt"
         FROM "public"."issues" i
         JOIN "public"."teams" t ON t."id" = i."team_id"
         WHERE i."id" = ${input.issueId}::uuid
@@ -4129,6 +4205,7 @@ export const prismaIssuesStore: IssuesStore = {
         organizationId: row.organizationId,
         teamId: row.teamId,
         issueId: row.issueId,
+        issueProjectId: lockedIssue.projectId,
         uploaderAccountId: row.uploaderAccountId,
         fileName: row.fileName,
         contentType: row.contentType as AttachmentContentType,
@@ -4148,6 +4225,7 @@ export const prismaIssuesStore: IssuesStore = {
           organizationId: string;
           teamId: string;
           issueId: string;
+          issueProjectId: string | null;
           uploaderAccountId: string;
           fileName: string;
           contentType: string;
@@ -4161,6 +4239,7 @@ export const prismaIssuesStore: IssuesStore = {
                a."organization_id"::text AS "organizationId",
                a."team_id"::text AS "teamId",
                a."issue_id"::text AS "issueId",
+               i."project_id"::text AS "issueProjectId",
                a."uploader_account_id"::text AS "uploaderAccountId",
                a."file_name" AS "fileName",
                a."content_type" AS "contentType",
@@ -4184,6 +4263,7 @@ export const prismaIssuesStore: IssuesStore = {
         organizationId: row.organizationId,
         teamId: row.teamId,
         issueId: row.issueId,
+        issueProjectId: row.issueProjectId,
         uploaderAccountId: row.uploaderAccountId,
         fileName: row.fileName,
         contentType: row.contentType as AttachmentContentType,

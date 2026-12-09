@@ -4,7 +4,6 @@ import {
   CreateProjectInput,
   CreateProjectMilestoneInput,
   CreateProjectUpdateInput,
-  KIVOTASKS_PERMISSIONS,
   ProjectListQuery,
   ProjectUpdatesQuery,
   UpdateProjectInput,
@@ -19,7 +18,7 @@ import {
   type ProjectSummary,
   type ProjectUpdate,
 } from "@kivotasks/contracts";
-import { scopeOf, type PermissionSnapshot } from "@monorise-team/permissions";
+import type { PermissionSnapshot } from "@monorise-team/permissions";
 import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { decodeTimeIdCursor } from "./collaboration-helpers";
@@ -27,9 +26,11 @@ import { listTeamMembersWithAccount, tryResolveOrganizationMemberNames, UNKNOWN_
 import {
   canManageProjectsForAllTeams,
   canSeeProject,
+  hasAnyProjectManage,
   PERMISSION_DENIED_MESSAGE,
   requireAuthorizedSnapshot,
-  resolveReadableIssuesFilter,
+  resolveProjectViewerAccess,
+  resolveReadableIssueScope,
 } from "./permissions";
 import {
   prismaProjectsStore,
@@ -84,7 +85,14 @@ function hydrateUpdate(raw: RawProjectUpdate, names: ReadonlyMap<string, string>
   };
 }
 
-function hydrateSummary(raw: RawProjectSummary, names: ReadonlyMap<string, string>, caller: Caller): ProjectSummary {
+function hydrateSummary(
+  raw: RawProjectSummary,
+  names: ReadonlyMap<string, string>,
+  caller: Caller,
+  snapshot: PermissionSnapshot,
+): ProjectSummary {
+  const teamIds = raw.teams.map((team) => team.id);
+  const viewerAccess = resolveProjectViewerAccess(snapshot, { id: raw.id, teamIds }) ?? "TEAM";
   const summary: ProjectSummary = {
     id: raw.id,
     name: raw.name,
@@ -100,6 +108,7 @@ function hydrateSummary(raw: RawProjectSummary, names: ReadonlyMap<string, strin
     archivedAt: raw.archivedAt,
     sortOrder: raw.sortOrder,
     progress: raw.progress,
+    viewerAccess,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -109,15 +118,20 @@ function hydrateSummary(raw: RawProjectSummary, names: ReadonlyMap<string, strin
   return summary;
 }
 
-async function hydrateDetail(raw: RawProjectDetail, caller: Caller): Promise<ProjectDetail> {
+async function hydrateDetail(
+  raw: RawProjectDetail,
+  caller: Caller,
+  snapshot: PermissionSnapshot,
+): Promise<ProjectDetail> {
   const neededIds = new Set<string>();
   if (raw.leadAccountId) neededIds.add(raw.leadAccountId);
   for (const id of raw.memberAccountIds) neededIds.add(id);
   if (raw.latestUpdate) neededIds.add(raw.latestUpdate.authorAccountId);
 
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, neededIds);
-  const summary = hydrateSummary(raw, names, caller);
+  const summary = hydrateSummary(raw, names, caller, snapshot);
   const members = raw.memberAccountIds.map((accountId) => toPerson(accountId, names, caller));
+  const teamIds = raw.teams.map((team) => team.id);
 
   return {
     ...summary,
@@ -126,6 +140,7 @@ async function hydrateDetail(raw: RawProjectDetail, caller: Caller): Promise<Pro
     milestones: raw.milestones,
     latestUpdate: raw.latestUpdate ? hydrateUpdate(raw.latestUpdate, names, caller) : null,
     creatorAccountId: raw.creatorAccountId,
+    canManageGuests: canSeeProject(snapshot, teamIds) && canManageProjectsForAllTeams(snapshot, teamIds),
   };
 }
 
@@ -163,8 +178,17 @@ function isProjectMember(project: Pick<LockedProjectAuthContext, "memberAccountI
 }
 
 function assertVisibleProject(snapshot: PermissionSnapshot, teamIds: readonly string[]): void {
-  // 404 przed 403 dla projektów spoza zasięgu osoby
+  // 404 przed 403 dla projektów spoza zasięgu osoby (poziom TEAM; mutacje nie są dostępne dla gości)
   if (!canSeeProject(snapshot, teamIds)) {
+    throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
+  }
+}
+
+function assertCanReadProject(
+  snapshot: PermissionSnapshot,
+  project: { readonly id: string; readonly teamIds: readonly string[] },
+): void {
+  if (resolveProjectViewerAccess(snapshot, project) === null) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
 }
@@ -253,11 +277,12 @@ function assertCanCreateProjectUpdate(
 // ── Projekty ────────────────────────────────────────────────────────────────
 
 export async function listProjects(caller: Caller, searchParams: URLSearchParams): Promise<ProjectsList> {
-  const readableTeamIds = await resolveReadableIssuesFilter(caller);
+  const { snapshot, readScope } = await resolveReadableIssueScope(caller);
   const parsed = ProjectListQuery.parse(queryParamsToRecord(searchParams));
 
   const rawProjects = await prismaProjectsStore.listProjects(caller, {
-    readableTeamIds,
+    readScope,
+    sharedWithMe: parsed.sharedWithMe,
     status: parsed.status,
     teamId: parsed.teamId,
     includeArchived: parsed.includeArchived,
@@ -271,13 +296,13 @@ export async function listProjects(caller: Caller, searchParams: URLSearchParams
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, leadIds);
 
   return {
-    projects: rawProjects.map((project) => hydrateSummary(project, names, caller)),
+    projects: rawProjects.map((project) => hydrateSummary(project, names, caller, snapshot)),
   };
 }
 
 export async function createProject(caller: Caller, rawInput: unknown): Promise<ProjectDetail> {
   const snapshot = await requireAuthorizedSnapshot(caller);
-  if (scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]).type === "NONE") {
+  if (!hasAnyProjectManage(snapshot)) {
     throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
   }
   const input = CreateProjectInput.parse(rawInput);
@@ -329,18 +354,18 @@ export async function createProject(caller: Caller, rawInput: unknown): Promise<
     memberAccountIds,
   });
 
-  return hydrateDetail(created, caller);
+  return hydrateDetail(created, caller, snapshot);
 }
 
 export async function getProject(caller: Caller, projectId: string): Promise<ProjectDetail> {
   const snapshot = await requireAuthorizedSnapshot(caller);
   const detail = await prismaProjectsStore.getProjectDetail(caller, projectId, (locked) => {
-    assertVisibleProject(snapshot, locked.teamIds);
+    assertCanReadProject(snapshot, locked);
   });
   if (!detail) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
-  return hydrateDetail(detail, caller);
+  return hydrateDetail(detail, caller, snapshot);
 }
 
 export async function updateProject(caller: Caller, projectId: string, rawInput: unknown): Promise<ProjectDetail> {
@@ -411,8 +436,13 @@ export async function updateProject(caller: Caller, projectId: string, rawInput:
   if (!updated) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono projektu");
   }
-  return hydrateDetail(updated, caller);
+  return hydrateDetail(updated, caller, snapshot);
 }
+
+// Uwaga (ADR-0109): KivoTasks nie ma dziś usuwania projektów (tylko archiwizację).
+// Gdy powstanie `DELETE /api/v1/projects/{projectId}`, należy po usunięciu projektu odebrać wszystkie
+// przypisania gości w MonoriseCore przez `getResourceRolesCoreClient().deleteProductResourceRoles(...)`
+// z `resourceId: formatProjectResourceId(projectId)` oraz wyczyścić pamięć podręczną uprawnień.
 
 // ── Członkowie projektu ─────────────────────────────────────────────────────
 
@@ -558,7 +588,7 @@ export async function listProjectUpdates(
       cursor,
     },
     (locked) => {
-      assertVisibleProject(snapshot, locked.teamIds);
+      assertCanReadProject(snapshot, locked);
     },
   );
   if (!page) {

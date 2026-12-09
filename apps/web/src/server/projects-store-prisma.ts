@@ -14,7 +14,7 @@ import { ApiFailure } from "./api";
 import { encodeTimeIdCursor, type TimeIdCursorPayload } from "./collaboration-helpers";
 import { getDb } from "./db";
 import { formatDateOnly, parseDateOnly } from "./issue-helpers";
-import type { TeamFilterScope } from "./permissions";
+import type { IssueReadScope } from "./permissions";
 import { computeProjectProgress, computeProjectStatusTimestamps } from "./project-helpers";
 
 const ARCHIVED_PROJECT_READONLY_MESSAGE =
@@ -111,7 +111,8 @@ export type ProjectUpdateMutationAuthorizer = (
 ) => void;
 
 export interface ListProjectsStoreParams {
-  readableTeamIds: TeamFilterScope;
+  readScope: IssueReadScope;
+  sharedWithMe?: boolean;
   status?: ProjectStatus;
   teamId?: string;
   includeArchived: boolean;
@@ -514,7 +515,12 @@ async function hydrateProjectDetail(
 
 export const prismaProjectsStore = {
   async listProjects(actor: Actor, params: ListProjectsStoreParams): Promise<RawProjectSummary[]> {
-    if (params.readableTeamIds !== "ALL" && params.readableTeamIds.length === 0) {
+    const { teams, guestProjectIds } = params.readScope;
+    if (params.sharedWithMe) {
+      if (teams === "ALL" || guestProjectIds.length === 0) {
+        return [];
+      }
+    } else if (teams !== "ALL" && teams.length === 0 && guestProjectIds.length === 0) {
       return [];
     }
 
@@ -526,13 +532,35 @@ export const prismaProjectsStore = {
       if (params.status) {
         conditions.push(Prisma.sql`p."status" = ${params.status}::"public"."ProjectStatus"`);
       }
-      if (params.readableTeamIds !== "ALL") {
+      if (params.sharedWithMe) {
+        conditions.push(Prisma.sql`p."id" = ANY(${[...guestProjectIds]}::uuid[])`);
+        if (teams !== "ALL" && teams.length > 0) {
+          conditions.push(
+            Prisma.sql`NOT EXISTS (
+              SELECT 1 FROM "public"."project_teams" pt
+              WHERE pt."project_id" = p."id"
+                AND pt."team_id" = ANY(${[...teams]}::uuid[])
+            )`,
+          );
+        }
+      } else if (teams !== "ALL") {
+        const visibilityClauses: Prisma.Sql[] = [];
+        if (teams.length > 0) {
+          visibilityClauses.push(
+            Prisma.sql`EXISTS (
+              SELECT 1 FROM "public"."project_teams" pt
+              WHERE pt."project_id" = p."id"
+                AND pt."team_id" = ANY(${[...teams]}::uuid[])
+            )`,
+          );
+        }
+        if (guestProjectIds.length > 0) {
+          visibilityClauses.push(Prisma.sql`p."id" = ANY(${[...guestProjectIds]}::uuid[])`);
+        }
         conditions.push(
-          Prisma.sql`EXISTS (
-            SELECT 1 FROM "public"."project_teams" pt
-            WHERE pt."project_id" = p."id"
-              AND pt."team_id" = ANY(${params.readableTeamIds}::uuid[])
-          )`,
+          visibilityClauses.length === 1
+            ? visibilityClauses[0]!
+            : Prisma.sql`(${Prisma.join(visibilityClauses, " OR ")})`,
         );
       }
       if (params.teamId) {

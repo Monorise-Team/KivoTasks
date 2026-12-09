@@ -419,9 +419,11 @@ export function buildIssueUpdateEvents(
 
 export interface IssueEventTeamRefs {
   readonly relatedIssueTeamId?: string | null;
+  readonly relatedIssueReadable?: boolean;
   readonly parentBeforeTeamId?: string | null;
   readonly parentAfterTeamId?: string | null;
   readonly duplicateOfTeamId?: string | null;
+  readonly duplicateOfReadable?: boolean;
   readonly projectBeforeReadable?: boolean;
   readonly projectAfterReadable?: boolean;
   readonly milestoneBeforeReadable?: boolean;
@@ -487,7 +489,7 @@ export function redactIssueEvent<
 
   if (event.type === "RELATION_ADDED") {
     const teamId = refs?.relatedIssueTeamId ?? readTeamIdField(event.after, "relatedIssueTeamId");
-    if (!isReadableTeam(teamId, readableTeamIds)) {
+    if (refs?.relatedIssueReadable !== true && !isReadableTeam(teamId, readableTeamIds)) {
       return { ...event, after: redactRelationPayload(event.after) };
     }
     return event;
@@ -495,7 +497,7 @@ export function redactIssueEvent<
 
   if (event.type === "RELATION_REMOVED") {
     const teamId = refs?.relatedIssueTeamId ?? readTeamIdField(event.before, "relatedIssueTeamId");
-    if (!isReadableTeam(teamId, readableTeamIds)) {
+    if (refs?.relatedIssueReadable !== true && !isReadableTeam(teamId, readableTeamIds)) {
       return { ...event, before: redactRelationPayload(event.before) };
     }
     return event;
@@ -574,7 +576,7 @@ export function redactIssueEvent<
     );
     if (after && hasDuplicateRef) {
       const duplicateTeamId = refs?.duplicateOfTeamId ?? readTeamIdField(after, "duplicateOfTeamId");
-      if (!isReadableTeam(duplicateTeamId, readableTeamIds)) {
+      if (refs?.duplicateOfReadable !== true && !isReadableTeam(duplicateTeamId, readableTeamIds)) {
         return {
           ...event,
           after: {
