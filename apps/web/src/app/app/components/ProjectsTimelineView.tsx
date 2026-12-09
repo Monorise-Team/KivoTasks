@@ -563,6 +563,31 @@ export function ProjectsTimelineView() {
       {/* Pasek filtrów i sterowania osią czasu */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-primary bg-bg-secondary/50 p-3.5">
         <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Zakres projektów"
+            className="inline-flex shrink-0 items-center rounded-control border border-border-primary bg-bg-tertiary/60 p-0.5"
+          >
+            <Button
+              type="button"
+              variant={!filters.sharedWithMe ? "secondary" : "ghost"}
+              size="xs"
+              aria-pressed={!filters.sharedWithMe}
+              onClick={() => updateFilters({ sharedWithMe: false })}
+            >
+              Wszystkie
+            </Button>
+            <Button
+              type="button"
+              variant={filters.sharedWithMe ? "secondary" : "ghost"}
+              size="xs"
+              aria-pressed={filters.sharedWithMe}
+              onClick={() => updateFilters({ sharedWithMe: true, teamId: "" })}
+            >
+              Udostępnione mi
+            </Button>
+          </div>
+
           <div className="w-44">
             <Select
               aria-label="Filtr statusu projektu"
@@ -578,7 +603,7 @@ export function ProjectsTimelineView() {
             </Select>
           </div>
 
-          {teams.length > 0 ? (
+          {teams.length > 0 && !filters.sharedWithMe ? (
             <div className="w-52">
               <Select
                 aria-label="Filtr zespołu"
@@ -608,7 +633,7 @@ export function ProjectsTimelineView() {
               variant="ghost"
               size="sm"
               icon={<X aria-hidden />}
-              onClick={() => updateFilters(DEFAULT_PROJECT_LIST_FILTERS)}
+              onClick={() => updateFilters({ ...DEFAULT_PROJECT_LIST_FILTERS, sharedWithMe: filters.sharedWithMe })}
             >
               Wyczyść filtry
             </Button>
@@ -677,20 +702,31 @@ export function ProjectsTimelineView() {
         <Card surface="middle" className="p-8">
           <EmptyState
             icon={<FolderKanban aria-hidden />}
-            title={filtersActive ? "Brak projektów pasujących do filtrów" : "Brak projektów"}
+            title={
+              filtersActive
+                ? "Brak projektów pasujących do filtrów"
+                : filters.sharedWithMe
+                  ? "Brak udostępnionych projektów"
+                  : "Brak projektów"
+            }
             description={
               filtersActive
                 ? "Zmień lub wyczyść filtry albo włącz opcję „Pokaż zarchiwizowane”, aby zobaczyć więcej wyników."
-                : canManageProjects
-                  ? "Utwórz pierwszy projekt i dodaj daty, aby zaplanować harmonogram prac na osi czasu."
-                  : "W dostępnych dla Ciebie zespołach nie ma jeszcze żadnych aktywnych projektów."
+                : filters.sharedWithMe
+                  ? "Gdy ktoś udostępni Ci projekt jako gościowi, pojawi się on na osi czasu."
+                  : canManageProjects
+                    ? "Utwórz pierwszy projekt i dodaj daty, aby zaplanować harmonogram prac na osi czasu."
+                    : "W dostępnych dla Ciebie zespołach nie ma jeszcze żadnych aktywnych projektów."
             }
             action={
               filtersActive ? (
-                <Button variant="secondary" onClick={() => updateFilters(DEFAULT_PROJECT_LIST_FILTERS)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => updateFilters({ ...DEFAULT_PROJECT_LIST_FILTERS, sharedWithMe: filters.sharedWithMe })}
+                >
                   Wyczyść filtry
                 </Button>
-              ) : canManageProjects ? (
+              ) : !filters.sharedWithMe && canManageProjects ? (
                 <Button variant="primary" icon={<Plus aria-hidden />} onClick={openCreateProject}>
                   Nowy projekt
                 </Button>
@@ -824,6 +860,11 @@ export function ProjectsTimelineView() {
                             >
                               {project.name}
                             </Link>
+                            {project.viewerAccess === "GUEST" ? (
+                              <Badge tone="accent" className="shrink-0 text-[10px]">
+                                Gość
+                              </Badge>
+                            ) : null}
                             {project.archivedAt !== null ? (
                               <Badge tone="neutral" className="shrink-0 text-[10px]">
                                 Archiwum
@@ -884,7 +925,11 @@ export function ProjectsTimelineView() {
                                 >
                                   <button
                                     type="button"
-                                    aria-label={`${project.name}, ${dateRangeLabel}. Otwórz edycję dat projektu`}
+                                    aria-label={
+                                      editable
+                                        ? `${project.name}, ${dateRangeLabel}. Otwórz edycję dat projektu`
+                                        : `${project.name}, ${dateRangeLabel}. Podgląd dat projektu`
+                                    }
                                     onPointerDown={(event) => startProjectDrag(event, project, "move")}
                                     onPointerMove={handleDragPointerMove}
                                     onPointerUp={(event) => handleDragPointerUp(event, project)}
@@ -917,7 +962,11 @@ export function ProjectsTimelineView() {
                                 <div
                                   role="button"
                                   tabIndex={0}
-                                  aria-label={`${project.name}, ${dateRangeLabel}. ${formatProjectProgressLabel(project.progress)}. Otwórz edycję dat projektu`}
+                                  aria-label={
+                                    editable
+                                      ? `${project.name}, ${dateRangeLabel}. ${formatProjectProgressLabel(project.progress)}. Otwórz edycję dat projektu`
+                                      : `${project.name}, ${dateRangeLabel}. ${formatProjectProgressLabel(project.progress)}. Podgląd dat projektu`
+                                  }
                                   title={`${project.name} · ${dateRangeLabel} · ${formatProjectProgressPercent(project.progress)}`}
                                   onPointerDown={(event) => startProjectDrag(event, project, "move")}
                                   onPointerMove={handleDragPointerMove}
@@ -1104,6 +1153,7 @@ export function ProjectsTimelineView() {
                         {project.name}
                       </Link>
                       <ProjectStatusBadge status={project.status} />
+                      {project.viewerAccess === "GUEST" ? <Badge tone="accent">Gość</Badge> : null}
                       {project.archivedAt !== null ? <Badge tone="neutral">Zarchiwizowany</Badge> : null}
                     </div>
 
@@ -1264,9 +1314,11 @@ function TimelineDateEditorDialog({
         isProject
           ? canEdit
             ? "Zmień datę rozpoczęcia lub datę docelową projektu."
-            : project.archivedAt !== null
-              ? "Zarchiwizowany projekt jest tylko do odczytu."
-              : "Tylko osoba prowadząca lub zarządzająca projektami może zmieniać daty."
+            : project.viewerAccess === "GUEST"
+              ? "Masz dostęp gościa do tego projektu. Daty są tylko do odczytu."
+              : project.archivedAt !== null
+                ? "Zarchiwizowany projekt jest tylko do odczytu."
+                : "Tylko osoba prowadząca lub zarządzająca projektami może zmieniać daty."
           : canEdit
             ? `Kamień milowy w projekcie „${project.name}”.`
             : `Podgląd kamienia milowego w projekcie „${project.name}”.`

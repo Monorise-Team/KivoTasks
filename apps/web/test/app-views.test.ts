@@ -19,6 +19,7 @@ import {
   parseViewFromHash,
   resolveAccessDenialMessage,
   sanitizeReturnTo,
+  shouldCheckSharedProjectsHomeRedirect,
   suggestTeamKey,
   teamKeyFromRoute,
 } from "@/app/app/app-views";
@@ -99,6 +100,7 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     });
     expect(parseAppRoute("/projects/01950000-0000-7000-8000-000000000042/unknown")).toEqual({ kind: "unknown" });
     expect(APP_PATHS.projects).toBe("/projects");
+    expect(APP_PATHS.sharedProjects).toBe("/projects?shared=me");
     expect(APP_PATHS.projectsTimeline).toBe("/projects/timeline");
     expect(APP_PATHS.views).toBe("/views");
     expect(APP_PATHS.viewDetail("view-1")).toBe("/views/view-1");
@@ -161,6 +163,39 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(sanitizeReturnTo("/issue/MAG-1")).toBe("/issue/MAG-1");
     expect(sanitizeReturnTo("/app/teams/MAG")).toBe("/teams/MAG");
     expect(sanitizeReturnTo("//evil.test/login")).toBe("/");
+  });
+
+  it("sprawdza przekierowanie ze strony startowej do Udostępnione mi tylko dla osoby bez zespołów", () => {
+    expect(
+      shouldCheckSharedProjectsHomeRedirect({
+        isHome: true,
+        hasLegacyHash: false,
+        teamsLoaded: true,
+        teamsCount: 0,
+        hasTeamsError: false,
+        canRead: true,
+      }),
+    ).toBe(true);
+    expect(
+      shouldCheckSharedProjectsHomeRedirect({
+        isHome: true,
+        hasLegacyHash: false,
+        teamsLoaded: true,
+        teamsCount: 1,
+        hasTeamsError: false,
+        canRead: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldCheckSharedProjectsHomeRedirect({
+        isHome: false,
+        hasLegacyHash: false,
+        teamsLoaded: true,
+        teamsCount: 0,
+        hasTeamsError: false,
+        canRead: true,
+      }),
+    ).toBe(false);
   });
 });
 

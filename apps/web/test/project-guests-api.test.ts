@@ -22,6 +22,7 @@ import * as issueByIdRoute from "@/app/api/v1/issues/[issueId]/route";
 import * as issueCommentsRoute from "@/app/api/v1/issues/[issueId]/comments/route";
 import * as issueSubscriptionRoute from "@/app/api/v1/issues/[issueId]/subscription/route";
 import * as issuesRoute from "@/app/api/v1/issues/route";
+import * as peopleRoute from "@/app/api/v1/people/route";
 import * as projectByIdRoute from "@/app/api/v1/projects/[projectId]/route";
 import * as projectGuestByIdRoute from "@/app/api/v1/projects/[projectId]/guests/[assignmentId]/route";
 import * as projectGuestsRoute from "@/app/api/v1/projects/[projectId]/guests/route";
@@ -581,5 +582,36 @@ describe("goście projektów KivoTasks (ADR-0109)", () => {
       { projectId: projectB.id },
     );
     expect(projectBStillVisible.status).toBe(200);
+  });
+
+  it("GET /api/v1/people odmawia 403 bez projects.manage, wyszukuje bez znaków diakrytycznych i pomija wywołującego", async () => {
+    // Piotr bez projects.manage dostaje 403
+    const forbidden = await call(peopleRoute.GET, "/people?q=anna", { token: piotrToken });
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.body.error.code).toBe("PERMISSION_DENIED");
+
+    // Jan (projects.manage w zespole Web) nie widzi na liście samego siebie i dostaje osoby posortowane według nazwy
+    const allRes = await call(peopleRoute.GET, "/people", { token: janToken });
+    expect(allRes.status).toBe(200);
+    const allIds = allRes.body.data.people.map((person: { accountId: string }) => person.accountId);
+    expect(allIds).not.toContain(jan.accountId);
+    expect(allIds).toContain(anna.accountId);
+    expect(allIds).toContain(owner.accountId);
+    expect(allRes.body.data.people.map((person: { name: string }) => person.name)).toEqual([
+      "Anna Nowak",
+      "Karol BezKivo",
+      "Ola Właścicielka",
+      "Piotr Zespołowy",
+    ]);
+
+    // Dopasowanie bez rozróżniania wielkości liter i polskich znaków (ł, ś)
+    const diacriticsRes = await call(peopleRoute.GET, "/people?q=wlascicielka", { token: janToken });
+    expect(diacriticsRes.status).toBe(200);
+    expect(diacriticsRes.body.data.people).toEqual([{ accountId: owner.accountId, name: "Ola Właścicielka" }]);
+
+    // Limit ogranicza liczbę wyników
+    const limitedRes = await call(peopleRoute.GET, "/people?limit=2", { token: janToken });
+    expect(limitedRes.status).toBe(200);
+    expect(limitedRes.body.data.people).toHaveLength(2);
   });
 });

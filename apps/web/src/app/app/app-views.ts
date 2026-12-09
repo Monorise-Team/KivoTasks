@@ -15,6 +15,7 @@ export const APP_PATHS = {
   myIssues: "/my-issues",
   myRequests: "/my-issues/requests",
   projects: "/projects",
+  sharedProjects: "/projects?shared=me",
   projectsTimeline: "/projects/timeline",
   views: "/views",
   teams: "/teams",
@@ -302,6 +303,28 @@ export function canCreateTeams(capabilities: Capabilities): boolean {
 
 export function canManageProjects(capabilities: Capabilities): boolean {
   return capabilities.hasProductAccess && capabilities.manageProjects;
+}
+
+/**
+ * Czy strona startowa aplikacji (`/`) powinna sprawdzić udostępnione projekty (`sharedWithMe=true`),
+ * aby osoba bez żadnego zespołu, mająca wyłącznie projekty udostępnione jako gość, trafiła od razu do „Udostępnione mi”.
+ */
+export function shouldCheckSharedProjectsHomeRedirect(state: {
+  readonly isHome: boolean;
+  readonly hasLegacyHash: boolean;
+  readonly teamsLoaded: boolean;
+  readonly teamsCount: number;
+  readonly hasTeamsError: boolean;
+  readonly canRead: boolean;
+}): boolean {
+  return (
+    state.isHome &&
+    !state.hasLegacyHash &&
+    state.teamsLoaded &&
+    state.teamsCount === 0 &&
+    !state.hasTeamsError &&
+    state.canRead
+  );
 }
 
 /** Buduje bezpieczny parametr `returnTo` do logowania (tylko ścieżka względna tej samej aplikacji). */

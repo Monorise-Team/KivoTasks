@@ -21,8 +21,10 @@ import {
   NO_MILESTONE_GROUP_LABEL,
   PROJECT_HEALTH_LABELS,
   PROJECT_STATUS_LABELS,
+  canEditProjectSummary,
   filterAssignableProjectsForTeam,
   flattenMilestoneIssueGroups,
+  formatGuestValidUntil,
   formatProjectDate,
   formatProjectHealthLabel,
   formatProjectProgressCount,
@@ -30,7 +32,10 @@ import {
   formatProjectProgressPercent,
   formatProjectStatusLabel,
   groupIssuesByMilestone,
+  guestValidUntilDateToIso,
   hasActiveProjectFilters,
+  isGuestIssueView,
+  isProjectGuest,
   mergeTeamMembers,
   parseProjectListFilters,
   resolveProjectPermissions,
@@ -222,12 +227,14 @@ describe("filtry listy projektów w URL", () => {
       status: "STARTED",
       teamId: TEAM_MAG_ID,
       includeArchived: true,
+      sharedWithMe: false,
     });
     const parsed = parseProjectListFilters(new URLSearchParams(serialized));
     expect(parsed).toEqual({
       status: "STARTED",
       teamId: TEAM_MAG_ID,
       includeArchived: true,
+      sharedWithMe: false,
     });
     expect(hasActiveProjectFilters(parsed)).toBe(true);
     expect(toApiProjectListQuery(parsed)).toEqual({
@@ -236,7 +243,19 @@ describe("filtry listy projektów w URL", () => {
       includeArchived: true,
     });
 
-    const dirty = parseProjectListFilters(new URLSearchParams("status=UNKNOWN&teamId=not-a-uuid&includeArchived=no"));
+    const sharedSerialized = serializeProjectListFilters({
+      ...DEFAULT_PROJECT_LIST_FILTERS,
+      sharedWithMe: true,
+    });
+    expect(sharedSerialized).toBe("shared=me");
+    const sharedParsed = parseProjectListFilters(new URLSearchParams(sharedSerialized));
+    expect(sharedParsed.sharedWithMe).toBe(true);
+    expect(hasActiveProjectFilters(sharedParsed)).toBe(false);
+    expect(toApiProjectListQuery(sharedParsed)).toEqual({ sharedWithMe: true });
+
+    const dirty = parseProjectListFilters(
+      new URLSearchParams("status=UNKNOWN&teamId=not-a-uuid&includeArchived=no&shared=other"),
+    );
     expect(dirty).toEqual(DEFAULT_PROJECT_LIST_FILTERS);
     expect(hasActiveProjectFilters(dirty)).toBe(false);
   });
@@ -411,6 +430,43 @@ describe("uprawnienia projektu i scalanie członków zespołów", () => {
     expect(archivedManager.canEditProperties).toBe(false);
     expect(archivedManager.canArchive).toBe(false);
     expect(archivedManager.canUnarchive).toBe(true);
+  });
+
+  it("blokuje wszystkie akcje edycji i udostępniania dla gościa projektu oraz formatuje termin dostępu", () => {
+    const guestProject = makeProjectDetail({
+      viewerAccess: "GUEST",
+      canManageGuests: false,
+    });
+    const managerCaps: Capabilities = { ...baseCaps, manageProjects: true };
+
+    expect(isProjectGuest(guestProject)).toBe(true);
+    expect(isGuestIssueView({ viewerAccess: "GUEST" })).toBe(true);
+    expect(isGuestIssueView({ viewerAccess: "TEAM" })).toBe(false);
+    expect(canEditProjectSummary(guestProject, ANNA_ID, managerCaps)).toBe(false);
+
+    const guestPerms = resolveProjectPermissions(guestProject, ANNA_ID, managerCaps);
+    expect(guestPerms.isGuest).toBe(true);
+    expect(guestPerms.canViewGuests).toBe(false);
+    expect(guestPerms.canManageGuests).toBe(false);
+    expect(guestPerms.canEditProperties).toBe(false);
+    expect(guestPerms.canManageMembers).toBe(false);
+    expect(guestPerms.canManageMilestones).toBe(false);
+    expect(guestPerms.canManageTeams).toBe(false);
+    expect(guestPerms.canArchive).toBe(false);
+    expect(guestPerms.canPostUpdate).toBe(false);
+    expect(guestPerms.canEditUpdate(ANNA_ID)).toBe(false);
+    expect(guestPerms.canDeleteUpdate(ANNA_ID)).toBe(false);
+
+    const teamProjectWithShare = makeProjectDetail({ viewerAccess: "TEAM", canManageGuests: true });
+    const teamPerms = resolveProjectPermissions(teamProjectWithShare, OLA_ID, managerCaps);
+    expect(teamPerms.canViewGuests).toBe(true);
+    expect(teamPerms.canManageGuests).toBe(true);
+
+    expect(formatGuestValidUntil(null)).toBe("bez terminu");
+    expect(formatGuestValidUntil("2027-03-31T23:59:59.000Z")).toBe("do 31.03.2027");
+    expect(guestValidUntilDateToIso("2027-03-31")).toBe("2027-03-31T23:59:59.000Z");
+    expect(guestValidUntilDateToIso("")).toBeNull();
+    expect(guestValidUntilDateToIso("2027-02-30")).toBeNull();
   });
 
   it("scala członków wielu zespołów bez duplikatów i zachowuje nieobecności", () => {

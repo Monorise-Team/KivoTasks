@@ -32,6 +32,7 @@ export interface KivoTasksContextValue {
   readonly me: Me;
   readonly teams: readonly Team[];
   readonly teamsLoading: boolean;
+  readonly teamsLoaded: boolean;
   readonly teamsError: string | null;
   readonly savedViews: readonly SavedView[];
   readonly savedViewsLoading: boolean;

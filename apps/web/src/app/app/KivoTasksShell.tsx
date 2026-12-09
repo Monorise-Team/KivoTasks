@@ -43,6 +43,7 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Share2,
   Sun,
   Users,
 } from "lucide-react";
@@ -485,6 +486,13 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         icon: <ChartGantt size={16} aria-hidden />,
         keywords: ["os czasu", "oś czasu", "timeline", "harmonogram", "roadmap", "projekty", "mapa drogowa"],
         onSelect: () => navigate(APP_PATHS.projectsTimeline),
+      },
+      {
+        id: "go-shared-projects",
+        label: "Udostępnione mi",
+        icon: <Share2 size={16} aria-hidden />,
+        keywords: ["udostepnione", "udostępnione", "gosc", "gość", "projekty", "shared", "guest"],
+        onSelect: () => navigate(APP_PATHS.sharedProjects),
       },
       {
         id: "go-views",

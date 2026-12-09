@@ -1185,6 +1185,31 @@ export const ProjectGuestsList = z.object({
 });
 export type ProjectGuestsList = z.infer<typeof ProjectGuestsList>;
 
+export const DEFAULT_PEOPLE_SEARCH_LIMIT = 20;
+export const MAX_PEOPLE_SEARCH_LIMIT = 50;
+
+export const PeopleSearchLimit = z.coerce
+  .number()
+  .int()
+  .min(1, "Limit musi wynosić co najmniej 1")
+  .max(MAX_PEOPLE_SEARCH_LIMIT, `Limit może wynosić najwyżej ${MAX_PEOPLE_SEARCH_LIMIT}`)
+  .default(DEFAULT_PEOPLE_SEARCH_LIMIT);
+
+export const OrganizationPerson = ProjectPerson;
+export type OrganizationPerson = ProjectPerson;
+
+export const PeopleSearchQuery = z.object({
+  q: z.string().trim().max(200).default(""),
+  limit: PeopleSearchLimit,
+});
+export type PeopleSearchQuery = z.input<typeof PeopleSearchQuery>;
+export type ParsedPeopleSearchQuery = z.infer<typeof PeopleSearchQuery>;
+
+export const PeopleSearchResult = z.object({
+  people: z.array(OrganizationPerson),
+});
+export type PeopleSearchResult = z.infer<typeof PeopleSearchResult>;
+
 const NormalizedUuid = (message: string) => z.uuid(message).transform((value) => value.toLowerCase());
 
 const ProjectTeamIds = z

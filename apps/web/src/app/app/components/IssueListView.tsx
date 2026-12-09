@@ -6,7 +6,13 @@ import { BookmarkPlus, Folder, ListTodo, Plus, RefreshCcw, RefreshCw, Send, Tag,
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { APP_PATHS, findTeamByKey, formatApiError, legacyHashToPath } from "../app-views";
+import {
+  APP_PATHS,
+  findTeamByKey,
+  formatApiError,
+  legacyHashToPath,
+  shouldCheckSharedProjectsHomeRedirect,
+} from "../app-views";
 import {
   DEFAULT_ISSUE_LIST_FILTERS,
   ISSUE_GROUP_BY_LABELS,
@@ -31,6 +37,19 @@ import { SaveViewDialog } from "./SavedViewDialogs";
 
 export function MyIssuesView({ handleLegacyHash = false }: { handleLegacyHash?: boolean }) {
   const router = useRouter();
+  const { client, teams, teamsLoaded, teamsError, canRead } = useKivoTasks();
+  const [guestRedirectDone, setGuestRedirectDone] = useState(false);
+
+  const shouldCheckGuestHome =
+    handleLegacyHash &&
+    shouldCheckSharedProjectsHomeRedirect({
+      isHome: handleLegacyHash,
+      hasLegacyHash: false,
+      teamsLoaded,
+      teamsCount: teams.length,
+      hasTeamsError: Boolean(teamsError),
+      canRead,
+    });
 
   useEffect(() => {
     if (!handleLegacyHash) return;
@@ -39,6 +58,40 @@ export function MyIssuesView({ handleLegacyHash = false }: { handleLegacyHash?: 
       router.replace(redirectPath);
     }
   }, [handleLegacyHash, router]);
+
+  useEffect(() => {
+    if (!shouldCheckGuestHome) return;
+    if (legacyHashToPath(window.location.hash)) return;
+    let cancelled = false;
+    client.projects
+      .list({ sharedWithMe: true })
+      .then((result) => {
+        if (cancelled) return;
+        if (result.projects.length > 0) {
+          router.replace(APP_PATHS.sharedProjects);
+          return;
+        }
+        setGuestRedirectDone(true);
+      })
+      .catch(() => {
+        if (!cancelled) setGuestRedirectDone(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldCheckGuestHome, client, router]);
+
+  // Na stronie startowej czekamy chwilę na sprawdzenie zespołów i udostępnionych projektów,
+  // żeby czysty gość nie zobaczył najpierw pustego widoku „Moje zadania”.
+  if (handleLegacyHash && canRead && !guestRedirectDone && (!teamsLoaded || shouldCheckGuestHome)) {
+    return (
+      <div className="flex flex-col gap-4" aria-busy="true" aria-label="Wczytywanie widoku startowego">
+        <Skeleton className="h-10 w-56" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
+  }
 
   return <IssueListSurface mode="my-issues" />;
 }
