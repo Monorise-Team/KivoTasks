@@ -17,10 +17,12 @@ export const APP_PATHS = {
   projects: "/projects",
   sharedProjects: "/projects?shared=me",
   projectsTimeline: "/projects/timeline",
+  initiatives: "/initiatives",
   views: "/views",
   teams: "/teams",
   appearance: "/appearance",
   viewDetail: (viewId: string) => `/views/${encodeURIComponent(viewId)}`,
+  initiativeDetail: (initiativeId: string) => `/initiatives/${encodeURIComponent(initiativeId)}`,
   projectDetail: (projectId: string) => `/projects/${encodeURIComponent(projectId)}`,
   projectIssues: (projectId: string) => `/projects/${encodeURIComponent(projectId)}/issues`,
   teamIssues: (key: string) => `/teams/${encodeURIComponent(key.toUpperCase())}`,
@@ -43,6 +45,8 @@ export type AppRouteMatch =
   | { kind: "my-requests" }
   | { kind: "projects" }
   | { kind: "projects-timeline" }
+  | { kind: "initiatives" }
+  | { kind: "initiative-detail"; initiativeId: string }
   | { kind: "views" }
   | { kind: "view-detail"; viewId: string }
   | { kind: "project-detail"; projectId: string }
@@ -82,7 +86,11 @@ export function resolveAccessDenialMessage(capabilities: Capabilities): string |
     return DEFAULT_NO_ACCESS_MESSAGE;
   }
   const hasAnyPermission =
-    capabilities.readIssues || capabilities.writeIssues || capabilities.manageTeams || capabilities.manageProjects;
+    capabilities.readIssues ||
+    capabilities.writeIssues ||
+    capabilities.manageTeams ||
+    capabilities.manageProjects ||
+    capabilities.manageInitiatives;
   if (!hasAnyPermission) {
     return DEFAULT_NO_ROLE_MESSAGE;
   }
@@ -143,6 +151,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   if (normalized === "/projects/timeline") {
     return { kind: "projects-timeline" };
   }
+  if (normalized === "/initiatives") {
+    return { kind: "initiatives" };
+  }
   if (normalized === "/views") {
     return { kind: "views" };
   }
@@ -154,6 +165,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   }
 
   const segments = normalized.split("/").filter(Boolean);
+  if (segments[0] === "initiatives" && segments[1] && segments.length === 2) {
+    return { kind: "initiative-detail", initiativeId: safeDecodeSegment(segments[1]) };
+  }
   if (segments[0] === "views" && segments[1] && segments.length === 2) {
     return { kind: "view-detail", viewId: safeDecodeSegment(segments[1]) };
   }
@@ -303,6 +317,10 @@ export function canCreateTeams(capabilities: Capabilities): boolean {
 
 export function canManageProjects(capabilities: Capabilities): boolean {
   return capabilities.hasProductAccess && capabilities.manageProjects;
+}
+
+export function canManageInitiatives(capabilities: Capabilities): boolean {
+  return capabilities.hasProductAccess && capabilities.manageInitiatives;
 }
 
 /**

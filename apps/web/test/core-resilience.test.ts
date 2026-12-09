@@ -180,6 +180,7 @@ describe("odporność serwera KivoTasks na krótkie awarie MonoriseCore", () => 
           manageTeams: boolean;
           createTeams: boolean;
           manageProjects: boolean;
+          manageInitiatives: boolean;
         };
       };
       error: null;
@@ -194,6 +195,7 @@ describe("odporność serwera KivoTasks na krótkie awarie MonoriseCore", () => 
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     });
     expect(fakeCore.calls("permissionSnapshot")).toBe(2);
   });

@@ -110,6 +110,7 @@ export const Capabilities = z.object({
   manageTeams: z.boolean(),
   createTeams: z.boolean(),
   manageProjects: z.boolean(),
+  manageInitiatives: z.boolean(),
 });
 export type Capabilities = z.infer<typeof Capabilities>;
 

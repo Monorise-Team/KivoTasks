@@ -3,6 +3,7 @@
 import {
   ApiError,
   PROJECT_STATUSES,
+  type InitiativeSummary,
   type ProjectStatus,
   type ProjectSummary,
   type ProjectTimelineMilestone,
@@ -23,7 +24,7 @@ import {
   cn,
   useToast,
 } from "@monorise-team/ui";
-import { Calendar, ExternalLink, Flag, FolderKanban, Plus, X } from "lucide-react";
+import { Calendar, ExternalLink, Flag, FolderKanban, Plus, Target, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -37,6 +38,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { APP_PATHS, formatApiError } from "../app-views";
+import { groupProjectsByInitiative } from "../initiative-ui";
 import { findCompanyDayOff, formatCompanyDayOffLabel, todayDateOnlyString } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
 import {
@@ -73,7 +75,7 @@ import {
   type TimelineDragMode,
   type TimelineScale,
 } from "../timeline-ui";
-import { ColorDot, CompanyDayOffBadge, ProjectsHeader, ProjectStatusBadge } from "./IssueBadges";
+import { ColorDot, CompanyDayOffBadge, InitiativeStatusBadge, ProjectsHeader, ProjectStatusBadge } from "./IssueBadges";
 
 const LEFT_COLUMN_WIDTH_PX = 256;
 const DRAG_THRESHOLD_PX = 4;
@@ -115,12 +117,22 @@ export function ProjectsTimelineView() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const { client, me, teams, todayYmd, canRead, canManageProjects, projectsRevision, openCreateProject } =
-    useKivoTasks();
+  const {
+    client,
+    me,
+    teams,
+    todayYmd,
+    canRead,
+    canManageProjects,
+    projectsRevision,
+    initiativesRevision,
+    openCreateProject,
+  } = useKivoTasks();
 
   const effectiveTodayYmd = todayYmd || todayDateOnlyString();
   const filters = useMemo(() => parseProjectListFilters(searchParams), [searchParams]);
   const filtersQuery = useMemo(() => serializeProjectListFilters(filters), [filters]);
+  const groupByInitiative = searchParams.get("group") === "initiatives";
   const apiQuery = useMemo(() => ({ ...toApiProjectListQuery(filters), includeMilestones: true }), [filters]);
 
   const [scale, setScale] = useState<TimelineScale>(DEFAULT_TIMELINE_SCALE);
@@ -132,10 +144,22 @@ export function ProjectsTimelineView() {
     () => `${JSON.stringify(apiQuery)}#${projectsRevision}#${manualRefreshCount}`,
     [apiQuery, projectsRevision, manualRefreshCount],
   );
+  const initiativesFetchKey = useMemo(
+    () =>
+      groupByInitiative
+        ? `${filters.includeArchived}#${initiativesRevision}#${projectsRevision}#${manualRefreshCount}`
+        : "",
+    [groupByInitiative, filters.includeArchived, initiativesRevision, projectsRevision, manualRefreshCount],
+  );
 
   const [listState, setListState] = useState<{
     readonly key: string;
     readonly projects: readonly ProjectSummary[];
+    readonly error: string | null;
+  } | null>(null);
+  const [initiativesState, setInitiativesState] = useState<{
+    readonly key: string;
+    readonly initiatives: readonly InitiativeSummary[];
     readonly error: string | null;
   } | null>(null);
 
@@ -147,14 +171,31 @@ export function ProjectsTimelineView() {
   const suppressClickRef = useRef(false);
   const [activeDrag, setActiveDrag] = useState<ActiveDrag | null>(null);
 
-  const updateFilters = useCallback(
-    (patch: Partial<ProjectListFilters>) => {
-      const next: ProjectListFilters = { ...filters, ...patch };
-      const serialized = serializeProjectListFilters(next);
+  const replaceTimelineUrl = useCallback(
+    (nextFilters: ProjectListFilters, nextGroupByInitiative: boolean) => {
+      const params = new URLSearchParams(serializeProjectListFilters(nextFilters));
+      if (nextGroupByInitiative) {
+        params.set("group", "initiatives");
+      }
+      const serialized = params.toString();
       const basePath = pathname === "/app" ? "/" : pathname.startsWith("/app/") ? pathname.slice(4) : pathname;
       router.replace(serialized ? `${basePath}?${serialized}` : basePath, { scroll: false });
     },
-    [filters, pathname, router],
+    [pathname, router],
+  );
+
+  const updateFilters = useCallback(
+    (patch: Partial<ProjectListFilters>) => {
+      replaceTimelineUrl({ ...filters, ...patch }, groupByInitiative);
+    },
+    [filters, groupByInitiative, replaceTimelineUrl],
+  );
+
+  const setGroupByInitiative = useCallback(
+    (enabled: boolean) => {
+      replaceTimelineUrl(filters, enabled);
+    },
+    [filters, replaceTimelineUrl],
   );
 
   useEffect(() => {
@@ -184,10 +225,41 @@ export function ProjectsTimelineView() {
     };
   }, [canRead, client, apiQuery, fetchKey]);
 
+  useEffect(() => {
+    if (!canRead || !initiativesFetchKey) return;
+    let cancelled = false;
+    client.initiatives
+      .list(filters.includeArchived ? { includeArchived: true } : undefined)
+      .then((result) => {
+        if (cancelled) return;
+        setInitiativesState({
+          key: initiativesFetchKey,
+          initiatives: result.initiatives,
+          error: null,
+        });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setInitiativesState({
+          key: initiativesFetchKey,
+          initiatives: [],
+          error: formatApiError(err, "Nie udało się pobrać inicjatyw do grupowania na osi czasu."),
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canRead, client, initiativesFetchKey, filters.includeArchived]);
+
   const settled = listState?.key === fetchKey ? listState : null;
-  const loading = canRead && !settled;
+  const settledInitiatives =
+    initiativesFetchKey && initiativesState?.key === initiativesFetchKey ? initiativesState : null;
+  const loading = canRead && (!settled || (Boolean(initiativesFetchKey) && !settledInitiatives));
   const projects = useMemo(() => settled?.projects ?? [], [settled]);
+  const initiatives = useMemo(() => settledInitiatives?.initiatives ?? [], [settledInitiatives]);
   const error = settled?.error ?? null;
+  const initiativesError = settledInitiatives?.error ?? null;
   const filtersActive = hasActiveProjectFilters(filters);
 
   const { dated: datedProjects, undated: undatedProjects } = useMemo(
@@ -195,8 +267,21 @@ export function ProjectsTimelineView() {
     [projects],
   );
 
+  const initiativeGroups = useMemo(
+    () =>
+      groupByInitiative
+        ? groupProjectsByInitiative(datedProjects, initiatives, { includeArchived: filters.includeArchived })
+        : [],
+    [groupByInitiative, datedProjects, initiatives, filters.includeArchived],
+  );
+
+  const initiativeTargetDates = useMemo(
+    () => initiativeGroups.map((group) => group.initiative?.targetDate ?? null),
+    [initiativeGroups],
+  );
+
   const allDatesForDaysOff = useMemo(() => {
-    const dates: (string | null | undefined)[] = [];
+    const dates: (string | null | undefined)[] = [...initiativeTargetDates];
     for (const project of projects) {
       dates.push(project.startDate, project.targetDate);
       if (project.milestones) {
@@ -206,12 +291,12 @@ export function ProjectsTimelineView() {
       }
     }
     return dates;
-  }, [projects]);
+  }, [projects, initiativeTargetDates]);
   const companyDaysOffByDate = useCompanyDaysOffForDates(allDatesForDaysOff);
 
   const timelineWindow = useMemo(
-    () => computeTimelineWindow(datedProjects, effectiveTodayYmd, scale),
-    [datedProjects, effectiveTodayYmd, scale],
+    () => computeTimelineWindow(datedProjects, effectiveTodayYmd, scale, initiativeTargetDates),
+    [datedProjects, effectiveTodayYmd, scale, initiativeTargetDates],
   );
   const ticks = useMemo(() => computeTimelineTicks(timelineWindow, scale), [timelineWindow, scale]);
   const pxPerDay = TIMELINE_PIXELS_PER_DAY[scale];
@@ -628,6 +713,14 @@ export function ProjectsTimelineView() {
             />
           </div>
 
+          <div className="flex items-center px-1">
+            <Checkbox
+              label="Według inicjatyw"
+              checked={groupByInitiative}
+              onCheckedChange={(checked) => setGroupByInitiative(checked === true)}
+            />
+          </div>
+
           {filtersActive ? (
             <Button
               variant="ghost"
@@ -688,6 +781,14 @@ export function ProjectsTimelineView() {
             onClick: () => setManualRefreshCount((prev) => prev + 1),
           }}
           onDismiss={() => setListState((prev) => (prev ? { ...prev, error: null } : prev))}
+        />
+      ) : null}
+
+      {initiativesError ? (
+        <Banner
+          tone="warning"
+          message={initiativesError}
+          onDismiss={() => setInitiativesState((prev) => (prev ? { ...prev, error: null } : prev))}
         />
       ) : null}
 
@@ -798,321 +899,433 @@ export function ProjectsTimelineView() {
                   </div>
                 </div>
 
-                {/* Wiersze projektów z datami */}
+                {/* Wiersze projektów z datami (płaskie lub zgrupowane według inicjatyw) */}
                 <div className="divide-y divide-border-secondary">
-                  {datedProjects.map((project) => {
-                    const editable = canEditProject(project);
-                    const projectDrag =
-                      activeDrag?.kind === "project" && activeDrag.projectId === project.id && activeDrag.moved
-                        ? activeDrag
-                        : null;
-                    const displayDates = projectDrag
-                      ? applyProjectDrag(
-                          { startDate: projectDrag.initialStartDate, targetDate: projectDrag.initialTargetDate },
-                          projectDrag.mode,
-                          projectDrag.deltaDays,
-                        )
-                      : { startDate: project.startDate, targetDate: project.targetDate };
+                  {(() => {
+                    const renderProjectRow = (project: ProjectSummary, rowKey: string, indented = false) => {
+                      const editable = canEditProject(project);
+                      const projectDrag =
+                        activeDrag?.kind === "project" && activeDrag.projectId === project.id && activeDrag.moved
+                          ? activeDrag
+                          : null;
+                      const displayDates = projectDrag
+                        ? applyProjectDrag(
+                            { startDate: projectDrag.initialStartDate, targetDate: projectDrag.initialTargetDate },
+                            projectDrag.mode,
+                            projectDrag.deltaDays,
+                          )
+                        : { startDate: project.startDate, targetDate: project.targetDate };
 
-                    const bar = computeProjectBarLayout(
-                      displayDates,
-                      effectiveTodayYmd,
-                      timelineWindow.startDay,
-                      scale,
-                    );
-                    const colorStyle = getTimelineBarColorStyle(project.color);
-                    const dateRangeLabel = formatTimelineDateRange(
-                      displayDates.startDate,
-                      displayDates.targetDate,
-                      effectiveTodayYmd,
-                    );
-                    const datedMilestones = (project.milestones ?? []).filter(
-                      (milestone): milestone is ProjectTimelineMilestone & { targetDate: string } =>
-                        milestone.targetDate !== null,
-                    );
+                      const bar = computeProjectBarLayout(
+                        displayDates,
+                        effectiveTodayYmd,
+                        timelineWindow.startDay,
+                        scale,
+                      );
+                      const colorStyle = getTimelineBarColorStyle(project.color);
+                      const dateRangeLabel = formatTimelineDateRange(
+                        displayDates.startDate,
+                        displayDates.targetDate,
+                        effectiveTodayYmd,
+                      );
+                      const datedMilestones = (project.milestones ?? []).filter(
+                        (milestone): milestone is ProjectTimelineMilestone & { targetDate: string } =>
+                          milestone.targetDate !== null,
+                      );
 
-                    const handleBarKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        setEditorTarget({ kind: "project", project });
-                      }
-                    };
+                      const handleBarKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setEditorTarget({ kind: "project", project });
+                        }
+                      };
 
-                    return (
-                      <div
-                        key={project.id}
-                        className={cn(
-                          "group/row flex h-14 transition-colors hover:bg-row-hover/60",
-                          project.archivedAt !== null && "opacity-75",
-                        )}
-                      >
-                        {/* Stała lewa kolumna z nazwą projektu i osobą prowadzącą */}
+                      return (
                         <div
-                          className="sticky left-0 z-20 flex shrink-0 flex-col justify-center gap-0.5 border-r border-border-primary bg-bg-primary px-4"
-                          style={{ width: `${LEFT_COLUMN_WIDTH_PX}px` }}
+                          key={rowKey}
+                          className={cn(
+                            "group/row flex h-14 transition-colors hover:bg-row-hover/60",
+                            project.archivedAt !== null && "opacity-75",
+                          )}
                         >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <ColorDot color={project.color} className="size-2.5" />
-                            <Link
-                              href={APP_PATHS.projectDetail(project.id)}
-                              className="min-w-0 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
-                              title={project.name}
-                            >
-                              {project.name}
-                            </Link>
-                            {project.viewerAccess === "GUEST" ? (
-                              <Badge tone="accent" className="shrink-0 text-[10px]">
-                                Gość
-                              </Badge>
-                            ) : null}
-                            {project.archivedAt !== null ? (
-                              <Badge tone="neutral" className="shrink-0 text-[10px]">
-                                Archiwum
-                              </Badge>
-                            ) : null}
-                          </div>
-                          <div className="flex min-w-0 items-center gap-1.5 pl-4 text-xs text-text-tertiary">
-                            {project.lead ? (
-                              <>
-                                <Avatar
-                                  name={project.lead.name}
-                                  seed={project.lead.accountId}
-                                  size="sm"
-                                  className="size-4 text-[9px]"
-                                />
-                                <span className="truncate">{project.lead.name}</span>
-                              </>
-                            ) : (
-                              <span>Bez prowadzącego</span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Obszar osi czasu po prawej */}
-                        <div className="relative shrink-0" style={{ width: `${timelineWindow.totalWidth}px` }}>
-                          {/* Pionowe linie siatki */}
-                          {ticks.secondary.map((tick) => (
-                            <div
-                              key={tick.key}
-                              style={{ left: `${tick.left}px` }}
-                              className={cn(
-                                "pointer-events-none absolute inset-y-0 border-l",
-                                tick.isYearBoundary ? "border-border-primary/80" : "border-border-secondary/50",
-                              )}
-                            />
-                          ))}
-
-                          {/* Pionowa linia „Dziś” */}
+                          {/* Stała lewa kolumna z nazwą projektu i osobą prowadzącą */}
                           <div
-                            style={{ left: `${todayLineLeft}px` }}
-                            className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-accent/80"
-                          />
-
-                          {/* Pasek lub znacznik projektu */}
-                          {bar ? (
-                            bar.kind === "target-only" ? (
-                              <div
-                                style={{ left: `${bar.left + Math.floor(pxPerDay / 2)}px` }}
-                                className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+                            className={cn(
+                              "sticky left-0 z-20 flex shrink-0 flex-col justify-center gap-0.5 border-r border-border-primary bg-bg-primary pr-4",
+                              indented ? "pl-7" : "pl-4",
+                            )}
+                            style={{ width: `${LEFT_COLUMN_WIDTH_PX}px` }}
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <ColorDot color={project.color} className="size-2.5" />
+                              <Link
+                                href={APP_PATHS.projectDetail(project.id)}
+                                className="min-w-0 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
+                                title={project.name}
                               >
-                                {projectDrag ? (
-                                  <div className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-control border border-border-primary bg-bg-primary px-2 py-0.5 text-[11px] font-medium text-text-primary shadow-sm tabular-nums">
-                                    {dateRangeLabel}
-                                  </div>
-                                ) : null}
-                                <Tooltip
-                                  content={`${project.name} · ${dateRangeLabel} · ${formatProjectProgressLabel(project.progress)}`}
+                                {project.name}
+                              </Link>
+                              {project.viewerAccess === "GUEST" ? (
+                                <Badge tone="accent" className="shrink-0 text-[10px]">
+                                  Gość
+                                </Badge>
+                              ) : null}
+                              {project.archivedAt !== null ? (
+                                <Badge tone="neutral" className="shrink-0 text-[10px]">
+                                  Archiwum
+                                </Badge>
+                              ) : null}
+                            </div>
+                            <div className="flex min-w-0 items-center gap-1.5 pl-4 text-xs text-text-tertiary">
+                              {project.lead ? (
+                                <>
+                                  <Avatar
+                                    name={project.lead.name}
+                                    seed={project.lead.accountId}
+                                    size="sm"
+                                    className="size-4 text-[9px]"
+                                  />
+                                  <span className="truncate">{project.lead.name}</span>
+                                </>
+                              ) : (
+                                <span>Bez prowadzącego</span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Obszar osi czasu po prawej */}
+                          <div className="relative shrink-0" style={{ width: `${timelineWindow.totalWidth}px` }}>
+                            {/* Pionowe linie siatki */}
+                            {ticks.secondary.map((tick) => (
+                              <div
+                                key={tick.key}
+                                style={{ left: `${tick.left}px` }}
+                                className={cn(
+                                  "pointer-events-none absolute inset-y-0 border-l",
+                                  tick.isYearBoundary ? "border-border-primary/80" : "border-border-secondary/50",
+                                )}
+                              />
+                            ))}
+
+                            {/* Pionowa linia „Dziś” */}
+                            <div
+                              style={{ left: `${todayLineLeft}px` }}
+                              className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-accent/80"
+                            />
+
+                            {/* Pasek lub znacznik projektu */}
+                            {bar ? (
+                              bar.kind === "target-only" ? (
+                                <div
+                                  style={{ left: `${bar.left + Math.floor(pxPerDay / 2)}px` }}
+                                  className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
                                 >
-                                  <button
-                                    type="button"
+                                  {projectDrag ? (
+                                    <div className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-control border border-border-primary bg-bg-primary px-2 py-0.5 text-[11px] font-medium text-text-primary shadow-sm tabular-nums">
+                                      {dateRangeLabel}
+                                    </div>
+                                  ) : null}
+                                  <Tooltip
+                                    content={`${project.name} · ${dateRangeLabel} · ${formatProjectProgressLabel(project.progress)}`}
+                                  >
+                                    <button
+                                      type="button"
+                                      aria-label={
+                                        editable
+                                          ? `${project.name}, ${dateRangeLabel}. Otwórz edycję dat projektu`
+                                          : `${project.name}, ${dateRangeLabel}. Podgląd dat projektu`
+                                      }
+                                      onPointerDown={(event) => startProjectDrag(event, project, "move")}
+                                      onPointerMove={handleDragPointerMove}
+                                      onPointerUp={(event) => handleDragPointerUp(event, project)}
+                                      onPointerCancel={cancelActiveDrag}
+                                      onClick={() => handleOpenProjectEditor(project)}
+                                      onKeyDown={handleBarKeyDown}
+                                      className={cn(
+                                        "flex h-6 w-3.5 items-center justify-center rounded-full border-2 shadow-xs transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                                        colorStyle.marker,
+                                        editable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
+                                        projectDrag && "scale-110 ring-2 ring-accent/50",
+                                      )}
+                                    />
+                                  </Tooltip>
+                                </div>
+                              ) : (
+                                <div
+                                  style={{
+                                    left: `${bar.left}px`,
+                                    width: `${Math.max(bar.width, 16)}px`,
+                                  }}
+                                  className="absolute top-1/2 z-10 -translate-y-1/2"
+                                >
+                                  {projectDrag ? (
+                                    <div className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-control border border-border-primary bg-bg-primary px-2 py-0.5 text-[11px] font-medium text-text-primary shadow-sm tabular-nums">
+                                      {dateRangeLabel}
+                                    </div>
+                                  ) : null}
+
+                                  <div
+                                    role="button"
+                                    tabIndex={0}
                                     aria-label={
                                       editable
-                                        ? `${project.name}, ${dateRangeLabel}. Otwórz edycję dat projektu`
-                                        : `${project.name}, ${dateRangeLabel}. Podgląd dat projektu`
+                                        ? `${project.name}, ${dateRangeLabel}. ${formatProjectProgressLabel(project.progress)}. Otwórz edycję dat projektu`
+                                        : `${project.name}, ${dateRangeLabel}. ${formatProjectProgressLabel(project.progress)}. Podgląd dat projektu`
                                     }
+                                    title={`${project.name} · ${dateRangeLabel} · ${formatProjectProgressPercent(project.progress)}`}
                                     onPointerDown={(event) => startProjectDrag(event, project, "move")}
                                     onPointerMove={handleDragPointerMove}
                                     onPointerUp={(event) => handleDragPointerUp(event, project)}
                                     onPointerCancel={cancelActiveDrag}
                                     onClick={() => handleOpenProjectEditor(project)}
                                     onKeyDown={handleBarKeyDown}
+                                    style={
+                                      bar.kind === "start-only"
+                                        ? {
+                                            maskImage: "linear-gradient(to right, black 70%, transparent 100%)",
+                                            WebkitMaskImage: "linear-gradient(to right, black 70%, transparent 100%)",
+                                          }
+                                        : undefined
+                                    }
                                     className={cn(
-                                      "flex h-6 w-3.5 items-center justify-center rounded-full border-2 shadow-xs transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                                      colorStyle.marker,
+                                      "group/bar relative flex h-7 select-none items-center overflow-hidden border transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                                      bar.kind === "start-only" ? "rounded-l-control border-r-0" : "rounded-control",
+                                      colorStyle.track,
                                       editable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-                                      projectDrag && "scale-110 ring-2 ring-accent/50",
-                                    )}
-                                  />
-                                </Tooltip>
-                              </div>
-                            ) : (
-                              <div
-                                style={{
-                                  left: `${bar.left}px`,
-                                  width: `${Math.max(bar.width, 16)}px`,
-                                }}
-                                className="absolute top-1/2 z-10 -translate-y-1/2"
-                              >
-                                {projectDrag ? (
-                                  <div className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-control border border-border-primary bg-bg-primary px-2 py-0.5 text-[11px] font-medium text-text-primary shadow-sm tabular-nums">
-                                    {dateRangeLabel}
-                                  </div>
-                                ) : null}
-
-                                <div
-                                  role="button"
-                                  tabIndex={0}
-                                  aria-label={
-                                    editable
-                                      ? `${project.name}, ${dateRangeLabel}. ${formatProjectProgressLabel(project.progress)}. Otwórz edycję dat projektu`
-                                      : `${project.name}, ${dateRangeLabel}. ${formatProjectProgressLabel(project.progress)}. Podgląd dat projektu`
-                                  }
-                                  title={`${project.name} · ${dateRangeLabel} · ${formatProjectProgressPercent(project.progress)}`}
-                                  onPointerDown={(event) => startProjectDrag(event, project, "move")}
-                                  onPointerMove={handleDragPointerMove}
-                                  onPointerUp={(event) => handleDragPointerUp(event, project)}
-                                  onPointerCancel={cancelActiveDrag}
-                                  onClick={() => handleOpenProjectEditor(project)}
-                                  onKeyDown={handleBarKeyDown}
-                                  style={
-                                    bar.kind === "start-only"
-                                      ? {
-                                          maskImage: "linear-gradient(to right, black 70%, transparent 100%)",
-                                          WebkitMaskImage: "linear-gradient(to right, black 70%, transparent 100%)",
-                                        }
-                                      : undefined
-                                  }
-                                  className={cn(
-                                    "group/bar relative flex h-7 select-none items-center overflow-hidden border transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                                    bar.kind === "start-only" ? "rounded-l-control border-r-0" : "rounded-control",
-                                    colorStyle.track,
-                                    editable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-                                    projectDrag && "ring-2 ring-accent/60 shadow-sm",
-                                  )}
-                                >
-                                  {/* Ciemniejsze wypełnienie postępu projektu */}
-                                  {project.progress.percent > 0 ? (
-                                    <div
-                                      aria-hidden
-                                      style={{ width: `${project.progress.percent}%` }}
-                                      className={cn(
-                                        "pointer-events-none absolute inset-y-0 left-0",
-                                        colorStyle.progress,
-                                      )}
-                                    />
-                                  ) : null}
-
-                                  {/* Nazwa i procent postępu widoczne na szerszych paskach */}
-                                  {bar.width >= 88 ? (
-                                    <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-2 px-2.5 text-xs">
-                                      <span className="truncate font-medium">{project.name}</span>
-                                      {bar.width >= 140 ? (
-                                        <span className="shrink-0 text-[11px] opacity-80 tabular-nums">
-                                          {formatProjectProgressPercent(project.progress)}
-                                        </span>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-
-                                  {/* Uchwyt lewej krawędzi (data rozpoczęcia) */}
-                                  {editable && displayDates.startDate ? (
-                                    <div
-                                      aria-label={`Zmień datę rozpoczęcia projektu ${project.name}`}
-                                      onPointerDown={(event) => startProjectDrag(event, project, "resize-start")}
-                                      onPointerMove={handleDragPointerMove}
-                                      onPointerUp={(event) => handleDragPointerUp(event, project)}
-                                      onPointerCancel={cancelActiveDrag}
-                                      onClick={(event) => event.stopPropagation()}
-                                      className="absolute inset-y-0 left-0 z-20 flex w-2.5 cursor-ew-resize items-center justify-center opacity-0 transition-opacity group-hover/bar:opacity-100"
-                                    >
-                                      <span className="h-3.5 w-0.5 rounded-full bg-text-primary/60" aria-hidden />
-                                    </div>
-                                  ) : null}
-
-                                  {/* Uchwyt prawej krawędzi (data docelowa) */}
-                                  {editable && displayDates.targetDate ? (
-                                    <div
-                                      aria-label={`Zmień datę docelową projektu ${project.name}`}
-                                      onPointerDown={(event) => startProjectDrag(event, project, "resize-end")}
-                                      onPointerMove={handleDragPointerMove}
-                                      onPointerUp={(event) => handleDragPointerUp(event, project)}
-                                      onPointerCancel={cancelActiveDrag}
-                                      onClick={(event) => event.stopPropagation()}
-                                      className="absolute inset-y-0 right-0 z-20 flex w-2.5 cursor-ew-resize items-center justify-center opacity-0 transition-opacity group-hover/bar:opacity-100"
-                                    >
-                                      <span className="h-3.5 w-0.5 rounded-full bg-text-primary/60" aria-hidden />
-                                    </div>
-                                  ) : null}
-                                </div>
-                              </div>
-                            )
-                          ) : null}
-
-                          {/* Romby kamieni milowych z datą docelową */}
-                          {datedMilestones.map((milestone) => {
-                            const milestoneDrag =
-                              activeDrag?.kind === "milestone" &&
-                              activeDrag.projectId === project.id &&
-                              activeDrag.milestoneId === milestone.id &&
-                              activeDrag.moved
-                                ? activeDrag
-                                : null;
-                            const displayTargetDate = milestoneDrag
-                              ? applyMilestoneDrag(milestoneDrag.initialTargetDate, milestoneDrag.deltaDays)
-                              : milestone.targetDate;
-                            const milestoneLeft =
-                              dateToX(displayTargetDate, timelineWindow.startDay, scale) + Math.floor(pxPerDay / 2);
-                            const formattedDate = formatProjectDate(displayTargetDate, effectiveTodayYmd);
-                            const dayOff = findCompanyDayOff(displayTargetDate, companyDaysOffByDate);
-                            const tooltipText = dayOff
-                              ? `${milestone.name} · ${formattedDate} (${formatCompanyDayOffLabel(dayOff)})`
-                              : `${milestone.name} · ${formattedDate}`;
-
-                            return (
-                              <div
-                                key={milestone.id}
-                                style={{ left: `${milestoneLeft}px` }}
-                                className="absolute top-1/2 z-20 -translate-x-1/2 -translate-y-1/2"
-                              >
-                                {milestoneDrag ? (
-                                  <div className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-control border border-border-primary bg-bg-primary px-2 py-0.5 text-[11px] font-medium text-text-primary shadow-sm tabular-nums">
-                                    {milestone.name} · {formattedDate}
-                                  </div>
-                                ) : null}
-                                <Tooltip content={tooltipText}>
-                                  <button
-                                    type="button"
-                                    aria-label={`Kamień milowy ${milestone.name}, termin ${formattedDate}`}
-                                    onPointerDown={(event) => startMilestoneDrag(event, project, milestone)}
-                                    onPointerMove={handleDragPointerMove}
-                                    onPointerUp={(event) => handleDragPointerUp(event, project, milestone)}
-                                    onPointerCancel={cancelActiveDrag}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      handleOpenMilestoneEditor(project, milestone);
-                                    }}
-                                    className={cn(
-                                      "flex size-5 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                                      editable ? "cursor-grab active:cursor-grabbing" : "cursor-default",
+                                      projectDrag && "ring-2 ring-accent/60 shadow-sm",
                                     )}
                                   >
-                                    <span
-                                      aria-hidden
+                                    {/* Ciemniejsze wypełnienie postępu projektu */}
+                                    {project.progress.percent > 0 ? (
+                                      <div
+                                        aria-hidden
+                                        style={{ width: `${project.progress.percent}%` }}
+                                        className={cn(
+                                          "pointer-events-none absolute inset-y-0 left-0",
+                                          colorStyle.progress,
+                                        )}
+                                      />
+                                    ) : null}
+
+                                    {/* Nazwa i procent postępu widoczne na szerszych paskach */}
+                                    {bar.width >= 88 ? (
+                                      <div className="pointer-events-none relative z-10 flex w-full items-center justify-between gap-2 px-2.5 text-xs">
+                                        <span className="truncate font-medium">{project.name}</span>
+                                        {bar.width >= 140 ? (
+                                          <span className="shrink-0 text-[11px] opacity-80 tabular-nums">
+                                            {formatProjectProgressPercent(project.progress)}
+                                          </span>
+                                        ) : null}
+                                      </div>
+                                    ) : null}
+
+                                    {/* Uchwyt lewej krawędzi (data rozpoczęcia) */}
+                                    {editable && displayDates.startDate ? (
+                                      <div
+                                        aria-label={`Zmień datę rozpoczęcia projektu ${project.name}`}
+                                        onPointerDown={(event) => startProjectDrag(event, project, "resize-start")}
+                                        onPointerMove={handleDragPointerMove}
+                                        onPointerUp={(event) => handleDragPointerUp(event, project)}
+                                        onPointerCancel={cancelActiveDrag}
+                                        onClick={(event) => event.stopPropagation()}
+                                        className="absolute inset-y-0 left-0 z-20 flex w-2.5 cursor-ew-resize items-center justify-center opacity-0 transition-opacity group-hover/bar:opacity-100"
+                                      >
+                                        <span className="h-3.5 w-0.5 rounded-full bg-text-primary/60" aria-hidden />
+                                      </div>
+                                    ) : null}
+
+                                    {/* Uchwyt prawej krawędzi (data docelowa) */}
+                                    {editable && displayDates.targetDate ? (
+                                      <div
+                                        aria-label={`Zmień datę docelową projektu ${project.name}`}
+                                        onPointerDown={(event) => startProjectDrag(event, project, "resize-end")}
+                                        onPointerMove={handleDragPointerMove}
+                                        onPointerUp={(event) => handleDragPointerUp(event, project)}
+                                        onPointerCancel={cancelActiveDrag}
+                                        onClick={(event) => event.stopPropagation()}
+                                        className="absolute inset-y-0 right-0 z-20 flex w-2.5 cursor-ew-resize items-center justify-center opacity-0 transition-opacity group-hover/bar:opacity-100"
+                                      >
+                                        <span className="h-3.5 w-0.5 rounded-full bg-text-primary/60" aria-hidden />
+                                      </div>
+                                    ) : null}
+                                  </div>
+                                </div>
+                              )
+                            ) : null}
+
+                            {/* Romby kamieni milowych z datą docelową */}
+                            {datedMilestones.map((milestone) => {
+                              const milestoneDrag =
+                                activeDrag?.kind === "milestone" &&
+                                activeDrag.projectId === project.id &&
+                                activeDrag.milestoneId === milestone.id &&
+                                activeDrag.moved
+                                  ? activeDrag
+                                  : null;
+                              const displayTargetDate = milestoneDrag
+                                ? applyMilestoneDrag(milestoneDrag.initialTargetDate, milestoneDrag.deltaDays)
+                                : milestone.targetDate;
+                              const milestoneLeft =
+                                dateToX(displayTargetDate, timelineWindow.startDay, scale) + Math.floor(pxPerDay / 2);
+                              const formattedDate = formatProjectDate(displayTargetDate, effectiveTodayYmd);
+                              const dayOff = findCompanyDayOff(displayTargetDate, companyDaysOffByDate);
+                              const tooltipText = dayOff
+                                ? `${milestone.name} · ${formattedDate} (${formatCompanyDayOffLabel(dayOff)})`
+                                : `${milestone.name} · ${formattedDate}`;
+
+                              return (
+                                <div
+                                  key={milestone.id}
+                                  style={{ left: `${milestoneLeft}px` }}
+                                  className="absolute top-1/2 z-20 -translate-x-1/2 -translate-y-1/2"
+                                >
+                                  {milestoneDrag ? (
+                                    <div className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-control border border-border-primary bg-bg-primary px-2 py-0.5 text-[11px] font-medium text-text-primary shadow-sm tabular-nums">
+                                      {milestone.name} · {formattedDate}
+                                    </div>
+                                  ) : null}
+                                  <Tooltip content={tooltipText}>
+                                    <button
+                                      type="button"
+                                      aria-label={`Kamień milowy ${milestone.name}, termin ${formattedDate}`}
+                                      onPointerDown={(event) => startMilestoneDrag(event, project, milestone)}
+                                      onPointerMove={handleDragPointerMove}
+                                      onPointerUp={(event) => handleDragPointerUp(event, project, milestone)}
+                                      onPointerCancel={cancelActiveDrag}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        handleOpenMilestoneEditor(project, milestone);
+                                      }}
                                       className={cn(
-                                        "block size-2.5 rotate-45 border-2 shadow-xs transition-transform",
-                                        colorStyle.diamond,
-                                        milestoneDrag && "scale-125 ring-2 ring-accent/50",
+                                        "flex size-5 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                                        editable ? "cursor-grab active:cursor-grabbing" : "cursor-default",
                                       )}
-                                    />
-                                  </button>
+                                    >
+                                      <span
+                                        aria-hidden
+                                        className={cn(
+                                          "block size-2.5 rotate-45 border-2 shadow-xs transition-transform",
+                                          colorStyle.diamond,
+                                          milestoneDrag && "scale-125 ring-2 ring-accent/50",
+                                        )}
+                                      />
+                                    </button>
+                                  </Tooltip>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    };
+
+                    if (!groupByInitiative) {
+                      return datedProjects.map((project) => renderProjectRow(project, project.id));
+                    }
+
+                    return initiativeGroups.flatMap((group) => {
+                      const initiative = group.initiative;
+                      const initiativeTargetX = initiative?.targetDate
+                        ? dateToX(initiative.targetDate, timelineWindow.startDay, scale) + Math.floor(pxPerDay / 2)
+                        : null;
+                      const initiativeFormattedDate = initiative?.targetDate
+                        ? formatProjectDate(initiative.targetDate, effectiveTodayYmd)
+                        : null;
+                      const initiativeDayOff = findCompanyDayOff(initiative?.targetDate ?? null, companyDaysOffByDate);
+                      const initiativeTooltip =
+                        initiative && initiativeFormattedDate
+                          ? initiativeDayOff
+                            ? `${initiative.name} · Termin: ${initiativeFormattedDate} (${formatCompanyDayOffLabel(initiativeDayOff)})`
+                            : `${initiative.name} · Termin: ${initiativeFormattedDate}`
+                          : null;
+
+                      const headerRow = (
+                        <div key={`group:${group.key}`} className="flex h-10 bg-bg-tertiary/35">
+                          <div
+                            className="sticky left-0 z-20 flex shrink-0 items-center justify-between gap-2 border-r border-border-primary bg-bg-tertiary px-4"
+                            style={{ width: `${LEFT_COLUMN_WIDTH_PX}px` }}
+                          >
+                            {initiative ? (
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <Target className="size-3.5 shrink-0 text-text-tertiary" aria-hidden />
+                                <Link
+                                  href={APP_PATHS.initiativeDetail(initiative.id)}
+                                  className="min-w-0 truncate text-xs font-semibold text-text-primary hover:text-link hover:underline"
+                                  title={initiative.name}
+                                >
+                                  {initiative.name}
+                                </Link>
+                              </div>
+                            ) : (
+                              <span className="truncate text-xs font-semibold tracking-wide text-text-secondary uppercase">
+                                {group.label}
+                              </span>
+                            )}
+
+                            <div className="flex shrink-0 items-center gap-1">
+                              {initiative ? (
+                                <>
+                                  <InitiativeStatusBadge status={initiative.status} className="text-[10px]" />
+                                  {initiative.archivedAt !== null ? (
+                                    <Badge tone="neutral" className="text-[10px]">
+                                      Archiwum
+                                    </Badge>
+                                  ) : null}
+                                </>
+                              ) : (
+                                <Badge tone="neutral" className="text-[10px]">
+                                  {group.projects.length}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="relative shrink-0" style={{ width: `${timelineWindow.totalWidth}px` }}>
+                            {ticks.secondary.map((tick) => (
+                              <div
+                                key={tick.key}
+                                style={{ left: `${tick.left}px` }}
+                                className={cn(
+                                  "pointer-events-none absolute inset-y-0 border-l",
+                                  tick.isYearBoundary ? "border-border-primary/80" : "border-border-secondary/50",
+                                )}
+                              />
+                            ))}
+
+                            <div
+                              style={{ left: `${todayLineLeft}px` }}
+                              className="pointer-events-none absolute inset-y-0 z-10 w-0.5 bg-accent/80"
+                            />
+
+                            {initiativeTargetX !== null && initiativeTooltip && initiativeFormattedDate ? (
+                              <div
+                                style={{ left: `${initiativeTargetX}px` }}
+                                className="absolute inset-y-0 z-20 flex items-center"
+                              >
+                                <Tooltip content={initiativeTooltip}>
+                                  <span
+                                    tabIndex={0}
+                                    aria-label={initiativeTooltip}
+                                    className="inline-flex -translate-x-1/2 items-center gap-1 rounded-control border border-accent/50 bg-bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-accent-strong shadow-xs tabular-nums"
+                                  >
+                                    <Flag className="size-2.5 shrink-0" aria-hidden />
+                                    <span>{initiativeFormattedDate}</span>
+                                  </span>
                                 </Tooltip>
                               </div>
-                            );
-                          })}
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+
+                      return [
+                        headerRow,
+                        ...group.projects.map((project) =>
+                          renderProjectRow(project, `${group.key}:${project.id}`, true),
+                        ),
+                      ];
+                    });
+                  })()}
                 </div>
               </div>
             </div>

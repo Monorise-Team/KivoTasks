@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiError, type ProjectDetail } from "@kivotasks/client";
+import { ApiError, type InitiativeSummary, type ProjectDetail } from "@kivotasks/client";
 import { Badge, Banner, Button, Card, ConfirmDialog, EmptyState, Skeleton, cn, useToast } from "@monorise-team/ui";
 import {
   Archive,
@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Share2,
+  Target,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -39,6 +40,7 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
     canRead,
     canWriteTeam,
     projectsRevision,
+    initiativesRevision,
     issuesRevision,
     bumpProjectsRevision,
     openCreateIssue,
@@ -60,6 +62,10 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [headerError, setHeaderError] = useState<string | null>(null);
+  const [linkedInitiativesState, setLinkedInitiativesState] = useState<{
+    readonly key: string;
+    readonly initiatives: readonly InitiativeSummary[];
+  } | null>(null);
 
   useEffect(() => {
     if (!canRead) return;
@@ -94,6 +100,33 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
   const loadError = !canRead
     ? { status: 403, message: "Nie masz uprawnień do podglądu projektów." }
     : (settled?.error ?? null);
+
+  const linkedInitiativesFetchKey = `${projectId}#${initiativesRevision}`;
+  useEffect(() => {
+    if (!canRead || !project) return;
+    let cancelled = false;
+    const targetId = project.id.toLowerCase();
+    client.initiatives
+      .list()
+      .then((result) => {
+        if (cancelled) return;
+        const matched = result.initiatives.filter((item) =>
+          item.projectIds.some((id) => id.toLowerCase() === targetId),
+        );
+        setLinkedInitiativesState({ key: linkedInitiativesFetchKey, initiatives: matched });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setLinkedInitiativesState({ key: linkedInitiativesFetchKey, initiatives: [] });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canRead, project, client, linkedInitiativesFetchKey]);
+
+  const linkedInitiatives =
+    linkedInitiativesState?.key === linkedInitiativesFetchKey ? linkedInitiativesState.initiatives : [];
 
   const handleProjectUpdated = useCallback(
     (updated: ProjectDetail) => {
@@ -293,6 +326,24 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
             ) : null}
           </div>
         </div>
+
+        {linkedInitiatives.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-secondary">
+            <Target className="size-3.5 shrink-0 text-text-tertiary" aria-hidden />
+            <span>Inicjatywy:</span>
+            {linkedInitiatives.map((initiative, index) => (
+              <span key={initiative.id} className="inline-flex items-center gap-1.5">
+                {index > 0 ? <span className="text-text-tertiary">,</span> : null}
+                <Link
+                  href={APP_PATHS.initiativeDetail(initiative.id)}
+                  className="font-medium text-text-primary hover:text-link hover:underline"
+                >
+                  {initiative.name}
+                </Link>
+              </span>
+            ))}
+          </div>
+        ) : null}
 
         <nav aria-label={`Sekcje projektu ${project.name}`} className="flex items-center gap-1">
           <Link

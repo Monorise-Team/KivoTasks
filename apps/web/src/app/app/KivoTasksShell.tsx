@@ -45,6 +45,7 @@ import {
   Settings,
   Share2,
   Sun,
+  Target,
   Users,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -244,6 +245,10 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       {
         shortcut: "g p",
         handler: () => navigate(APP_PATHS.projects),
+      },
+      {
+        shortcut: "g r",
+        handler: () => navigate(APP_PATHS.initiatives),
       },
       {
         shortcut: "g v",
@@ -488,6 +493,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         onSelect: () => navigate(APP_PATHS.projectsTimeline),
       },
       {
+        id: "go-initiatives",
+        label: "Przejdź do inicjatyw",
+        icon: <Target size={16} aria-hidden />,
+        shortcut: "g r",
+        keywords: ["inicjatywy", "initiatives", "roadmap", "cele"],
+        onSelect: () => navigate(APP_PATHS.initiatives),
+      },
+      {
         id: "go-shared-projects",
         label: "Udostępnione mi",
         icon: <Share2 size={16} aria-hidden />,
@@ -710,6 +723,13 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
               route.kind === "project-issues"
             }
             onClick={handleLinkClick(APP_PATHS.projects)}
+          />
+          <SidebarLink
+            href={APP_PATHS.initiatives}
+            icon={<Target aria-hidden />}
+            label="Inicjatywy"
+            active={route.kind === "initiatives" || route.kind === "initiative-detail"}
+            onClick={handleLinkClick(APP_PATHS.initiatives)}
           />
           <SidebarViewsSection personalViews={personalViews} route={route} onLinkClick={handleLinkClick} />
           <SidebarLink

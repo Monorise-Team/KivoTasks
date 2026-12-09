@@ -10385,6 +10385,9 @@
           },
           "manageProjects": {
             "type": "boolean"
+          },
+          "manageInitiatives": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -10394,7 +10397,8 @@
           "commentIssues",
           "manageTeams",
           "createTeams",
-          "manageProjects"
+          "manageProjects",
+          "manageInitiatives"
         ]
       },
       "ColorToken": {

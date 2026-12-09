@@ -127,6 +127,7 @@ export function capabilitiesFromSnapshot(snapshot: PermissionSnapshot): Capabili
     manageTeams: hasTeamOrOrgScope(manageTeamsScope),
     createTeams: manageTeamsScope.type === "ORGANIZATION",
     manageProjects: hasTeamOrOrgScope(manageProjectsScope),
+    manageInitiatives: canManageInitiatives(snapshot),
   };
 }
 

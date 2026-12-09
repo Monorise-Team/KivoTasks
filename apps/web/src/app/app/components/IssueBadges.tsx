@@ -4,6 +4,7 @@ import {
   COLOR_TOKENS,
   type ColorToken,
   type CompanyDayOff,
+  type InitiativeStatus,
   type IssueLabelSummary,
   type IssueProjectSummary,
   type MemberAbsence,
@@ -48,6 +49,7 @@ import {
   getColorTokenStyle,
   isMemberAbsenceCurrent,
 } from "../issue-ui";
+import { INITIATIVE_STATUS_TONES, formatInitiativeStatusLabel } from "../initiative-ui";
 import {
   PROJECT_HEALTH_TONES,
   PROJECT_STATUS_TONES,
@@ -176,6 +178,14 @@ export function ProjectStatusBadge({ status, className }: { status: ProjectStatu
   return (
     <Badge tone={PROJECT_STATUS_TONES[status]} className={cn("shrink-0", className)}>
       {formatProjectStatusLabel(status)}
+    </Badge>
+  );
+}
+
+export function InitiativeStatusBadge({ status, className }: { status: InitiativeStatus; className?: string }) {
+  return (
+    <Badge tone={INITIATIVE_STATUS_TONES[status]} className={cn("shrink-0", className)}>
+      {formatInitiativeStatusLabel(status)}
     </Badge>
   );
 }

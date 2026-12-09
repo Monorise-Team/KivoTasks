@@ -153,6 +153,7 @@ export function computeTimelineWindow(
   projects: readonly Pick<ProjectSummary, "startDate" | "targetDate" | "milestones">[],
   todayYmd: string,
   scale: TimelineScale,
+  extraDates: readonly (string | null | undefined)[] = [],
 ): TimelineWindow {
   const todayDay = parseYmdToUtcDay(todayYmd);
   let minDay = todayDay;
@@ -174,6 +175,9 @@ export function computeTimelineWindow(
         includeYmd(milestone.targetDate);
       }
     }
+  }
+  for (const ymd of extraDates) {
+    includeYmd(ymd);
   }
 
   const padding = WINDOW_PADDING_DAYS[scale];
