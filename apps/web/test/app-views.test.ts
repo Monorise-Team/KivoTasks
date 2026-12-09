@@ -5,6 +5,7 @@ import {
   DEFAULT_NO_ACCESS_MESSAGE,
   DEFAULT_NO_ROLE_MESSAGE,
   canCreateTeams,
+  canManageInitiatives,
   canManageProjects,
   canManageTeam,
   canReadIssues,
@@ -65,6 +66,19 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(parseAppRoute("/app/projects")).toEqual({ kind: "projects" });
     expect(parseAppRoute("/projects/timeline")).toEqual({ kind: "projects-timeline" });
     expect(parseAppRoute("/app/projects/timeline")).toEqual({ kind: "projects-timeline" });
+    expect(parseAppRoute("/initiatives")).toEqual({ kind: "initiatives" });
+    expect(parseAppRoute("/app/initiatives")).toEqual({ kind: "initiatives" });
+    expect(parseAppRoute("/initiatives/01950000-0000-7000-8000-000000000071")).toEqual({
+      kind: "initiative-detail",
+      initiativeId: "01950000-0000-7000-8000-000000000071",
+    });
+    expect(parseAppRoute("/app/initiatives/01950000-0000-7000-8000-000000000071")).toEqual({
+      kind: "initiative-detail",
+      initiativeId: "01950000-0000-7000-8000-000000000071",
+    });
+    expect(parseAppRoute("/initiatives/01950000-0000-7000-8000-000000000071/extra")).toEqual({ kind: "unknown" });
+    expect(APP_PATHS.initiatives).toBe("/initiatives");
+    expect(APP_PATHS.initiativeDetail("init-1")).toBe("/initiatives/init-1");
     expect(parseAppRoute("/views")).toEqual({ kind: "views" });
     expect(parseAppRoute("/app/views")).toEqual({ kind: "views" });
     expect(parseAppRoute("/views/01950000-0000-7000-8000-000000000088")).toEqual({
@@ -210,6 +224,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         manageTeams: false,
         createTeams: false,
         manageProjects: false,
+        manageInitiatives: false,
       }),
     ).toBe(DEFAULT_NO_ACCESS_MESSAGE);
   });
@@ -224,6 +239,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         manageTeams: false,
         createTeams: false,
         manageProjects: false,
+        manageInitiatives: false,
       }),
     ).toBe(DEFAULT_NO_ROLE_MESSAGE);
   });
@@ -238,6 +254,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         manageTeams: false,
         createTeams: false,
         manageProjects: false,
+        manageInitiatives: false,
       }),
     ).toBeNull();
     expect(
@@ -249,6 +266,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         manageTeams: true,
         createTeams: true,
         manageProjects: true,
+        manageInitiatives: true,
       }),
     ).toBeNull();
   });
@@ -262,12 +280,14 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     };
     expect(canReadIssues(guest)).toBe(true);
     expect(canWriteIssues(guest, "team-1")).toBe(false);
     expect(canManageTeam(guest, "team-1")).toBe(false);
     expect(canCreateTeams(guest)).toBe(false);
     expect(canManageProjects(guest)).toBe(false);
+    expect(canManageInitiatives(guest)).toBe(false);
 
     const member = { ...guest, writeIssues: true };
     expect(canWriteIssues(member, "team-1")).toBe(true);
@@ -282,11 +302,14 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
     expect(canManageTeam(unitAdmin, "team-1")).toBe(true);
     expect(canManageTeam(unitAdmin, "team-other", { deniedManageTeamIds: new Set(["team-other"]) })).toBe(false);
     expect(canCreateTeams(unitAdmin)).toBe(false);
+    expect(canManageInitiatives(unitAdmin)).toBe(false);
 
-    const orgAdmin = { ...unitAdmin, createTeams: true, manageProjects: true };
+    const orgAdmin = { ...unitAdmin, createTeams: true, manageProjects: true, manageInitiatives: true };
     expect(canCreateTeams(orgAdmin)).toBe(true);
     expect(canManageProjects(orgAdmin)).toBe(true);
     expect(canManageProjects({ ...orgAdmin, hasProductAccess: false })).toBe(false);
+    expect(canManageInitiatives(orgAdmin)).toBe(true);
+    expect(canManageInitiatives({ ...orgAdmin, hasProductAccess: false })).toBe(false);
   });
 
   it("zachowuje komunikaty 409 CONFLICT z API bez zmian i łączy szczegóły 422", () => {

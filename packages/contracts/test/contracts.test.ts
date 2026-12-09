@@ -166,6 +166,7 @@ describe("schematy kopert API i profilu Me", () => {
         manageTeams: false,
         createTeams: false,
         manageProjects: false,
+        manageInitiatives: false,
       },
     });
     expect(meParsed.capabilities).toEqual({
@@ -176,6 +177,7 @@ describe("schematy kopert API i profilu Me", () => {
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     });
   });
 

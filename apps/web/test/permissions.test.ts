@@ -176,6 +176,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     });
   });
 
@@ -198,6 +199,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     });
 
     const teamsError = await assertPermissionScope(caller, KIVOTASKS_PERMISSIONS.keys["teams.manage"]).catch((e) => e);
@@ -250,6 +252,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageTeams: true,
       createTeams: false,
       manageProjects: true,
+      manageInitiatives: false,
     });
 
     const owner = acme.addEmployee({ firstName: "Ola", lastName: "Właścicielka", isOwner: true });
@@ -265,6 +268,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageTeams: true,
       createTeams: true,
       manageProjects: true,
+      manageInitiatives: true,
     });
   });
 
@@ -297,6 +301,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     });
     expect(canReadTeam(snapshot, unitMagazynId)).toBe(true);
     expect(canReadTeamIssues(snapshot, unitMagazynId)).toBe(true);
@@ -409,6 +414,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     });
     expect(resolveProjectViewerAccess(guestSnap, { id: sharedProjectId, teamIds: [unitMagazynId] })).toBe("GUEST");
     expect(resolveProjectViewerAccess(guestSnap, { id: otherProjectId, teamIds: [unitMagazynId] })).toBeNull();
@@ -471,6 +477,7 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
+      manageInitiatives: false,
     });
   });
 });

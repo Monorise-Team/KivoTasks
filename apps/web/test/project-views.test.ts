@@ -379,6 +379,7 @@ describe("uprawnienia projektu i scalanie członków zespołów", () => {
     manageTeams: false,
     createTeams: false,
     manageProjects: false,
+    manageInitiatives: false,
   };
 
   it("odzwierciedla reguły edycji dla gościa, członka, prowadzącego, menedżera i projektu w archiwum", () => {
