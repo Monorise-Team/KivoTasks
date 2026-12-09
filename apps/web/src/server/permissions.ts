@@ -317,6 +317,11 @@ export function canManageProjectsForAllTeams(snapshot: PermissionSnapshot, teamI
   return teamIds.length > 0 && teamIds.every((teamId) => canManageProjectsForTeam(snapshot, teamId));
 }
 
+/** Zwraca `true`, gdy osoba ma `projects.manage` w zakresie całej firmy (`ORGANIZATION`, obejmuje Ownera). */
+export function canManageInitiatives(snapshot: PermissionSnapshot): boolean {
+  return scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]).type === "ORGANIZATION";
+}
+
 /** Zwraca `true`, gdy osoba widzi projekt z poziomu zespołu (`issues.read` lub `issues.write` na co najmniej jednym zespole projektu). */
 export function canSeeProject(snapshot: PermissionSnapshot, projectTeamIds: readonly string[]): boolean {
   return projectTeamIds.some((teamId) => canReadTeamIssues(snapshot, teamId));

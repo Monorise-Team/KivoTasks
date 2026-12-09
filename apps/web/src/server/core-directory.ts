@@ -164,6 +164,26 @@ export async function listTeamMembersWithAccount(organizationId: string, teamId:
   return members;
 }
 
+/**
+ * Sprawdza w katalogu produktu MonoriseCore (`core:directory.read`), czy wskazane konto należy do
+ * aktywnego pracownika firmy (z pominięciem 60-sekundowej pamięci podręcznej nazw).
+ */
+export async function isActiveOrganizationMember(organizationId: string, accountId: string): Promise<boolean> {
+  const core = getMachineCoreClient();
+  const target = accountId.toLowerCase();
+
+  for await (const employee of paginate(core.listProductDirectoryEmployees, {
+    path: { productKey: KIVOTASKS_PERMISSIONS.product },
+    query: { organizationId, limit: CORE_DIRECTORY_BATCH_SIZE },
+  })) {
+    if (employee.accountId !== null && employee.status === "ACTIVE" && employee.accountId.toLowerCase() === target) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function normalizePersonSearchText(value: string): string {
   return value
     .replace(/[łŁ]/g, "l")
