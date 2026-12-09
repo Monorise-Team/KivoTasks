@@ -82,7 +82,12 @@ import {
   orderPaletteSearchResults,
 } from "../issue-ui";
 import { useCompanyDaysOffForDates, useKivoTasks } from "../KivoTasksContext";
-import { filterAssignableProjectsForTeam, resolveProjectSelectionChange, sortProjectMilestones } from "../project-ui";
+import {
+  filterAssignableProjectsForTeam,
+  isGuestIssueView,
+  resolveProjectSelectionChange,
+  sortProjectMilestones,
+} from "../project-ui";
 import { isRequesterView } from "../triage-ui";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
@@ -222,23 +227,27 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
 
   const team = useMemo(() => (issue ? (teams.find((item) => item.id === issue.teamId) ?? null) : null), [issue, teams]);
 
+  const issueTeamId = issue?.teamId ?? null;
+  // Zgłaszający spoza zespołu (ADR-0108) oraz gość projektu (ADR-0109) nie mają dostępu do danych zespołu
+  const requesterView = issue ? isRequesterView(issue) : false;
+  const guestView = issue ? isGuestIssueView(issue) : false;
+  const restrictedView = requesterView || guestView;
+
   useEffect(() => {
-    if (team) {
+    if (guestView) {
+      setActiveIssueTeamKey(null);
+    } else if (team) {
       setActiveIssueTeamKey(team.key);
     } else if (issue) {
       const prefix = issue.identifier.split("-")[0];
       setActiveIssueTeamKey(prefix ?? null);
     }
     return () => setActiveIssueTeamKey(null);
-  }, [team, issue, setActiveIssueTeamKey]);
-
-  const issueTeamId = issue?.teamId ?? null;
-  // Zgłaszający spoza zespołu widzi tylko swoje zgłoszenie, bez danych zespołu (ADR-0108)
-  const requesterView = issue ? isRequesterView(issue) : false;
+  }, [guestView, team, issue, setActiveIssueTeamKey]);
 
   // Metadane zespołu (statusy, etykiety, członkowie, projekty)
   useEffect(() => {
-    if (!issueTeamId || requesterView) return;
+    if (!issueTeamId || restrictedView) return;
     let cancelled = false;
     Promise.allSettled([
       client.states.list(issueTeamId),
@@ -255,10 +264,10 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     return () => {
       cancelled = true;
     };
-  }, [client, issueTeamId, requesterView]);
+  }, [client, issueTeamId, restrictedView]);
 
   // Otwarte cykle zespołu do pola „Cykl” (tylko gdy zespół ma włączone cykle)
-  const teamCyclesEnabled = team?.cyclesEnabled ?? false;
+  const teamCyclesEnabled = !restrictedView && (team?.cyclesEnabled ?? false);
   const [openCyclesState, setOpenCyclesState] = useState<{
     readonly teamId: string;
     readonly cycles: readonly Cycle[];
@@ -390,11 +399,17 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   const memberNameByAccountId = useMemo(() => {
     const map = new Map<string, string>();
     map.set(me.account.id, me.employee.fullName);
+    if (currentProjectDetail?.lead) {
+      map.set(currentProjectDetail.lead.accountId, currentProjectDetail.lead.name);
+    }
+    for (const member of currentProjectDetail?.members ?? []) {
+      map.set(member.accountId, member.name);
+    }
     for (const member of members) {
       map.set(member.accountId, formatMemberName(member));
     }
     return map;
-  }, [me.account.id, me.employee.fullName, members]);
+  }, [me.account.id, me.employee.fullName, currentProjectDetail, members]);
 
   const applyPatch = useCallback(
     async (fieldName: string, patch: UpdateIssueInput, successToast?: string): Promise<boolean> => {
@@ -505,9 +520,9 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   }
 
   const isArchived = Boolean(issue.archivedAt);
-  const hasWriteAccess = !requesterView && canWriteTeam(issue.teamId);
+  const hasWriteAccess = !restrictedView && canWriteTeam(issue.teamId);
   const canWrite = hasWriteAccess && !isArchived;
-  const canManage = !requesterView && canManageTeamById(issue.teamId) && !isArchived;
+  const canManage = !restrictedView && canManageTeamById(issue.teamId) && !isArchived;
   const teamKey = team?.key ?? issue.identifier.split("-")[0] ?? "";
   const descriptionDirty = descriptionDraft !== (issue.description ?? "");
   const overdue = isIssueOverdue(issue, todayYmd);
@@ -819,9 +834,25 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
         <nav aria-label="Ścieżka zadania" className="flex flex-wrap items-center gap-1.5 text-sm">
           <Button asChild variant="ghost" size="xs" icon={<ArrowLeft aria-hidden />}>
             <Link
-              href={requesterView ? APP_PATHS.myRequests : teamKey ? APP_PATHS.teamIssues(teamKey) : APP_PATHS.myIssues}
+              href={
+                requesterView
+                  ? APP_PATHS.myRequests
+                  : guestView
+                    ? issue.project
+                      ? APP_PATHS.projectDetail(issue.project.id)
+                      : APP_PATHS.sharedProjects
+                    : teamKey
+                      ? APP_PATHS.teamIssues(teamKey)
+                      : APP_PATHS.myIssues
+              }
             >
-              {requesterView ? "Moje zgłoszenia" : team ? `${team.key} · ${team.name}` : teamKey || "Zadania"}
+              {requesterView
+                ? "Moje zgłoszenia"
+                : guestView
+                  ? (issue.project?.name ?? "Udostępnione mi")
+                  : team
+                    ? `${team.key} · ${team.name}`
+                    : teamKey || "Zadania"}
             </Link>
           </Button>
           <ChevronRight className="size-3.5 text-text-tertiary" aria-hidden />
@@ -937,7 +968,16 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 className="w-full rounded-control border border-transparent bg-transparent px-2 py-1.5 text-2xl font-semibold text-text-primary outline-none transition-colors hover:border-border-primary focus:border-accent focus:bg-bg-tertiary/60"
               />
             ) : (
-              <h1 className="px-1 text-2xl font-semibold text-text-primary">{issue.title}</h1>
+              <div className="flex flex-col gap-1">
+                <h1 className="px-1 text-2xl font-semibold text-text-primary">{issue.title}</h1>
+                {guestView ? (
+                  <p className="px-1 text-xs text-text-secondary">
+                    {issue.viewerCanComment
+                      ? "Masz dostęp gościa: możesz czytać i komentować."
+                      : "Masz dostęp gościa: możesz tylko czytać to zadanie."}
+                  </p>
+                ) : null}
+              </div>
             )}
           </div>
 
@@ -1049,7 +1089,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 issueId={issue.id}
                 teamId={issue.teamId}
                 canWrite={canWrite}
-                readOnly={isArchived}
+                readOnly={isArchived || guestView}
                 attachmentsRevision={attachmentsRevision}
                 storageUsage={storageUsage}
                 onAttachmentsChanged={handleAttachmentsChanged}
@@ -1328,6 +1368,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
             memberNameByAccountId={memberNameByAccountId}
             canManageTeam={canManage}
             canWriteIssues={canWrite}
+            canComment={issue.viewerCanComment}
             readOnly={isArchived}
             uploadDisabled={storageUsage?.state === "FULL"}
             onUploadAttachment={handleUploadInlineAttachment}
@@ -1496,7 +1537,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 ) : (
                   <p className="text-sm text-text-tertiary">Brak projektu</p>
                 )}
-                {currentProjectArchived ? (
+                {canWrite && currentProjectArchived ? (
                   <p className="text-xs text-warning">
                     Ten projekt jest zarchiwizowany. Kamień milowy jest zablokowany, możesz odpiąć lub zmienić projekt.
                   </p>
@@ -1548,7 +1589,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
               </div>
 
               {/* Cykl zespołu */}
-              {teamCyclesEnabled || issue.cycle ? (
+              {!guestView && (teamCyclesEnabled || issue.cycle) ? (
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="detail-cycle-select" className="text-sm text-text-secondary">

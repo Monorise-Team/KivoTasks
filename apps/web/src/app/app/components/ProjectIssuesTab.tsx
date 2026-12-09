@@ -202,14 +202,17 @@ export function ProjectIssuesTab({ project, onIssuesMutated }: ProjectIssuesTabP
   }, [searchDraft, filters.q, updateFilters]);
 
   // Metadane widocznych zespołów projektu (statusy i członkowie)
+  const isGuest = project.viewerAccess === "GUEST";
   const readableTeamIdSet = useMemo(() => new Set(teams.map((team) => team.id)), [teams]);
   const readableProjectTeamIds = useMemo(
     () =>
-      project.teams
-        .map((team) => team.id)
-        .filter((id) => readableTeamIdSet.has(id))
-        .sort(),
-    [project.teams, readableTeamIdSet],
+      isGuest
+        ? []
+        : project.teams
+            .map((team) => team.id)
+            .filter((id) => readableTeamIdSet.has(id))
+            .sort(),
+    [isGuest, project.teams, readableTeamIdSet],
   );
   const metaFetchKey = readableProjectTeamIds.join(",");
 
@@ -441,13 +444,16 @@ export function ProjectIssuesTab({ project, onIssuesMutated }: ProjectIssuesTabP
 
   const isArchived = project.archivedAt !== null;
   const firstWritableTeamId = useMemo(
-    () => project.teams.find((team) => readableTeamIdSet.has(team.id) && canWriteTeam(team.id))?.id ?? null,
-    [project.teams, readableTeamIdSet, canWriteTeam],
+    () =>
+      isGuest
+        ? null
+        : (project.teams.find((team) => readableTeamIdSet.has(team.id) && canWriteTeam(team.id))?.id ?? null),
+    [isGuest, project.teams, readableTeamIdSet, canWriteTeam],
   );
 
   const applyIssueMove = useCallback(
     async (issue: IssueListItem, patch: UpdateIssueInput) => {
-      if (!canWriteTeam(issue.teamId)) return;
+      if (isGuest || !canWriteTeam(issue.teamId)) return;
       setMoveError(null);
       setPendingIds((prev) => {
         const next = new Set(prev);
@@ -497,11 +503,11 @@ export function ProjectIssuesTab({ project, onIssuesMutated }: ProjectIssuesTabP
         });
       }
     },
-    [canWriteTeam, client, fetchKey, markTeamWriteDenied, onIssuesMutated, toast],
+    [isGuest, canWriteTeam, client, fetchKey, markTeamWriteDenied, onIssuesMutated, toast],
   );
 
   const handleCardDragStart = (event: DragEvent<HTMLDivElement>, issue: IssueListItem) => {
-    if (!canWriteTeam(issue.teamId) || pendingIds.has(issue.id)) {
+    if (isGuest || !canWriteTeam(issue.teamId) || pendingIds.has(issue.id)) {
       event.preventDefault();
       return;
     }
@@ -529,7 +535,7 @@ export function ProjectIssuesTab({ project, onIssuesMutated }: ProjectIssuesTabP
     if (!issueId) return;
 
     const moving = issues.find((item) => item.id === issueId);
-    if (!moving || !canWriteTeam(moving.teamId)) return;
+    if (!moving || isGuest || !canWriteTeam(moving.teamId)) return;
 
     const currentMilestoneId = moving.milestone?.id ?? null;
     const milestoneChanged = currentMilestoneId !== targetMilestoneId;
@@ -768,7 +774,9 @@ export function ProjectIssuesTab({ project, onIssuesMutated }: ProjectIssuesTabP
                   ? "Zmień lub wyczyść filtry albo włącz opcję „Pokaż zakończone”, aby zobaczyć więcej wyników."
                   : isArchived
                     ? "Projekt jest zarchiwizowany i nie zawiera żadnych aktywnych zadań."
-                    : "Przypisz istniejące zadanie do tego projektu lub utwórz nowe zadanie."
+                    : !firstWritableTeamId
+                      ? "W tym projekcie nie ma jeszcze otwartych zadań."
+                      : "Przypisz istniejące zadanie do tego projektu lub utwórz nowe zadanie."
               }
               action={
                 hasFilters ? (
@@ -1003,7 +1011,7 @@ export function ProjectIssuesTab({ project, onIssuesMutated }: ProjectIssuesTabP
                             </div>
                           ) : (
                             column.issues.map((issue) => {
-                              const canWrite = canWriteTeam(issue.teamId);
+                              const canWrite = !isGuest && canWriteTeam(issue.teamId);
                               const isPending = pendingIds.has(issue.id);
                               const teamStates = statesByTeamId.get(issue.teamId) ?? [];
                               const assigneeName = issue.assigneeAccountId

@@ -12,6 +12,7 @@ import {
   ListTodo,
   Pencil,
   Plus,
+  Share2,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -22,6 +23,7 @@ import { ColorDot, ProjectStatusBadge } from "./IssueBadges";
 import { ProjectFormDialog } from "./ProjectFormDialog";
 import { ProjectIssuesTab } from "./ProjectIssuesTab";
 import { ProjectOverviewTab } from "./ProjectOverviewTab";
+import { ProjectShareDialog } from "./ProjectShareDialog";
 
 export interface ProjectDetailViewProps {
   readonly projectId: string;
@@ -54,6 +56,7 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
 
   const [manageDeniedForProjectId, setManageDeniedForProjectId] = useState<string | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [archiveBusy, setArchiveBusy] = useState(false);
   const [headerError, setHeaderError] = useState<string | null>(null);
@@ -115,12 +118,15 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
 
   const readableTeamIds = useMemo(() => new Set(teams.map((team) => team.id)), [teams]);
   const firstWritableTeamId = useMemo(
-    () => project?.teams.find((team) => readableTeamIds.has(team.id) && canWriteTeam(team.id))?.id ?? null,
+    () =>
+      project && project.viewerAccess !== "GUEST"
+        ? (project.teams.find((team) => readableTeamIds.has(team.id) && canWriteTeam(team.id))?.id ?? null)
+        : null,
     [project, readableTeamIds, canWriteTeam],
   );
 
   useEffect(() => {
-    if (project && project.archivedAt === null && firstWritableTeamId) {
+    if (project && project.viewerAccess !== "GUEST" && project.archivedAt === null && firstWritableTeamId) {
       setActiveProjectCreateDefaults({ teamId: firstWritableTeamId, projectId: project.id });
     } else {
       setActiveProjectCreateDefaults(null);
@@ -214,7 +220,9 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label="Ścieżka projektu" className="flex flex-wrap items-center gap-1.5 text-sm">
             <Button asChild variant="ghost" size="xs" icon={<ArrowLeft aria-hidden />}>
-              <Link href={APP_PATHS.projects}>Projekty</Link>
+              <Link href={permissions.isGuest ? APP_PATHS.sharedProjects : APP_PATHS.projects}>
+                {permissions.isGuest ? "Udostępnione mi" : "Projekty"}
+              </Link>
             </Button>
             <ChevronRight className="size-3.5 text-text-tertiary" aria-hidden />
             <div className="flex min-w-0 items-center gap-2">
@@ -222,11 +230,12 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
               <h1 className="truncate text-xl font-semibold text-text-primary">{project.name}</h1>
             </div>
             <ProjectStatusBadge status={project.status} />
+            {permissions.isGuest ? <Badge tone="accent">Gość</Badge> : null}
             {permissions.isArchived ? <Badge tone="warning">Zarchiwizowany</Badge> : null}
           </nav>
 
           <div className="flex flex-wrap items-center gap-2">
-            {activeTab === "issues" && !permissions.isArchived && firstWritableTeamId ? (
+            {activeTab === "issues" && !permissions.isGuest && !permissions.isArchived && firstWritableTeamId ? (
               <Button
                 variant="primary"
                 size="sm"
@@ -234,6 +243,17 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
                 onClick={() => openCreateIssue({ teamId: firstWritableTeamId, projectId: project.id })}
               >
                 Nowe zadanie
+              </Button>
+            ) : null}
+
+            {permissions.canViewGuests ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Share2 aria-hidden />}
+                onClick={() => setShareDialogOpen(true)}
+              >
+                Udostępnij
               </Button>
             ) : null}
 
@@ -337,6 +357,16 @@ export function ProjectDetailView({ projectId, activeTab }: ProjectDetailViewPro
         canManageTeams={permissions.canManageTeams}
         onSaved={handleProjectUpdated}
       />
+
+      {permissions.canViewGuests ? (
+        <ProjectShareDialog
+          open={shareDialogOpen}
+          onOpenChange={setShareDialogOpen}
+          project={project}
+          canManageGuests={permissions.canManageGuests}
+          onManageDenied={handleManageDenied}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={archiveConfirmOpen}

@@ -104,6 +104,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
 
   const [teams, setTeams] = useState<Team[]>([]);
   const [teamsLoading, setTeamsLoading] = useState(false);
+  const [teamsLoaded, setTeamsLoaded] = useState(false);
   const [teamsError, setTeamsError] = useState<string | null>(null);
 
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
@@ -183,6 +184,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setTeamsError(formatApiError(error, "Nie udało się pobrać listy zespołów."));
     } finally {
       setTeamsLoading(false);
+      setTeamsLoaded(true);
     }
   }, [client]);
 
@@ -211,6 +213,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const reload = useCallback(async () => {
     setAuthState("loading");
     setAuthError(null);
+    setTeamsLoaded(false);
     resetCompanyDaysOffCache();
     try {
       const profile = await client.session.me();
@@ -325,6 +328,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       resetCompanyDaysOffCache();
       setMe(null);
       setTeams([]);
+      setTeamsLoaded(false);
       setSavedViews([]);
       setInboxUnreadCount(0);
       setActionError(null);
@@ -418,6 +422,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       me,
       teams,
       teamsLoading,
+      teamsLoaded,
       teamsError,
       savedViews,
       savedViewsLoading,
@@ -463,6 +468,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     me,
     teams,
     teamsLoading,
+    teamsLoaded,
     teamsError,
     savedViews,
     savedViewsLoading,

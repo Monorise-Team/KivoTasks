@@ -45,6 +45,7 @@ export interface IssueActivitySectionProps {
   readonly memberNameByAccountId: ReadonlyMap<string, string>;
   readonly canManageTeam: boolean;
   readonly canWriteIssues: boolean;
+  readonly canComment?: boolean;
   readonly readOnly?: boolean;
   readonly uploadDisabled?: boolean;
   readonly onUploadAttachment?: (file: File) => Promise<IssueAttachment | null>;
@@ -65,6 +66,7 @@ export function IssueActivitySection({
   memberNameByAccountId,
   canManageTeam,
   canWriteIssues,
+  canComment = true,
   readOnly = false,
   uploadDisabled = false,
   onUploadAttachment,
@@ -271,7 +273,7 @@ export function IssueActivitySection({
   };
 
   const handleToggleReaction = async (comment: IssueComment, emoji: CommentReactionEmoji) => {
-    if (readOnly) return;
+    if (readOnly || !canComment) return;
     const busyKey = `${comment.id}:${emoji}`;
     if (reactionBusyKey === busyKey) return;
     const alreadyReacted = comment.reactions.some((r) => r.emoji === emoji && r.reactedByMe);
@@ -378,9 +380,9 @@ export function IssueActivitySection({
                     {comment.editedAt ? <Badge tone="neutral">Edytowano</Badge> : null}
                   </div>
 
-                  {!readOnly && !isEditing && (isAuthor || canDelete) ? (
+                  {!readOnly && !isEditing && ((canComment && isAuthor) || canDelete) ? (
                     <div className="flex items-center gap-1">
-                      {isAuthor ? (
+                      {canComment && isAuthor ? (
                         <Button
                           variant="ghost"
                           size="xs"
@@ -405,7 +407,7 @@ export function IssueActivitySection({
                   ) : null}
                 </div>
 
-                {!readOnly && isEditing ? (
+                {!readOnly && canComment && isEditing ? (
                   <CommentEditor
                     value={editBody}
                     onChange={setEditBody}
@@ -427,7 +429,7 @@ export function IssueActivitySection({
                   <MarkdownContent body={comment.body ?? ""} mentionedAccountIds={comment.mentionedAccountIds} />
                 )}
 
-                {!isEditing && (!readOnly || comment.reactions.length > 0) ? (
+                {!isEditing && canComment && (!readOnly || comment.reactions.length > 0) ? (
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {comment.reactions.map((reaction) => {
                       const busy = reactionBusyKey === `${comment.id}:${reaction.emoji}`;
@@ -494,20 +496,24 @@ export function IssueActivitySection({
       ) : null}
 
       {!readOnly ? (
-        <div className="rounded-card border border-border-primary bg-bg-secondary/45 p-4">
-          <CommentEditor
-            value={newBody}
-            onChange={setNewBody}
-            onSubmit={handleCreateComment}
-            members={members}
-            busy={creating}
-            submitLabel="Dodaj komentarz"
-            ariaLabel="Nowy komentarz"
-            canUploadAttachment={canWriteIssues}
-            uploadDisabled={uploadDisabled}
-            onUploadAttachment={onUploadAttachment}
-          />
-        </div>
+        canComment ? (
+          <div className="rounded-card border border-border-primary bg-bg-secondary/45 p-4">
+            <CommentEditor
+              value={newBody}
+              onChange={setNewBody}
+              onSubmit={handleCreateComment}
+              members={members}
+              busy={creating}
+              submitLabel="Dodaj komentarz"
+              ariaLabel="Nowy komentarz"
+              canUploadAttachment={canWriteIssues}
+              uploadDisabled={uploadDisabled}
+              onUploadAttachment={onUploadAttachment}
+            />
+          </div>
+        ) : (
+          <p className="text-sm text-text-secondary">Możesz tylko czytać to zadanie.</p>
+        )
       ) : null}
 
       <ConfirmDialog

@@ -2,6 +2,7 @@ import {
   PROJECT_HEALTHS,
   PROJECT_STATUSES,
   type Capabilities,
+  type IssueDetail,
   type IssueListItem,
   type ProjectDetail,
   type ProjectHealth,
@@ -101,6 +102,34 @@ export function formatProjectDate(dateYmd: string, todayYmd = todayDateOnlyStrin
   return formatAbsenceShortDate(dateYmd, todayYmd);
 }
 
+/**
+ * Formatuje termin wygaśnięcia dostępu gościa projektu jako „do DD.MM.RRRR” albo „bez terminu”.
+ * Używa daty kalendarzowej UTC, żeby wynik był spójny niezależnie od strefy czasowej przeglądarki.
+ */
+export function formatGuestValidUntil(validUntil: string | null): string {
+  if (!validUntil) return "bez terminu";
+  const parsed = new Date(validUntil);
+  if (Number.isNaN(parsed.getTime())) return `do ${validUntil}`;
+  const day = String(parsed.getUTCDate()).padStart(2, "0");
+  const month = String(parsed.getUTCMonth() + 1).padStart(2, "0");
+  const year = parsed.getUTCFullYear();
+  return `do ${day}.${month}.${year}`;
+}
+
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Zamienia datę `RRRR-MM-DD` z pola „Dostęp do” na koniec tego dnia w formacie ISO 8601 (`…T23:59:59.000Z`). */
+export function guestValidUntilDateToIso(dateYmd: string): string | null {
+  const trimmed = dateYmd.trim();
+  if (!trimmed || !DATE_ONLY_PATTERN.test(trimmed)) return null;
+  const iso = `${trimmed}T23:59:59.000Z`;
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    return null;
+  }
+  return iso;
+}
+
 /** Waliduje zakres dat projektu (zgodnie z regułą API: data docelowa >= data rozpoczęcia). */
 export function validateProjectDates(startDate: string, targetDate: string): string | null {
   if (startDate && targetDate && targetDate < startDate) {
@@ -171,12 +200,14 @@ export interface ProjectListFilters {
   readonly status: ProjectStatus | "";
   readonly teamId: string;
   readonly includeArchived: boolean;
+  readonly sharedWithMe: boolean;
 }
 
 export const DEFAULT_PROJECT_LIST_FILTERS: ProjectListFilters = {
   status: "",
   teamId: "",
   includeArchived: false,
+  sharedWithMe: false,
 };
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -189,16 +220,19 @@ export function parseProjectListFilters(searchParams: URLSearchParams | Readonly
   const rawStatus = searchParams.get("status");
   const rawTeamId = searchParams.get("teamId");
   const rawIncludeArchived = searchParams.get("includeArchived");
+  const rawShared = searchParams.get("shared");
 
   return {
     status: isProjectStatus(rawStatus) ? rawStatus : "",
     teamId: isUuid(rawTeamId) ? rawTeamId : "",
     includeArchived: rawIncludeArchived === "true" || rawIncludeArchived === "1",
+    sharedWithMe: rawShared === "me",
   };
 }
 
 export function serializeProjectListFilters(filters: ProjectListFilters): string {
   const params = new URLSearchParams();
+  if (filters.sharedWithMe) params.set("shared", "me");
   if (filters.status) params.set("status", filters.status);
   if (filters.teamId) params.set("teamId", filters.teamId);
   if (filters.includeArchived) params.set("includeArchived", "true");
@@ -214,6 +248,7 @@ export function toApiProjectListQuery(filters: ProjectListFilters): ProjectListQ
   if (filters.status) query.status = filters.status;
   if (filters.teamId) query.teamId = filters.teamId;
   if (filters.includeArchived) query.includeArchived = true;
+  if (filters.sharedWithMe) query.sharedWithMe = true;
   return query;
 }
 
@@ -380,6 +415,16 @@ export function resolveProjectSelectionChange(
 
 // ── Uprawnienia projektu w interfejsie (odzwierciedlenie reguł API) ──────────
 
+/** Czy osoba ogląda projekt wyłącznie jako gość (`viewerAccess === "GUEST"`, ADR-0109). */
+export function isProjectGuest(project: Pick<ProjectSummary, "viewerAccess">): boolean {
+  return project.viewerAccess === "GUEST";
+}
+
+/** Czy osoba ogląda zadanie wyłącznie jako gość udostępnionego projektu (ADR-0109). */
+export function isGuestIssueView(issue: Pick<IssueDetail, "viewerAccess">): boolean {
+  return issue.viewerAccess === "GUEST";
+}
+
 export function isAccountProjectLead(project: Pick<ProjectSummary, "lead">, accountId: string): boolean {
   if (!project.lead || !accountId) return false;
   return project.lead.accountId.toLowerCase() === accountId.toLowerCase();
@@ -392,10 +437,13 @@ export function isAccountProjectMember(project: Pick<ProjectDetail, "members">, 
 }
 
 export interface ProjectUiPermissions {
+  readonly isGuest: boolean;
   readonly isArchived: boolean;
   readonly isLead: boolean;
   readonly isMember: boolean;
   readonly canManage: boolean;
+  readonly canViewGuests: boolean;
+  readonly canManageGuests: boolean;
   readonly canEditProperties: boolean;
   readonly canManageMembers: boolean;
   readonly canManageMilestones: boolean;
@@ -409,14 +457,15 @@ export interface ProjectUiPermissions {
 
 /**
  * Czy osoba może zmieniać właściwości projektu z listy lub osi czasu (daty, nazwa, kamienie): osoba prowadząca
- * albo osoba z `projects.manage`; zarchiwizowany projekt jest tylko do odczytu. Ostatecznie decyduje serwer.
+ * albo osoba z `projects.manage`; gość i zarchiwizowany projekt są tylko do odczytu. Ostatecznie decyduje serwer.
  */
 export function canEditProjectSummary(
-  project: Pick<ProjectSummary, "archivedAt" | "lead">,
+  project: Pick<ProjectSummary, "archivedAt" | "lead" | "viewerAccess">,
   accountId: string,
   capabilities: Capabilities,
   options: { readonly manageDenied?: boolean } = {},
 ): boolean {
+  if (isProjectGuest(project)) return false;
   if (project.archivedAt !== null) return false;
   const isLead = isAccountProjectLead(project, accountId);
   const canManage = capabilities.hasProductAccess && capabilities.manageProjects && !options.manageDenied;
@@ -426,6 +475,7 @@ export function canEditProjectSummary(
 /**
  * Wylicza widoczność akcji edycji projektu w interfejsie zgodnie z regułami API
  * (ostateczną autoryzację zawsze egzekwuje serwer):
+ * - gość (`GUEST`): wyłącznie podgląd, bez edycji, ustawień, członków, kamieni, aktualizacji i udostępniania,
  * - właściwości, członkowie i kamienie: osoba prowadząca lub osoba z `projects.manage`,
  * - zespoły i archiwizacja/przywracanie: wyłącznie osoba z `projects.manage`,
  * - aktualizacje: prowadzący, członek projektu lub osoba z `projects.manage`; edycja tylko autor; usunięcie autor lub `projects.manage`,
@@ -437,28 +487,33 @@ export function resolveProjectPermissions(
   capabilities: Capabilities,
   options: { readonly manageDenied?: boolean } = {},
 ): ProjectUiPermissions {
+  const isGuest = isProjectGuest(project);
   const isArchived = project.archivedAt !== null;
-  const isLead = isAccountProjectLead(project, accountId);
-  const isMember = isAccountProjectMember(project, accountId);
-  const canManage = capabilities.hasProductAccess && capabilities.manageProjects && !options.manageDenied;
+  const isLead = !isGuest && isAccountProjectLead(project, accountId);
+  const isMember = !isGuest && isAccountProjectMember(project, accountId);
+  const canManage = !isGuest && capabilities.hasProductAccess && capabilities.manageProjects && !options.manageDenied;
   const canEdit = canEditProjectSummary(project, accountId, capabilities, options);
   const normalizedAccountId = accountId.toLowerCase();
 
   return {
+    isGuest,
     isArchived,
     isLead,
     isMember,
     canManage,
+    canViewGuests: !isGuest,
+    canManageGuests: !isGuest && project.canManageGuests && !options.manageDenied,
     canEditProperties: canEdit,
     canManageMembers: canEdit,
     canManageMilestones: canEdit,
-    canManageTeams: !isArchived && canManage,
-    canArchive: !isArchived && canManage,
-    canUnarchive: isArchived && canManage,
-    canPostUpdate: !isArchived && (isLead || isMember || canManage),
-    canEditUpdate: (authorAccountId: string) => !isArchived && authorAccountId.toLowerCase() === normalizedAccountId,
+    canManageTeams: !isGuest && !isArchived && canManage,
+    canArchive: !isGuest && !isArchived && canManage,
+    canUnarchive: !isGuest && isArchived && canManage,
+    canPostUpdate: !isGuest && !isArchived && (isLead || isMember || canManage),
+    canEditUpdate: (authorAccountId: string) =>
+      !isGuest && !isArchived && authorAccountId.toLowerCase() === normalizedAccountId,
     canDeleteUpdate: (authorAccountId: string) =>
-      !isArchived && (authorAccountId.toLowerCase() === normalizedAccountId || canManage),
+      !isGuest && !isArchived && (authorAccountId.toLowerCase() === normalizedAccountId || canManage),
   };
 }
 

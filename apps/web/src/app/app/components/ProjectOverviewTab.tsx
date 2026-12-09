@@ -105,11 +105,13 @@ export function ProjectOverviewTab({
   const readableTeamIdSet = useMemo(() => new Set(teams.map((team) => team.id)), [teams]);
   const projectTeamIds = useMemo(
     () =>
-      project.teams
-        .map((team) => team.id)
-        .filter((id) => readableTeamIdSet.has(id))
-        .sort(),
-    [project.teams, readableTeamIdSet],
+      permissions.isGuest
+        ? []
+        : project.teams
+            .map((team) => team.id)
+            .filter((id) => readableTeamIdSet.has(id))
+            .sort(),
+    [permissions.isGuest, project.teams, readableTeamIdSet],
   );
   const membersFetchKey = projectTeamIds.join(",");
   const [teamMembersState, setTeamMembersState] = useState<{
@@ -788,16 +790,26 @@ export function ProjectOverviewTab({
               </div>
             ) : (
               <div className="flex flex-wrap gap-1.5">
-                {project.teams.map((team) => (
-                  <Link
-                    key={team.id}
-                    href={APP_PATHS.teamIssues(team.key)}
-                    className="inline-flex items-center gap-1.5 rounded-control border border-border-primary bg-bg-tertiary/70 px-2 py-1 text-xs font-medium text-text-primary transition-colors hover:bg-bg-hover"
-                  >
-                    <span className="font-mono text-[11px] text-text-secondary">{team.key}</span>
-                    <span className="truncate">{team.name}</span>
-                  </Link>
-                ))}
+                {project.teams.map((team) =>
+                  !permissions.isGuest && readableTeamIdSet.has(team.id) ? (
+                    <Link
+                      key={team.id}
+                      href={APP_PATHS.teamIssues(team.key)}
+                      className="inline-flex items-center gap-1.5 rounded-control border border-border-primary bg-bg-tertiary/70 px-2 py-1 text-xs font-medium text-text-primary transition-colors hover:bg-bg-hover"
+                    >
+                      <span className="font-mono text-[11px] text-text-secondary">{team.key}</span>
+                      <span className="truncate">{team.name}</span>
+                    </Link>
+                  ) : (
+                    <span
+                      key={team.id}
+                      className="inline-flex items-center gap-1.5 rounded-control border border-border-primary bg-bg-tertiary/70 px-2 py-1 text-xs font-medium text-text-primary"
+                    >
+                      <span className="font-mono text-[11px] text-text-secondary">{team.key}</span>
+                      <span className="truncate">{team.name}</span>
+                    </span>
+                  ),
+                )}
               </div>
             )}
           </div>
