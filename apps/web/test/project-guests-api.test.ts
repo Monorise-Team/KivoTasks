@@ -462,6 +462,31 @@ describe("goście projektów KivoTasks (ADR-0109)", () => {
     expect(noAppAccessRes.body.error.message).toBe(
       "Ta osoba nie ma włączonego KivoTasks. Poproś administratora firmy o jego włączenie.",
     );
+
+    // Udostępnienie samemu sobie -> 422, drugie udostępnienie tej samej osobie -> 409
+    const selfRes = await call(
+      projectGuestsRoute.POST,
+      `/projects/${project.id}/guests`,
+      { method: "POST", body: { accountId: jan.accountId }, token: janToken },
+      { projectId: project.id },
+    );
+    expect(selfRes.status).toBe(422);
+
+    const firstRes = await call(
+      projectGuestsRoute.POST,
+      `/projects/${project.id}/guests`,
+      { method: "POST", body: { accountId: anna.accountId }, token: janToken },
+      { projectId: project.id },
+    );
+    expect(firstRes.status).toBe(201);
+    const duplicateRes = await call(
+      projectGuestsRoute.POST,
+      `/projects/${project.id}/guests`,
+      { method: "POST", body: { accountId: anna.accountId }, token: janToken },
+      { projectId: project.id },
+    );
+    expect(duplicateRes.status).toBe(409);
+    expect(duplicateRes.body.error.message).toBe("Ta osoba ma już dostęp do projektu");
   });
 
   it("odrzuca 404 przy DELETE przypisania z innego projektu i odbiera dostęp dla własnego przypisania (204)", async () => {

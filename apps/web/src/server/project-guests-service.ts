@@ -7,7 +7,6 @@ import {
 } from "@kivotasks/contracts";
 import { CoreApiError, type CoreClient } from "@monorise-team/sdk";
 
-type ProductResourceRole = Awaited<ReturnType<CoreClient["createProductResourceRole"]>>;
 import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { getResourceRolesCoreClient } from "./core";
@@ -21,6 +20,8 @@ import {
   requireAuthorizedSnapshot,
 } from "./permissions";
 import { prismaProjectsStore, type ProjectLocation } from "./projects-store-prisma";
+
+type ProductResourceRole = Awaited<ReturnType<CoreClient["createProductResourceRole"]>>;
 
 export const PROJECT_GUEST_ROLE_KEY = "kivotasks.guest";
 
@@ -92,55 +93,39 @@ async function listCoreProjectGuestAssignments(
   }
 }
 
-function mapCreateGuestCoreError(error: CoreApiError): ApiFailure {
-  const lowerMessage = error.message.toLowerCase();
+const MAX_PROJECT_GUESTS = 50;
+const ALREADY_GUEST_MESSAGE = "Ta osoba ma już dostęp do projektu";
+const GUEST_LIMIT_MESSAGE = `Projekt może mieć najwyżej ${MAX_PROJECT_GUESTS} gości`;
 
-  if (error.status === 409 && error.code === "APP_ACCESS_REQUIRED") {
+/**
+ * Tłumaczy błąd Core po `createProductResourceRole`. Duplikat i limit KivoTasks sprawdza wcześniej sam
+ * (lista z Core), więc tu zostają wyścigi i błędy konta. Core nie podaje pola, którego dotyczy błąd konta,
+ * dlatego konto docelowe rozpoznajemy po słowie „docelow” w komunikacie (Core i atrapa Core), a resztę
+ * traktujemy jak niedostępność Core.
+ */
+function mapCreateGuestCoreError(error: CoreApiError): ApiFailure {
+  const message = error.message.toLowerCase();
+
+  if (error.code === "APP_ACCESS_REQUIRED") {
     return new ApiFailure(
       409,
       "APP_ACCESS_REQUIRED",
       "Ta osoba nie ma włączonego KivoTasks. Poproś administratora firmy o jego włączenie.",
     );
   }
-
+  if ((error.status === 404 || error.status === 409) && message.includes("docelow")) {
+    return new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+      { field: "accountId", message: "Wybrana osoba nie ma aktywnego konta w firmie" },
+    ]);
+  }
   if (error.status === 409 && error.code === "CONFLICT") {
-    if (lowerMessage.includes("nie jest aktywne")) {
-      if (lowerMessage.includes("wykonawcy")) {
-        return new ApiFailure(503, "INTERNAL_ERROR", CORE_UNAVAILABLE_MESSAGE);
-      }
-      return new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-        { field: "accountId", message: "Wybrana osoba nie ma aktywnego konta w firmie" },
-      ]);
-    }
-    if (lowerMessage.includes("limit")) {
-      return new ApiFailure(409, "CONFLICT", "Osiągnięto limit gości w tym projekcie");
-    }
-    return new ApiFailure(409, "CONFLICT", "Ta osoba ma już dostęp do projektu");
+    return new ApiFailure(409, "CONFLICT", message.includes("już") ? ALREADY_GUEST_MESSAGE : GUEST_LIMIT_MESSAGE);
   }
-
-  if (error.status === 404 && error.code === "NOT_FOUND") {
-    if (!lowerMessage.includes("szablonu") && !lowerMessage.includes("wykonawcy") && lowerMessage.includes("konta")) {
-      return new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-        { field: "accountId", message: "Nie znaleziono tej osoby w firmie" },
-      ]);
-    }
-    return new ApiFailure(503, "INTERNAL_ERROR", CORE_UNAVAILABLE_MESSAGE);
+  if (error.status === 422 && error.details.some((detail) => detail.field === "validUntil")) {
+    return new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+      { field: "validUntil", message: "Data wygaśnięcia musi być w przyszłości" },
+    ]);
   }
-
-  if (error.status === 422 && error.code === "VALIDATION_FAILED") {
-    if (error.details.some((detail) => detail.field === "validUntil") || lowerMessage.includes("validuntil")) {
-      return new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-        { field: "validUntil", message: "Data wygaśnięcia musi być w przyszłości" },
-      ]);
-    }
-    if (error.details.some((detail) => detail.field === "accountId")) {
-      return new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-        { field: "accountId", message: "Niepoprawny identyfikator konta" },
-      ]);
-    }
-    return new ApiFailure(503, "INTERNAL_ERROR", CORE_UNAVAILABLE_MESSAGE);
-  }
-
   return new ApiFailure(503, "INTERNAL_ERROR", CORE_UNAVAILABLE_MESSAGE);
 }
 
@@ -175,6 +160,19 @@ export async function addProjectGuest(caller: Caller, projectId: string, rawInpu
   }
 
   const input = AddProjectGuestInput.parse(rawInput);
+  if (input.accountId.toLowerCase() === caller.accountId.toLowerCase()) {
+    throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+      { field: "accountId", message: "Nie możesz udostępnić projektu samemu sobie" },
+    ]);
+  }
+
+  const existing = await listCoreProjectGuestAssignments(caller.organizationId, project.id);
+  if (existing.some((item) => item.accountId.toLowerCase() === input.accountId.toLowerCase())) {
+    throw new ApiFailure(409, "CONFLICT", ALREADY_GUEST_MESSAGE);
+  }
+  if (existing.length >= MAX_PROJECT_GUESTS) {
+    throw new ApiFailure(409, "CONFLICT", GUEST_LIMIT_MESSAGE);
+  }
 
   let created: ProductResourceRole;
   try {
