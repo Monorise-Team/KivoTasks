@@ -1,6 +1,12 @@
 import "server-only";
 import { paginate, type CoreClient, type Unit } from "@monorise-team/sdk";
-import { KIVOTASKS_PERMISSIONS, type TeamMember } from "@kivotasks/contracts";
+import {
+  DEFAULT_PEOPLE_SEARCH_LIMIT,
+  KIVOTASKS_PERMISSIONS,
+  MAX_PEOPLE_SEARCH_LIMIT,
+  type OrganizationPerson,
+  type TeamMember,
+} from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { createUserCoreClient, getMachineCoreClient } from "./core";
@@ -25,12 +31,13 @@ export const DIRECTORY_NAMES_MAX_ORGS = 500;
 
 interface DirectoryNamesCacheEntry {
   readonly names: Map<string, string>;
+  readonly activePeople: readonly OrganizationPerson[];
   readonly expiresAt: number;
 }
 
 const processGlobal = globalThis as typeof globalThis & {
   __kivotasksDirectoryNamesCache?: Map<string, DirectoryNamesCacheEntry>;
-  __kivotasksDirectoryNamesInFlight?: Map<string, Promise<Map<string, string> | null>>;
+  __kivotasksDirectoryNamesInFlight?: Map<string, Promise<DirectoryNamesCacheEntry | null>>;
 };
 const directoryNamesCache = (processGlobal.__kivotasksDirectoryNamesCache ??= new Map());
 const directoryNamesInFlight = (processGlobal.__kivotasksDirectoryNamesInFlight ??= new Map());
@@ -157,6 +164,104 @@ export async function listTeamMembersWithAccount(organizationId: string, teamId:
   return members;
 }
 
+function normalizePersonSearchText(value: string): string {
+  return value
+    .replace(/[łŁ]/g, "l")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
+
+async function loadOrganizationDirectory(
+  organizationId: string,
+  options: TryResolveMemberNamesOptions = {},
+): Promise<DirectoryNamesCacheEntry | null> {
+  const nowFn = options.now ?? Date.now;
+  const ttlMs = options.ttlMs ?? DIRECTORY_NAMES_TTL_MS;
+  const maxPages = options.maxPages ?? DIRECTORY_NAMES_MAX_PAGES;
+  const timeoutMs = options.timeoutMs ?? DIRECTORY_NAMES_TIMEOUT_MS;
+  const maxOrgs = options.maxOrgs ?? DIRECTORY_NAMES_MAX_ORGS;
+
+  const now = nowFn();
+  const cached = directoryNamesCache.get(organizationId);
+  if (cached && cached.expiresAt > now) {
+    return cached;
+  }
+
+  if (cached && cached.expiresAt <= now) {
+    directoryNamesCache.delete(organizationId);
+  }
+
+  let inFlight = directoryNamesInFlight.get(organizationId);
+  if (!inFlight) {
+    inFlight = (async (): Promise<DirectoryNamesCacheEntry | null> => {
+      const fetchedNames = new Map<string, string>();
+      const activeByAccountId = new Map<string, OrganizationPerson>();
+      const signal = AbortSignal.timeout(timeoutMs);
+      try {
+        const core = options.core ?? getMachineCoreClient();
+        let cursor: string | undefined;
+        for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
+          const page = await core.listProductDirectoryEmployees({
+            path: { productKey: KIVOTASKS_PERMISSIONS.product },
+            query: {
+              organizationId,
+              limit: CORE_DIRECTORY_BATCH_SIZE,
+              ...(cursor ? { cursor } : {}),
+            },
+            signal,
+          });
+          for (const employee of page.items) {
+            if (employee.accountId === null) continue;
+            const fullName = `${employee.firstName} ${employee.lastName}`.trim();
+            if (!fullName) continue;
+            const accountKey = employee.accountId.toLowerCase();
+            fetchedNames.set(accountKey, fullName);
+            if (employee.status === "ACTIVE" && !activeByAccountId.has(accountKey)) {
+              activeByAccountId.set(accountKey, {
+                accountId: employee.accountId,
+                name: fullName,
+              });
+            }
+          }
+          if (!page.nextCursor) {
+            break;
+          }
+          cursor = page.nextCursor;
+        }
+      } catch {
+        return null;
+      }
+
+      const activePeople = [...activeByAccountId.values()].sort(
+        (a, b) => a.name.localeCompare(b.name, "pl") || a.accountId.localeCompare(b.accountId),
+      );
+      const entry: DirectoryNamesCacheEntry = {
+        names: fetchedNames,
+        activePeople,
+        expiresAt: nowFn() + ttlMs,
+      };
+
+      directoryNamesCache.delete(organizationId);
+      while (directoryNamesCache.size >= maxOrgs) {
+        const oldestKey = directoryNamesCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        directoryNamesCache.delete(oldestKey);
+      }
+      directoryNamesCache.set(organizationId, entry);
+      return entry;
+    })().finally(() => {
+      if (directoryNamesInFlight.get(organizationId) === inFlight) {
+        directoryNamesInFlight.delete(organizationId);
+      }
+    });
+
+    directoryNamesInFlight.set(organizationId, inFlight);
+  }
+
+  return inFlight;
+}
+
 /**
  * Best-effort rozwiązuje imiona i nazwiska osób z firmy dla wskazanych `accountId`
  * przez katalog produktu MonoriseCore (`core:directory.read`).
@@ -182,81 +287,56 @@ export async function tryResolveOrganizationMemberNames(
     wanted.add(id.toLowerCase());
   }
 
-  const nowFn = options.now ?? Date.now;
-  const ttlMs = options.ttlMs ?? DIRECTORY_NAMES_TTL_MS;
-  const maxPages = options.maxPages ?? DIRECTORY_NAMES_MAX_PAGES;
-  const timeoutMs = options.timeoutMs ?? DIRECTORY_NAMES_TIMEOUT_MS;
-  const maxOrgs = options.maxOrgs ?? DIRECTORY_NAMES_MAX_ORGS;
-
-  const now = nowFn();
-  const cached = directoryNamesCache.get(organizationId);
-  let orgNames: Map<string, string> | null = cached && cached.expiresAt > now ? cached.names : null;
-
-  if (!orgNames) {
-    if (cached && cached.expiresAt <= now) {
-      directoryNamesCache.delete(organizationId);
-    }
-
-    let inFlight = directoryNamesInFlight.get(organizationId);
-    if (!inFlight) {
-      inFlight = (async (): Promise<Map<string, string> | null> => {
-        const fetched = new Map<string, string>();
-        const signal = AbortSignal.timeout(timeoutMs);
-        try {
-          const core = options.core ?? getMachineCoreClient();
-          let cursor: string | undefined;
-          for (let pageIndex = 0; pageIndex < maxPages; pageIndex++) {
-            const page = await core.listProductDirectoryEmployees({
-              path: { productKey: KIVOTASKS_PERMISSIONS.product },
-              query: {
-                organizationId,
-                limit: CORE_DIRECTORY_BATCH_SIZE,
-                ...(cursor ? { cursor } : {}),
-              },
-              signal,
-            });
-            for (const employee of page.items) {
-              if (employee.accountId === null) continue;
-              const fullName = `${employee.firstName} ${employee.lastName}`.trim();
-              if (fullName) {
-                fetched.set(employee.accountId.toLowerCase(), fullName);
-              }
-            }
-            if (!page.nextCursor) {
-              break;
-            }
-            cursor = page.nextCursor;
-          }
-        } catch {
-          return null;
-        }
-
-        directoryNamesCache.delete(organizationId);
-        while (directoryNamesCache.size >= maxOrgs) {
-          const oldestKey = directoryNamesCache.keys().next().value;
-          if (oldestKey === undefined) break;
-          directoryNamesCache.delete(oldestKey);
-        }
-        directoryNamesCache.set(organizationId, {
-          names: fetched,
-          expiresAt: nowFn() + ttlMs,
-        });
-        return fetched;
-      })().finally(() => {
-        if (directoryNamesInFlight.get(organizationId) === inFlight) {
-          directoryNamesInFlight.delete(organizationId);
-        }
-      });
-
-      directoryNamesInFlight.set(organizationId, inFlight);
-    }
-
-    orgNames = (await inFlight) ?? new Map<string, string>();
-  }
+  const entry = await loadOrganizationDirectory(organizationId, options);
+  const orgNames = entry?.names ?? new Map<string, string>();
 
   for (const key of wanted) {
-    result.set(key, orgNames?.get(key) ?? UNKNOWN_PERSON_NAME);
+    result.set(key, orgNames.get(key) ?? UNKNOWN_PERSON_NAME);
   }
 
   return result;
+}
+
+/**
+ * Wyszukuje aktywne osoby z firmy posiadające konto Monorise, korzystając ze wspólnego bufora katalogu Core.
+ * Dopasowuje frazę bez rozróżniania wielkości liter i znaków diakrytycznych, pomija wywołującą osobę
+ * oraz zwraca wyniki posortowane według nazwy (domyślnie maks. 20, najwięcej 50).
+ */
+export async function searchActiveOrganizationPeople(
+  organizationId: string,
+  params: {
+    readonly q?: string;
+    readonly limit?: number;
+    readonly excludeAccountId?: string;
+  } = {},
+  options: TryResolveMemberNamesOptions = {},
+): Promise<OrganizationPerson[]> {
+  const entry = await loadOrganizationDirectory(organizationId, options);
+  if (!entry) {
+    throw new ApiFailure(503, "INTERNAL_ERROR", "MonoriseCore jest chwilowo niedostępny");
+  }
+
+  const excludedKey = params.excludeAccountId?.toLowerCase() ?? null;
+  const limit = Math.min(MAX_PEOPLE_SEARCH_LIMIT, Math.max(1, Math.trunc(params.limit ?? DEFAULT_PEOPLE_SEARCH_LIMIT)));
+  const tokens = normalizePersonSearchText(params.q?.trim() ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const matches: OrganizationPerson[] = [];
+  for (const person of entry.activePeople) {
+    if (excludedKey && person.accountId.toLowerCase() === excludedKey) {
+      continue;
+    }
+    if (tokens.length > 0) {
+      const normalizedName = normalizePersonSearchText(person.name);
+      if (!tokens.every((token) => normalizedName.includes(token))) {
+        continue;
+      }
+    }
+    matches.push(person);
+    if (matches.length >= limit) {
+      break;
+    }
+  }
+  return matches;
 }

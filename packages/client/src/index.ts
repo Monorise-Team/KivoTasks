@@ -42,6 +42,8 @@ import {
   type LabelsList,
   type Me,
   type PaginatedResult,
+  type PeopleSearchQuery,
+  type PeopleSearchResult,
   type ProjectDetail,
   type ProjectGuest,
   type ProjectGuestsList,
@@ -181,6 +183,15 @@ function buildProjectListQuery(query?: ProjectListQuery): string {
 function buildSavedViewListQuery(query?: SavedViewListQuery): string {
   if (!query?.teamId) return "";
   return `?${new URLSearchParams({ teamId: query.teamId }).toString()}`;
+}
+
+function buildPeopleSearchQuery(query?: PeopleSearchQuery): string {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  if (query.q !== undefined) params.set("q", query.q);
+  if (query.limit !== undefined) params.set("limit", String(query.limit));
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
 }
 
 function buildCycleListQuery(query?: CycleListQuery): string {
@@ -395,6 +406,10 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
     search: {
       issues: (q: string) => request<SearchIssuesResult>("GET", `/search?q=${encodeURIComponent(q)}`),
     },
+    people: {
+      search: (query?: PeopleSearchQuery) =>
+        request<PeopleSearchResult>("GET", `/people${buildPeopleSearchQuery(query)}`),
+    },
     calendar: {
       daysOff: (year: number) =>
         request<CompanyDaysOff>("GET", `/calendar/days-off?year=${encodeURIComponent(String(year))}`),
@@ -470,6 +485,7 @@ export {
   COMPANY_DAY_OFF_KINDS,
   CYCLE_LIST_STATUSES,
   CYCLE_STATUSES,
+  DEFAULT_PEOPLE_SEARCH_LIMIT,
   DEFAULT_WORKFLOW_STATES,
   EDITABLE_WORKFLOW_STATE_CATEGORIES,
   INBOX_FILTERS,
@@ -483,6 +499,7 @@ export {
   ISSUE_RELATION_VIEW_TYPES,
   ISSUE_SORT_OPTIONS,
   ISSUE_VIEWER_ACCESS,
+  MAX_PEOPLE_SEARCH_LIMIT,
   PROJECT_HEALTHS,
   MAX_SAVED_VIEWS_PER_OWNER,
   MAX_SAVED_VIEWS_PER_TEAM,
@@ -571,7 +588,10 @@ export {
   type LabelsList,
   type Me,
   type MemberAbsence,
+  type OrganizationPerson,
   type PaginatedResult,
+  type PeopleSearchQuery,
+  type PeopleSearchResult,
   type ProjectDetail,
   type ProjectFilter,
   type ProjectGuest,

@@ -36,6 +36,7 @@ import * as issueTriageDecline from "@/app/api/v1/issues/[issueId]/triage/declin
 import * as issueUnarchive from "@/app/api/v1/issues/[issueId]/unarchive/route";
 import * as issues from "@/app/api/v1/issues/route";
 import * as me from "@/app/api/v1/me/route";
+import * as people from "@/app/api/v1/people/route";
 import * as projectById from "@/app/api/v1/projects/[projectId]/route";
 import * as projectGuests from "@/app/api/v1/projects/[projectId]/guests/route";
 import * as projectGuestById from "@/app/api/v1/projects/[projectId]/guests/[assignmentId]/route";
@@ -167,6 +168,7 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/projects/{projectId}/guests": adapt(projectGuests.GET),
   "POST /api/v1/projects/{projectId}/guests": adapt(projectGuests.POST),
   "DELETE /api/v1/projects/{projectId}/guests/{assignmentId}": adapt(projectGuestById.DELETE),
+  "GET /api/v1/people": adapt(people.GET),
   "POST /api/v1/projects/{projectId}/milestones": adapt(projectMilestones.POST),
   "PATCH /api/v1/projects/{projectId}/milestones/{milestoneId}": adapt(projectMilestoneById.PATCH),
   "DELETE /api/v1/projects/{projectId}/milestones/{milestoneId}": adapt(projectMilestoneById.DELETE),
@@ -388,6 +390,7 @@ await defineProductContractTests({
     { method: "GET", path: `/api/v1/projects/${DUMMY_UUID_1}/guests` },
     { method: "POST", path: `/api/v1/projects/${DUMMY_UUID_1}/guests`, body: { accountId: DUMMY_UUID_2 } },
     { method: "DELETE", path: `/api/v1/projects/${DUMMY_UUID_1}/guests/${DUMMY_UUID_2}` },
+    { method: "GET", path: "/api/v1/people" },
     { method: "POST", path: `/api/v1/projects/${DUMMY_UUID_1}/milestones`, body: { name: "Etap 1" } },
     {
       method: "PATCH",
