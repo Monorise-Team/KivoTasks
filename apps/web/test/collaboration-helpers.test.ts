@@ -720,63 +720,91 @@ describe("triage: dostęp zgłaszającego, redakcja TRIAGE_DECLINED i walidacja 
     expect(redactIssueEvent(event, "ALL").after).toEqual(event.after);
   });
 
-  it("wyznacza viewerAccess i redaguje szczegóły zadania dla zgłaszającego", () => {
-    expect(resolveIssueViewerAccess({ teamId: "team-prd", requesterAccountId: ANNA_ID }, ["team-mag"], ANNA_ID)).toBe(
-      "REQUESTER",
-    );
-    expect(resolveIssueViewerAccess({ teamId: "team-prd", requesterAccountId: ANNA_ID }, ["team-prd"], ANNA_ID)).toBe(
-      "TEAM",
-    );
+  it("wyznacza viewerAccess i redaguje szczegóły zadania dla gościa i zgłaszającego", () => {
     expect(
-      resolveIssueViewerAccess({ teamId: "team-prd", requesterAccountId: ANNA_ID }, ["team-mag"], JAN_ID),
+      resolveIssueViewerAccess(
+        { teamId: "team-prd", projectId: null, requesterAccountId: ANNA_ID },
+        { teams: ["team-mag"], guestProjectIds: [] },
+        ANNA_ID,
+      ),
+    ).toBe("REQUESTER");
+    expect(
+      resolveIssueViewerAccess(
+        { teamId: "team-prd", projectId: "019a0000-0000-7000-8000-0000000000aa", requesterAccountId: ANNA_ID },
+        { teams: ["team-mag"], guestProjectIds: ["019a0000-0000-7000-8000-0000000000aa"] },
+        ANNA_ID,
+      ),
+    ).toBe("GUEST");
+    expect(
+      resolveIssueViewerAccess(
+        { teamId: "team-prd", projectId: "019a0000-0000-7000-8000-0000000000aa", requesterAccountId: ANNA_ID },
+        { teams: ["team-prd"], guestProjectIds: ["019a0000-0000-7000-8000-0000000000aa"] },
+        ANNA_ID,
+      ),
+    ).toBe("TEAM");
+    expect(
+      resolveIssueViewerAccess(
+        { teamId: "team-prd", projectId: null, requesterAccountId: ANNA_ID },
+        { teams: ["team-mag"], guestProjectIds: [] },
+        JAN_ID,
+      ),
     ).toBeNull();
 
-    const redacted = redactIssueDetailForViewer(
-      {
-        id: "i-1",
-        organizationId: "org-1",
+    const baseDetail = {
+      id: "i-1",
+      organizationId: "org-1",
+      teamId: "team-prd",
+      identifier: "PRD-1",
+      number: 1,
+      title: "Eksport CSV",
+      stateId: "s-1",
+      state: { id: "s-1", name: "Triage", category: "TRIAGE" as const, color: "gray" as const, position: 0 },
+      priority: 2,
+      assigneeAccountId: OLA_ID,
+      creatorAccountId: ANNA_ID,
+      requesterAccountId: ANNA_ID,
+      dueDate: "2026-12-20",
+      estimate: 3,
+      parentId: "i-parent",
+      project: { id: "p-1", name: "Tajny projekt", color: "blue" as const },
+      milestone: { id: "m-1", name: "Etap 1" },
+      cycle: { id: "c-1", number: 1, name: null, startsOn: "2026-12-07", endsOn: "2026-12-20" },
+      sortOrder: 1000,
+      labels: [{ id: "l-1", name: "Bug", color: "red" as const }],
+      startedAt: null,
+      completedAt: null,
+      canceledAt: null,
+      archivedAt: null,
+      createdAt: "2026-12-06T10:00:00.000Z",
+      updatedAt: "2026-12-06T10:00:00.000Z",
+      description: "Opis problemu",
+      parent: {
+        id: "i-parent",
         teamId: "team-prd",
-        identifier: "PRD-1",
-        number: 1,
-        title: "Eksport CSV",
-        stateId: "s-1",
-        state: { id: "s-1", name: "Triage", category: "TRIAGE", color: "gray", position: 0 },
-        priority: 2,
-        assigneeAccountId: OLA_ID,
-        creatorAccountId: ANNA_ID,
-        requesterAccountId: ANNA_ID,
-        dueDate: "2026-12-20",
-        estimate: 3,
-        parentId: "i-parent",
-        project: { id: "p-1", name: "Tajny projekt", color: "blue" },
-        milestone: { id: "m-1", name: "Etap 1" },
-        cycle: { id: "c-1", number: 1, name: null, startsOn: "2026-12-07", endsOn: "2026-12-20" },
-        sortOrder: 1000,
-        labels: [{ id: "l-1", name: "Bug", color: "red" }],
-        startedAt: null,
-        completedAt: null,
-        canceledAt: null,
-        archivedAt: null,
-        createdAt: "2026-12-06T10:00:00.000Z",
-        updatedAt: "2026-12-06T10:00:00.000Z",
-        description: "Opis problemu",
-        parent: {
-          id: "i-parent",
-          teamId: "team-prd",
-          identifier: "PRD-0",
-          number: 0,
-          title: "Rodzic",
-          priority: 0,
-          state: { id: "s-1", name: "Backlog", category: "BACKLOG", color: "gray", position: 1 },
-          assigneeAccountId: null,
-        },
-        children: [],
-        relations: [],
-        isSubscribed: true,
-        viewerAccess: "TEAM",
+        identifier: "PRD-0",
+        number: 0,
+        title: "Rodzic",
+        priority: 0,
+        state: { id: "s-1", name: "Backlog", category: "BACKLOG" as const, color: "gray" as const, position: 1 },
+        assigneeAccountId: null,
       },
-      "REQUESTER",
-    );
+      children: [],
+      relations: [],
+      isSubscribed: true,
+      viewerAccess: "TEAM" as const,
+      viewerCanComment: true,
+    };
+
+    const guestRedacted = redactIssueDetailForViewer({ ...baseDetail, parent: null }, "GUEST");
+    expect(guestRedacted.viewerAccess).toBe("GUEST");
+    expect(guestRedacted.cycle).toBeNull();
+    expect(guestRedacted.parentId).toBeNull();
+    expect(guestRedacted.parent).toBeNull();
+    expect(guestRedacted.project).toEqual(baseDetail.project);
+    expect(guestRedacted.milestone).toEqual(baseDetail.milestone);
+    expect(guestRedacted.labels).toEqual(baseDetail.labels);
+
+    const redacted = redactIssueDetailForViewer(baseDetail, "REQUESTER");
     expect(redacted.viewerAccess).toBe("REQUESTER");
     expect(redacted.labels).toEqual([]);
     expect(redacted.project).toBeNull();

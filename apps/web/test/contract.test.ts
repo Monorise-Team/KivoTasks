@@ -37,6 +37,8 @@ import * as issueUnarchive from "@/app/api/v1/issues/[issueId]/unarchive/route";
 import * as issues from "@/app/api/v1/issues/route";
 import * as me from "@/app/api/v1/me/route";
 import * as projectById from "@/app/api/v1/projects/[projectId]/route";
+import * as projectGuests from "@/app/api/v1/projects/[projectId]/guests/route";
+import * as projectGuestById from "@/app/api/v1/projects/[projectId]/guests/[assignmentId]/route";
 import * as projectMembers from "@/app/api/v1/projects/[projectId]/members/route";
 import * as projectMemberById from "@/app/api/v1/projects/[projectId]/members/[accountId]/route";
 import * as projectMilestones from "@/app/api/v1/projects/[projectId]/milestones/route";
@@ -162,6 +164,9 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "PATCH /api/v1/projects/{projectId}": adapt(projectById.PATCH),
   "POST /api/v1/projects/{projectId}/members": adapt(projectMembers.POST),
   "DELETE /api/v1/projects/{projectId}/members/{accountId}": adapt(projectMemberById.DELETE),
+  "GET /api/v1/projects/{projectId}/guests": adapt(projectGuests.GET),
+  "POST /api/v1/projects/{projectId}/guests": adapt(projectGuests.POST),
+  "DELETE /api/v1/projects/{projectId}/guests/{assignmentId}": adapt(projectGuestById.DELETE),
   "POST /api/v1/projects/{projectId}/milestones": adapt(projectMilestones.POST),
   "PATCH /api/v1/projects/{projectId}/milestones/{milestoneId}": adapt(projectMilestoneById.PATCH),
   "DELETE /api/v1/projects/{projectId}/milestones/{milestoneId}": adapt(projectMilestoneById.DELETE),
@@ -380,6 +385,9 @@ await defineProductContractTests({
     { method: "PATCH", path: `/api/v1/projects/${DUMMY_UUID_1}`, body: { name: "Zmieniony projekt" } },
     { method: "POST", path: `/api/v1/projects/${DUMMY_UUID_1}/members`, body: { accountId: DUMMY_UUID_2 } },
     { method: "DELETE", path: `/api/v1/projects/${DUMMY_UUID_1}/members/${DUMMY_UUID_2}` },
+    { method: "GET", path: `/api/v1/projects/${DUMMY_UUID_1}/guests` },
+    { method: "POST", path: `/api/v1/projects/${DUMMY_UUID_1}/guests`, body: { accountId: DUMMY_UUID_2 } },
+    { method: "DELETE", path: `/api/v1/projects/${DUMMY_UUID_1}/guests/${DUMMY_UUID_2}` },
     { method: "POST", path: `/api/v1/projects/${DUMMY_UUID_1}/milestones`, body: { name: "Etap 1" } },
     {
       method: "PATCH",

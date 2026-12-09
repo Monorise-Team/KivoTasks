@@ -114,7 +114,7 @@ function setupDefaultAcme(): void {
   guestRoleId = acme.addRole({
     name: "Gość",
     product: "kivotasks",
-    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"]],
+    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"], KIVOTASKS_PERMISSIONS.keys["issues.comment"]],
   }).id;
 
   anna = acme.addEmployee({
@@ -242,6 +242,7 @@ describe("API: sesja, Core SDK, uprawnienia i ochrona CSRF", () => {
         hasProductAccess: true,
         readIssues: true,
         writeIssues: true,
+        commentIssues: true,
         manageTeams: false,
         createTeams: false,
         manageProjects: false,
@@ -262,6 +263,7 @@ describe("API: sesja, Core SDK, uprawnienia i ochrona CSRF", () => {
       hasProductAccess: true,
       readIssues: true,
       writeIssues: true,
+      commentIssues: true,
       manageTeams: true,
       createTeams: true,
       manageProjects: true,
@@ -276,7 +278,7 @@ describe("API: sesja, Core SDK, uprawnienia i ochrona CSRF", () => {
     acme.assignRole({
       accountId: gosc.accountId,
       roleId: guestRoleId,
-      scope: { type: "RESOURCE", resourceId: "project-1" },
+      scope: { type: "RESOURCE", resourceId: "project:019a0000-0000-7000-8000-000000000001" },
     });
     const guestToken = await acme.signUserToken(gosc.accountId, { audience: fakeCore.coreApiUrl });
     mockBrowserSession(gosc, acme.id, guestToken);
@@ -287,6 +289,7 @@ describe("API: sesja, Core SDK, uprawnienia i ochrona CSRF", () => {
       hasProductAccess: true,
       readIssues: true,
       writeIssues: false,
+      commentIssues: true,
       manageTeams: false,
       createTeams: false,
       manageProjects: false,
@@ -302,6 +305,7 @@ describe("API: sesja, Core SDK, uprawnienia i ochrona CSRF", () => {
       hasProductAccess: false,
       readIssues: false,
       writeIssues: false,
+      commentIssues: false,
       manageTeams: false,
       createTeams: false,
       manageProjects: false,

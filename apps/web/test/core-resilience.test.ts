@@ -176,6 +176,7 @@ describe("odporność serwera KivoTasks na krótkie awarie MonoriseCore", () => 
           hasProductAccess: boolean;
           readIssues: boolean;
           writeIssues: boolean;
+          commentIssues: boolean;
           manageTeams: boolean;
           createTeams: boolean;
           manageProjects: boolean;
@@ -189,6 +190,7 @@ describe("odporność serwera KivoTasks na krótkie awarie MonoriseCore", () => 
       hasProductAccess: true,
       readIssues: true,
       writeIssues: true,
+      commentIssues: true,
       manageTeams: false,
       createTeams: false,
       manageProjects: false,

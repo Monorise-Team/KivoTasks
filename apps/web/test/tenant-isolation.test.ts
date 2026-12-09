@@ -280,7 +280,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
       expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
       const search = await prismaIssuesStore.searchIssues(actor, {
-        readableTeamIds: "ALL",
+        readScope: { teams: "ALL", guestProjectIds: [] },
         identifier: { key: "MAG", number: 5 },
         tsQuery: "równoległe:*",
         limit: 20,

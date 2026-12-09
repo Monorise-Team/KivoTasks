@@ -127,6 +127,7 @@ function makeProjectSummary(overrides: Partial<ProjectSummary> & { id: string; n
     archivedAt: null,
     sortOrder: 1000,
     progress: { total: 10, completed: 4, canceled: 0, percent: 40 },
+    viewerAccess: "TEAM",
     createdAt: "2026-01-05T09:00:00.000Z",
     updatedAt: "2026-12-06T09:00:00.000Z",
     ...overrides,
@@ -144,6 +145,7 @@ function makeProjectDetail(overrides: Partial<ProjectDetail> = {}): ProjectDetai
     milestones: [],
     latestUpdate: null,
     creatorAccountId: ANNA_ID,
+    canManageGuests: false,
     ...overrides,
   };
 }
@@ -354,6 +356,7 @@ describe("uprawnienia projektu i scalanie członków zespołów", () => {
     hasProductAccess: true,
     readIssues: true,
     writeIssues: true,
+    commentIssues: true,
     manageTeams: false,
     createTeams: false,
     manageProjects: false,

@@ -194,7 +194,7 @@ beforeEach(async () => {
   const guestRoleId = acme.addRole({
     name: "Gość",
     product: "kivotasks",
-    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"]],
+    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"], KIVOTASKS_PERMISSIONS.keys["issues.comment"]],
   }).id;
   const teamManagerRoleId = acme.addRole({
     name: "Kierownik zespołu",
@@ -298,7 +298,7 @@ describe("komentarze, role, reakcje i 404 przed 403", () => {
     expect(issueRes.status).toBe(201);
     const issueId = issueRes.body.data.id as string;
 
-    // 1. Gość (tylko issues.read) może dodać komentarz i reakcję
+    // 1. Gość (issues.read + issues.comment w zespole) może dodać komentarz i reakcję
     const guestComment = await call(
       commentsRoute.POST,
       `/issues/${issueId}/comments`,
