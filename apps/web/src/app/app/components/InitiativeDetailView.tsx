@@ -707,14 +707,16 @@ export function InitiativeDetailView({ initiativeId }: InitiativeDetailViewProps
                       key={project.id}
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-row-hover"
                     >
-                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
-                        <ColorDot color={project.color} className="size-2.5" />
-                        <Link
-                          href={APP_PATHS.projectDetail(project.id)}
-                          className="min-w-0 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
-                        >
-                          {project.name}
-                        </Link>
+                      <div className="flex min-w-48 flex-1 flex-wrap items-center gap-2.5">
+                        <span className="flex max-w-full shrink-0 items-center gap-2.5">
+                          <ColorDot color={project.color} className="size-2.5 shrink-0" />
+                          <Link
+                            href={APP_PATHS.projectDetail(project.id)}
+                            className="min-w-0 truncate text-sm font-medium text-text-primary hover:text-link hover:underline"
+                          >
+                            {project.name}
+                          </Link>
+                        </span>
                         <ProjectStatusBadge status={project.status} />
                         {project.health ? <ProjectHealthBadge health={project.health} /> : null}
                         {project.targetDate ? (
