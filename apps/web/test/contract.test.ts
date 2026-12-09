@@ -20,6 +20,10 @@ import * as inbox from "@/app/api/v1/inbox/route";
 import * as inboxById from "@/app/api/v1/inbox/[itemId]/route";
 import * as inboxReadAll from "@/app/api/v1/inbox/read-all/route";
 import * as inboxUnreadCount from "@/app/api/v1/inbox/unread-count/route";
+import * as initiativeById from "@/app/api/v1/initiatives/[initiativeId]/route";
+import * as initiativeProjectById from "@/app/api/v1/initiatives/[initiativeId]/projects/[projectId]/route";
+import * as initiativeProjects from "@/app/api/v1/initiatives/[initiativeId]/projects/route";
+import * as initiatives from "@/app/api/v1/initiatives/route";
 import * as intakeTeams from "@/app/api/v1/intake-teams/route";
 import * as issueById from "@/app/api/v1/issues/[issueId]/route";
 import * as issueActivity from "@/app/api/v1/issues/[issueId]/activity/route";
@@ -200,6 +204,12 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "POST /api/v1/issues/{issueId}/unarchive": adapt(issueUnarchive.POST),
   "GET /api/v1/teams/{teamId}/archive-settings": adapt(teamArchiveSettings.GET),
   "PUT /api/v1/teams/{teamId}/archive-settings": adapt(teamArchiveSettings.PUT),
+  "GET /api/v1/initiatives": adapt(initiatives.GET),
+  "POST /api/v1/initiatives": adapt(initiatives.POST),
+  "GET /api/v1/initiatives/{initiativeId}": adapt(initiativeById.GET),
+  "PATCH /api/v1/initiatives/{initiativeId}": adapt(initiativeById.PATCH),
+  "POST /api/v1/initiatives/{initiativeId}/projects": adapt(initiativeProjects.POST),
+  "DELETE /api/v1/initiatives/{initiativeId}/projects/{projectId}": adapt(initiativeProjectById.DELETE),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -442,6 +452,16 @@ await defineProductContractTests({
       body: { name: "Zmieniony szablon" },
     },
     { method: "DELETE", path: `/api/v1/teams/${DUMMY_UUID_1}/templates/${DUMMY_UUID_2}` },
+    { method: "GET", path: "/api/v1/initiatives" },
+    { method: "POST", path: "/api/v1/initiatives", body: { name: "Otwarcie oddziału" } },
+    { method: "GET", path: `/api/v1/initiatives/${DUMMY_UUID_1}` },
+    { method: "PATCH", path: `/api/v1/initiatives/${DUMMY_UUID_1}`, body: { name: "Zmieniona inicjatywa" } },
+    {
+      method: "POST",
+      path: `/api/v1/initiatives/${DUMMY_UUID_1}/projects`,
+      body: { projectId: DUMMY_UUID_2 },
+    },
+    { method: "DELETE", path: `/api/v1/initiatives/${DUMMY_UUID_1}/projects/${DUMMY_UUID_2}` },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {
