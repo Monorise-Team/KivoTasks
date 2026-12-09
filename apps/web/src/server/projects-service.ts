@@ -85,7 +85,7 @@ function hydrateUpdate(raw: RawProjectUpdate, names: ReadonlyMap<string, string>
   };
 }
 
-function hydrateSummary(
+export function hydrateProjectSummary(
   raw: RawProjectSummary,
   names: ReadonlyMap<string, string>,
   caller: Caller,
@@ -129,7 +129,7 @@ async function hydrateDetail(
   if (raw.latestUpdate) neededIds.add(raw.latestUpdate.authorAccountId);
 
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, neededIds);
-  const summary = hydrateSummary(raw, names, caller, snapshot);
+  const summary = hydrateProjectSummary(raw, names, caller, snapshot);
   const members = raw.memberAccountIds.map((accountId) => toPerson(accountId, names, caller));
   const teamIds = raw.teams.map((team) => team.id);
 
@@ -296,7 +296,7 @@ export async function listProjects(caller: Caller, searchParams: URLSearchParams
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, leadIds);
 
   return {
-    projects: rawProjects.map((project) => hydrateSummary(project, names, caller, snapshot)),
+    projects: rawProjects.map((project) => hydrateProjectSummary(project, names, caller, snapshot)),
   };
 }
 

@@ -504,6 +504,23 @@ export type EnumSavedViewLayoutWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
 }
 
+export type EnumInitiativeStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.InitiativeStatus | Prisma.EnumInitiativeStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel> | $Enums.InitiativeStatus
+}
+
+export type EnumInitiativeStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InitiativeStatus | Prisma.EnumInitiativeStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInitiativeStatusWithAggregatesFilter<$PrismaModel> | $Enums.InitiativeStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -936,6 +953,23 @@ export type NestedEnumSavedViewLayoutWithAggregatesFilter<$PrismaModel = never> 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
+}
+
+export type NestedEnumInitiativeStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.InitiativeStatus | Prisma.EnumInitiativeStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel> | $Enums.InitiativeStatus
+}
+
+export type NestedEnumInitiativeStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InitiativeStatus | Prisma.EnumInitiativeStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInitiativeStatusWithAggregatesFilter<$PrismaModel> | $Enums.InitiativeStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel>
 }
 
 

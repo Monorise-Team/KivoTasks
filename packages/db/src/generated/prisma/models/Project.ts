@@ -319,6 +319,7 @@ export type ProjectWhereInput = {
   updates?: Prisma.ProjectUpdateListRelationFilter
   issues?: Prisma.IssueListRelationFilter
   issueTemplates?: Prisma.IssueTemplateListRelationFilter
+  initiatives?: Prisma.InitiativeProjectListRelationFilter
 }
 
 export type ProjectOrderByWithRelationInput = {
@@ -345,6 +346,7 @@ export type ProjectOrderByWithRelationInput = {
   updates?: Prisma.ProjectUpdateOrderByRelationAggregateInput
   issues?: Prisma.IssueOrderByRelationAggregateInput
   issueTemplates?: Prisma.IssueTemplateOrderByRelationAggregateInput
+  initiatives?: Prisma.InitiativeProjectOrderByRelationAggregateInput
 }
 
 export type ProjectWhereUniqueInput = Prisma.AtLeast<{
@@ -375,6 +377,7 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<{
   updates?: Prisma.ProjectUpdateListRelationFilter
   issues?: Prisma.IssueListRelationFilter
   issueTemplates?: Prisma.IssueTemplateListRelationFilter
+  initiatives?: Prisma.InitiativeProjectListRelationFilter
 }, "id" | "organizationId_id">
 
 export type ProjectOrderByWithAggregationInput = {
@@ -449,6 +452,7 @@ export type ProjectCreateInput = {
   updates?: Prisma.ProjectUpdateCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateInput = {
@@ -475,6 +479,7 @@ export type ProjectUncheckedCreateInput = {
   updates?: Prisma.ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUpdateInput = {
@@ -501,6 +506,7 @@ export type ProjectUpdateInput = {
   updates?: Prisma.ProjectUpdateUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateInput = {
@@ -527,6 +533,7 @@ export type ProjectUncheckedUpdateInput = {
   updates?: Prisma.ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateManyInput = {
@@ -764,6 +771,20 @@ export type ProjectUpdateOneWithoutIssueTemplatesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutIssueTemplatesInput, Prisma.ProjectUpdateWithoutIssueTemplatesInput>, Prisma.ProjectUncheckedUpdateWithoutIssueTemplatesInput>
 }
 
+export type ProjectCreateNestedOneWithoutInitiativesInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutInitiativesInput, Prisma.ProjectUncheckedCreateWithoutInitiativesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutInitiativesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+}
+
+export type ProjectUpdateOneRequiredWithoutInitiativesNestedInput = {
+  create?: Prisma.XOR<Prisma.ProjectCreateWithoutInitiativesInput, Prisma.ProjectUncheckedCreateWithoutInitiativesInput>
+  connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutInitiativesInput
+  upsert?: Prisma.ProjectUpsertWithoutInitiativesInput
+  connect?: Prisma.ProjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ProjectUpdateToOneWithWhereWithoutInitiativesInput, Prisma.ProjectUpdateWithoutInitiativesInput>, Prisma.ProjectUncheckedUpdateWithoutInitiativesInput>
+}
+
 export type ProjectCreateWithoutIssuesInput = {
   id: string
   organizationId: string
@@ -787,6 +808,7 @@ export type ProjectCreateWithoutIssuesInput = {
   milestones?: Prisma.ProjectMilestoneCreateNestedManyWithoutProjectInput
   updates?: Prisma.ProjectUpdateCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutIssuesInput = {
@@ -812,6 +834,7 @@ export type ProjectUncheckedCreateWithoutIssuesInput = {
   milestones?: Prisma.ProjectMilestoneUncheckedCreateNestedManyWithoutProjectInput
   updates?: Prisma.ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutIssuesInput = {
@@ -853,6 +876,7 @@ export type ProjectUpdateWithoutIssuesInput = {
   milestones?: Prisma.ProjectMilestoneUpdateManyWithoutProjectNestedInput
   updates?: Prisma.ProjectUpdateUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutIssuesInput = {
@@ -878,6 +902,7 @@ export type ProjectUncheckedUpdateWithoutIssuesInput = {
   milestones?: Prisma.ProjectMilestoneUncheckedUpdateManyWithoutProjectNestedInput
   updates?: Prisma.ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutTeamsInput = {
@@ -903,6 +928,7 @@ export type ProjectCreateWithoutTeamsInput = {
   updates?: Prisma.ProjectUpdateCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutTeamsInput = {
@@ -928,6 +954,7 @@ export type ProjectUncheckedCreateWithoutTeamsInput = {
   updates?: Prisma.ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutTeamsInput = {
@@ -969,6 +996,7 @@ export type ProjectUpdateWithoutTeamsInput = {
   updates?: Prisma.ProjectUpdateUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutTeamsInput = {
@@ -994,6 +1022,7 @@ export type ProjectUncheckedUpdateWithoutTeamsInput = {
   updates?: Prisma.ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutMembersInput = {
@@ -1019,6 +1048,7 @@ export type ProjectCreateWithoutMembersInput = {
   updates?: Prisma.ProjectUpdateCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutMembersInput = {
@@ -1044,6 +1074,7 @@ export type ProjectUncheckedCreateWithoutMembersInput = {
   updates?: Prisma.ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutMembersInput = {
@@ -1085,6 +1116,7 @@ export type ProjectUpdateWithoutMembersInput = {
   updates?: Prisma.ProjectUpdateUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutMembersInput = {
@@ -1110,6 +1142,7 @@ export type ProjectUncheckedUpdateWithoutMembersInput = {
   updates?: Prisma.ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutMilestonesInput = {
@@ -1135,6 +1168,7 @@ export type ProjectCreateWithoutMilestonesInput = {
   updates?: Prisma.ProjectUpdateCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutMilestonesInput = {
@@ -1160,6 +1194,7 @@ export type ProjectUncheckedCreateWithoutMilestonesInput = {
   updates?: Prisma.ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutMilestonesInput = {
@@ -1201,6 +1236,7 @@ export type ProjectUpdateWithoutMilestonesInput = {
   updates?: Prisma.ProjectUpdateUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutMilestonesInput = {
@@ -1226,6 +1262,7 @@ export type ProjectUncheckedUpdateWithoutMilestonesInput = {
   updates?: Prisma.ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutUpdatesInput = {
@@ -1251,6 +1288,7 @@ export type ProjectCreateWithoutUpdatesInput = {
   milestones?: Prisma.ProjectMilestoneCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutUpdatesInput = {
@@ -1276,6 +1314,7 @@ export type ProjectUncheckedCreateWithoutUpdatesInput = {
   milestones?: Prisma.ProjectMilestoneUncheckedCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutProjectInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutUpdatesInput = {
@@ -1317,6 +1356,7 @@ export type ProjectUpdateWithoutUpdatesInput = {
   milestones?: Prisma.ProjectMilestoneUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutUpdatesInput = {
@@ -1342,6 +1382,7 @@ export type ProjectUncheckedUpdateWithoutUpdatesInput = {
   milestones?: Prisma.ProjectMilestoneUncheckedUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutProjectNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectCreateWithoutIssueTemplatesInput = {
@@ -1367,6 +1408,7 @@ export type ProjectCreateWithoutIssueTemplatesInput = {
   milestones?: Prisma.ProjectMilestoneCreateNestedManyWithoutProjectInput
   updates?: Prisma.ProjectUpdateCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectUncheckedCreateWithoutIssueTemplatesInput = {
@@ -1392,6 +1434,7 @@ export type ProjectUncheckedCreateWithoutIssueTemplatesInput = {
   milestones?: Prisma.ProjectMilestoneUncheckedCreateNestedManyWithoutProjectInput
   updates?: Prisma.ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
   issues?: Prisma.IssueUncheckedCreateNestedManyWithoutProjectInput
+  initiatives?: Prisma.InitiativeProjectUncheckedCreateNestedManyWithoutProjectInput
 }
 
 export type ProjectCreateOrConnectWithoutIssueTemplatesInput = {
@@ -1433,6 +1476,7 @@ export type ProjectUpdateWithoutIssueTemplatesInput = {
   milestones?: Prisma.ProjectMilestoneUpdateManyWithoutProjectNestedInput
   updates?: Prisma.ProjectUpdateUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUpdateManyWithoutProjectNestedInput
 }
 
 export type ProjectUncheckedUpdateWithoutIssueTemplatesInput = {
@@ -1458,6 +1502,127 @@ export type ProjectUncheckedUpdateWithoutIssueTemplatesInput = {
   milestones?: Prisma.ProjectMilestoneUncheckedUpdateManyWithoutProjectNestedInput
   updates?: Prisma.ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
   issues?: Prisma.IssueUncheckedUpdateManyWithoutProjectNestedInput
+  initiatives?: Prisma.InitiativeProjectUncheckedUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectCreateWithoutInitiativesInput = {
+  id: string
+  organizationId: string
+  name: string
+  description?: string | null
+  color: string
+  status?: $Enums.ProjectStatus
+  leadAccountId?: string | null
+  startDate?: Date | string | null
+  targetDate?: Date | string | null
+  sortOrder?: number
+  creatorAccountId: string
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  canceledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  teams?: Prisma.ProjectTeamCreateNestedManyWithoutProjectInput
+  members?: Prisma.ProjectMemberCreateNestedManyWithoutProjectInput
+  milestones?: Prisma.ProjectMilestoneCreateNestedManyWithoutProjectInput
+  updates?: Prisma.ProjectUpdateCreateNestedManyWithoutProjectInput
+  issues?: Prisma.IssueCreateNestedManyWithoutProjectInput
+  issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectUncheckedCreateWithoutInitiativesInput = {
+  id: string
+  organizationId: string
+  name: string
+  description?: string | null
+  color: string
+  status?: $Enums.ProjectStatus
+  leadAccountId?: string | null
+  startDate?: Date | string | null
+  targetDate?: Date | string | null
+  sortOrder?: number
+  creatorAccountId: string
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  canceledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  teams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutProjectInput
+  members?: Prisma.ProjectMemberUncheckedCreateNestedManyWithoutProjectInput
+  milestones?: Prisma.ProjectMilestoneUncheckedCreateNestedManyWithoutProjectInput
+  updates?: Prisma.ProjectUpdateUncheckedCreateNestedManyWithoutProjectInput
+  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutProjectInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutProjectInput
+}
+
+export type ProjectCreateOrConnectWithoutInitiativesInput = {
+  where: Prisma.ProjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutInitiativesInput, Prisma.ProjectUncheckedCreateWithoutInitiativesInput>
+}
+
+export type ProjectUpsertWithoutInitiativesInput = {
+  update: Prisma.XOR<Prisma.ProjectUpdateWithoutInitiativesInput, Prisma.ProjectUncheckedUpdateWithoutInitiativesInput>
+  create: Prisma.XOR<Prisma.ProjectCreateWithoutInitiativesInput, Prisma.ProjectUncheckedCreateWithoutInitiativesInput>
+  where?: Prisma.ProjectWhereInput
+}
+
+export type ProjectUpdateToOneWithWhereWithoutInitiativesInput = {
+  where?: Prisma.ProjectWhereInput
+  data: Prisma.XOR<Prisma.ProjectUpdateWithoutInitiativesInput, Prisma.ProjectUncheckedUpdateWithoutInitiativesInput>
+}
+
+export type ProjectUpdateWithoutInitiativesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  leadAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  targetDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  creatorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  teams?: Prisma.ProjectTeamUpdateManyWithoutProjectNestedInput
+  members?: Prisma.ProjectMemberUpdateManyWithoutProjectNestedInput
+  milestones?: Prisma.ProjectMilestoneUpdateManyWithoutProjectNestedInput
+  updates?: Prisma.ProjectUpdateUpdateManyWithoutProjectNestedInput
+  issues?: Prisma.IssueUpdateManyWithoutProjectNestedInput
+  issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutProjectNestedInput
+}
+
+export type ProjectUncheckedUpdateWithoutInitiativesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  color?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumProjectStatusFieldUpdateOperationsInput | $Enums.ProjectStatus
+  leadAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  targetDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  creatorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  teams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutProjectNestedInput
+  members?: Prisma.ProjectMemberUncheckedUpdateManyWithoutProjectNestedInput
+  milestones?: Prisma.ProjectMilestoneUncheckedUpdateManyWithoutProjectNestedInput
+  updates?: Prisma.ProjectUpdateUncheckedUpdateManyWithoutProjectNestedInput
+  issues?: Prisma.IssueUncheckedUpdateManyWithoutProjectNestedInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutProjectNestedInput
 }
 
 
@@ -1472,6 +1637,7 @@ export type ProjectCountOutputType = {
   updates: number
   issues: number
   issueTemplates: number
+  initiatives: number
 }
 
 export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1481,6 +1647,7 @@ export type ProjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   updates?: boolean | ProjectCountOutputTypeCountUpdatesArgs
   issues?: boolean | ProjectCountOutputTypeCountIssuesArgs
   issueTemplates?: boolean | ProjectCountOutputTypeCountIssueTemplatesArgs
+  initiatives?: boolean | ProjectCountOutputTypeCountInitiativesArgs
 }
 
 /**
@@ -1535,6 +1702,13 @@ export type ProjectCountOutputTypeCountIssueTemplatesArgs<ExtArgs extends runtim
   where?: Prisma.IssueTemplateWhereInput
 }
 
+/**
+ * ProjectCountOutputType without action
+ */
+export type ProjectCountOutputTypeCountInitiativesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.InitiativeProjectWhereInput
+}
+
 
 export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1560,6 +1734,7 @@ export type ProjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   updates?: boolean | Prisma.Project$updatesArgs<ExtArgs>
   issues?: boolean | Prisma.Project$issuesArgs<ExtArgs>
   issueTemplates?: boolean | Prisma.Project$issueTemplatesArgs<ExtArgs>
+  initiatives?: boolean | Prisma.Project$initiativesArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["project"]>
 
@@ -1631,6 +1806,7 @@ export type ProjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   updates?: boolean | Prisma.Project$updatesArgs<ExtArgs>
   issues?: boolean | Prisma.Project$issuesArgs<ExtArgs>
   issueTemplates?: boolean | Prisma.Project$issueTemplatesArgs<ExtArgs>
+  initiatives?: boolean | Prisma.Project$initiativesArgs<ExtArgs>
   _count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ProjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1645,6 +1821,7 @@ export type $ProjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     updates: Prisma.$ProjectUpdatePayload<ExtArgs>[]
     issues: Prisma.$IssuePayload<ExtArgs>[]
     issueTemplates: Prisma.$IssueTemplatePayload<ExtArgs>[]
+    initiatives: Prisma.$InitiativeProjectPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2064,6 +2241,7 @@ export interface Prisma__ProjectClient<T, Null = never, ExtArgs extends runtime.
   updates<T extends Prisma.Project$updatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$updatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProjectUpdatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   issues<T extends Prisma.Project$issuesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$issuesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssuePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   issueTemplates<T extends Prisma.Project$issueTemplatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$issueTemplatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  initiatives<T extends Prisma.Project$initiativesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Project$initiativesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InitiativeProjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2644,6 +2822,30 @@ export type Project$issueTemplatesArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.IssueTemplateScalarFieldEnum | Prisma.IssueTemplateScalarFieldEnum[]
+}
+
+/**
+ * Project.initiatives
+ */
+export type Project$initiativesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InitiativeProject
+   */
+  select?: Prisma.InitiativeProjectSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InitiativeProject
+   */
+  omit?: Prisma.InitiativeProjectOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InitiativeProjectInclude<ExtArgs> | null
+  where?: Prisma.InitiativeProjectWhereInput
+  orderBy?: Prisma.InitiativeProjectOrderByWithRelationInput | Prisma.InitiativeProjectOrderByWithRelationInput[]
+  cursor?: Prisma.InitiativeProjectWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.InitiativeProjectScalarFieldEnum | Prisma.InitiativeProjectScalarFieldEnum[]
 }
 
 /**

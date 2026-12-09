@@ -1403,6 +1403,113 @@ export const ProjectUpdatesQuery = z.object({
 export type ProjectUpdatesQuery = z.input<typeof ProjectUpdatesQuery>;
 export type ParsedProjectUpdatesQuery = z.infer<typeof ProjectUpdatesQuery>;
 
+// ── Inicjatywy (etap 4c-1, ADR-0103) ────────────────────────────────────────
+//
+// Inicjatywa łączy projekty firmy wokół jednego celu, np. „Otwarcie oddziału w Gdańsku” (właściciel Anna, termin
+// 31 marca) z projektami „Nowy magazyn w Gdańsku” i „Rekrutacja zespołu”. Zakłada i zmienia ją `projects.manage`
+// w całej firmie. Listę widzi każdy z dostępem do zespołów KivoTasks, a gość (ADR-0109) tylko inicjatywy
+// z udostępnionym mu projektem. W inicjatywie, jej liczbach i postępie są tylko projekty, które osoba może czytać.
+
+export const INITIATIVE_STATUSES = ["PLANNED", "ACTIVE", "COMPLETED"] as const;
+export const InitiativeStatus = z.enum(INITIATIVE_STATUSES);
+export type InitiativeStatus = z.infer<typeof InitiativeStatus>;
+
+/** Najwięcej projektów w jednej inicjatywie. */
+export const MAX_INITIATIVE_PROJECTS = 100;
+
+const InitiativeName = (requiredMessage: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, requiredMessage)
+    .max(80, "Nazwa inicjatywy może mieć najwyżej 80 znaków")
+    .refine((value) => !value.includes("\u0000"), "Nazwa inicjatywy nie może zawierać znaku NUL");
+
+const InitiativeDescription = z
+  .string()
+  .max(10_000, "Opis inicjatywy może mieć najwyżej 10 000 znaków")
+  .refine((value) => !value.includes("\u0000"), "Opis inicjatywy nie może zawierać znaku NUL");
+
+export const InitiativeSummary = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: InitiativeStatus,
+  owner: ProjectPerson.nullable(),
+  targetDate: DateOnlyString.nullable(),
+  sortOrder: z.number(),
+  archivedAt: z.string().nullable(),
+  /** Widoczne dla osoby projekty spoza archiwum, w kolejności w inicjatywie (do mapy drogowej). */
+  projectIds: z.array(z.string()),
+  /** Suma postępu widocznych projektów spoza archiwum. */
+  progress: ProjectProgress,
+  /** Najgorszy stan z ostatnich aktualizacji widocznych projektów; `null`, gdy żaden nie ma aktualizacji. */
+  health: ProjectHealth.nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type InitiativeSummary = z.infer<typeof InitiativeSummary>;
+
+export const InitiativesList = z.object({
+  initiatives: z.array(InitiativeSummary),
+});
+export type InitiativesList = z.infer<typeof InitiativesList>;
+
+/** Projekt na stronie inicjatywy: podsumowanie projektu i stan z jego ostatniej aktualizacji. */
+export const InitiativeProject = ProjectSummary.extend({
+  health: ProjectHealth.nullable(),
+});
+export type InitiativeProject = z.infer<typeof InitiativeProject>;
+
+export const InitiativeDetail = InitiativeSummary.extend({
+  description: z.string().nullable(),
+  creatorAccountId: z.string(),
+  /** Widoczne dla osoby projekty spoza archiwum, w kolejności w inicjatywie. */
+  projects: z.array(InitiativeProject),
+  /** Czy osoba może zmieniać inicjatywę i jej projekty (`projects.manage` w całej firmie). */
+  canManage: z.boolean(),
+});
+export type InitiativeDetail = z.infer<typeof InitiativeDetail>;
+
+export const InitiativeListQuery = z.object({
+  status: InitiativeStatus.optional(),
+  includeArchived: BooleanQueryParam.default(false),
+});
+export type InitiativeListQuery = z.input<typeof InitiativeListQuery>;
+export type ParsedInitiativeListQuery = z.infer<typeof InitiativeListQuery>;
+
+export const CreateInitiativeInput = z.object({
+  name: InitiativeName("Nazwa inicjatywy jest wymagana"),
+  description: InitiativeDescription.nullable().optional(),
+  status: InitiativeStatus.default("PLANNED"),
+  ownerAccountId: NormalizedUuid("Podaj poprawny identyfikator właściciela").nullable().optional(),
+  targetDate: DateOnlyString.nullable().optional(),
+  projectIds: z
+    .array(NormalizedUuid("Podaj poprawny identyfikator projektu"))
+    .max(MAX_INITIATIVE_PROJECTS, `Inicjatywa może mieć najwyżej ${MAX_INITIATIVE_PROJECTS} projektów`)
+    .optional(),
+});
+export type CreateInitiativeInput = z.input<typeof CreateInitiativeInput>;
+
+export const UpdateInitiativeInput = z
+  .object({
+    name: InitiativeName("Nazwa inicjatywy nie może być pusta").optional(),
+    description: InitiativeDescription.nullable().optional(),
+    status: InitiativeStatus.optional(),
+    ownerAccountId: NormalizedUuid("Podaj poprawny identyfikator właściciela").nullable().optional(),
+    targetDate: DateOnlyString.nullable().optional(),
+    sortOrder: z.number().finite().optional(),
+    archived: z.boolean().optional(),
+  })
+  .refine((data) => Object.values(data).some((value) => value !== undefined), "Podaj co najmniej jedno pole do zmiany");
+export type UpdateInitiativeInput = z.input<typeof UpdateInitiativeInput>;
+
+/** Dodanie projektu do inicjatywy; bez `sortOrder` projekt trafia na koniec. */
+export const AddInitiativeProjectInput = z.object({
+  projectId: NormalizedUuid("Podaj poprawny identyfikator projektu"),
+  sortOrder: z.number().finite().optional(),
+});
+export type AddInitiativeProjectInput = z.input<typeof AddInitiativeProjectInput>;
+
 // ── Cykle zespołów (etap 3c-1, ADR-0103) ────────────────────────────────────
 
 export const CYCLE_STATUSES = ["CURRENT", "UPCOMING", "COMPLETED"] as const;

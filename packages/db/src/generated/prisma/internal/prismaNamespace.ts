@@ -424,7 +424,9 @@ export const ModelName = {
   TeamOrganization: 'TeamOrganization',
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
-  IssueTemplateLabel: 'IssueTemplateLabel'
+  IssueTemplateLabel: 'IssueTemplateLabel',
+  Initiative: 'Initiative',
+  InitiativeProject: 'InitiativeProject'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -440,7 +442,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "initiative" | "initiativeProject"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2516,6 +2518,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Initiative: {
+      payload: Prisma.$InitiativePayload<ExtArgs>
+      fields: Prisma.InitiativeFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InitiativeFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InitiativeFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>
+        }
+        findFirst: {
+          args: Prisma.InitiativeFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InitiativeFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>
+        }
+        findMany: {
+          args: Prisma.InitiativeFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>[]
+        }
+        create: {
+          args: Prisma.InitiativeCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>
+        }
+        createMany: {
+          args: Prisma.InitiativeCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InitiativeCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>[]
+        }
+        delete: {
+          args: Prisma.InitiativeDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>
+        }
+        update: {
+          args: Prisma.InitiativeUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>
+        }
+        deleteMany: {
+          args: Prisma.InitiativeDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InitiativeUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InitiativeUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>[]
+        }
+        upsert: {
+          args: Prisma.InitiativeUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativePayload>
+        }
+        aggregate: {
+          args: Prisma.InitiativeAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInitiative>
+        }
+        groupBy: {
+          args: Prisma.InitiativeGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InitiativeGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InitiativeCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InitiativeCountAggregateOutputType> | number
+        }
+      }
+    }
+    InitiativeProject: {
+      payload: Prisma.$InitiativeProjectPayload<ExtArgs>
+      fields: Prisma.InitiativeProjectFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InitiativeProjectFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InitiativeProjectFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>
+        }
+        findFirst: {
+          args: Prisma.InitiativeProjectFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InitiativeProjectFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>
+        }
+        findMany: {
+          args: Prisma.InitiativeProjectFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>[]
+        }
+        create: {
+          args: Prisma.InitiativeProjectCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>
+        }
+        createMany: {
+          args: Prisma.InitiativeProjectCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InitiativeProjectCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>[]
+        }
+        delete: {
+          args: Prisma.InitiativeProjectDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>
+        }
+        update: {
+          args: Prisma.InitiativeProjectUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>
+        }
+        deleteMany: {
+          args: Prisma.InitiativeProjectDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InitiativeProjectUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InitiativeProjectUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>[]
+        }
+        upsert: {
+          args: Prisma.InitiativeProjectUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InitiativeProjectPayload>
+        }
+        aggregate: {
+          args: Prisma.InitiativeProjectAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInitiativeProject>
+        }
+        groupBy: {
+          args: Prisma.InitiativeProjectGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InitiativeProjectGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InitiativeProjectCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InitiativeProjectCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2963,6 +3113,35 @@ export const IssueTemplateLabelScalarFieldEnum = {
 export type IssueTemplateLabelScalarFieldEnum = (typeof IssueTemplateLabelScalarFieldEnum)[keyof typeof IssueTemplateLabelScalarFieldEnum]
 
 
+export const InitiativeScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  description: 'description',
+  status: 'status',
+  ownerAccountId: 'ownerAccountId',
+  targetDate: 'targetDate',
+  sortOrder: 'sortOrder',
+  creatorAccountId: 'creatorAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  archivedAt: 'archivedAt'
+} as const
+
+export type InitiativeScalarFieldEnum = (typeof InitiativeScalarFieldEnum)[keyof typeof InitiativeScalarFieldEnum]
+
+
+export const InitiativeProjectScalarFieldEnum = {
+  organizationId: 'organizationId',
+  initiativeId: 'initiativeId',
+  projectId: 'projectId',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt'
+} as const
+
+export type InitiativeProjectScalarFieldEnum = (typeof InitiativeProjectScalarFieldEnum)[keyof typeof InitiativeProjectScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3191,6 +3370,20 @@ export type EnumSavedViewLayoutFieldRefInput<$PrismaModel> = FieldRefInputType<$
 export type ListEnumSavedViewLayoutFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SavedViewLayout[]'>
     
 
+
+/**
+ * Reference to a field of type 'InitiativeStatus'
+ */
+export type EnumInitiativeStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InitiativeStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'InitiativeStatus[]'
+ */
+export type ListEnumInitiativeStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InitiativeStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -3370,6 +3563,8 @@ export type GlobalOmitConfig = {
   savedView?: Prisma.SavedViewOmit
   issueTemplate?: Prisma.IssueTemplateOmit
   issueTemplateLabel?: Prisma.IssueTemplateLabelOmit
+  initiative?: Prisma.InitiativeOmit
+  initiativeProject?: Prisma.InitiativeProjectOmit
 }
 
 /* Types for Logging */

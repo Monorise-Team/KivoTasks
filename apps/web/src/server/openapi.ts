@@ -32,6 +32,9 @@ import {
   InboxIssueSummary,
   InboxItem,
   InboxItemKind,
+  InitiativeProject,
+  InitiativeStatus,
+  InitiativeSummary,
   IntakeTeam,
   IssueActivityCommentItem,
   IssueActivityEventItem,
@@ -270,6 +273,9 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("ProjectViewerAccess", ProjectViewerAccess);
   register("ProjectSummary", ProjectSummary);
   register("ProjectGuest", ProjectGuest);
+  register("InitiativeStatus", InitiativeStatus);
+  register("InitiativeSummary", InitiativeSummary);
+  register("InitiativeProject", InitiativeProject);
   register("CycleStatus", CycleStatus);
   register("CycleListStatus", CycleListStatus);
   register("Cycle", Cycle);

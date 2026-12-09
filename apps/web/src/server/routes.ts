@@ -7,6 +7,7 @@
  */
 import {
   AcceptTriageInput,
+  AddInitiativeProjectInput,
   AddProjectGuestInput,
   AddProjectMemberInput,
   API_PREFIX,
@@ -14,6 +15,7 @@ import {
   CommentReactionEmoji,
   CommentReactionsResult,
   CompanyDaysOff,
+  CreateInitiativeInput,
   CreateIssueCommentInput,
   CreateIssueInput,
   CreateIssueRelationInput,
@@ -36,6 +38,9 @@ import {
   InboxItemList,
   InboxReadAllResult,
   InboxUnreadCount,
+  InitiativeDetail,
+  InitiativesList,
+  InitiativeStatus,
   IntakeTeamsList,
   IssueActivityList,
   IssueAttachment,
@@ -83,6 +88,7 @@ import {
   TeamTriageSettings,
   UpdateCycleInput,
   UpdateInboxItemInput,
+  UpdateInitiativeInput,
   UpdateIssueCommentInput,
   UpdateIssueInput,
   UpdateIssueTemplateInput,
@@ -113,6 +119,7 @@ export type RouteTag =
   | "Labels"
   | "Issues"
   | "Projects"
+  | "Initiatives"
   | "Cycles"
   | "Triage"
   | "Comments"
@@ -147,6 +154,7 @@ export const TAGS: readonly TagDefinition[] = [
     name: "Projects",
     description: "Projekty ponad zespołami, ich członkowie, kamienie milowe oraz aktualizacje stanu.",
   },
+  { name: "Initiatives", description: "Inicjatywy grupujące projekty firmy wokół wspólnych celów." },
   { name: "Cycles", description: "Cykle zespołów i ustawienia cykli." },
   {
     name: "Triage",
@@ -295,6 +303,14 @@ const PROJECT_ID_PARAM: ParameterDefinition = {
   in: "path",
   required: true,
   description: "Identyfikator projektu (UUID).",
+  schema: UuidSchema,
+};
+
+const INITIATIVE_ID_PARAM: ParameterDefinition = {
+  name: "initiativeId",
+  in: "path",
+  required: true,
+  description: "Identyfikator inicjatywy (UUID).",
   schema: UuidSchema,
 };
 
@@ -2921,6 +2937,191 @@ export const ROUTES = {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
       404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Inicjatywy (etap 4c-1) ────────────────────────────────────────────────
+
+  listInitiatives: {
+    method: "GET",
+    path: `${API_PREFIX}/initiatives`,
+    operationId: "listInitiatives",
+    tag: "Initiatives",
+    summary: "Lista widocznych inicjatyw",
+    description:
+      "Zwraca inicjatywy firmy posortowane według `sortOrder`, a następnie `createdAt`. Zarchiwizowane inicjatywy " +
+      "są pomijane bez `includeArchived=true`. Osoby z dostępem do zespołów lub `projects.manage` w całej firmie widzą " +
+      "wszystkie inicjatywy; goście (`RESOURCE`) tylko inicjatywy zawierające co najmniej jeden udostępniony im projekt. " +
+      "Wewnątrz każdej inicjatywy uwzględniane są wyłącznie projekty spoza archiwum, które osoba może czytać.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [
+      {
+        name: "status",
+        in: "query",
+        required: false,
+        description: "Filtr po statusie inicjatywy.",
+        schema: InitiativeStatus,
+      },
+      {
+        name: "includeArchived",
+        in: "query",
+        required: false,
+        description: "Czy dołączyć zarchiwizowane inicjatywy (`true` albo `false`, domyślnie `false`).",
+        schema: BooleanStringParamSchema,
+      },
+    ],
+    dataSchemaName: "InitiativesList",
+    dataSchema: InitiativesList,
+    responseSchemaName: "InitiativesListResponse",
+    responseDescription: "Lista widocznych inicjatyw wraz z zagregowanym postępem i kondycją.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  createInitiative: {
+    method: "POST",
+    path: `${API_PREFIX}/initiatives`,
+    operationId: "createInitiative",
+    tag: "Initiatives",
+    summary: "Utworzenie inicjatywy",
+    description:
+      "Tworzy nową inicjatywę na końcu listy (`kivotasks.projects.manage` w całej firmie). Opcjonalny właściciel musi " +
+      "być aktywnym pracownikiem firmy z kontem, a wybrane projekty muszą istnieć w firmie i nie być zarchiwizowane.",
+    auth: "user",
+    successStatus: 201,
+    envelope: true,
+    requestBodySchemaName: "CreateInitiativeInput",
+    requestBodySchema: CreateInitiativeInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Dane nowej inicjatywy.",
+    dataSchemaName: "InitiativeDetail",
+    dataSchema: InitiativeDetail,
+    responseSchemaName: "InitiativeDetailResponse",
+    responseDescription: "Utworzona inicjatywa ze szczegółami.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getInitiative: {
+    method: "GET",
+    path: `${API_PREFIX}/initiatives/{initiativeId}`,
+    operationId: "getInitiative",
+    tag: "Initiatives",
+    summary: "Szczegóły inicjatywy",
+    description:
+      "Zwraca szczegóły inicjatywy wraz z widocznymi projektami spoza archiwum, ich indywidualną kondycją oraz " +
+      "zagregowanym postępem i najgorszą kondycją. Niewidoczne dla gościa lub nieistniejące inicjatywy zwracają `404 NOT_FOUND`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [INITIATIVE_ID_PARAM],
+    dataSchemaName: "InitiativeDetail",
+    dataSchema: InitiativeDetail,
+    responseSchemaName: "InitiativeDetailResponse",
+    responseDescription: "Szczegóły inicjatywy.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateInitiative: {
+    method: "PATCH",
+    path: `${API_PREFIX}/initiatives/{initiativeId}`,
+    operationId: "updateInitiative",
+    tag: "Initiatives",
+    summary: "Aktualizacja inicjatywy",
+    description:
+      "Zmienia pola inicjatywy lub jej stan archiwizacji (`kivotasks.projects.manage` w całej firmie). " +
+      "Zarchiwizowaną inicjatywę można wyłącznie przywrócić (`archived: false`); inne zmiany zwracają `409 CONFLICT`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [INITIATIVE_ID_PARAM],
+    requestBodySchemaName: "UpdateInitiativeInput",
+    requestBodySchema: UpdateInitiativeInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Pola inicjatywy do zmiany.",
+    dataSchemaName: "InitiativeDetail",
+    dataSchema: InitiativeDetail,
+    responseSchemaName: "InitiativeDetailResponse",
+    responseDescription: "Zaktualizowana inicjatywa.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  addInitiativeProject: {
+    method: "POST",
+    path: `${API_PREFIX}/initiatives/{initiativeId}/projects`,
+    operationId: "addInitiativeProject",
+    tag: "Initiatives",
+    summary: "Dodanie projektu do inicjatywy",
+    description:
+      "Idempotentnie przypina aktywny projekt firmy do inicjatywy (`kivotasks.projects.manage` w całej firmie). " +
+      "Bez `sortOrder` projekt trafia na koniec. Zarchiwizowana inicjatywa zwraca `409 CONFLICT`, a zarchiwizowany projekt `422`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [INITIATIVE_ID_PARAM],
+    requestBodySchemaName: "AddInitiativeProjectInput",
+    requestBodySchema: AddInitiativeProjectInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Identyfikator dodawanego projektu i opcjonalna kolejność.",
+    dataSchemaName: "InitiativeDetail",
+    dataSchema: InitiativeDetail,
+    responseSchemaName: "InitiativeDetailResponse",
+    responseDescription: "Szczegóły inicjatywy po dodaniu projektu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  removeInitiativeProject: {
+    method: "DELETE",
+    path: `${API_PREFIX}/initiatives/{initiativeId}/projects/{projectId}`,
+    operationId: "removeInitiativeProject",
+    tag: "Initiatives",
+    summary: "Odpięcie projektu od inicjatywy",
+    description:
+      "Idempotentnie odpina projekt od inicjatywy (`204`, wymaga `kivotasks.projects.manage` w całej firmie). " +
+      "Zarchiwizowana inicjatywa zwraca `409 CONFLICT`.",
+    auth: "user",
+    successStatus: 204,
+    envelope: false,
+    parameters: [INITIATIVE_ID_PARAM, PROJECT_ID_PARAM],
+    responseDescription: "Projekt został odpięty od inicjatywy.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
       422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],

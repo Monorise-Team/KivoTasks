@@ -513,6 +513,111 @@ async function hydrateProjectDetail(
   };
 }
 
+function toRawProjectSummary(
+  row: RawProjectRow,
+  teamsMap: ReadonlyMap<string, ProjectTeamSummary[]>,
+  progressMap: ReadonlyMap<string, ProjectProgress>,
+  milestonesMap?: ReadonlyMap<string, ProjectTimelineMilestone[]>,
+): RawProjectSummary {
+  const summary: RawProjectSummary = {
+    id: row.id,
+    name: row.name,
+    color: row.color as ColorToken,
+    status: row.status,
+    leadAccountId: row.leadAccountId,
+    teams: teamsMap.get(row.id) ?? [],
+    startDate: formatDateOnly(row.startDate),
+    targetDate: formatDateOnly(row.targetDate),
+    startedAt: row.startedAt ? row.startedAt.toISOString() : null,
+    completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+    canceledAt: row.canceledAt ? row.canceledAt.toISOString() : null,
+    archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
+    sortOrder: row.sortOrder,
+    progress: progressMap.get(row.id) ?? ZERO_PROGRESS,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+  if (milestonesMap !== undefined) {
+    summary.milestones = milestonesMap.get(row.id) ?? [];
+  }
+  return summary;
+}
+
+/**
+ * Ładuje podsumowania projektów po identyfikatorach w bieżącej transakcji RLS (`withUser`),
+ * wykorzystując wspólne zapytania o zespoły i postęp projektów.
+ */
+export async function loadRawProjectSummariesByIds(
+  tx: Tx,
+  projectIds: readonly string[],
+  options: { includeArchived?: boolean } = {},
+): Promise<Map<string, RawProjectSummary>> {
+  const result = new Map<string, RawProjectSummary>();
+  if (projectIds.length === 0) return result;
+
+  const uniqueIds = [...new Set(projectIds)];
+  const archivedFilter = options.includeArchived ? Prisma.empty : Prisma.sql`AND p."archived_at" IS NULL`;
+
+  const rows = await tx.$queryRaw<RawProjectRow[]>`
+    SELECT p."id"::text AS "id",
+           p."name",
+           p."description",
+           p."color",
+           p."status"::text AS "status",
+           p."lead_account_id"::text AS "leadAccountId",
+           p."start_date" AS "startDate",
+           p."target_date" AS "targetDate",
+           p."sort_order" AS "sortOrder",
+           p."creator_account_id"::text AS "creatorAccountId",
+           p."started_at" AS "startedAt",
+           p."completed_at" AS "completedAt",
+           p."canceled_at" AS "canceledAt",
+           p."created_at" AS "createdAt",
+           p."updated_at" AS "updatedAt",
+           p."archived_at" AS "archivedAt"
+    FROM "public"."projects" p
+    WHERE p."id" = ANY(${uniqueIds}::uuid[])
+      ${archivedFilter}
+  `;
+
+  if (rows.length === 0) return result;
+  const foundIds = rows.map((row) => row.id);
+  const teamsMap = await loadTeamsByProject(tx, foundIds);
+  const progressMap = await loadProjectProgressMap(tx, foundIds);
+
+  for (const row of rows) {
+    result.set(row.id, toRawProjectSummary(row, teamsMap, progressMap));
+  }
+  return result;
+}
+
+/**
+ * Ładuje ostatnią nieusuniętą ocenę kondycji (`health`) dla wskazanych projektów jednym zapytaniem SQL.
+ */
+export async function loadLatestProjectHealthMap(
+  tx: Tx,
+  projectIds: readonly string[],
+): Promise<Map<string, ProjectHealth>> {
+  const result = new Map<string, ProjectHealth>();
+  if (projectIds.length === 0) return result;
+
+  const uniqueIds = [...new Set(projectIds)];
+  const rows = await tx.$queryRaw<{ projectId: string; health: ProjectHealth }[]>`
+    SELECT DISTINCT ON ("project_id")
+           "project_id"::text AS "projectId",
+           "health"::text AS "health"
+    FROM "public"."project_updates"
+    WHERE "project_id" = ANY(${uniqueIds}::uuid[])
+      AND "deleted_at" IS NULL
+    ORDER BY "project_id" ASC, "created_at" DESC, "id" DESC
+  `;
+
+  for (const row of rows) {
+    result.set(row.projectId, row.health);
+  }
+  return result;
+}
+
 export const prismaProjectsStore = {
   async listProjects(actor: Actor, params: ListProjectsStoreParams): Promise<RawProjectSummary[]> {
     const { teams, guestProjectIds } = params.readScope;
@@ -604,30 +709,7 @@ export const prismaProjectsStore = {
         ? await loadTimelineMilestonesByProject(tx, projectIds)
         : undefined;
 
-      return rows.map((row) => {
-        const summary: RawProjectSummary = {
-          id: row.id,
-          name: row.name,
-          color: row.color as ColorToken,
-          status: row.status,
-          leadAccountId: row.leadAccountId,
-          teams: teamsMap.get(row.id) ?? [],
-          startDate: formatDateOnly(row.startDate),
-          targetDate: formatDateOnly(row.targetDate),
-          startedAt: row.startedAt ? row.startedAt.toISOString() : null,
-          completedAt: row.completedAt ? row.completedAt.toISOString() : null,
-          canceledAt: row.canceledAt ? row.canceledAt.toISOString() : null,
-          archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
-          sortOrder: row.sortOrder,
-          progress: progressMap.get(row.id) ?? ZERO_PROGRESS,
-          createdAt: row.createdAt.toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-        };
-        if (milestonesMap !== undefined) {
-          summary.milestones = milestonesMap.get(row.id) ?? [];
-        }
-        return summary;
-      });
+      return rows.map((row) => toRawProjectSummary(row, teamsMap, progressMap, milestonesMap));
     });
   },
 

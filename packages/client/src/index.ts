@@ -4,6 +4,7 @@
  */
 import {
   API_PREFIX,
+  type AddInitiativeProjectInput,
   type AddProjectGuestInput,
   type AddProjectMemberInput,
   type ApiErrorBody,
@@ -11,6 +12,7 @@ import {
   type CommentReactionEmoji,
   type CommentReactionsResult,
   type CompanyDaysOff,
+  type CreateInitiativeInput,
   type CreateIssueCommentInput,
   type CreateIssueInput,
   type CreateIssueRelationInput,
@@ -27,6 +29,9 @@ import {
   type InboxListQuery,
   type InboxReadAllResult,
   type InboxUnreadCount,
+  type InitiativeDetail,
+  type InitiativeListQuery,
+  type InitiativesList,
   type IssueActivityItem,
   type IssueActivityQuery,
   type IssueAttachment,
@@ -62,6 +67,7 @@ import {
   type TeamsList,
   type UpdateCycleInput,
   type UpdateInboxItemInput,
+  type UpdateInitiativeInput,
   type UpdateIssueCommentInput,
   type UpdateIssueInput,
   type UpdateLabelInput,
@@ -183,6 +189,15 @@ function buildProjectListQuery(query?: ProjectListQuery): string {
 function buildSavedViewListQuery(query?: SavedViewListQuery): string {
   if (!query?.teamId) return "";
   return `?${new URLSearchParams({ teamId: query.teamId }).toString()}`;
+}
+
+function buildInitiativeListQuery(query?: InitiativeListQuery): string {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  if (query.status !== undefined) params.set("status", query.status);
+  if (query.includeArchived !== undefined) params.set("includeArchived", String(query.includeArchived));
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
 }
 
 function buildPeopleSearchQuery(query?: PeopleSearchQuery): string {
@@ -475,6 +490,18 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<SavedView>("PATCH", `/views/${encodeSegment(viewId)}`, input),
       delete: (viewId: string) => requestVoid("DELETE", `/views/${encodeSegment(viewId)}`),
     },
+    initiatives: {
+      list: (query?: InitiativeListQuery) =>
+        request<InitiativesList>("GET", `/initiatives${buildInitiativeListQuery(query)}`),
+      create: (input: CreateInitiativeInput) => request<InitiativeDetail>("POST", "/initiatives", input),
+      get: (initiativeId: string) => request<InitiativeDetail>("GET", `/initiatives/${encodeSegment(initiativeId)}`),
+      update: (initiativeId: string, input: UpdateInitiativeInput) =>
+        request<InitiativeDetail>("PATCH", `/initiatives/${encodeSegment(initiativeId)}`, input),
+      addProject: (initiativeId: string, input: AddInitiativeProjectInput) =>
+        request<InitiativeDetail>("POST", `/initiatives/${encodeSegment(initiativeId)}/projects`, input),
+      removeProject: (initiativeId: string, projectId: string) =>
+        requestVoid("DELETE", `/initiatives/${encodeSegment(initiativeId)}/projects/${encodeSegment(projectId)}`),
+    },
   };
 }
 
@@ -490,6 +517,7 @@ export {
   EDITABLE_WORKFLOW_STATE_CATEGORIES,
   INBOX_FILTERS,
   INBOX_ITEM_KINDS,
+  INITIATIVE_STATUSES,
   ISSUE_EVENT_TYPES,
   ISSUE_GROUP_BY_OPTIONS,
   ISSUE_PRIORITIES,
@@ -499,6 +527,7 @@ export {
   ISSUE_RELATION_VIEW_TYPES,
   ISSUE_SORT_OPTIONS,
   ISSUE_VIEWER_ACCESS,
+  MAX_INITIATIVE_PROJECTS,
   MAX_PEOPLE_SEARCH_LIMIT,
   PROJECT_HEALTHS,
   MAX_SAVED_VIEWS_PER_OWNER,
@@ -514,6 +543,7 @@ export {
   TRIAGE_WORKFLOW_STATE,
   WORKFLOW_STATE_CATEGORIES,
   type AcceptTriageInput,
+  type AddInitiativeProjectInput,
   type AddProjectGuestInput,
   type AddProjectMemberInput,
   type AttachmentContentType,
@@ -527,6 +557,7 @@ export {
   type CompanyDaysOff,
   type CompanyDaysOffQuery,
   type CoreUnitType,
+  type CreateInitiativeInput,
   type CreateIssueCommentInput,
   type CreateIssueInput,
   type CreateIssueRelationInput,
@@ -552,6 +583,12 @@ export {
   type InboxListQuery,
   type InboxReadAllResult,
   type InboxUnreadCount,
+  type InitiativeDetail,
+  type InitiativeListQuery,
+  type InitiativeProject,
+  type InitiativesList,
+  type InitiativeStatus,
+  type InitiativeSummary,
   type IssueActivityCommentItem,
   type IssueCycleSummary,
   type IssueActivityEventItem,
@@ -639,6 +676,7 @@ export {
   type TriageDeclineReason,
   type UpdateCycleInput,
   type UpdateInboxItemInput,
+  type UpdateInitiativeInput,
   type UpdateIssueCommentInput,
   type UpdateIssueInput,
   type UpdateLabelInput,
