@@ -3,6 +3,7 @@ import {
   DEFAULT_WORKFLOW_STATES,
   TRIAGE_REQUESTS_PER_HOUR,
   TRIAGE_WORKFLOW_STATE,
+  SLA_WARNING_RATIO,
   type AttachmentContentType,
   type ColorToken,
   type CommentReactionsResult,
@@ -83,6 +84,8 @@ import type {
 } from "./issues-store";
 import { PERMISSION_DENIED_MESSAGE, type IssueReadScope, type TeamFilterScope } from "./permissions";
 import { lockTeamCycles } from "./cycles-store-prisma";
+import { NO_ISSUE_SLA, serializeIssueSla } from "./sla-helpers";
+import { resolveIssueSla } from "./sla-store-prisma";
 import { lockProjectIssues } from "./projects-store-prisma";
 import {
   canSeeLinkedIssue,
@@ -279,6 +282,7 @@ function serializeIssueListItem(row: HydratedListRow): IssueListItem {
     completedAt: row.completedAt ? row.completedAt.toISOString() : null,
     canceledAt: row.canceledAt ? row.canceledAt.toISOString() : null,
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
+    sla: serializeIssueSla(row),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -431,6 +435,22 @@ function buildCursorCondition(cursor: IssueCursorPayload): Prisma.Sql {
     }
     case "manual":
       return Prisma.sql`(i."sort_order" > ${cursor.o} OR (i."sort_order" = ${cursor.o} AND i."id" > ${cursor.id}::uuid))`;
+    case "sla": {
+      const ts = new Date(cursor.u);
+      if (cursor.t === null) {
+        return Prisma.sql`(
+          i."sla_due_at" IS NULL
+          AND (i."updated_at" < ${ts} OR (i."updated_at" = ${ts} AND i."id" < ${cursor.id}::uuid))
+        )`;
+      }
+      const dueAt = new Date(cursor.t);
+      return Prisma.sql`(
+        i."sla_due_at" IS NULL
+        OR i."sla_due_at" > ${dueAt}
+        OR (i."sla_due_at" = ${dueAt} AND i."updated_at" < ${ts})
+        OR (i."sla_due_at" = ${dueAt} AND i."updated_at" = ${ts} AND i."id" < ${cursor.id}::uuid)
+      )`;
+    }
     case "triage": {
       const ts = new Date(cursor.c);
       return Prisma.sql`(i."created_at" > ${ts} OR (i."created_at" = ${ts} AND i."id" > ${cursor.id}::uuid))`;
@@ -450,6 +470,8 @@ function buildOrderByClause(sort: IssueListOrder): Prisma.Sql {
       return Prisma.sql`i."due_date" ASC NULLS LAST, i."updated_at" DESC, i."id" DESC`;
     case "manual":
       return Prisma.sql`i."sort_order" ASC, i."id" ASC`;
+    case "sla":
+      return Prisma.sql`i."sla_due_at" ASC NULLS LAST, i."updated_at" DESC, i."id" DESC`;
     case "triage":
       return Prisma.sql`i."created_at" ASC, i."id" ASC`;
   }
@@ -948,19 +970,23 @@ async function insertCommentMentions(
   `;
 }
 
-async function insertInboxItems(
+/** Wpisy skrzynki; `actorAccountId` puste we wpisach systemowych (SLA, etap 4e). Osoba nie dostaje wpisu o sobie. */
+export async function insertInboxItems(
   tx: Tx,
   items: readonly {
     organizationId: string;
     recipientAccountId: string;
     kind: InboxItemKind;
     issueId: string;
-    actorAccountId: string;
+    actorAccountId: string | null;
     commentId: string | null;
     createdAt: Date;
   }[],
 ): Promise<void> {
-  const filtered = items.filter((item) => item.recipientAccountId.toLowerCase() !== item.actorAccountId.toLowerCase());
+  const filtered = items.filter(
+    (item) =>
+      item.actorAccountId === null || item.recipientAccountId.toLowerCase() !== item.actorAccountId.toLowerCase(),
+  );
   if (filtered.length === 0) return;
 
   const ids: string[] = [];
@@ -968,7 +994,7 @@ async function insertInboxItems(
   const recipientIds: string[] = [];
   const kinds: string[] = [];
   const issueIds: string[] = [];
-  const actorIds: string[] = [];
+  const actorIds: (string | null)[] = [];
   const commentIds: (string | null)[] = [];
   const createdAts: string[] = [];
 
@@ -1035,7 +1061,7 @@ interface RawInboxRow {
   recipientAccountId: string;
   kind: InboxItemKind;
   issueId: string;
-  actorAccountId: string;
+  actorAccountId: string | null;
   commentId: string | null;
   commentBody: string | null;
   commentDeletedAt: Date | null;
@@ -1289,6 +1315,7 @@ async function applyIssueUpdate(
 
     const now = new Date();
     let nextStateSnapshot = { id: existing.state.id, name: existing.state.name };
+    let nextCategory: WorkflowStateCategory = existing.state.category;
     let nextTimestamps: { startedAt: Date | null; completedAt: Date | null; canceledAt: Date | null } | undefined;
     if (mode === "triage_accept") {
       const targetState = input.stateId ? await lockActiveState(tx, existing.teamId, input.stateId, "SHARE") : null;
@@ -1303,6 +1330,7 @@ async function applyIssueUpdate(
         ]);
       }
       nextStateSnapshot = { id: targetState.id, name: targetState.name };
+      nextCategory = targetState.category;
       nextTimestamps = computeStateTimestamps(
         targetState.category,
         {
@@ -1320,6 +1348,7 @@ async function applyIssueUpdate(
         ]);
       }
       nextStateSnapshot = { id: targetState.id, name: targetState.name };
+      nextCategory = targetState.category;
       if (targetState.category !== existing.state.category) {
         nextTimestamps = computeStateTimestamps(
           targetState.category,
@@ -1494,9 +1523,27 @@ async function applyIssueUpdate(
       }
     }
 
+    // SLA (etap 4e): start przy przyjęciu z triage, nowy termin przy zmianie priorytetu, przekroczenie przy zamknięciu
+    const nextPriority = input.priority !== undefined ? input.priority : existing.priority;
+    const nextClosedAt = nextTimestamps
+      ? (nextTimestamps.completedAt ?? nextTimestamps.canceledAt)
+      : (existing.completedAt ?? existing.canceledAt);
+    const nextSla = await resolveIssueSla(tx, {
+      organizationId: actor.organizationId,
+      teamId: existing.teamId,
+      current: existing,
+      category: nextCategory,
+      closedAt: nextClosedAt,
+      startNow: mode === "triage_accept",
+      priorityChanged: nextPriority !== existing.priority,
+      priority: nextPriority,
+      now,
+    });
+
     await tx.issue.update({
       where: { id: issueId },
       data: {
+        ...(nextSla ?? {}),
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
         ...(input.stateId !== undefined ? { stateId: input.stateId } : {}),
@@ -2598,6 +2645,25 @@ export const prismaIssuesStore: IssuesStore = {
           Prisma.sql`s."category" NOT IN ('COMPLETED'::"public"."WorkflowStateCategory", 'CANCELED'::"public"."WorkflowStateCategory")`,
         );
       }
+      // SLA (etap 4e): zagrożone po 80% czasu przed terminem, przekroczone z zapisem albo otwarte po terminie
+      if (params.sla) {
+        const slaNow = params.now ?? new Date();
+        const isOpen = Prisma.sql`i."completed_at" IS NULL AND i."canceled_at" IS NULL`;
+        if (params.sla === "active") {
+          conditions.push(Prisma.sql`i."sla_due_at" IS NOT NULL`);
+        } else if (params.sla === "at_risk") {
+          conditions.push(Prisma.sql`(
+            i."sla_due_at" > ${slaNow} AND i."sla_breached_at" IS NULL AND ${isOpen}
+            AND i."sla_started_at" + (i."sla_due_at" - i."sla_started_at") * ${SLA_WARNING_RATIO}::float8 <= ${slaNow}
+          )`);
+        } else {
+          conditions.push(Prisma.sql`(
+            i."sla_breached_at" IS NOT NULL
+            OR (i."sla_due_at" <= ${slaNow} AND ${isOpen})
+            OR i."sla_due_at" < COALESCE(i."completed_at", i."canceled_at")
+          )`);
+        }
+      }
       if (params.assignee) {
         if (params.assignee.type === "none") {
           conditions.push(Prisma.sql`i."assignee_account_id" IS NULL`);
@@ -2769,6 +2835,18 @@ export const prismaIssuesStore: IssuesStore = {
         now,
       );
       const id = uuidv7(now.getTime());
+      // SLA (etap 4e) startuje przy utworzeniu, jeśli priorytet ma regułę zespołu, a status nie jest zamknięty
+      const sla = await resolveIssueSla(tx, {
+        organizationId: actor.organizationId,
+        teamId: input.teamId,
+        current: NO_ISSUE_SLA,
+        category: state.category,
+        closedAt: timestamps.completedAt ?? timestamps.canceledAt,
+        startNow: true,
+        priorityChanged: false,
+        priority: input.priority,
+        now,
+      });
 
       await tx.issue.create({
         data: {
@@ -2780,6 +2858,7 @@ export const prismaIssuesStore: IssuesStore = {
           description: input.description,
           stateId: state.id,
           priority: input.priority,
+          ...(sla ?? {}),
           assigneeAccountId: input.assigneeAccountId,
           creatorAccountId: input.creatorAccountId,
           dueDate: input.dueDate ? parseDateOnly(input.dueDate) : null,

@@ -55,6 +55,7 @@ import * as search from "@/app/api/v1/search/route";
 import * as storage from "@/app/api/v1/storage/route";
 import * as teamById from "@/app/api/v1/teams/[teamId]/route";
 import * as teamArchiveSettings from "@/app/api/v1/teams/[teamId]/archive-settings/route";
+import * as teamSlaSettings from "@/app/api/v1/teams/[teamId]/sla-settings/route";
 import * as teamCycleSettings from "@/app/api/v1/teams/[teamId]/cycle-settings/route";
 import * as teamCycles from "@/app/api/v1/teams/[teamId]/cycles/route";
 import * as teamLabels from "@/app/api/v1/teams/[teamId]/labels/route";
@@ -204,6 +205,8 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "POST /api/v1/issues/{issueId}/unarchive": adapt(issueUnarchive.POST),
   "GET /api/v1/teams/{teamId}/archive-settings": adapt(teamArchiveSettings.GET),
   "PUT /api/v1/teams/{teamId}/archive-settings": adapt(teamArchiveSettings.PUT),
+  "GET /api/v1/teams/{teamId}/sla-settings": adapt(teamSlaSettings.GET),
+  "PUT /api/v1/teams/{teamId}/sla-settings": adapt(teamSlaSettings.PUT),
   "GET /api/v1/initiatives": adapt(initiatives.GET),
   "POST /api/v1/initiatives": adapt(initiatives.POST),
   "GET /api/v1/initiatives/{initiativeId}": adapt(initiativeById.GET),

@@ -48,6 +48,9 @@ export const DEFAULT_CYCLES_INTERVAL_MS = 600_000;
 /** Domyślny interwał zadania w tle archiwum zadań: 1 godzina. */
 export const DEFAULT_ARCHIVE_INTERVAL_MS = 3_600_000;
 
+/** Domyślny interwał zadania w tle SLA (etap 4e): 5 minut. */
+export const DEFAULT_SLA_INTERVAL_MS = 300_000;
+
 /** Domyślny maksymalny rozmiar pojedynczego załącznika: 25 MB. */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
 
@@ -116,6 +119,10 @@ export const config = {
   /** Interwał zadania w tle archiwum zadań w ms (domyślnie 3600000 = 1 h; 0 wyłącza). */
   get archiveIntervalMs() {
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_ARCHIVE_INTERVAL_MS, DEFAULT_ARCHIVE_INTERVAL_MS);
+  },
+  /** Interwał zadania w tle SLA w ms (domyślnie 300000 = 5 min; 0 wyłącza). */
+  get slaIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_SLA_INTERVAL_MS, DEFAULT_SLA_INTERVAL_MS);
   },
 
   // ── Magazyn plików zgodny z S3 (etap 2b, ADR-0103) ────────────────────────────────────────────────

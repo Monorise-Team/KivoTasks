@@ -6,7 +6,7 @@ import { Archive, Check, CheckCheck, ExternalLink, Inbox, MailOpen, RefreshCw } 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { UNKNOWN_PERSON_LABEL, formatInboxKindText } from "../activity-ui";
+import { SYSTEM_ACTOR_LABEL, UNKNOWN_PERSON_LABEL, formatInboxKindText } from "../activity-ui";
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatDateTime } from "../issue-ui";
 import { useKivoTasks } from "../KivoTasksContext";
@@ -279,7 +279,8 @@ export function InboxView() {
         <ul className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
           {items.map((item) => {
             const isUnread = item.readAt === null;
-            const actorLabel = item.actorName ?? UNKNOWN_PERSON_LABEL;
+            const actorLabel =
+              item.actorAccountId === null ? SYSTEM_ACTOR_LABEL : (item.actorName ?? UNKNOWN_PERSON_LABEL);
             const kindText = formatInboxKindText(item.kind, item.actorName);
             const busy = busyItemId === item.id;
             const issueHref = APP_PATHS.issueDetail(item.issue.identifier);
@@ -297,7 +298,7 @@ export function InboxView() {
                     {isUnread ? <span className="size-2 rounded-full bg-accent" aria-label="Nieprzeczytane" /> : null}
                   </div>
 
-                  <Avatar name={actorLabel} seed={item.actorAccountId} size="sm" />
+                  <Avatar name={actorLabel} seed={item.actorAccountId ?? SYSTEM_ACTOR_LABEL} size="sm" />
 
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex flex-wrap items-center gap-2">

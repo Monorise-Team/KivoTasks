@@ -48,6 +48,7 @@ import {
   IssueComment,
   IssueCommentList,
   IssueArchivedFilter,
+  IssueSlaFilter,
   IssueDetail,
   IssueList,
   IssuePriority,
@@ -81,6 +82,7 @@ import {
   StorageUsage,
   Team,
   TeamArchiveSettings,
+  TeamSlaSettings,
   TeamCandidatesList,
   TeamCycleSettings,
   TeamMembersList,
@@ -98,6 +100,7 @@ import {
   UpdateProjectUpdateInput,
   UpdateSavedViewInput,
   UpdateTeamArchiveSettingsInput,
+  UpdateTeamSlaSettingsInput,
   UpdateTeamCycleSettingsInput,
   UpdateTeamInput,
   UpdateTeamTriageSettingsInput,
@@ -917,10 +920,21 @@ export const ROUTES = {
         schema: IssueArchivedFilter,
       },
       {
+        name: "sla",
+        in: "query",
+        required: false,
+        description:
+          "Zadania według SLA (etap 4e): `active` (z SLA), `at_risk` (otwarte po 80% czasu, przed terminem) albo " +
+          "`breached` (przekroczone, otwarte albo zamknięte po terminie).",
+        schema: IssueSlaFilter,
+      },
+      {
         name: "sort",
         in: "query",
         required: false,
-        description: "Sortowanie wyników: `priority`, `updated` (domyślnie), `created`, `dueDate` albo `manual`.",
+        description:
+          "Sortowanie wyników: `priority`, `updated` (domyślnie), `created`, `dueDate`, `manual` albo `sla` " +
+          "(najbliższy termin SLA najpierw, zadania bez SLA na końcu).",
         schema: IssueSort,
       },
       {
@@ -2503,6 +2517,67 @@ export const ROUTES = {
     dataSchema: TeamArchiveSettings,
     responseSchemaName: "TeamArchiveSettingsResponse",
     responseDescription: "Zapisane ustawienia archiwum zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Terminy reakcji SLA (etap 4e) ─────────────────────────────────────────
+
+  getTeamSlaSettings: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/sla-settings`,
+    operationId: "getTeamSlaSettings",
+    tag: "Teams",
+    summary: "Reguły SLA zespołu",
+    description:
+      "Zwraca czas na zamknięcie zadania dla priorytetów zespołu (1 pilny ... 4 niski) w godzinach zegarowych (`HOURS`) " +
+      "albo dniach roboczych (`BUSINESS_DAYS`: poniedziałek-piątek bez dni wolnych firmy z Core). Pusta lista: zespół " +
+      "nie używa SLA.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    dataSchemaName: "TeamSlaSettings",
+    dataSchema: TeamSlaSettings,
+    responseSchemaName: "TeamSlaSettingsResponse",
+    responseDescription: "Reguły SLA zespołu od najwyższego priorytetu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateTeamSlaSettings: {
+    method: "PUT",
+    path: `${API_PREFIX}/teams/{teamId}/sla-settings`,
+    operationId: "updateTeamSlaSettings",
+    tag: "Teams",
+    summary: "Zmiana reguł SLA zespołu",
+    description:
+      "Zastępuje reguły SLA zespołu (`kivotasks.teams.manage`): najwyżej jedna na priorytet, 1-720 godzin albo 1-60 dni " +
+      "roboczych. Nowe reguły działają przy nowych startach SLA i zmianach priorytetu; istniejące terminy zostają. " +
+      "Zadanie w tle (`KIVOTASKS_SLA_INTERVAL_MS`) zapisuje ostrzeżenie po 80% czasu i przekroczenie.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    requestBodySchemaName: "UpdateTeamSlaSettingsInput",
+    requestBodySchema: UpdateTeamSlaSettingsInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Pełna lista reguł SLA zespołu.",
+    dataSchemaName: "TeamSlaSettings",
+    dataSchema: TeamSlaSettings,
+    responseSchemaName: "TeamSlaSettingsResponse",
+    responseDescription: "Zapisane reguły SLA zespołu.",
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],

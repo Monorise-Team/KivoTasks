@@ -297,7 +297,7 @@ describe("schematy etapu 1a: zespoły, statusy, etykiety i zadania", () => {
 });
 
 describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
-  it("definiuje stały zestaw 6 emoji reakcji, 22 typy zdarzeń historii i 5 rodzajów wpisów skrzynki", () => {
+  it("definiuje stały zestaw 6 emoji reakcji, 22 typy zdarzeń historii i 7 rodzajów wpisów skrzynki", () => {
     expect(COMMENT_REACTION_EMOJIS).toEqual(["👍", "❤️", "🎉", "😄", "👀", "🚀"]);
     expect(CommentReactionEmoji.parse("🚀")).toBe("🚀");
     expect(() => CommentReactionEmoji.parse("🔥")).toThrow();
@@ -314,7 +314,15 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
     expect(ISSUE_EVENT_TYPES).toContain("ATTACHMENT_REMOVED");
     expect(ISSUE_EVENT_TYPES).toContain("CYCLE_CHANGED");
 
-    expect(INBOX_ITEM_KINDS).toEqual(["ASSIGNED", "MENTIONED", "COMMENTED", "TRIAGE_ACCEPTED", "TRIAGE_DECLINED"]);
+    expect(INBOX_ITEM_KINDS).toEqual([
+      "ASSIGNED",
+      "MENTIONED",
+      "COMMENTED",
+      "TRIAGE_ACCEPTED",
+      "TRIAGE_DECLINED",
+      "SLA_WARNING",
+      "SLA_BREACHED",
+    ]);
   });
 
   it("waliduje kody błędów i schematy etapu 2b (załączniki i zużycie miejsca firmy)", () => {

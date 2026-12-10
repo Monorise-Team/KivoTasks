@@ -4,6 +4,9 @@ import { ISSUE_RELATION_LABELS, formatDueDate, formatPriorityLabel } from "./iss
 export const COMMENT_DELETED_LABEL = "Komentarz usunięty";
 export const UNKNOWN_PERSON_LABEL = "Nieznana osoba";
 
+/** Nadawca wpisów systemowych w skrzynce (SLA, etap 4e). */
+export const SYSTEM_ACTOR_LABEL = "KivoTasks";
+
 export const REACTION_EMOJI_LABELS: Record<CommentReactionEmoji, string> = {
   "👍": "Kciuk w górę",
   "❤️": "Serce",
@@ -264,5 +267,9 @@ export function formatInboxKindText(kind: InboxItemKind, actorName: string | nul
       return `${actor} przyjmuje Twoje zgłoszenie`;
     case "TRIAGE_DECLINED":
       return `${actor} odrzuca Twoje zgłoszenie`;
+    case "SLA_WARNING":
+      return "SLA: kończy się czas na zamknięcie zadania";
+    case "SLA_BREACHED":
+      return "SLA przekroczone: minął termin zamknięcia zadania";
   }
 }

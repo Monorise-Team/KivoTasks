@@ -320,11 +320,12 @@ export async function listInboxItems(
     cursor,
   });
 
-  const neededIds = new Set(page.items.map((item) => item.actorAccountId));
+  // Wpisy systemowe (SLA, etap 4e) nie mają osoby wykonującej, więc zostają bez imienia
+  const neededIds = new Set(page.items.flatMap((item) => (item.actorAccountId ? [item.actorAccountId] : [])));
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, neededIds);
   const items = page.items.map((item) => ({
     ...item,
-    actorName: names.get(item.actorAccountId.toLowerCase()) ?? UNKNOWN_PERSON_NAME,
+    actorName: item.actorAccountId ? (names.get(item.actorAccountId.toLowerCase()) ?? UNKNOWN_PERSON_NAME) : null,
   }));
 
   return { items, nextCursor: page.nextCursor };
@@ -352,6 +353,9 @@ export async function updateInboxItem(caller: Caller, itemId: string, rawInput: 
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono powiadomienia");
   }
 
+  if (!updated.actorAccountId) {
+    return { ...updated, actorName: null };
+  }
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, new Set([updated.actorAccountId]));
   return {
     ...updated,

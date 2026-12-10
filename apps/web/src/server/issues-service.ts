@@ -181,6 +181,7 @@ export async function listIssues(
     tsQuery,
     includeCompleted: parsed.includeCompleted ?? false,
     archived: parsed.archived,
+    ...(parsed.sla ? { sla: parsed.sla } : {}),
     sort: effectiveSort,
     limit: parsed.limit,
     cursor,

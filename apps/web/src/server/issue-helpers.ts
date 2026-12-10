@@ -175,6 +175,7 @@ const IssueCursorSchema = z.discriminatedUnion("s", [
   z.object({ s: z.literal("priority"), p: z.number().int().min(1).max(5), u: IsoDateTimeSchema, id: z.uuid() }),
   z.object({ s: z.literal("dueDate"), d: DateYmdSchema.nullable(), u: IsoDateTimeSchema, id: z.uuid() }),
   z.object({ s: z.literal("manual"), o: z.number().finite(), id: z.uuid() }),
+  z.object({ s: z.literal("sla"), t: IsoDateTimeSchema.nullable(), u: IsoDateTimeSchema, id: z.uuid() }),
   z.object({ s: z.literal("triage"), c: IsoDateTimeSchema, id: z.uuid() }),
 ]);
 
@@ -187,6 +188,7 @@ export function buildIssueCursorPayload(
     priority: number;
     dueDate: string | null;
     sortOrder: number;
+    sla: { readonly dueAt: string } | null;
     createdAt: string;
     updatedAt: string;
   },
@@ -202,6 +204,8 @@ export function buildIssueCursorPayload(
       return { s: "dueDate", d: item.dueDate, u: item.updatedAt, id: item.id };
     case "manual":
       return { s: "manual", o: item.sortOrder, id: item.id };
+    case "sla":
+      return { s: "sla", t: item.sla ? item.sla.dueAt : null, u: item.updatedAt, id: item.id };
     case "triage":
       return { s: "triage", c: item.createdAt, id: item.id };
   }

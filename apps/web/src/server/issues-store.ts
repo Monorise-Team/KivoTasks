@@ -9,6 +9,7 @@ import type {
   IntakeTeam,
   IssueActivityItem,
   IssueArchivedFilter,
+  IssueSlaFilter,
   IssueComment,
   IssueDetail,
   IssueListItem,
@@ -116,6 +117,9 @@ export interface ListIssuesStoreParams {
   tsQuery?: string | null;
   includeCompleted: boolean;
   archived?: IssueArchivedFilter;
+  /** Filtr SLA (etap 4e) liczony względem `now`. */
+  sla?: IssueSlaFilter;
+  now?: Date;
   sort: IssueListOrder;
   limit: number;
   cursor?: IssueCursorPayload;

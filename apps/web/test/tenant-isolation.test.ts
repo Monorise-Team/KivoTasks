@@ -14,6 +14,7 @@ import { prismaCyclesStore } from "@/server/cycles-store-prisma";
 import { prismaIssuesStore } from "@/server/issues-store-prisma";
 import { prismaProjectsStore } from "@/server/projects-store-prisma";
 import { prismaSavedViewsStore } from "@/server/saved-views-store-prisma";
+import { replaceTeamSlaRules } from "@/server/sla-store-prisma";
 
 afterAll(async () => {
   await getDb().$disconnect();
@@ -194,6 +195,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           layout: "BOARD",
           sort: "updated",
         });
+        await replaceTeamSlaRules(actor, team.id, [{ priority: 1, unit: "HOURS", amount: 8 }]);
       },
       readAsTenant: async (tenantId) => {
         const actor = actorFor(tenantId);
@@ -233,6 +235,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.projectUpdate.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.cycle.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.savedView.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.teamSlaRule.findMany({ select: { teamId: true, priority: true, organizationId: true } })),
         ]);
         return allRows;
       },

@@ -47,6 +47,7 @@ export const ISSUE_SORT_LABELS: Record<IssueSort, string> = {
   priority: "Priorytet",
   dueDate: "Termin",
   manual: "Kolejność ręczna",
+  sla: "Termin SLA",
 };
 
 export const ISSUE_GROUP_BY_LABELS: Record<IssueGroupBy, string> = {

@@ -2079,10 +2079,24 @@
             }
           },
           {
+            "name": "sla",
+            "in": "query",
+            "required": false,
+            "description": "Zadania według SLA (etap 4e): `active` (z SLA), `at_risk` (otwarte po 80% czasu, przed terminem) albo `breached` (przekroczone, otwarte albo zamknięte po terminie).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "at_risk",
+                "breached"
+              ]
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "Sortowanie wyników: `priority`, `updated` (domyślnie), `created`, `dueDate` albo `manual`.",
+            "description": "Sortowanie wyników: `priority`, `updated` (domyślnie), `created`, `dueDate`, `manual` albo `sla` (najbliższy termin SLA najpierw, zadania bez SLA na końcu).",
             "schema": {
               "$ref": "#/components/schemas/IssueSort"
             }
@@ -8337,6 +8351,221 @@
         }
       }
     },
+    "/api/v1/teams/{teamId}/sla-settings": {
+      "get": {
+        "tags": [
+          "Teams"
+        ],
+        "operationId": "getTeamSlaSettings",
+        "summary": "Reguły SLA zespołu",
+        "description": "Zwraca czas na zamknięcie zadania dla priorytetów zespołu (1 pilny ... 4 niski) w godzinach zegarowych (`HOURS`) albo dniach roboczych (`BUSINESS_DAYS`: poniedziałek-piątek bez dni wolnych firmy z Core). Pusta lista: zespół nie używa SLA.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reguły SLA zespołu od najwyższego priorytetu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamSlaSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Teams"
+        ],
+        "operationId": "updateTeamSlaSettings",
+        "summary": "Zmiana reguł SLA zespołu",
+        "description": "Zastępuje reguły SLA zespołu (`kivotasks.teams.manage`): najwyżej jedna na priorytet, 1-720 godzin albo 1-60 dni roboczych. Nowe reguły działają przy nowych startach SLA i zmianach priorytetu; istniejące terminy zostają. Zadanie w tle (`KIVOTASKS_SLA_INTERVAL_MS`) zapisuje ostrzeżenie po 80% czasu i przekroczenie.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Pełna lista reguł SLA zespołu.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamSlaSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zapisane reguły SLA zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamSlaSettingsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teams/{teamId}/states": {
       "get": {
         "tags": [
@@ -11399,7 +11628,10 @@
             "$ref": "#/components/schemas/InboxIssueSummary"
           },
           "actorAccountId": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "actorName": {
             "type": [
@@ -11458,7 +11690,9 @@
           "MENTIONED",
           "COMMENTED",
           "TRIAGE_ACCEPTED",
-          "TRIAGE_DECLINED"
+          "TRIAGE_DECLINED",
+          "SLA_WARNING",
+          "SLA_BREACHED"
         ]
       },
       "InboxItemList": {
@@ -12490,6 +12724,45 @@
               "null"
             ]
           },
+          "sla": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "startedAt": {
+                    "type": "string"
+                  },
+                  "dueAt": {
+                    "type": "string"
+                  },
+                  "breachedAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ON_TRACK",
+                      "AT_RISK",
+                      "BREACHED",
+                      "MET"
+                    ]
+                  }
+                },
+                "required": [
+                  "startedAt",
+                  "dueAt",
+                  "breachedAt",
+                  "status"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -12559,6 +12832,7 @@
           "completedAt",
           "canceledAt",
           "archivedAt",
+          "sla",
           "createdAt",
           "updatedAt",
           "description",
@@ -12850,6 +13124,45 @@
               "null"
             ]
           },
+          "sla": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "startedAt": {
+                    "type": "string"
+                  },
+                  "dueAt": {
+                    "type": "string"
+                  },
+                  "breachedAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ON_TRACK",
+                      "AT_RISK",
+                      "BREACHED",
+                      "MET"
+                    ]
+                  }
+                },
+                "required": [
+                  "startedAt",
+                  "dueAt",
+                  "breachedAt",
+                  "status"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -12882,6 +13195,7 @@
           "completedAt",
           "canceledAt",
           "archivedAt",
+          "sla",
           "createdAt",
           "updatedAt"
         ]
@@ -13057,7 +13371,8 @@
           "updated",
           "created",
           "dueDate",
-          "manual"
+          "manual",
+          "sla"
         ]
       },
       "IssueStateSummary": {
@@ -14359,6 +14674,14 @@
           "includeCompleted": {
             "type": "boolean"
           },
+          "sla": {
+            "type": "string",
+            "enum": [
+              "active",
+              "at_risk",
+              "breached"
+            ]
+          },
           "groupBy": {
             "type": "string",
             "enum": [
@@ -14836,6 +15159,67 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/Team"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
+      "TeamSlaSettings": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "priority": {
+                  "type": "number",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "HOURS",
+                    "BUSINESS_DAYS"
+                  ]
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "priority",
+                "unit",
+                "amount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "rules"
+        ]
+      },
+      "TeamSlaSettingsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TeamSlaSettings"
           },
           "meta": {
             "$ref": "#/components/schemas/ApiMeta"
@@ -15495,6 +15879,49 @@
         },
         "required": [
           "key"
+        ]
+      },
+      "UpdateTeamSlaSettingsInput": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "priority": {
+                  "type": "number",
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4
+                  ]
+                },
+                "unit": {
+                  "type": "string",
+                  "enum": [
+                    "HOURS",
+                    "BUSINESS_DAYS"
+                  ]
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "priority",
+                "unit",
+                "amount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "rules"
         ]
       },
       "UpdateTeamTriageSettingsInput": {

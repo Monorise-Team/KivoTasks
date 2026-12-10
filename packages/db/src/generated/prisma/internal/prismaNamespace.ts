@@ -425,6 +425,7 @@ export const ModelName = {
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
   IssueTemplateLabel: 'IssueTemplateLabel',
+  TeamSlaRule: 'TeamSlaRule',
   Initiative: 'Initiative',
   InitiativeProject: 'InitiativeProject'
 } as const
@@ -442,7 +443,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "initiative" | "initiativeProject"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2518,6 +2519,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    TeamSlaRule: {
+      payload: Prisma.$TeamSlaRulePayload<ExtArgs>
+      fields: Prisma.TeamSlaRuleFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TeamSlaRuleFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TeamSlaRuleFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>
+        }
+        findFirst: {
+          args: Prisma.TeamSlaRuleFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TeamSlaRuleFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>
+        }
+        findMany: {
+          args: Prisma.TeamSlaRuleFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>[]
+        }
+        create: {
+          args: Prisma.TeamSlaRuleCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>
+        }
+        createMany: {
+          args: Prisma.TeamSlaRuleCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TeamSlaRuleCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>[]
+        }
+        delete: {
+          args: Prisma.TeamSlaRuleDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>
+        }
+        update: {
+          args: Prisma.TeamSlaRuleUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>
+        }
+        deleteMany: {
+          args: Prisma.TeamSlaRuleDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TeamSlaRuleUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TeamSlaRuleUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>[]
+        }
+        upsert: {
+          args: Prisma.TeamSlaRuleUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlaRulePayload>
+        }
+        aggregate: {
+          args: Prisma.TeamSlaRuleAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTeamSlaRule>
+        }
+        groupBy: {
+          args: Prisma.TeamSlaRuleGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TeamSlaRuleGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TeamSlaRuleCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TeamSlaRuleCountAggregateOutputType> | number
+        }
+      }
+    }
     Initiative: {
       payload: Prisma.$InitiativePayload<ExtArgs>
       fields: Prisma.InitiativeFieldRefs
@@ -2813,7 +2888,11 @@ export const IssueScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   deletedAt: 'deletedAt',
-  archivedAt: 'archivedAt'
+  archivedAt: 'archivedAt',
+  slaStartedAt: 'slaStartedAt',
+  slaDueAt: 'slaDueAt',
+  slaWarnedAt: 'slaWarnedAt',
+  slaBreachedAt: 'slaBreachedAt'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -3113,6 +3192,19 @@ export const IssueTemplateLabelScalarFieldEnum = {
 export type IssueTemplateLabelScalarFieldEnum = (typeof IssueTemplateLabelScalarFieldEnum)[keyof typeof IssueTemplateLabelScalarFieldEnum]
 
 
+export const TeamSlaRuleScalarFieldEnum = {
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  priority: 'priority',
+  unit: 'unit',
+  amount: 'amount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TeamSlaRuleScalarFieldEnum = (typeof TeamSlaRuleScalarFieldEnum)[keyof typeof TeamSlaRuleScalarFieldEnum]
+
+
 export const InitiativeScalarFieldEnum = {
   id: 'id',
   organizationId: 'organizationId',
@@ -3372,6 +3464,20 @@ export type ListEnumSavedViewLayoutFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'SlaDurationUnit'
+ */
+export type EnumSlaDurationUnitFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlaDurationUnit'>
+    
+
+
+/**
+ * Reference to a field of type 'SlaDurationUnit[]'
+ */
+export type ListEnumSlaDurationUnitFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlaDurationUnit[]'>
+    
+
+
+/**
  * Reference to a field of type 'InitiativeStatus'
  */
 export type EnumInitiativeStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InitiativeStatus'>
@@ -3563,6 +3669,7 @@ export type GlobalOmitConfig = {
   savedView?: Prisma.SavedViewOmit
   issueTemplate?: Prisma.IssueTemplateOmit
   issueTemplateLabel?: Prisma.IssueTemplateLabelOmit
+  teamSlaRule?: Prisma.TeamSlaRuleOmit
   initiative?: Prisma.InitiativeOmit
   initiativeProject?: Prisma.InitiativeProjectOmit
 }
