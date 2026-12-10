@@ -2,7 +2,7 @@
 
 import type { InboxFilter, InboxItem } from "@kivotasks/client";
 import { Avatar, Badge, Banner, Button, Card, EmptyState, Skeleton, cn, useToast } from "@monorise-team/ui";
-import { Archive, Check, CheckCheck, ExternalLink, Inbox, MailOpen, RefreshCw } from "lucide-react";
+import { Archive, Check, CheckCheck, ExternalLink, Inbox, MailOpen, RefreshCw, Timer, TimerOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -322,7 +322,23 @@ export function InboxView() {
                       </Link>
                     </div>
 
-                    <p className="text-xs text-text-secondary">{kindText}</p>
+                    {item.kind === "SLA_WARNING" || item.kind === "SLA_BREACHED" ? (
+                      <p
+                        className={cn(
+                          "inline-flex items-center gap-1 text-xs font-medium",
+                          item.kind === "SLA_BREACHED" ? "text-danger" : "text-warning",
+                        )}
+                      >
+                        {item.kind === "SLA_BREACHED" ? (
+                          <TimerOff className="size-3.5 shrink-0" aria-hidden />
+                        ) : (
+                          <Timer className="size-3.5 shrink-0" aria-hidden />
+                        )}
+                        {kindText}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-text-secondary">{kindText}</p>
+                    )}
 
                     {item.commentExcerpt ? (
                       <p className="line-clamp-2 text-xs text-text-tertiary">„{item.commentExcerpt}”</p>

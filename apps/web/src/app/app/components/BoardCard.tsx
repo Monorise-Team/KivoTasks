@@ -7,7 +7,7 @@ import Link from "next/link";
 import type { DragEvent, ReactNode } from "react";
 import { APP_PATHS } from "../app-views";
 import { findCompanyDayOff, isIssueOverdue } from "../issue-ui";
-import { DueDateChip, LabelPill, PriorityIcon, ProjectBadge, StateIcon } from "./IssueBadges";
+import { DueDateChip, LabelPill, PriorityIcon, ProjectBadge, SlaChip, StateIcon } from "./IssueBadges";
 
 export interface BoardCardProps {
   readonly issue: IssueListItem;
@@ -99,10 +99,21 @@ export function BoardCard({
           </div>
         ) : null}
 
-        {issue.dueDate || assigneeName ? (
+        {issue.dueDate || issue.sla || assigneeName ? (
           <div className="flex items-center justify-between gap-2 pt-0.5">
-            {issue.dueDate ? (
-              <DueDateChip dueDate={issue.dueDate} overdue={overdue} dayOff={dayOff} todayYmd={todayYmd} size="sm" />
+            {issue.dueDate || issue.sla ? (
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                {issue.dueDate ? (
+                  <DueDateChip
+                    dueDate={issue.dueDate}
+                    overdue={overdue}
+                    dayOff={dayOff}
+                    todayYmd={todayYmd}
+                    size="sm"
+                  />
+                ) : null}
+                <SlaChip issue={issue} size="sm" />
+              </span>
             ) : (
               <span />
             )}

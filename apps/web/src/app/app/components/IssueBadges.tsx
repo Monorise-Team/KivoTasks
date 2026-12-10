@@ -6,6 +6,7 @@ import {
   type CompanyDayOff,
   type InitiativeStatus,
   type IssueLabelSummary,
+  type IssueListItem,
   type IssueProjectSummary,
   type MemberAbsence,
   type ProjectHealth,
@@ -35,6 +36,8 @@ import {
   SignalHigh,
   SignalLow,
   SignalMedium,
+  Timer,
+  TimerOff,
   Users,
   XCircle,
 } from "lucide-react";
@@ -50,6 +53,7 @@ import {
   isMemberAbsenceCurrent,
 } from "../issue-ui";
 import { INITIATIVE_STATUS_TONES, formatInitiativeStatusLabel } from "../initiative-ui";
+import { describeIssueSla } from "../sla-ui";
 import {
   PROJECT_HEALTH_TONES,
   PROJECT_STATUS_TONES,
@@ -348,6 +352,41 @@ export function DueDateChip({
           aria-hidden
         />
       ) : null}
+    </span>
+  );
+}
+
+const SLA_CHIP_CLASSES = {
+  ON_TRACK: "text-text-tertiary",
+  AT_RISK: "font-medium text-warning",
+  BREACHED: "font-medium text-danger",
+  MET: "text-success",
+} as const;
+
+/** Czas do terminu SLA zadania (etap 4e); kolor według stanu: zagrożone, przekroczone, dotrzymane. */
+export function SlaChip({
+  issue,
+  now,
+  size = "md",
+  className,
+}: {
+  issue: Pick<IssueListItem, "sla" | "completedAt" | "canceledAt">;
+  now?: Date;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const view = describeIssueSla(issue, now);
+  if (!view) return null;
+  const iconClass = size === "sm" ? "size-3 shrink-0" : "size-3.5 shrink-0";
+  const Icon = view.status === "BREACHED" ? TimerOff : Timer;
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1 text-xs tabular-nums", SLA_CHIP_CLASSES[view.status], className)}
+      title={view.title}
+      aria-label={view.title}
+    >
+      <Icon className={iconClass} aria-hidden />
+      <span>{view.label}</span>
     </span>
   );
 }

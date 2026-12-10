@@ -29,6 +29,7 @@ import {
   type IssueListFilters,
 } from "../issue-ui";
 import { useKivoTasks } from "../KivoTasksContext";
+import { ISSUE_SLA_FILTERS, ISSUE_SLA_FILTER_LABELS, parseIssueSlaFilter } from "../sla-ui";
 
 export interface TeamFilterMetadata {
   readonly states: readonly WorkflowState[];
@@ -365,6 +366,23 @@ export function IssueFilterBar({
               {PRIORITY_FILTER_OPTIONS.map((value) => (
                 <option key={value} value={String(value)}>
                   {formatPriorityLabel(value)}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
+
+        {isRequests ? null : (
+          <div className="w-44">
+            <Select
+              aria-label="Filtr SLA"
+              value={filters.sla}
+              onChange={(event) => onUpdateFilters({ sla: parseIssueSlaFilter(event.target.value) ?? "" })}
+            >
+              <option value="">Każde SLA</option>
+              {ISSUE_SLA_FILTERS.map((value) => (
+                <option key={value} value={value}>
+                  {ISSUE_SLA_FILTER_LABELS[value]}
                 </option>
               ))}
             </Select>

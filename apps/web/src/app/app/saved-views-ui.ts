@@ -19,6 +19,7 @@ export const ISSUE_FILTER_QUERY_KEYS = [
   "projectId",
   "cycleId",
   "priority",
+  "sla",
   "q",
   "includeCompleted",
   "sort",
@@ -42,6 +43,7 @@ export function savedViewToIssueFilters(view: Pick<SavedView, "filters" | "sort"
     projectId: filters.projectId ?? "",
     cycleId: filters.cycleId ?? "",
     priority: filters.priority !== undefined ? String(filters.priority) : "",
+    sla: filters.sla ?? "",
     q: filters.q ?? "",
     includeCompleted: Boolean(filters.includeCompleted),
     includeArchived: false,
@@ -90,6 +92,9 @@ export function issueFiltersToSavedViewFilters(
     if (Number.isInteger(priorityNum) && priorityNum >= 0 && priorityNum <= 4) {
       saved.priority = priorityNum;
     }
+  }
+  if (filters.sla) {
+    saved.sla = filters.sla;
   }
   const trimmedQ = filters.q.trim().slice(0, 200);
   if (trimmedQ) {
