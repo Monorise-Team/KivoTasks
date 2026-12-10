@@ -52,6 +52,9 @@ import * as projectUpdates from "@/app/api/v1/projects/[projectId]/updates/route
 import * as projectUpdateById from "@/app/api/v1/projects/[projectId]/updates/[updateId]/route";
 import * as projects from "@/app/api/v1/projects/route";
 import * as search from "@/app/api/v1/search/route";
+import * as insights from "@/app/api/v1/insights/route";
+import * as cycleProgress from "@/app/api/v1/cycles/[cycleId]/progress/route";
+import * as projectProgress from "@/app/api/v1/projects/[projectId]/progress/route";
 import * as storage from "@/app/api/v1/storage/route";
 import * as teamById from "@/app/api/v1/teams/[teamId]/route";
 import * as teamArchiveSettings from "@/app/api/v1/teams/[teamId]/archive-settings/route";
@@ -213,6 +216,9 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "PATCH /api/v1/initiatives/{initiativeId}": adapt(initiativeById.PATCH),
   "POST /api/v1/initiatives/{initiativeId}/projects": adapt(initiativeProjects.POST),
   "DELETE /api/v1/initiatives/{initiativeId}/projects/{projectId}": adapt(initiativeProjectById.DELETE),
+  "GET /api/v1/insights": adapt(insights.GET),
+  "GET /api/v1/cycles/{cycleId}/progress": adapt(cycleProgress.GET),
+  "GET /api/v1/projects/{projectId}/progress": adapt(projectProgress.GET),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
