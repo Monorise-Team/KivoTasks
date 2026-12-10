@@ -3,6 +3,7 @@ import {
   ISSUE_GROUP_BY_OPTIONS,
   ISSUE_PRIORITIES,
   ISSUE_PRIORITY_LABELS,
+  ISSUE_SLA_FILTERS,
   ISSUE_SORT_OPTIONS,
   WORKFLOW_STATE_CATEGORIES,
   type ColorToken,
@@ -16,6 +17,7 @@ import {
   type IssuePriorityValue,
   type IssueProjectSummary,
   type IssueRelationViewType,
+  type IssueSlaFilter,
   type IssueSort,
   type MemberAbsence,
   type TeamMember,
@@ -337,6 +339,8 @@ export interface IssueListFilters {
   readonly projectId: string;
   readonly cycleId: string;
   readonly priority: string;
+  /** Filtr SLA (etap 4e); pusty = bez filtra. */
+  readonly sla: IssueSlaFilter | "";
   readonly q: string;
   readonly includeCompleted: boolean;
   readonly includeArchived: boolean;
@@ -353,6 +357,7 @@ export const DEFAULT_ISSUE_LIST_FILTERS: IssueListFilters = {
   projectId: "",
   cycleId: "",
   priority: "",
+  sla: "",
   q: "",
   includeCompleted: false,
   includeArchived: false,
@@ -375,6 +380,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
   const rawProjectId = searchParams.get("projectId");
   const rawCycleId = searchParams.get("cycleId");
   const rawPriority = searchParams.get("priority");
+  const rawSla = searchParams.get("sla");
   const rawQ = searchParams.get("q") ?? "";
   const rawIncludeCompleted = searchParams.get("includeCompleted");
   const rawArchived = searchParams.get("archived");
@@ -409,6 +415,7 @@ export function parseIssueListFilters(searchParams: URLSearchParams | Readonly<U
     projectId,
     cycleId,
     priority,
+    sla: ISSUE_SLA_FILTERS.find((value) => value === rawSla) ?? "",
     q: rawQ.slice(0, 200),
     includeCompleted: rawIncludeCompleted === "true" || rawIncludeCompleted === "1",
     includeArchived: rawArchived === "include",
@@ -427,6 +434,7 @@ export function serializeIssueListFilters(filters: IssueListFilters): string {
   if (filters.projectId) params.set("projectId", filters.projectId);
   if (filters.cycleId) params.set("cycleId", filters.cycleId);
   if (filters.priority !== "") params.set("priority", filters.priority);
+  if (filters.sla) params.set("sla", filters.sla);
   if (filters.q.trim()) params.set("q", filters.q.trim());
   if (filters.includeCompleted) params.set("includeCompleted", "true");
   if (filters.includeArchived) params.set("archived", "include");
@@ -445,6 +453,7 @@ export function hasActiveIssueFilters(filters: IssueListFilters): boolean {
     filters.projectId ||
     filters.cycleId ||
     filters.priority !== "" ||
+    filters.sla ||
     filters.q.trim() ||
     filters.includeCompleted ||
     filters.includeArchived,
@@ -487,6 +496,7 @@ export function toApiIssueListQuery(
   if (effectiveCycleId) query.cycleId = effectiveCycleId;
 
   if (filters.priority !== "") query.priority = Number(filters.priority);
+  if (filters.sla) query.sla = filters.sla;
   if (filters.q.trim()) query.q = filters.q.trim();
   if (filters.includeCompleted) query.includeCompleted = true;
   if (filters.includeArchived) query.archived = "include";

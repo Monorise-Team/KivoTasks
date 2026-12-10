@@ -6,7 +6,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { APP_PATHS } from "../app-views";
 import { findCompanyDayOff, isIssueOverdue } from "../issue-ui";
-import { DueDateChip, IssueArchivedBadge, LabelPill, PriorityIcon, ProjectBadge, StateIcon } from "./IssueBadges";
+import {
+  DueDateChip,
+  IssueArchivedBadge,
+  LabelPill,
+  PriorityIcon,
+  ProjectBadge,
+  SlaChip,
+  StateIcon,
+} from "./IssueBadges";
 
 export interface IssueRowProps {
   readonly issue: IssueListItem;
@@ -102,6 +110,7 @@ export function IssueRow({
       ) : null}
 
       <div className="ml-auto flex shrink-0 items-center gap-3">
+        <SlaChip issue={issue} />
         {!hideDueDate && issue.dueDate ? (
           <DueDateChip dueDate={issue.dueDate} overdue={overdue} dayOff={dayOff} todayYmd={todayYmd} size="md" />
         ) : null}

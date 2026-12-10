@@ -35,6 +35,7 @@ import {
   Plus,
   RefreshCcw,
   Tag,
+  Timer,
   Trash2,
   Users,
 } from "lucide-react";
@@ -47,10 +48,11 @@ import { useKivoTasks } from "../KivoTasksContext";
 import { ColorPicker, LabelPill, StateIcon, TeamHeader } from "./IssueBadges";
 import { TeamArchiveSettingsSection } from "./TeamArchiveSettingsSection";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
+import { TeamSlaSettingsSection } from "./TeamSlaSettingsSection";
 import { TeamTemplatesSettingsSection } from "./TeamTemplatesSettingsSection";
 import { TeamTriageSettingsSection } from "./TeamTriageSettingsSection";
 
-type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "archive";
+type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "sla" | "archive";
 
 const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "general",
@@ -59,6 +61,7 @@ const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "templates",
   "cycles",
   "triage",
+  "sla",
   "archive",
 ];
 
@@ -202,6 +205,10 @@ function TeamSettingsBody({
         {activeTab === "templates" ? (
           <Card surface="middle" className="p-6">
             <TeamTemplatesSettingsSection team={team} states={states} labels={labels} canManage={false} />
+          </Card>
+        ) : activeTab === "sla" ? (
+          <Card surface="middle" className="p-6">
+            <TeamSlaSettingsSection team={team} canManage={false} />
           </Card>
         ) : activeTab === "archive" ? (
           <Card surface="middle" className="p-6">
@@ -467,6 +474,7 @@ function TeamSettingsBody({
     { id: "templates", label: "Szablony", icon: <FileText aria-hidden /> },
     { id: "cycles", label: "Cykle", icon: <RefreshCcw aria-hidden /> },
     { id: "triage", label: "Triage", icon: <Funnel aria-hidden /> },
+    { id: "sla", label: "SLA", icon: <Timer aria-hidden /> },
     { id: "archive", label: "Archiwum", icon: <Archive aria-hidden /> },
   ];
 
@@ -845,6 +853,8 @@ function TeamSettingsBody({
           <TeamCycleSettingsSection team={team} />
         ) : activeTab === "triage" ? (
           <TeamTriageSettingsSection team={team} />
+        ) : activeTab === "sla" ? (
+          <TeamSlaSettingsSection team={team} canManage={canManage} />
         ) : (
           <TeamArchiveSettingsSection team={team} canManage={canManage} />
         )}

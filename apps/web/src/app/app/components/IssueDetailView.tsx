@@ -88,6 +88,7 @@ import {
   resolveProjectSelectionChange,
   sortProjectMilestones,
 } from "../project-ui";
+import { SLA_STATUS_LABELS, SLA_STATUS_TONES, describeIssueSla, formatSlaDueAt } from "../sla-ui";
 import { isRequesterView } from "../triage-ui";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
@@ -99,6 +100,7 @@ import {
   MemberAbsenceBadge,
   PriorityIcon,
   ProjectBadge,
+  SlaChip,
   StateIcon,
 } from "./IssueBadges";
 import { MarkdownContent } from "./MarkdownContent";
@@ -527,6 +529,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   const descriptionDirty = descriptionDraft !== (issue.description ?? "");
   const overdue = isIssueOverdue(issue, todayYmd);
   const dueDateDayOff = findCompanyDayOff(issue.dueDate, companyDaysOffByDate);
+  const slaView = describeIssueSla(issue);
 
   const handleSaveTitle = async () => {
     const trimmed = titleDraft.trim();
@@ -1735,6 +1738,22 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 ) : null}
                 {overdue ? <p className="text-xs text-danger">Termin realizacji już minął.</p> : null}
               </div>
+
+              {/* SLA (etap 4e): liczone przez zespół z reguły priorytetu, tylko do odczytu */}
+              {issue.sla && slaView ? (
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm text-text-secondary">Termin SLA</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={SLA_STATUS_TONES[slaView.status]} className="shrink-0">
+                      {SLA_STATUS_LABELS[slaView.status]}
+                    </Badge>
+                    <SlaChip issue={issue} />
+                  </div>
+                  <p className="text-xs text-text-tertiary">
+                    Do {formatSlaDueAt(issue.sla.dueAt)}, według priorytetu i reguł zespołu.
+                  </p>
+                </div>
+              ) : null}
 
               {/* Szacunek */}
               <div className="flex flex-col gap-1.5">
