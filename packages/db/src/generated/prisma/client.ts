@@ -196,6 +196,12 @@ export type IssueTemplate = Prisma.IssueTemplateModel
  */
 export type IssueTemplateLabel = Prisma.IssueTemplateLabelModel
 /**
+ * Model TeamSlaRule
+ * Termin reakcji (SLA) zespołu dla jednego priorytetu (etap 4e, plan `Plans/kivotasks-stage-4/plan.md`), np. w zespole MAG
+ * „Pilny: 1 dzień roboczy”. Ustawia `teams.manage`; zmiana działa przy nowych startach SLA i zmianach priorytetu.
+ */
+export type TeamSlaRule = Prisma.TeamSlaRuleModel
+/**
  * Model Initiative
  * Inicjatywa (etap 4c, plan `Plans/kivotasks-stage-4/plan.md`): łączy projekty firmy wokół jednego celu, np. „Otwarcie
  * oddziału w Gdańsku”. Zakłada i zmienia ją `projects.manage` w zakresie całej firmy; inne osoby widzą w niej tylko

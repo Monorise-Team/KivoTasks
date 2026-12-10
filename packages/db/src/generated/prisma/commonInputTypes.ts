@@ -504,6 +504,23 @@ export type EnumSavedViewLayoutWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
 }
 
+export type EnumSlaDurationUnitFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlaDurationUnit | Prisma.EnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  in?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlaDurationUnitFilter<$PrismaModel> | $Enums.SlaDurationUnit
+}
+
+export type EnumSlaDurationUnitWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlaDurationUnit | Prisma.EnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  in?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlaDurationUnitWithAggregatesFilter<$PrismaModel> | $Enums.SlaDurationUnit
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlaDurationUnitFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlaDurationUnitFilter<$PrismaModel>
+}
+
 export type EnumInitiativeStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.InitiativeStatus | Prisma.EnumInitiativeStatusFieldRefInput<$PrismaModel>
   in?: $Enums.InitiativeStatus[] | Prisma.ListEnumInitiativeStatusFieldRefInput<$PrismaModel>
@@ -953,6 +970,23 @@ export type NestedEnumSavedViewLayoutWithAggregatesFilter<$PrismaModel = never> 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
+}
+
+export type NestedEnumSlaDurationUnitFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlaDurationUnit | Prisma.EnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  in?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlaDurationUnitFilter<$PrismaModel> | $Enums.SlaDurationUnit
+}
+
+export type NestedEnumSlaDurationUnitWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlaDurationUnit | Prisma.EnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  in?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlaDurationUnitWithAggregatesFilter<$PrismaModel> | $Enums.SlaDurationUnit
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlaDurationUnitFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlaDurationUnitFilter<$PrismaModel>
 }
 
 export type NestedEnumInitiativeStatusFilter<$PrismaModel = never> = {

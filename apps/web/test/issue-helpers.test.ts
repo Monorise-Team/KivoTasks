@@ -114,11 +114,12 @@ describe("pomocniki domeny zadań (issue-helpers)", () => {
       priority: 0,
       dueDate: "2026-12-01",
       sortOrder: 1500.5,
+      sla: { dueAt: "2026-11-27T10:00:00.000Z" },
       createdAt: "2026-11-26T10:00:00.000Z",
       updatedAt: "2026-11-26T11:00:00.000Z",
     };
 
-    for (const sort of ["updated", "created", "priority", "dueDate", "manual", "triage"] as const) {
+    for (const sort of ["updated", "created", "priority", "dueDate", "manual", "sla", "triage"] as const) {
       const payload = buildIssueCursorPayload(sort, sample);
       const encoded = encodeIssueCursor(payload);
       expect(decodeIssueCursor(encoded, sort)).toEqual(payload);

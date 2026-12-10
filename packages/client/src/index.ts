@@ -89,7 +89,9 @@ import {
   type SavedViewListQuery,
   type SavedViewsList,
   type TeamArchiveSettings,
+  type TeamSlaSettings,
   type UpdateTeamArchiveSettingsInput,
+  type UpdateTeamSlaSettingsInput,
   type UpdateSavedViewInput,
   type CreateIssueTemplateInput,
   type IssueTemplate,
@@ -148,6 +150,7 @@ function buildIssueListQuery(query?: IssueListQuery): string {
   if (query.q !== undefined) params.set("q", query.q);
   if (query.includeCompleted !== undefined) params.set("includeCompleted", String(query.includeCompleted));
   if (query.archived !== undefined) params.set("archived", query.archived);
+  if (query.sla !== undefined) params.set("sla", query.sla);
   if (query.sort !== undefined) params.set("sort", query.sort);
   if (query.limit !== undefined) params.set("limit", String(query.limit));
   if (query.cursor !== undefined) params.set("cursor", query.cursor);
@@ -311,6 +314,11 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<TeamArchiveSettings>("GET", `/teams/${encodeSegment(teamId)}/archive-settings`),
       updateArchiveSettings: (teamId: string, input: UpdateTeamArchiveSettingsInput) =>
         request<TeamArchiveSettings>("PUT", `/teams/${encodeSegment(teamId)}/archive-settings`, input),
+      /** Reguły SLA zespołu (etap 4e). */
+      getSlaSettings: (teamId: string) =>
+        request<TeamSlaSettings>("GET", `/teams/${encodeSegment(teamId)}/sla-settings`),
+      updateSlaSettings: (teamId: string, input: UpdateTeamSlaSettingsInput) =>
+        request<TeamSlaSettings>("PUT", `/teams/${encodeSegment(teamId)}/sla-settings`, input),
     },
     states: {
       list: (teamId: string) => request<WorkflowStatesList>("GET", `/teams/${encodeSegment(teamId)}/states`),
@@ -668,6 +676,7 @@ export {
   type TeamCandidate,
   type TeamCandidatesList,
   type TeamArchiveSettings,
+  type TeamSlaSettings,
   type TeamCycleSettings,
   type TeamTriageSettings,
   type TeamMember,
@@ -684,6 +693,7 @@ export {
   type UpdateProjectMilestoneInput,
   type UpdateProjectUpdateInput,
   type UpdateTeamArchiveSettingsInput,
+  type UpdateTeamSlaSettingsInput,
   type UpdateTeamCycleSettingsInput,
   type UpdateTeamInput,
   type UpdateTeamTriageSettingsInput,

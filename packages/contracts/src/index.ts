@@ -3,6 +3,7 @@
  * i przeglądarki. Format odpowiedzi jak w standardzie API Monorise: `{ data, meta, error }`.
  */
 import { z } from "zod";
+import { IssueSla, IssueSlaFilter } from "./sla.js";
 
 export const API_PREFIX = "/api/v1";
 
@@ -247,7 +248,8 @@ export const ISSUE_RELATION_DIRECTIONS = ["OUTGOING", "INCOMING"] as const;
 export const IssueRelationDirection = z.enum(ISSUE_RELATION_DIRECTIONS);
 export type IssueRelationDirection = z.infer<typeof IssueRelationDirection>;
 
-export const ISSUE_SORT_OPTIONS = ["priority", "updated", "created", "dueDate", "manual"] as const;
+/** `sla`: najbliższy termin SLA najpierw, zadania bez SLA na końcu (etap 4e). */
+export const ISSUE_SORT_OPTIONS = ["priority", "updated", "created", "dueDate", "manual", "sla"] as const;
 export const IssueSort = z.enum(ISSUE_SORT_OPTIONS);
 export type IssueSort = z.infer<typeof IssueSort>;
 
@@ -487,6 +489,8 @@ export const IssueListItem = z.object({
   canceledAt: z.string().nullable(),
   /** Zadanie w archiwum (etap 4b-1): tylko do odczytu, dopóki ktoś go nie przywróci; `null` poza archiwum. */
   archivedAt: z.string().nullable(),
+  /** Termin reakcji (etap 4e); `null`, gdy zadanie nie ma SLA. */
+  sla: IssueSla.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -634,6 +638,8 @@ export const IssueListQuery = z.object({
   q: z.string().trim().max(200).optional(),
   includeCompleted: BooleanQueryParam.optional(),
   archived: IssueArchivedFilter.optional(),
+  /** Zadania według SLA (etap 4e): `active`, `at_risk` albo `breached`. */
+  sla: IssueSlaFilter.optional(),
   sort: IssueSort.default("updated"),
   limit: PageLimit,
   cursor: PageCursor.optional(),
@@ -696,7 +702,19 @@ export const IssueEventType = z.enum(ISSUE_EVENT_TYPES);
 export type IssueEventType = z.infer<typeof IssueEventType>;
 
 /** `TRIAGE_ACCEPTED` i `TRIAGE_DECLINED` trafiają do zgłaszającego po rozpatrzeniu zgłoszenia (ADR-0108). */
-export const INBOX_ITEM_KINDS = ["ASSIGNED", "MENTIONED", "COMMENTED", "TRIAGE_ACCEPTED", "TRIAGE_DECLINED"] as const;
+/**
+ * `SLA_WARNING` (minęło 80% czasu SLA) i `SLA_BREACHED` (minął termin SLA) to wpisy systemowe zadania w tle SLA
+ * dla osoby przypisanej (etap 4e), bez osoby wykonującej (`actorAccountId` puste).
+ */
+export const INBOX_ITEM_KINDS = [
+  "ASSIGNED",
+  "MENTIONED",
+  "COMMENTED",
+  "TRIAGE_ACCEPTED",
+  "TRIAGE_DECLINED",
+  "SLA_WARNING",
+  "SLA_BREACHED",
+] as const;
 export const InboxItemKind = z.enum(INBOX_ITEM_KINDS);
 export type InboxItemKind = z.infer<typeof InboxItemKind>;
 
@@ -834,7 +852,8 @@ export const InboxItem = z.object({
   kind: InboxItemKind,
   issueId: z.string(),
   issue: InboxIssueSummary,
-  actorAccountId: z.string(),
+  /** Osoba wykonująca; `null` we wpisach systemowych (SLA). */
+  actorAccountId: z.string().nullable(),
   actorName: z.string().nullable(),
   commentId: z.string().nullable(),
   commentExcerpt: z.string().nullable(),
@@ -1640,6 +1659,7 @@ export const SavedViewFilters = z
     cycleId: CycleFilter.transform((value) => value.toLowerCase()).optional(),
     q: z.string().trim().max(200, "Wyszukiwana fraza może mieć najwyżej 200 znaków").optional(),
     includeCompleted: z.boolean().optional(),
+    sla: IssueSlaFilter.optional(),
     groupBy: IssueGroupBy.optional(),
   })
   .strict();
@@ -1828,3 +1848,4 @@ export const UpdateIssueTemplateInput = z
 export type UpdateIssueTemplateInput = z.input<typeof UpdateIssueTemplateInput>;
 
 export * from "./permissions.js";
+export * from "./sla.js";

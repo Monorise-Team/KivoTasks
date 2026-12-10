@@ -112,6 +112,14 @@ Rozszerza `IssueEventType` o `ARCHIVED` i `UNARCHIVED`, dodaje w `teams` kolumny
 | -------------------- | -------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `team_organizations` | `public` | Nie | Identyfikatory firm, które mają zespoły (jak `cycle_organizations`, bez danych firmowych). Wpis dodaje `createTeamWithDefaultStates`; migracja uzupełnia ją z istniejących zespołów (z chwilowym `NO FORCE RLS`). Zadanie w tle archiwum bierze z niej listę firm, a pracę wykonuje pod RLS danej firmy. |
 
+### Migracja terminów SLA etapu 4e-1 (`20261210120000_issue_sla`)
+
+Dodaje enum `SlaDurationUnit` (`HOURS`, `BUSINESS_DAYS`), rozszerza `InboxItemKind` o `SLA_WARNING` i `SLA_BREACHED`, zdejmuje `NOT NULL` z `inbox_items.actor_account_id` (wpisy systemowe SLA nie mają osoby wykonującej; CHECK `recipient_account_id <> actor_account_id` przepuszcza `NULL`) i dodaje w `issues` kolumny `sla_started_at`, `sla_due_at`, `sla_warned_at`, `sla_breached_at` (CHECK: start i termin razem, termin po starcie, znaczniki tylko przy terminie) z indeksem częściowym `issues_sla_open_idx` na `(organization_id, sla_due_at)` dla zadań z terminem bez przekroczenia, spoza archiwum i kosza.
+
+| Tabela           | Schemat  | RLS | Przeznaczenie                                                                                                                                                                                                                                                                    |
+| ---------------- | -------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `team_sla_rules` | `public` | Tak | Reguły SLA zespołu: klucz `(team_id, priority)`, `priority` 1-4, `unit`, `amount` (CHECK: 1-720 godzin albo 1-60 dni roboczych); klucz obcy `(organization_id, team_id)` do `teams` z `ON DELETE CASCADE`. Zapis zastępuje wszystkie reguły zespołu pod blokadą wiersza zespołu. |
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:

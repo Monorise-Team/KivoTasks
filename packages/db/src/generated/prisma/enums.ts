@@ -93,10 +93,20 @@ export const InboxItemKind = {
   MENTIONED: 'MENTIONED',
   COMMENTED: 'COMMENTED',
   TRIAGE_ACCEPTED: 'TRIAGE_ACCEPTED',
-  TRIAGE_DECLINED: 'TRIAGE_DECLINED'
+  TRIAGE_DECLINED: 'TRIAGE_DECLINED',
+  SLA_WARNING: 'SLA_WARNING',
+  SLA_BREACHED: 'SLA_BREACHED'
 } as const
 
 export type InboxItemKind = (typeof InboxItemKind)[keyof typeof InboxItemKind]
+
+
+export const SlaDurationUnit = {
+  HOURS: 'HOURS',
+  BUSINESS_DAYS: 'BUSINESS_DAYS'
+} as const
+
+export type SlaDurationUnit = (typeof SlaDurationUnit)[keyof typeof SlaDurationUnit]
 
 
 export const SavedViewLayout = {

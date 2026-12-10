@@ -100,12 +100,24 @@ enum InitiativeStatus {
   @@schema("public")
 }
 
+/// `SLA_WARNING` i `SLA_BREACHED` (etap 4e) to wpisy systemowe zadania w tle SLA, bez osoby wykonującej.
 enum InboxItemKind {
   ASSIGNED
   MENTIONED
   COMMENTED
   TRIAGE_ACCEPTED
   TRIAGE_DECLINED
+  SLA_WARNING
+  SLA_BREACHED
+
+  @@schema("public")
+}
+
+/// Jednostka czasu reguły SLA zespołu (etap 4e): godziny zegarowe (cała doba) albo dni robocze (poniedziałek-piątek
+/// bez dni wolnych firmy z Core, ADR-0107, w strefie czasowej firmy).
+enum SlaDurationUnit {
+  HOURS
+  BUSINESS_DAYS
 
   @@schema("public")
 }
@@ -201,6 +213,7 @@ model Team {
   cycles             Cycle[]
   savedViews         SavedView[]
   issueTemplates     IssueTemplate[]
+  slaRules           TeamSlaRule[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, key])
@@ -284,6 +297,15 @@ model Issue {
   deletedAt          DateTime?                @map("deleted_at") @db.Timestamptz(3)
   /// Zadanie w archiwum (etap 4b-1): znika z list i tablic, zostaje w wyszukiwarce i jest tylko do odczytu do przywrócenia.
   archivedAt         DateTime?                @map("archived_at") @db.Timestamptz(3)
+  /// Start SLA (etap 4e): utworzenie, przyjęcie z triage albo pierwsze ustawienie priorytetu z regułą zespołu.
+  /// Puste razem z terminem, gdy zadanie nie ma SLA (CHECK w migracji).
+  slaStartedAt       DateTime?                @map("sla_started_at") @db.Timestamptz(3)
+  /// Termin SLA; zmiana priorytetu liczy go od nowa od tego samego startu.
+  slaDueAt           DateTime?                @map("sla_due_at") @db.Timestamptz(3)
+  /// Kiedy zadanie w tle wysłało ostrzeżenie po 80% czasu (raz na termin).
+  slaWarnedAt        DateTime?                @map("sla_warned_at") @db.Timestamptz(3)
+  /// Przekroczenie SLA (równe terminowi): ustawia zadanie w tle albo zamknięcie po terminie.
+  slaBreachedAt      DateTime?                @map("sla_breached_at") @db.Timestamptz(3)
   /// Kolumna generowana PostgreSQL (konfiguracja 'simple', tytuł waga A, opis waga B) z indeksem GIN.
   searchVector       Unsupported("tsvector")? @map("search_vector")
   team               Team                     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
@@ -484,7 +506,8 @@ model InboxItem {
   recipientAccountId String        @map("recipient_account_id") @db.Uuid
   kind               InboxItemKind
   issueId            String        @map("issue_id") @db.Uuid
-  actorAccountId     String        @map("actor_account_id") @db.Uuid
+  /// Osoba wykonująca; puste we wpisach systemowych (SLA, etap 4e).
+  actorAccountId     String?       @map("actor_account_id") @db.Uuid
   commentId          String?       @map("comment_id") @db.Uuid
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   readAt             DateTime?     @map("read_at") @db.Timestamptz(3)
@@ -759,6 +782,26 @@ model IssueTemplateLabel {
   @@id([templateId, labelId])
   @@index([organizationId, teamId, labelId])
   @@map("issue_template_labels")
+  @@schema("public")
+}
+
+/// Termin reakcji (SLA) zespołu dla jednego priorytetu (etap 4e, plan `Plans/kivotasks-stage-4/plan.md`), np. w zespole MAG
+/// „Pilny: 1 dzień roboczy”. Ustawia `teams.manage`; zmiana działa przy nowych startach SLA i zmianach priorytetu.
+model TeamSlaRule {
+  organizationId String          @map("organization_id") @db.Uuid
+  teamId         String          @map("team_id") @db.Uuid
+  /// Priorytet zadania: 1 pilny, 2 wysoki, 3 średni, 4 niski (CHECK w migracji). Brak priorytetu nie ma SLA.
+  priority       Int             @db.SmallInt
+  unit           SlaDurationUnit
+  /// Liczba godzin (1-720) albo dni roboczych (1-60; CHECK w migracji).
+  amount         Int             @db.SmallInt
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  team           Team            @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([teamId, priority])
+  @@index([organizationId, teamId])
+  @@map("team_sla_rules")
   @@schema("public")
 }
 

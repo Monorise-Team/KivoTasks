@@ -183,7 +183,7 @@ export type InboxItemGroupByOutputType = {
   recipientAccountId: string
   kind: $Enums.InboxItemKind
   issueId: string
-  actorAccountId: string
+  actorAccountId: string | null
   commentId: string | null
   createdAt: Date
   readAt: Date | null
@@ -217,7 +217,7 @@ export type InboxItemWhereInput = {
   recipientAccountId?: Prisma.UuidFilter<"InboxItem"> | string
   kind?: Prisma.EnumInboxItemKindFilter<"InboxItem"> | $Enums.InboxItemKind
   issueId?: Prisma.UuidFilter<"InboxItem"> | string
-  actorAccountId?: Prisma.UuidFilter<"InboxItem"> | string
+  actorAccountId?: Prisma.UuidNullableFilter<"InboxItem"> | string | null
   commentId?: Prisma.UuidNullableFilter<"InboxItem"> | string | null
   createdAt?: Prisma.DateTimeFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
@@ -232,7 +232,7 @@ export type InboxItemOrderByWithRelationInput = {
   recipientAccountId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   issueId?: Prisma.SortOrder
-  actorAccountId?: Prisma.SortOrder
+  actorAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   commentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -250,7 +250,7 @@ export type InboxItemWhereUniqueInput = Prisma.AtLeast<{
   recipientAccountId?: Prisma.UuidFilter<"InboxItem"> | string
   kind?: Prisma.EnumInboxItemKindFilter<"InboxItem"> | $Enums.InboxItemKind
   issueId?: Prisma.UuidFilter<"InboxItem"> | string
-  actorAccountId?: Prisma.UuidFilter<"InboxItem"> | string
+  actorAccountId?: Prisma.UuidNullableFilter<"InboxItem"> | string | null
   commentId?: Prisma.UuidNullableFilter<"InboxItem"> | string | null
   createdAt?: Prisma.DateTimeFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
@@ -265,7 +265,7 @@ export type InboxItemOrderByWithAggregationInput = {
   recipientAccountId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   issueId?: Prisma.SortOrder
-  actorAccountId?: Prisma.SortOrder
+  actorAccountId?: Prisma.SortOrderInput | Prisma.SortOrder
   commentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -284,7 +284,7 @@ export type InboxItemScalarWhereWithAggregatesInput = {
   recipientAccountId?: Prisma.UuidWithAggregatesFilter<"InboxItem"> | string
   kind?: Prisma.EnumInboxItemKindWithAggregatesFilter<"InboxItem"> | $Enums.InboxItemKind
   issueId?: Prisma.UuidWithAggregatesFilter<"InboxItem"> | string
-  actorAccountId?: Prisma.UuidWithAggregatesFilter<"InboxItem"> | string
+  actorAccountId?: Prisma.UuidNullableWithAggregatesFilter<"InboxItem"> | string | null
   commentId?: Prisma.UuidNullableWithAggregatesFilter<"InboxItem"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableWithAggregatesFilter<"InboxItem"> | Date | string | null
@@ -295,7 +295,7 @@ export type InboxItemCreateInput = {
   id: string
   recipientAccountId: string
   kind: $Enums.InboxItemKind
-  actorAccountId: string
+  actorAccountId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
@@ -309,7 +309,7 @@ export type InboxItemUncheckedCreateInput = {
   recipientAccountId: string
   kind: $Enums.InboxItemKind
   issueId: string
-  actorAccountId: string
+  actorAccountId?: string | null
   commentId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
@@ -320,7 +320,7 @@ export type InboxItemUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -334,7 +334,7 @@ export type InboxItemUncheckedUpdateInput = {
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
   issueId?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -347,7 +347,7 @@ export type InboxItemCreateManyInput = {
   recipientAccountId: string
   kind: $Enums.InboxItemKind
   issueId: string
-  actorAccountId: string
+  actorAccountId?: string | null
   commentId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
@@ -358,7 +358,7 @@ export type InboxItemUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -370,7 +370,7 @@ export type InboxItemUncheckedUpdateManyInput = {
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
   issueId?: Prisma.StringFieldUpdateOperationsInput | string
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -518,7 +518,7 @@ export type InboxItemCreateWithoutIssueInput = {
   id: string
   recipientAccountId: string
   kind: $Enums.InboxItemKind
-  actorAccountId: string
+  actorAccountId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
@@ -529,7 +529,7 @@ export type InboxItemUncheckedCreateWithoutIssueInput = {
   id: string
   recipientAccountId: string
   kind: $Enums.InboxItemKind
-  actorAccountId: string
+  actorAccountId?: string | null
   commentId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
@@ -571,7 +571,7 @@ export type InboxItemScalarWhereInput = {
   recipientAccountId?: Prisma.UuidFilter<"InboxItem"> | string
   kind?: Prisma.EnumInboxItemKindFilter<"InboxItem"> | $Enums.InboxItemKind
   issueId?: Prisma.UuidFilter<"InboxItem"> | string
-  actorAccountId?: Prisma.UuidFilter<"InboxItem"> | string
+  actorAccountId?: Prisma.UuidNullableFilter<"InboxItem"> | string | null
   commentId?: Prisma.UuidNullableFilter<"InboxItem"> | string | null
   createdAt?: Prisma.DateTimeFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
@@ -582,7 +582,7 @@ export type InboxItemCreateWithoutCommentInput = {
   id: string
   recipientAccountId: string
   kind: $Enums.InboxItemKind
-  actorAccountId: string
+  actorAccountId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
@@ -593,7 +593,7 @@ export type InboxItemUncheckedCreateWithoutCommentInput = {
   id: string
   recipientAccountId: string
   kind: $Enums.InboxItemKind
-  actorAccountId: string
+  actorAccountId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
@@ -629,7 +629,7 @@ export type InboxItemCreateManyIssueInput = {
   id: string
   recipientAccountId: string
   kind: $Enums.InboxItemKind
-  actorAccountId: string
+  actorAccountId?: string | null
   commentId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
@@ -640,7 +640,7 @@ export type InboxItemUpdateWithoutIssueInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -651,7 +651,7 @@ export type InboxItemUncheckedUpdateWithoutIssueInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -662,7 +662,7 @@ export type InboxItemUncheckedUpdateManyWithoutIssueInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -673,7 +673,7 @@ export type InboxItemCreateManyCommentInput = {
   id: string
   recipientAccountId: string
   kind: $Enums.InboxItemKind
-  actorAccountId: string
+  actorAccountId?: string | null
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
@@ -683,7 +683,7 @@ export type InboxItemUpdateWithoutCommentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -694,7 +694,7 @@ export type InboxItemUncheckedUpdateWithoutCommentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -704,7 +704,7 @@ export type InboxItemUncheckedUpdateManyWithoutCommentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
-  actorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -796,7 +796,10 @@ export type $InboxItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     recipientAccountId: string
     kind: $Enums.InboxItemKind
     issueId: string
-    actorAccountId: string
+    /**
+     * Osoba wykonująca; puste we wpisach systemowych (SLA, etap 4e).
+     */
+    actorAccountId: string | null
     commentId: string | null
     createdAt: Date
     readAt: Date | null

@@ -79,6 +79,7 @@ export const ModelName = {
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
   IssueTemplateLabel: 'IssueTemplateLabel',
+  TeamSlaRule: 'TeamSlaRule',
   Initiative: 'Initiative',
   InitiativeProject: 'InitiativeProject'
 } as const
@@ -207,7 +208,11 @@ export const IssueScalarFieldEnum = {
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   deletedAt: 'deletedAt',
-  archivedAt: 'archivedAt'
+  archivedAt: 'archivedAt',
+  slaStartedAt: 'slaStartedAt',
+  slaDueAt: 'slaDueAt',
+  slaWarnedAt: 'slaWarnedAt',
+  slaBreachedAt: 'slaBreachedAt'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -505,6 +510,19 @@ export const IssueTemplateLabelScalarFieldEnum = {
 } as const
 
 export type IssueTemplateLabelScalarFieldEnum = (typeof IssueTemplateLabelScalarFieldEnum)[keyof typeof IssueTemplateLabelScalarFieldEnum]
+
+
+export const TeamSlaRuleScalarFieldEnum = {
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  priority: 'priority',
+  unit: 'unit',
+  amount: 'amount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TeamSlaRuleScalarFieldEnum = (typeof TeamSlaRuleScalarFieldEnum)[keyof typeof TeamSlaRuleScalarFieldEnum]
 
 
 export const InitiativeScalarFieldEnum = {
