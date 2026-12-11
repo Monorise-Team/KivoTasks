@@ -21,6 +21,7 @@ import {
   Calendar,
   CalendarOff,
   ChartGantt,
+  ChartLine,
   CheckCircle2,
   Circle,
   CircleDashed,
@@ -399,7 +400,7 @@ export function TeamHeader({
   onNewIssue,
 }: {
   team: Team;
-  activeTab: "list" | "board" | "triage" | "cycles" | "members" | "settings";
+  activeTab: "list" | "board" | "triage" | "cycles" | "insights" | "members" | "settings";
   canWrite: boolean;
   canManage: boolean;
   onNewIssue: () => void;
@@ -457,6 +458,14 @@ export function TeamHeader({
               Cykle
             </Link>
           ) : null}
+          <Link
+            href={APP_PATHS.teamInsights(team.key)}
+            aria-current={activeTab === "insights" ? "page" : undefined}
+            className={tabClass(activeTab === "insights")}
+          >
+            <ChartLine aria-hidden />
+            Statystyki
+          </Link>
           <Link
             href={APP_PATHS.teamMembers(team.key)}
             aria-current={activeTab === "members" ? "page" : undefined}

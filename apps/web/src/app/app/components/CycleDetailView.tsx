@@ -14,6 +14,7 @@ import {
   formatCycleTimeHint,
 } from "../cycle-ui";
 import { useKivoTasks } from "../KivoTasksContext";
+import { ProgressHistoryChart } from "./ProgressHistoryChart";
 import { ProjectProgressDisplay } from "./IssueBadges";
 import { CycleIssuesList } from "./IssueListView";
 import { CycleBoard } from "./TeamBoardView";
@@ -332,6 +333,21 @@ function CycleDetailSurface({
           Tablica
         </Link>
       </nav>
+
+      {activeTab === "list" && cycle.status !== "UPCOMING" ? (
+        <section aria-labelledby="cycle-progress-heading" className="flex flex-col gap-2">
+          <h2 id="cycle-progress-heading" className="text-sm font-semibold text-text-primary">
+            Przebieg cyklu
+          </h2>
+          <ProgressHistoryChart
+            kind="cycle"
+            id={cycle.id}
+            label={`Przebieg cyklu ${name}`}
+            padUntil={cycle.endsOn}
+            height={180}
+          />
+        </section>
+      ) : null}
 
       {cycle.status === "COMPLETED" ? (
         <Banner

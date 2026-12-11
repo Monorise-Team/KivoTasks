@@ -27,6 +27,7 @@ import {
   Archive,
   Bookmark,
   ChartGantt,
+  ChartLine,
   FileText,
   FolderKanban,
   FolderPlus,
@@ -608,6 +609,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           onSelect: () => navigate(APP_PATHS.teamMembers(team.key)),
         },
         {
+          id: `team-insights-${team.id}`,
+          label: `Statystyki: ${team.key} · ${team.name}`,
+          description: "Otwarte zadania, tempo tygodniowe i czas realizacji",
+          icon: <ChartLine size={16} aria-hidden />,
+          keywords: [team.key, team.name, "statystyki", "insights", "wykresy", "czas realizacji"],
+          onSelect: () => navigate(APP_PATHS.teamInsights(team.key)),
+        },
+        {
           id: `team-archive-${team.id}`,
           label: `Archiwum zespołu: ${team.key} · ${team.name}`,
           description: "Zarchiwizowane zadania zespołu",
@@ -946,6 +955,7 @@ function SidebarTeamsList({
         const triageHref = APP_PATHS.teamTriage(team.key);
         const triageCount = triagePendingCount(team.id);
         const membersHref = APP_PATHS.teamMembers(team.key);
+        const insightsHref = APP_PATHS.teamInsights(team.key);
         const settingsHref = APP_PATHS.teamSettings(team.key);
 
         return (
@@ -991,6 +1001,13 @@ function SidebarTeamsList({
                     onClick={onLinkClick(cyclesHref)}
                   />
                 ) : null}
+                <SidebarLink
+                  href={insightsHref}
+                  icon={<ChartLine aria-hidden />}
+                  label="Statystyki"
+                  active={route.kind === "team-insights"}
+                  onClick={onLinkClick(insightsHref)}
+                />
                 <SidebarLink
                   href={membersHref}
                   icon={<Users aria-hidden />}

@@ -66,6 +66,7 @@ import {
 } from "./IssueBadges";
 import { MarkdownContent } from "./MarkdownContent";
 import { MarkdownField } from "./MarkdownField";
+import { ProgressHistoryChart } from "./ProgressHistoryChart";
 
 export interface ProjectOverviewTabProps {
   readonly project: ProjectDetail;
@@ -557,6 +558,18 @@ export function ProjectOverviewTab({
           <Separator />
 
           {/* Aktualizacje projektu */}
+          <section aria-labelledby="project-progress-heading" className="flex flex-col gap-2">
+            <h2 id="project-progress-heading" className="text-sm font-semibold text-text-primary">
+              Przebieg projektu
+            </h2>
+            <ProgressHistoryChart
+              kind="project"
+              id={project.id}
+              label={`Przebieg projektu ${project.name}`}
+              padUntil={project.completedAt || project.canceledAt ? undefined : (project.targetDate ?? undefined)}
+            />
+          </section>
+
           <ProjectUpdatesSection
             project={project}
             permissions={permissions}
