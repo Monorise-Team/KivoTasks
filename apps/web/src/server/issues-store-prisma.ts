@@ -481,7 +481,7 @@ function buildOrderByClause(sort: IssueListOrder): Prisma.Sql {
  * Jedyny pomocnik budujący warunek SQL widoczności zadania `i` dla odczytów (lista, wyszukiwarka, skrzynka):
  * `(zespół widoczny) OR (projekt udostępniony gościowi)` oraz opcjonalnie `requester_account_id` dla skrzynki.
  */
-function buildIssueReadVisibilityCondition(
+export function buildIssueReadVisibilityCondition(
   readScope: IssueReadScope,
   options: { readonly includeGuestProjects?: boolean; readonly requesterAccountId?: string } = {},
 ): Prisma.Sql {

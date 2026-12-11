@@ -1847,5 +1847,101 @@ export const UpdateIssueTemplateInput = z
   .refine((data) => Object.values(data).some((value) => value !== undefined), "Podaj co najmniej jedno pole do zmiany");
 export type UpdateIssueTemplateInput = z.input<typeof UpdateIssueTemplateInput>;
 
+// ── Statystyki etapu 4d: podział otwartych zadań, tempo tygodniowe, czas realizacji i przebieg w czasie ──
+
+/** Długość okresu statystyk w tygodniach (od poniedziałku, w strefie czasowej firmy). */
+export const INSIGHTS_WEEK_OPTIONS = [4, 12, 26] as const;
+export const InsightsWeeks = z.coerce
+  .number()
+  .int()
+  .refine((value) => (INSIGHTS_WEEK_OPTIONS as readonly number[]).includes(value), "Podaj 4, 12 albo 26 tygodni");
+
+/** Filtry statystyk: te same co na liście zadań, plus długość okresu. */
+export const IssueInsightsQuery = z.object({
+  teamId: z.uuid("Podaj poprawny identyfikator zespołu").optional(),
+  assignee: AssigneeFilter.optional(),
+  labelId: z.uuid("Podaj poprawny identyfikator etykiety").optional(),
+  priority: z.coerce.number().int().min(0).max(4).optional(),
+  projectId: ProjectFilter.optional(),
+  cycleId: CycleFilter.optional(),
+  weeks: InsightsWeeks.default(12),
+});
+export type IssueInsightsQuery = z.input<typeof IssueInsightsQuery>;
+export type ParsedIssueInsightsQuery = z.infer<typeof IssueInsightsQuery>;
+
+/** Przedziały czasu realizacji w rozkładzie (od „W toku” do „Zrobione”). */
+export const INSIGHTS_DURATION_BUCKETS = ["under_1d", "1_3d", "3_7d", "1_2w", "over_2w"] as const;
+export const InsightsDurationBucket = z.enum(INSIGHTS_DURATION_BUCKETS);
+export type InsightsDurationBucket = z.infer<typeof InsightsDurationBucket>;
+
+export const InsightsDuration = z.object({
+  /** Liczba zamkniętych zadań, z których liczono czas. */
+  count: z.number().int(),
+  medianHours: z.number().nullable(),
+  p75Hours: z.number().nullable(),
+});
+export type InsightsDuration = z.infer<typeof InsightsDuration>;
+
+export const IssueInsights = z.object({
+  range: z.object({
+    /** Poniedziałek pierwszego tygodnia i ostatni dzień okresu (dziś), `YYYY-MM-DD`. */
+    from: z.string(),
+    to: z.string(),
+    weeks: z.number().int(),
+    timeZone: z.string(),
+  }),
+  open: z.object({
+    total: z.number().int(),
+    byState: z.array(
+      z.object({
+        stateId: z.string(),
+        teamId: z.string(),
+        name: z.string(),
+        category: WorkflowStateCategory,
+        color: ColorToken,
+        count: z.number().int(),
+      }),
+    ),
+    byAssignee: z.array(z.object({ accountId: z.string().nullable(), count: z.number().int() })),
+    byPriority: z.array(z.object({ priority: IssuePriority, count: z.number().int() })),
+    byLabel: z.array(z.object({ labelId: z.string(), name: z.string(), color: ColorToken, count: z.number().int() })),
+    byProject: z.array(
+      z.object({ projectId: z.string().nullable(), name: z.string().nullable(), count: z.number().int() }),
+    ),
+  }),
+  /** Zadania utworzone, zamknięte jako zrobione i anulowane w kolejnych tygodniach okresu. */
+  weekly: z.array(
+    z.object({
+      weekStart: z.string(),
+      created: z.number().int(),
+      completed: z.number().int(),
+      canceled: z.number().int(),
+    }),
+  ),
+  /** Od pierwszego statusu „W toku” do zamknięcia (`started_at` → `completed_at`), z rozkładem. */
+  cycleTime: InsightsDuration.extend({
+    buckets: z.array(z.object({ bucket: InsightsDurationBucket, count: z.number().int() })),
+  }),
+  /** Od zgłoszenia do zamknięcia (`created_at` → `completed_at`). */
+  leadTime: InsightsDuration,
+});
+export type IssueInsights = z.infer<typeof IssueInsights>;
+
+/** Jeden punkt przebiegu: zakres (zadania w cyklu albo projekcie bez anulowanych) i ukończone do końca dnia. */
+export const ProgressPoint = z.object({
+  date: z.string(),
+  scope: z.number().int(),
+  completed: z.number().int(),
+});
+export type ProgressPoint = z.infer<typeof ProgressPoint>;
+
+export const ProgressHistory = z.object({
+  /** `day` dla cyklu, `week` dla projektu (punkt na koniec każdego tygodnia). */
+  interval: z.enum(["day", "week"]),
+  timeZone: z.string(),
+  points: z.array(ProgressPoint),
+});
+export type ProgressHistory = z.infer<typeof ProgressHistory>;
+
 export * from "./permissions.js";
 export * from "./sla.js";

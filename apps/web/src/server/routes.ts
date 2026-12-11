@@ -108,6 +108,9 @@ import {
   WorkflowState,
   WorkflowStateCategory,
   WorkflowStatesList,
+  IssueInsights,
+  InsightsWeeks,
+  ProgressHistory,
   type ErrorCode,
 } from "@kivotasks/contracts";
 import { z } from "zod";
@@ -131,7 +134,8 @@ export type RouteTag =
   | "Search"
   | "Calendar"
   | "Views"
-  | "Templates";
+  | "Templates"
+  | "Insights";
 
 /**
  * Wymagane uwierzytelnienie trasy:
@@ -170,6 +174,10 @@ export const TAGS: readonly TagDefinition[] = [
   { name: "Calendar", description: "Kalendarz dni wolnych firmy z MonoriseCore (święta ustawowe i dni wolne firmy)." },
   { name: "Views", description: "Zapisane widoki listy zadań (osobiste oraz udostępnione zespołowi)." },
   { name: "Templates", description: "Szablony zadań zespołu." },
+  {
+    name: "Insights",
+    description: "Statystyki zadań oraz przebieg cykli i projektów w czasie (etap 4d).",
+  },
 ];
 
 export type SuccessStatus = 200 | 201 | 204;
@@ -3197,6 +3205,142 @@ export const ROUTES = {
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
       404: ["NOT_FOUND"],
       409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Statystyki (etap 4d) ──────────────────────────────────────────────────
+  getIssueInsights: {
+    method: "GET",
+    path: `${API_PREFIX}/insights`,
+    operationId: "getIssueInsights",
+    tag: "Insights",
+    summary: "Statystyki zadań",
+    description:
+      "Zwraca podział otwartych zadań (bez archiwum) według statusu, osoby, priorytetu, etykiety i projektu (etykiety i " +
+      "projekty: 20 największych), liczbę zadań utworzonych, zamkniętych i anulowanych w kolejnych tygodniach (od " +
+      "poniedziałku w strefie czasowej firmy) oraz czas realizacji (`started_at` → `completed_at`, z rozkładem) i czas od " +
+      "zgłoszenia do zamknięcia (`created_at` → `completed_at`) jako medianę i 75. percentyl w godzinach dla zadań " +
+      "zamkniętych w okresie. Widoczność jak na liście zadań (zespoły z `kivotasks.issues.read` lub `issues.write` i " +
+      "udostępnione projekty); bez zgłoszeń w triage i usuniętych zadań. Niewidoczny zespół daje `404`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [
+      {
+        name: "teamId",
+        in: "query",
+        required: false,
+        description: "Statystyki jednego zespołu (UUID).",
+        schema: UuidSchema,
+      },
+      {
+        name: "assignee",
+        in: "query",
+        required: false,
+        description: "Filtr przypisania: `me`, `none` albo UUID konta osoby.",
+        schema: AssigneeFilter,
+      },
+      {
+        name: "labelId",
+        in: "query",
+        required: false,
+        description: "Filtr po identyfikatorze etykiety (UUID).",
+        schema: UuidSchema,
+      },
+      {
+        name: "priority",
+        in: "query",
+        required: false,
+        description: "Filtr po priorytecie (0 brak, 1 pilny, 2 wysoki, 3 średni, 4 niski).",
+        schema: IssuePriority,
+      },
+      {
+        name: "projectId",
+        in: "query",
+        required: false,
+        description: "Filtr po projekcie (`none` dla zadań bez projektu albo UUID projektu).",
+        schema: ProjectFilter,
+      },
+      {
+        name: "cycleId",
+        in: "query",
+        required: false,
+        description: "Filtr po cyklu zespołu (`none` dla zadań bez cyklu albo UUID cyklu).",
+        schema: CycleFilter,
+      },
+      {
+        name: "weeks",
+        in: "query",
+        required: false,
+        description: "Długość okresu w tygodniach: 4, 12 (domyślnie) albo 26.",
+        schema: InsightsWeeks,
+      },
+    ],
+    dataSchemaName: "IssueInsights",
+    dataSchema: IssueInsights,
+    responseSchemaName: "IssueInsightsResponse",
+    responseDescription: "Statystyki zadań w okresie.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getCycleProgress: {
+    method: "GET",
+    path: `${API_PREFIX}/cycles/{cycleId}/progress`,
+    operationId: "getCycleProgress",
+    tag: "Insights",
+    summary: "Przebieg cyklu",
+    description:
+      "Zwraca dla każdego dnia cyklu (od startu do końca albo do dziś) zakres, czyli zadania w cyklu na koniec dnia bez " +
+      "anulowanych, i liczbę ukończonych. Przynależność w czasie pochodzi z historii zmian cyklu (`CYCLE_CHANGED`). " +
+      "Dostęp jak do cyklu (`kivotasks.issues.read` lub `issues.write` w zespole, inaczej `404`).",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [CYCLE_ID_PARAM],
+    dataSchemaName: "ProgressHistory",
+    dataSchema: ProgressHistory,
+    responseSchemaName: "ProgressHistoryResponse",
+    responseDescription: "Punkty przebiegu cyklu dzień po dniu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getProjectProgress: {
+    method: "GET",
+    path: `${API_PREFIX}/projects/{projectId}/progress`,
+    operationId: "getProjectProgress",
+    tag: "Insights",
+    summary: "Przebieg projektu",
+    description:
+      "Zwraca na koniec każdego tygodnia (od daty startu albo utworzenia projektu do zamknięcia albo do dziś, najwyżej " +
+      "52 tygodnie) zakres projektu bez anulowanych zadań i liczbę ukończonych. Przynależność w czasie pochodzi z historii " +
+      "zmian projektu (`PROJECT_CHANGED`). Dostęp jak do projektu (także gość projektu), inaczej `404`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [PROJECT_ID_PARAM],
+    dataSchemaName: "ProgressHistory",
+    dataSchema: ProgressHistory,
+    responseSchemaName: "ProgressHistoryResponse",
+    responseDescription: "Punkty przebiegu projektu tydzień po tygodniu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
       422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],

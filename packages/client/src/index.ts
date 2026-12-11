@@ -40,6 +40,9 @@ import {
   type IssueCommentsQuery,
   type IssueDetail,
   type IssueListItem,
+  type IssueInsights,
+  type IssueInsightsQuery,
+  type ProgressHistory,
   type IssueListQuery,
   type IssueRelationView,
   type IssueSubscription,
@@ -218,6 +221,17 @@ function buildCycleListQuery(query?: CycleListQuery): string {
   if (query.status !== undefined) params.set("status", query.status);
   if (query.limit !== undefined) params.set("limit", String(query.limit));
   if (query.cursor !== undefined) params.set("cursor", query.cursor);
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : "";
+}
+
+function buildInsightsQuery(query?: IssueInsightsQuery): string {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  for (const key of ["teamId", "assignee", "labelId", "priority", "projectId", "cycleId", "weeks"] as const) {
+    const value = query[key];
+    if (value !== undefined) params.set(key, String(value));
+  }
   const serialized = params.toString();
   return serialized ? `?${serialized}` : "";
 }
@@ -489,6 +503,12 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       get: (cycleId: string) => request<Cycle>("GET", `/cycles/${encodeSegment(cycleId)}`),
       update: (cycleId: string, input: UpdateCycleInput) =>
         request<Cycle>("PATCH", `/cycles/${encodeSegment(cycleId)}`, input),
+    },
+    insights: {
+      get: (query?: IssueInsightsQuery) => request<IssueInsights>("GET", `/insights${buildInsightsQuery(query)}`),
+      cycleProgress: (cycleId: string) => request<ProgressHistory>("GET", `/cycles/${encodeSegment(cycleId)}/progress`),
+      projectProgress: (projectId: string) =>
+        request<ProgressHistory>("GET", `/projects/${encodeSegment(projectId)}/progress`),
     },
     views: {
       list: (query?: SavedViewListQuery) => request<SavedViewsList>("GET", `/views${buildSavedViewListQuery(query)}`),
