@@ -779,6 +779,8 @@ describe("triage: dostęp zgłaszającego, redakcja TRIAGE_DECLINED i walidacja 
       createdAt: "2026-12-06T10:00:00.000Z",
       updatedAt: "2026-12-06T10:00:00.000Z",
       description: "Opis problemu",
+      importSource: null,
+      importKey: null,
       parent: {
         id: "i-parent",
         teamId: "team-prd",

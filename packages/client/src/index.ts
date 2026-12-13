@@ -25,6 +25,10 @@ import {
   type Cycle,
   type CycleListQuery,
   type ErrorCode,
+  type ImportBatch,
+  type ImportBatchList,
+  type ImportFileInput,
+  type ImportPreview,
   type InboxItem,
   type InboxListQuery,
   type InboxReadAllResult,
@@ -503,6 +507,15 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       get: (cycleId: string) => request<Cycle>("GET", `/cycles/${encodeSegment(cycleId)}`),
       update: (cycleId: string, input: UpdateCycleInput) =>
         request<Cycle>("PATCH", `/cycles/${encodeSegment(cycleId)}`, input),
+    },
+    /** Import zadań do zespołu z CSV i z eksportu Jiry (etap 4f); wymaga `teams.manage` w zespole. */
+    imports: {
+      list: (teamId: string) => request<ImportBatchList>("GET", `/teams/${encodeSegment(teamId)}/imports`),
+      preview: (teamId: string, input: ImportFileInput) =>
+        request<ImportPreview>("POST", `/teams/${encodeSegment(teamId)}/imports/preview`, input),
+      create: (teamId: string, input: ImportFileInput) =>
+        request<ImportBatch>("POST", `/teams/${encodeSegment(teamId)}/imports`, input),
+      undo: (importId: string) => request<ImportBatch>("POST", `/imports/${encodeSegment(importId)}/undo`),
     },
     insights: {
       get: (query?: IssueInsightsQuery) => request<IssueInsights>("GET", `/insights${buildInsightsQuery(query)}`),

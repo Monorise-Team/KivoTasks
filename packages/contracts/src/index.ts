@@ -509,8 +509,17 @@ export const ISSUE_VIEWER_ACCESS = ["TEAM", "GUEST", "REQUESTER"] as const;
 export const IssueViewerAccess = z.enum(ISSUE_VIEWER_ACCESS);
 export type IssueViewerAccess = z.infer<typeof IssueViewerAccess>;
 
+/** Źródło importu zadań (etap 4f): zwykły plik CSV albo eksport CSV z Jiry (rozpoznany po kolumnach). */
+export const IMPORT_SOURCES = ["CSV", "JIRA"] as const;
+export const ImportSource = z.enum(IMPORT_SOURCES);
+export type ImportSource = z.infer<typeof ImportSource>;
+
 export const IssueDetail = IssueListItem.extend({
   description: z.string().nullable(),
+  /** Źródło importu, z którego pochodzi zadanie (etap 4f); `null` dla zadań utworzonych w KivoTasks. */
+  importSource: ImportSource.nullable(),
+  /** Klucz zadania w źródle importu, np. `WH-104` z Jiry; tylko odnośnik, `null` bez klucza albo poza importem. */
+  importKey: z.string().nullable(),
   parent: IssueReference.nullable(),
   children: z.array(IssueReference),
   relations: z.array(IssueRelationView),
@@ -1942,6 +1951,217 @@ export const ProgressHistory = z.object({
   points: z.array(ProgressPoint),
 });
 export type ProgressHistory = z.infer<typeof ProgressHistory>;
+
+// ── Import zadań z CSV i Jiry (etap 4f-1, ADR-0103, plan `Plans/kivotasks-stage-4/plan.md`) ─────────────
+
+/** Największy plik importu w bajtach UTF-8 (5 MB). */
+export const IMPORT_MAX_FILE_BYTES = 5 * 1024 * 1024;
+/** Najwięcej wierszy danych (bez nagłówka) w jednym pliku. */
+export const IMPORT_MAX_ROWS = 5000;
+/** Najwięcej kolumn w pliku. */
+export const IMPORT_MAX_COLUMNS = 500;
+/** Najwięcej nowych etykiet zespołu, które może utworzyć jeden import. */
+export const IMPORT_MAX_NEW_LABELS = 100;
+/** Ile pierwszych wierszy wraca w podglądzie. */
+export const IMPORT_PREVIEW_ROWS = 50;
+/** Najwięcej problemów zwracanych w podglądzie (licznik `problemCount` obejmuje wszystkie). */
+export const IMPORT_MAX_PROBLEMS = 200;
+
+export const IMPORT_BATCH_STATUSES = ["COMPLETED", "UNDONE"] as const;
+export const ImportBatchStatus = z.enum(IMPORT_BATCH_STATUSES);
+export type ImportBatchStatus = z.infer<typeof ImportBatchStatus>;
+
+/**
+ * Pola zadania, do których można dopasować kolumny pliku. `externalKey` to klucz w źródle (np. `WH-104` z Jiry),
+ * `createdAt` i `completedAt` to daty utworzenia i zamknięcia w źródle (np. `Created` i `Resolved` z Jiry).
+ */
+export const IMPORT_FIELDS = [
+  "title",
+  "description",
+  "status",
+  "priority",
+  "assignee",
+  "labels",
+  "dueDate",
+  "estimate",
+  "createdAt",
+  "completedAt",
+  "externalKey",
+] as const;
+export const ImportField = z.enum(IMPORT_FIELDS);
+export type ImportField = z.infer<typeof ImportField>;
+
+/** Numer kolumny w pliku liczony od 0 (nagłówki mogą się powtarzać, np. kilka kolumn `Labels` w eksporcie z Jiry). */
+const ImportColumnIndex = z
+  .number()
+  .int()
+  .min(0)
+  .max(IMPORT_MAX_COLUMNS - 1);
+
+/** Dopasowanie kolumn do pól zadania; `null` = pole nie jest importowane, etykiety mogą pochodzić z kilku kolumn. */
+export const ImportColumnMapping = z.object({
+  title: ImportColumnIndex.nullable(),
+  description: ImportColumnIndex.nullable(),
+  status: ImportColumnIndex.nullable(),
+  priority: ImportColumnIndex.nullable(),
+  assignee: ImportColumnIndex.nullable(),
+  labels: z
+    .array(ImportColumnIndex)
+    .max(20, "Etykiety mogą pochodzić z najwyżej 20 kolumn")
+    .transform((indexes) => [...new Set(indexes)]),
+  dueDate: ImportColumnIndex.nullable(),
+  estimate: ImportColumnIndex.nullable(),
+  createdAt: ImportColumnIndex.nullable(),
+  completedAt: ImportColumnIndex.nullable(),
+  externalKey: ImportColumnIndex.nullable(),
+});
+export type ImportColumnMapping = z.output<typeof ImportColumnMapping>;
+export type ImportColumnMappingInput = z.input<typeof ImportColumnMapping>;
+
+/** Wartość z pliku (po obcięciu spacji) jako klucz ręcznego dopasowania statusu albo osoby. */
+const ImportValueMap = (message: string) =>
+  z
+    .record(z.string().max(255), NormalizedUuid(message).nullable())
+    .refine((map) => Object.keys(map).length <= 1000, "Najwyżej 1000 dopasowanych wartości");
+
+/**
+ * Plik i wybory osoby. Przeglądarka czyta plik jako tekst (UTF-8, a gdy się nie da, Windows-1250 z polskiego Excela),
+ * a serwer sprawdza limit bajtów, rozpoznaje separator (przecinek, średnik albo tabulator) i eksport z Jiry.
+ * Ten sam kształt idzie do podglądu i do importu, więc import zawsze liczy wynik od nowa z pliku.
+ */
+export const ImportFileInput = z.object({
+  fileName: z
+    .string()
+    .trim()
+    .min(1, "Nazwa pliku jest wymagana")
+    .max(255, "Nazwa pliku może mieć najwyżej 255 znaków")
+    .refine((value) => !value.includes("\u0000"), "Nazwa pliku nie może zawierać znaku NUL"),
+  content: z.string().min(1, "Plik jest pusty").max(IMPORT_MAX_FILE_BYTES, "Plik może mieć najwyżej 5 MB"),
+  /** Brak = dopasowanie automatyczne po nagłówkach (polskich, angielskich i z Jiry). */
+  mapping: ImportColumnMapping.optional(),
+  /** Status zespołu dla wartości z kolumny statusu (`null` = status domyślny). Wartości bez klucza dopasowuje serwer. */
+  statusMap: ImportValueMap("Podaj poprawny identyfikator statusu").optional(),
+  /** Osoba z zespołu dla wartości z kolumny osoby (`null` = bez osoby). Wartości bez klucza dopasowuje serwer. */
+  assigneeMap: ImportValueMap("Podaj poprawny identyfikator osoby").optional(),
+});
+export type ImportFileInput = z.input<typeof ImportFileInput>;
+
+export const ImportColumn = z.object({
+  index: z.number().int(),
+  header: z.string(),
+  /** Do 3 pierwszych niepustych wartości, każda skrócona do 100 znaków. */
+  samples: z.array(z.string()),
+});
+export type ImportColumn = z.infer<typeof ImportColumn>;
+
+/** Jak dopasowano wartość: po nazwie, po znanej nazwie z Jiry (kategoria statusu), ręcznie albo wcale. */
+export const IMPORT_MATCH_KINDS = ["NAME", "CATEGORY", "MANUAL", "NONE"] as const;
+export const ImportMatchKind = z.enum(IMPORT_MATCH_KINDS);
+export type ImportMatchKind = z.infer<typeof ImportMatchKind>;
+
+/** Wartość z kolumny statusu; `stateId` to status zespołu, do którego trafią zadania (`NONE` = status domyślny). */
+export const ImportStatusMatch = z.object({
+  value: z.string(),
+  count: z.number().int(),
+  stateId: z.string(),
+  match: ImportMatchKind,
+});
+export type ImportStatusMatch = z.infer<typeof ImportStatusMatch>;
+
+/** Wartość z kolumny osoby (imię i nazwisko z Jiry); `accountId` `null` = zadania bez osoby przypisanej. */
+export const ImportAssigneeMatch = z.object({
+  value: z.string(),
+  count: z.number().int(),
+  accountId: z.string().nullable(),
+  match: ImportMatchKind,
+});
+export type ImportAssigneeMatch = z.infer<typeof ImportAssigneeMatch>;
+
+/** Etykieta z pliku; `labelId` `null` = import utworzy nową etykietę w zespole. */
+export const ImportLabelMatch = z.object({
+  name: z.string(),
+  count: z.number().int(),
+  labelId: z.string().nullable(),
+});
+export type ImportLabelMatch = z.infer<typeof ImportLabelMatch>;
+
+export const IMPORT_PROBLEM_SEVERITIES = ["ERROR", "WARNING"] as const;
+export const ImportProblemSeverity = z.enum(IMPORT_PROBLEM_SEVERITIES);
+export type ImportProblemSeverity = z.infer<typeof ImportProblemSeverity>;
+
+/** Problem w wierszu: `ERROR` pomija wiersz (np. pusty tytuł), `WARNING` importuje z wartością zastępczą. */
+export const ImportProblem = z.object({
+  /** Numer wiersza w pliku, nagłówek to wiersz 1. */
+  line: z.number().int(),
+  field: ImportField.nullable(),
+  severity: ImportProblemSeverity,
+  message: z.string(),
+});
+export type ImportProblem = z.infer<typeof ImportProblem>;
+
+/** Wiersz podglądu po dopasowaniu, tak jak trafi do zespołu. */
+export const ImportPreviewRow = z.object({
+  line: z.number().int(),
+  title: z.string(),
+  stateId: z.string(),
+  priority: IssuePriority,
+  assigneeAccountId: z.string().nullable(),
+  labels: z.array(z.string()),
+  dueDate: z.string().nullable(),
+  estimate: z.number().int().nullable(),
+  externalKey: z.string().nullable(),
+  /** Wiersz z błędem nie zostanie zaimportowany. */
+  skipped: z.boolean(),
+});
+export type ImportPreviewRow = z.infer<typeof ImportPreviewRow>;
+
+/** Wynik podglądu (`POST /teams/{teamId}/imports/preview`); niczego nie zapisuje. */
+export const ImportPreview = z.object({
+  source: ImportSource,
+  fileName: z.string(),
+  /** Rozmiar treści w bajtach UTF-8. */
+  fileSize: z.number().int(),
+  delimiter: z.enum([",", ";", "\t"]),
+  rowCount: z.number().int(),
+  columns: z.array(ImportColumn),
+  mapping: ImportColumnMapping,
+  statuses: z.array(ImportStatusMatch),
+  assignees: z.array(ImportAssigneeMatch),
+  labels: z.array(ImportLabelMatch),
+  rows: z.array(ImportPreviewRow),
+  importableCount: z.number().int(),
+  skippedCount: z.number().int(),
+  problems: z.array(ImportProblem),
+  problemCount: z.number().int(),
+});
+export type ImportPreview = z.infer<typeof ImportPreview>;
+
+/** Import zespołu (`POST /teams/{teamId}/imports` i lista ostatnich importów). */
+export const ImportBatch = z.object({
+  id: z.string(),
+  organizationId: z.string(),
+  teamId: z.string(),
+  source: ImportSource,
+  status: ImportBatchStatus,
+  fileName: z.string(),
+  fileSize: z.number().int(),
+  rowCount: z.number().int(),
+  importedCount: z.number().int(),
+  skippedCount: z.number().int(),
+  createdLabelCount: z.number().int(),
+  createdByAccountId: z.string(),
+  createdAt: z.string(),
+  undoneAt: z.string().nullable(),
+  undoneByAccountId: z.string().nullable(),
+  /** Zadania z importu, które są nadal w zespole importu i nie są usunięte; cofnięcie usunie właśnie je. */
+  activeIssueCount: z.number().int(),
+});
+export type ImportBatch = z.infer<typeof ImportBatch>;
+
+export const ImportBatchList = z.object({
+  imports: z.array(ImportBatch),
+});
+export type ImportBatchList = z.infer<typeof ImportBatchList>;
 
 export * from "./permissions.js";
 export * from "./sla.js";

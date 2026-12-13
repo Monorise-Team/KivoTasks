@@ -538,6 +538,40 @@ export type EnumInitiativeStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel>
 }
 
+export type EnumImportSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportSource | Prisma.EnumImportSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportSourceFilter<$PrismaModel> | $Enums.ImportSource
+}
+
+export type EnumImportBatchStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportBatchStatus | Prisma.EnumImportBatchStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel> | $Enums.ImportBatchStatus
+}
+
+export type EnumImportSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportSource | Prisma.EnumImportSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportSourceWithAggregatesFilter<$PrismaModel> | $Enums.ImportSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImportSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImportSourceFilter<$PrismaModel>
+}
+
+export type EnumImportBatchStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportBatchStatus | Prisma.EnumImportBatchStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportBatchStatusWithAggregatesFilter<$PrismaModel> | $Enums.ImportBatchStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1004,6 +1038,40 @@ export type NestedEnumInitiativeStatusWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumInitiativeStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumImportSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportSource | Prisma.EnumImportSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportSourceFilter<$PrismaModel> | $Enums.ImportSource
+}
+
+export type NestedEnumImportBatchStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportBatchStatus | Prisma.EnumImportBatchStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel> | $Enums.ImportBatchStatus
+}
+
+export type NestedEnumImportSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportSource | Prisma.EnumImportSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportSource[] | Prisma.ListEnumImportSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportSourceWithAggregatesFilter<$PrismaModel> | $Enums.ImportSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImportSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImportSourceFilter<$PrismaModel>
+}
+
+export type NestedEnumImportBatchStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ImportBatchStatus | Prisma.EnumImportBatchStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ImportBatchStatus[] | Prisma.ListEnumImportBatchStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumImportBatchStatusWithAggregatesFilter<$PrismaModel> | $Enums.ImportBatchStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel>
 }
 
 

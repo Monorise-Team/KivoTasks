@@ -109,6 +109,22 @@ export const SlaDurationUnit = {
 export type SlaDurationUnit = (typeof SlaDurationUnit)[keyof typeof SlaDurationUnit]
 
 
+export const ImportSource = {
+  CSV: 'CSV',
+  JIRA: 'JIRA'
+} as const
+
+export type ImportSource = (typeof ImportSource)[keyof typeof ImportSource]
+
+
+export const ImportBatchStatus = {
+  COMPLETED: 'COMPLETED',
+  UNDONE: 'UNDONE'
+} as const
+
+export type ImportBatchStatus = (typeof ImportBatchStatus)[keyof typeof ImportBatchStatus]
+
+
 export const SavedViewLayout = {
   LIST: 'LIST',
   BOARD: 'BOARD'

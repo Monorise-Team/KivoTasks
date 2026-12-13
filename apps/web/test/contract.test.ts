@@ -16,6 +16,7 @@ import * as attachmentContent from "@/app/api/v1/attachments/[attachmentId]/cont
 import * as calendarDaysOff from "@/app/api/v1/calendar/days-off/route";
 import * as cycleById from "@/app/api/v1/cycles/[cycleId]/route";
 import * as health from "@/app/api/v1/health/route";
+import * as importUndo from "@/app/api/v1/imports/[importId]/undo/route";
 import * as inbox from "@/app/api/v1/inbox/route";
 import * as inboxById from "@/app/api/v1/inbox/[itemId]/route";
 import * as inboxReadAll from "@/app/api/v1/inbox/read-all/route";
@@ -61,6 +62,8 @@ import * as teamArchiveSettings from "@/app/api/v1/teams/[teamId]/archive-settin
 import * as teamSlaSettings from "@/app/api/v1/teams/[teamId]/sla-settings/route";
 import * as teamCycleSettings from "@/app/api/v1/teams/[teamId]/cycle-settings/route";
 import * as teamCycles from "@/app/api/v1/teams/[teamId]/cycles/route";
+import * as teamImports from "@/app/api/v1/teams/[teamId]/imports/route";
+import * as teamImportsPreview from "@/app/api/v1/teams/[teamId]/imports/preview/route";
 import * as teamLabels from "@/app/api/v1/teams/[teamId]/labels/route";
 import * as teamLabelById from "@/app/api/v1/teams/[teamId]/labels/[labelId]/route";
 import * as teamMembers from "@/app/api/v1/teams/[teamId]/members/route";
@@ -219,6 +222,10 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/insights": adapt(insights.GET),
   "GET /api/v1/cycles/{cycleId}/progress": adapt(cycleProgress.GET),
   "GET /api/v1/projects/{projectId}/progress": adapt(projectProgress.GET),
+  "GET /api/v1/teams/{teamId}/imports": adapt(teamImports.GET),
+  "POST /api/v1/teams/{teamId}/imports/preview": adapt(teamImportsPreview.POST),
+  "POST /api/v1/teams/{teamId}/imports": adapt(teamImports.POST),
+  "POST /api/v1/imports/{importId}/undo": adapt(importUndo.POST),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -471,6 +478,18 @@ await defineProductContractTests({
       body: { projectId: DUMMY_UUID_2 },
     },
     { method: "DELETE", path: `/api/v1/initiatives/${DUMMY_UUID_1}/projects/${DUMMY_UUID_2}` },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/imports` },
+    {
+      method: "POST",
+      path: `/api/v1/teams/${DUMMY_UUID_1}/imports/preview`,
+      body: { fileName: "zadania.csv", content: "Tytuł\nZadanie 1" },
+    },
+    {
+      method: "POST",
+      path: `/api/v1/teams/${DUMMY_UUID_1}/imports`,
+      body: { fileName: "zadania.csv", content: "Tytuł\nZadanie 1" },
+    },
+    { method: "POST", path: `/api/v1/imports/${DUMMY_UUID_1}/undo` },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {

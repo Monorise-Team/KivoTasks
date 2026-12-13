@@ -427,7 +427,8 @@ export const ModelName = {
   IssueTemplateLabel: 'IssueTemplateLabel',
   TeamSlaRule: 'TeamSlaRule',
   Initiative: 'Initiative',
-  InitiativeProject: 'InitiativeProject'
+  InitiativeProject: 'InitiativeProject',
+  ImportBatch: 'ImportBatch'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -443,7 +444,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2741,6 +2742,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ImportBatch: {
+      payload: Prisma.$ImportBatchPayload<ExtArgs>
+      fields: Prisma.ImportBatchFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ImportBatchFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ImportBatchFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>
+        }
+        findFirst: {
+          args: Prisma.ImportBatchFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ImportBatchFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>
+        }
+        findMany: {
+          args: Prisma.ImportBatchFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>[]
+        }
+        create: {
+          args: Prisma.ImportBatchCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>
+        }
+        createMany: {
+          args: Prisma.ImportBatchCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ImportBatchCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>[]
+        }
+        delete: {
+          args: Prisma.ImportBatchDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>
+        }
+        update: {
+          args: Prisma.ImportBatchUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>
+        }
+        deleteMany: {
+          args: Prisma.ImportBatchDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ImportBatchUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ImportBatchUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>[]
+        }
+        upsert: {
+          args: Prisma.ImportBatchUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImportBatchPayload>
+        }
+        aggregate: {
+          args: Prisma.ImportBatchAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateImportBatch>
+        }
+        groupBy: {
+          args: Prisma.ImportBatchGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImportBatchGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ImportBatchCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImportBatchCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2892,7 +2967,9 @@ export const IssueScalarFieldEnum = {
   slaStartedAt: 'slaStartedAt',
   slaDueAt: 'slaDueAt',
   slaWarnedAt: 'slaWarnedAt',
-  slaBreachedAt: 'slaBreachedAt'
+  slaBreachedAt: 'slaBreachedAt',
+  importBatchId: 'importBatchId',
+  importKey: 'importKey'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -3234,6 +3311,27 @@ export const InitiativeProjectScalarFieldEnum = {
 export type InitiativeProjectScalarFieldEnum = (typeof InitiativeProjectScalarFieldEnum)[keyof typeof InitiativeProjectScalarFieldEnum]
 
 
+export const ImportBatchScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  source: 'source',
+  status: 'status',
+  fileName: 'fileName',
+  fileSize: 'fileSize',
+  rowCount: 'rowCount',
+  importedCount: 'importedCount',
+  skippedCount: 'skippedCount',
+  createdLabelCount: 'createdLabelCount',
+  createdByAccountId: 'createdByAccountId',
+  createdAt: 'createdAt',
+  undoneAt: 'undoneAt',
+  undoneByAccountId: 'undoneByAccountId'
+} as const
+
+export type ImportBatchScalarFieldEnum = (typeof ImportBatchScalarFieldEnum)[keyof typeof ImportBatchScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3490,6 +3588,34 @@ export type EnumInitiativeStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
 export type ListEnumInitiativeStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InitiativeStatus[]'>
     
 
+
+/**
+ * Reference to a field of type 'ImportSource'
+ */
+export type EnumImportSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ImportSource'>
+    
+
+
+/**
+ * Reference to a field of type 'ImportSource[]'
+ */
+export type ListEnumImportSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ImportSource[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ImportBatchStatus'
+ */
+export type EnumImportBatchStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ImportBatchStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ImportBatchStatus[]'
+ */
+export type ListEnumImportBatchStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ImportBatchStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -3672,6 +3798,7 @@ export type GlobalOmitConfig = {
   teamSlaRule?: Prisma.TeamSlaRuleOmit
   initiative?: Prisma.InitiativeOmit
   initiativeProject?: Prisma.InitiativeProjectOmit
+  importBatch?: Prisma.ImportBatchOmit
 }
 
 /* Types for Logging */

@@ -312,6 +312,7 @@ async function hydrateIssueDetail(
         include: { issue: { select: ISSUE_REF_SELECT } },
         orderBy: { createdAt: "asc" },
       },
+      importBatch: { select: { source: true } },
     },
   });
 
@@ -359,6 +360,8 @@ async function hydrateIssueDetail(
     {
       ...base,
       description: row.description,
+      importSource: row.importBatch?.source ?? null,
+      importKey: row.importKey,
       parent: visibleParent,
       children: visibleChildren,
       relations,
@@ -511,7 +514,7 @@ async function lockTeamStates(tx: Tx, teamId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('team_states:' || ${teamId}::uuid::text, 0))`;
 }
 
-async function lockTeamIssueHierarchy(tx: Tx, teamId: string): Promise<void> {
+export async function lockTeamIssueHierarchy(tx: Tx, teamId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('issue_hierarchy:' || ${teamId}::uuid::text, 0))`;
 }
 
