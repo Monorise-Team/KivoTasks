@@ -64,13 +64,30 @@ export async function setTransactionOrganization(tx: Pick<Tx, "$executeRaw">, or
  * Działanie w imieniu osoby z firmy. Ustawia zmienne transakcji `app.organization_id` i `app.account_id`,
  * z których korzystają polityki RLS; po transakcji wartości znikają, więc nie przeciekają między
  * połączeniami z puli.
+ *
+ * `options.timeout` wydłuża limit transakcji (domyślnie 5 s w Prismie) dla rzadkich dużych zapisów, np. importu
+ * 5000 zadań z CSV (etap 4f).
  */
-export async function withUser<T>(db: PrismaClient, actor: Actor, fn: (tx: Tx) => Promise<T>): Promise<T> {
+export async function withUser<T>(
+  db: PrismaClient,
+  actor: Actor,
+  fn: (tx: Tx) => Promise<T>,
+  options?: WithUserOptions,
+): Promise<T> {
   const organizationId = assertUuid(actor.organizationId, "actor.organizationId");
   const accountId = assertUuid(actor.accountId, "actor.accountId");
-  return db.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT set_config('app.organization_id', ${organizationId}, true),
+  return db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT set_config('app.organization_id', ${organizationId}, true),
                                 set_config('app.account_id', ${accountId}, true)`;
-    return fn(tx);
-  });
+      return fn(tx);
+    },
+    options?.timeout === undefined ? undefined : { timeout: options.timeout },
+  );
+}
+
+/** Opcje transakcji `withUser`. */
+export interface WithUserOptions {
+  /** Najdłuższy czas transakcji w milisekundach (domyślnie 5000). */
+  timeout?: number;
 }
