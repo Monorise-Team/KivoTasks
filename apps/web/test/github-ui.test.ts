@@ -1,7 +1,14 @@
 import type { IssueEvent, WorkflowState } from "@kivotasks/client";
 import { describe, expect, it } from "vitest";
 import { formatIssueEventText } from "@/app/app/activity-ui";
-import { MAX_BRANCH_NAME_LENGTH, buildIssueBranchName, computeDefaultGithubState } from "@/app/app/github-ui";
+import {
+  GITHUB_CONNECT_ERROR_MESSAGES,
+  MAX_BRANCH_NAME_LENGTH,
+  buildIssueBranchName,
+  computeDefaultGithubState,
+  githubInstallationManageUrl,
+  resolveGithubConnectReturnToast,
+} from "@/app/app/github-ui";
 
 function makeState(id: string, name: string, category: WorkflowState["category"], position: number): WorkflowState {
   return {
@@ -144,5 +151,45 @@ describe("wpisy GitHuba w historii zadania (formatIssueEventText)", () => {
     expect(formatIssueEventText(linkedByGithub, names)).toBe("GitHub łączy pull request acme/skaner#7");
     expect(formatIssueEventText(linkedByPerson, names)).toBe("Anna Nowak łączy pull request acme/skaner#7");
     expect(formatIssueEventText(unlinkedByPerson, names)).toBe("Anna Nowak odłącza pull request acme/skaner#7");
+  });
+});
+
+describe("pomocniki strony Integracje (etap 4g-2)", () => {
+  it("buduje link zarządzania instalacją w GitHubie osobno dla organizacji i konta osoby", () => {
+    expect(
+      githubInstallationManageUrl({
+        accountType: "ORGANIZATION",
+        accountLogin: "acme",
+        githubInstallationId: 12345,
+      }),
+    ).toBe("https://github.com/organizations/acme/settings/installations/12345");
+
+    expect(
+      githubInstallationManageUrl({
+        accountType: "USER",
+        accountLogin: "anna",
+        githubInstallationId: 67890,
+      }),
+    ).toBe("https://github.com/settings/installations/67890");
+  });
+
+  it("mapuje parametry powrotu z GitHuba na powiadomienia toast", () => {
+    expect(resolveGithubConnectReturnToast(null, null)).toBeNull();
+    expect(resolveGithubConnectReturnToast("connected", null)).toEqual({
+      title: "Połączono z GitHubem",
+      tone: "success",
+    });
+    expect(resolveGithubConnectReturnToast("error", "TAKEN")).toEqual({
+      title: GITHUB_CONNECT_ERROR_MESSAGES.TAKEN,
+      tone: "danger",
+    });
+    expect(resolveGithubConnectReturnToast("error", "REQUESTED")).toEqual({
+      title: GITHUB_CONNECT_ERROR_MESSAGES.REQUESTED,
+      tone: "danger",
+    });
+    expect(resolveGithubConnectReturnToast("error", "NIEZNANY")).toEqual({
+      title: "Nie udało się połączyć z GitHubem. Spróbuj jeszcze raz.",
+      tone: "danger",
+    });
   });
 });

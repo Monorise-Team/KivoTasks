@@ -12,22 +12,29 @@ import {
   Skeleton,
   useToast,
 } from "@monorise-team/ui";
-import { GitPullRequest, Unlink } from "lucide-react";
+import { ExternalLink, GitPullRequest, Unlink } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { APP_PATHS, formatApiError } from "./app-views";
-import { GITHUB_ACCOUNT_TYPE_LABELS } from "./github-ui";
+import { GITHUB_ACCOUNT_TYPE_LABELS, githubInstallationManageUrl, resolveGithubConnectReturnToast } from "./github-ui";
 import { formatDateTime } from "./issue-ui";
 import { useKivoTasks } from "./KivoTasksContext";
 
 const GITHUB_SECTION_DESCRIPTION =
   "Pull requesty pojawiają się na kartach zadań, a powiązania zamykające przesuwają statusy według ustawień zespołu. KivoTasks odczytuje tylko metadane pull requestów i nigdy nie czyta kodu źródłowego.";
 
+const GITHUB_NOT_CONFIGURED_MESSAGE =
+  "Serwer nie ma jeszcze ustawień aplikacji GitHub. Lokalnie uruchom `pnpm github:app`.";
+
 /**
- * Strona „Integracje” dla całej firmy (`/integrations`): lista instalacji GitHuba i odłączanie.
+ * Strona „Integracje” dla całej firmy (`/integrations`): łączenie z GitHubem, lista instalacji i odłączanie.
  * Dostępna wyłącznie przy uprawnieniu `kivotasks.integrations.manage`.
  */
 export function IntegrationsView() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const { client, canManageIntegrations } = useKivoTasks();
 
@@ -36,8 +43,31 @@ export function IntegrationsView() {
     readonly error: string | null;
   } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const [disconnectTarget, setDisconnectTarget] = useState<GithubInstallation | null>(null);
   const [disconnecting, setDisconnecting] = useState(false);
+  const handledReturnKeyRef = useRef<string | null>(null);
+
+  const githubParam = searchParams.get("github");
+  const reasonParam = searchParams.get("reason");
+
+  useEffect(() => {
+    if (!githubParam && !reasonParam) return;
+    const returnKey = `${githubParam ?? ""}:${reasonParam ?? ""}`;
+    if (handledReturnKeyRef.current === returnKey) return;
+    handledReturnKeyRef.current = returnKey;
+
+    const feedback = resolveGithubConnectReturnToast(githubParam, reasonParam);
+    if (feedback) {
+      toast({ title: feedback.title, tone: feedback.tone });
+    }
+
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("github");
+    nextParams.delete("reason");
+    const nextQuery = nextParams.toString();
+    router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname);
+  }, [githubParam, reasonParam, searchParams, pathname, router, toast]);
 
   useEffect(() => {
     if (!canManageIntegrations) return;
@@ -83,6 +113,21 @@ export function IntegrationsView() {
       </div>
     );
   }
+
+  const handleConnect = async () => {
+    if (connecting) return;
+    setConnecting(true);
+    setActionError(null);
+    try {
+      const { url } = await client.github.connect();
+      window.location.assign(url);
+    } catch (error) {
+      const message = formatApiError(error, "Nie udało się rozpocząć łączenia z GitHubem.");
+      setActionError(message);
+      toast({ title: "Nie udało się połączyć z GitHubem", description: message, tone: "danger" });
+      setConnecting(false);
+    }
+  };
 
   const handleConfirmDisconnect = async () => {
     if (!disconnectTarget || disconnecting) return;
@@ -136,79 +181,111 @@ export function IntegrationsView() {
             <Banner tone="danger" message={state.error ?? "Nie udało się pobrać ustawień integracji z GitHubem."} />
           ) : (
             <div className="flex flex-col gap-4">
-              {!integration.configured ? (
-                <Banner
-                  tone="neutral"
-                  message="Integracja z GitHubem nie jest jeszcze skonfigurowana na tym serwerze."
-                />
-              ) : null}
+              {integration.configured ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    icon={<GitPullRequest aria-hidden />}
+                    disabled={connecting}
+                    aria-busy={connecting}
+                    onClick={() => void handleConnect()}
+                  >
+                    {connecting ? "Przekierowywanie…" : "Połącz z GitHubem"}
+                  </Button>
+                </div>
+              ) : (
+                <Banner tone="neutral" message={GITHUB_NOT_CONFIGURED_MESSAGE} />
+              )}
 
               {integration.installations.length === 0 ? (
                 <EmptyState
                   icon={<GitPullRequest aria-hidden />}
-                  title="Nie masz jeszcze połączonych organizacji GitHub."
-                  description="Po połączeniu instalacji GitHuba jej repozytoria i pull requesty pojawią się tutaj."
+                  title="Nie ma jeszcze połączonych organizacji GitHub."
+                  description={
+                    integration.configured
+                      ? "Kliknij „Połącz z GitHubem” i wybierz repozytoria."
+                      : "Po skonfigurowaniu aplikacji GitHub jej repozytoria i pull requesty pojawią się tutaj."
+                  }
                 />
               ) : (
-                <ul
-                  aria-label="Połączone instalacje GitHub"
-                  className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45"
-                >
-                  {integration.installations.map((installation) => (
-                    <li
-                      key={installation.id}
-                      className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-row-hover"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex min-w-0 flex-col gap-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-text-primary">{installation.accountLogin}</span>
-                            <Badge tone="neutral">{GITHUB_ACCOUNT_TYPE_LABELS[installation.accountType]}</Badge>
-                            {installation.suspendedAt ? <Badge tone="warning">Wstrzymane w GitHubie</Badge> : null}
+                <div className="flex flex-col gap-2">
+                  <ul
+                    aria-label="Połączone instalacje GitHub"
+                    className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45"
+                  >
+                    {integration.installations.map((installation) => (
+                      <li
+                        key={installation.id}
+                        className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-row-hover"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex min-w-0 flex-col gap-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-text-primary">
+                                {installation.accountLogin}
+                              </span>
+                              <Badge tone="neutral">{GITHUB_ACCOUNT_TYPE_LABELS[installation.accountType]}</Badge>
+                              {installation.suspendedAt ? <Badge tone="warning">Wstrzymane w GitHubie</Badge> : null}
+                            </div>
+                            <p className="text-xs text-text-tertiary">
+                              Połączono{" "}
+                              <time dateTime={installation.createdAt} className="tabular-nums">
+                                {formatDateTime(installation.createdAt)}
+                              </time>
+                            </p>
                           </div>
-                          <p className="text-xs text-text-tertiary">
-                            Połączono{" "}
-                            <time dateTime={installation.createdAt} className="tabular-nums">
-                              {formatDateTime(installation.createdAt)}
-                            </time>
-                          </p>
+
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Button asChild variant="ghost" size="xs" icon={<ExternalLink aria-hidden />}>
+                              <a
+                                href={githubInstallationManageUrl(installation)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Zarządzaj w GitHubie
+                              </a>
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="xs"
+                              icon={<Unlink aria-hidden />}
+                              disabled={disconnecting}
+                              className="text-danger hover:text-danger"
+                              onClick={() => setDisconnectTarget(installation)}
+                            >
+                              Odłącz
+                            </Button>
+                          </div>
                         </div>
 
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          icon={<Unlink aria-hidden />}
-                          disabled={disconnecting}
-                          className="text-danger hover:text-danger"
-                          onClick={() => setDisconnectTarget(installation)}
-                        >
-                          Odłącz
-                        </Button>
-                      </div>
-
-                      {installation.repositorySelection === "ALL" ? (
-                        <p className="text-xs text-text-secondary">Wszystkie repozytoria</p>
-                      ) : installation.repositories.length === 0 ? (
-                        <p className="text-xs text-text-tertiary">Brak wybranych repozytoriów.</p>
-                      ) : (
-                        <ul
-                          aria-label={`Repozytoria dla ${installation.accountLogin}`}
-                          className="flex flex-wrap gap-1.5"
-                        >
-                          {installation.repositories.map((repo) => (
-                            <li
-                              key={repo.id}
-                              className="rounded-control border border-border-secondary bg-bg-tertiary/70 px-2 py-0.5 font-mono text-xs text-text-secondary"
-                            >
-                              {repo.fullName}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                        {installation.repositorySelection === "ALL" ? (
+                          <p className="text-xs text-text-secondary">Wszystkie repozytoria</p>
+                        ) : installation.repositories.length === 0 ? (
+                          <p className="text-xs text-text-tertiary">Brak wybranych repozytoriów.</p>
+                        ) : (
+                          <ul
+                            aria-label={`Repozytoria dla ${installation.accountLogin}`}
+                            className="flex flex-wrap gap-1.5"
+                          >
+                            {installation.repositories.map((repo) => (
+                              <li
+                                key={repo.id}
+                                className="rounded-control border border-border-secondary bg-bg-tertiary/70 px-2 py-0.5 font-mono text-xs text-text-secondary"
+                              >
+                                {repo.fullName}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-xs text-text-tertiary">Repozytoria zmienisz w GitHubie; zmiany trafią tu same.</p>
+                </div>
               )}
             </div>
           )}
@@ -221,7 +298,7 @@ export function IntegrationsView() {
           if (!open && !disconnecting) setDisconnectTarget(null);
         }}
         title={disconnectTarget ? `Odłączyć ${disconnectTarget.accountLogin}?` : "Odłączyć instalację GitHub?"}
-        description="Odłączenie usuwa listę repozytoriów i pull requesty z tej instalacji. Historia zadań zostaje. Aplikację w GitHubie odinstalujesz w ustawieniach organizacji GitHub."
+        description="KivoTasks odinstaluje aplikację z tej organizacji GitHub oraz usunie jej repozytoria i pull requesty z zadań. Wpisy historii zadań zostają."
         confirmLabel="Odłącz"
         danger
         onConfirm={() => void handleConfirmDisconnect()}

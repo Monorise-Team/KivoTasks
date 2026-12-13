@@ -1,9 +1,12 @@
 import type { WorkflowState, WorkflowStateCategory } from "@kivotasks/client";
 import {
   GITHUB_AUTOMATION_EVENTS,
+  GITHUB_CONNECT_ERRORS,
   type GithubAccountType,
   type GithubAutomationEvent,
   type GithubAutomationMode,
+  type GithubConnectError,
+  type GithubInstallation,
   type GithubPullRequestState,
   type TeamGithubAutomationRule,
 } from "@kivotasks/contracts";
@@ -148,6 +151,53 @@ export function decodeGithubAutomationSelectValue(value: string): Pick<GithubAut
     return { mode: "STATE", stateId: stateId || null };
   }
   return { mode: "DEFAULT", stateId: null };
+}
+
+export const GITHUB_CONNECT_ERROR_MESSAGES: Record<GithubConnectError, string> = {
+  STATE: "Link połączenia wygasł. Spróbuj jeszcze raz.",
+  DENIED: "Połączenie anulowano w GitHubie.",
+  NO_ACCESS: "Twoje konto GitHub nie ma dostępu do tej instalacji.",
+  TAKEN: "Ta organizacja GitHub jest już połączona z inną firmą.",
+  REQUESTED: "Prośba o instalację trafiła do administratora organizacji GitHub. Po instalacji połącz jeszcze raz.",
+  NOT_CONFIGURED: "Serwer nie ma ustawień aplikacji GitHub.",
+  FORBIDDEN: "Połączenie z GitHubem wymaga uprawnienia do integracji w całej firmie.",
+  UNAVAILABLE: "GitHub jest chwilowo niedostępny. Spróbuj za chwilę.",
+};
+
+const GITHUB_CONNECT_ERROR_SET: ReadonlySet<string> = new Set(GITHUB_CONNECT_ERRORS);
+
+export interface GithubConnectReturnToast {
+  readonly title: string;
+  readonly tone: "success" | "danger";
+}
+
+/** Zwraca powiadomienie po powrocie z GitHuba (`/integrations?github=connected|error&reason=…`). */
+export function resolveGithubConnectReturnToast(
+  githubParam: string | null,
+  reasonParam: string | null,
+): GithubConnectReturnToast | null {
+  if (githubParam === "connected") {
+    return { title: "Połączono z GitHubem", tone: "success" };
+  }
+  if (githubParam === "error") {
+    const message =
+      reasonParam && GITHUB_CONNECT_ERROR_SET.has(reasonParam)
+        ? GITHUB_CONNECT_ERROR_MESSAGES[reasonParam as GithubConnectError]
+        : "Nie udało się połączyć z GitHubem. Spróbuj jeszcze raz.";
+    return { title: message, tone: "danger" };
+  }
+  return null;
+}
+
+/** Adres ustawień instalacji w GitHubie do zmiany repozytoriów albo podglądu uprawnień. */
+export function githubInstallationManageUrl(
+  installation: Pick<GithubInstallation, "accountType" | "accountLogin" | "githubInstallationId">,
+): string {
+  const id = encodeURIComponent(String(installation.githubInstallationId));
+  if (installation.accountType === "ORGANIZATION") {
+    return `https://github.com/organizations/${encodeURIComponent(installation.accountLogin)}/settings/installations/${id}`;
+  }
+  return `https://github.com/settings/installations/${id}`;
 }
 
 /** Sprawdza, czy adres URL jest bezpiecznym zewnętrznym adresem `http:` albo `https:`. */
