@@ -196,6 +196,7 @@ describe("odporność serwera KivoTasks na krótkie awarie MonoriseCore", () => 
       createTeams: false,
       manageProjects: false,
       manageInitiatives: false,
+      manageIntegrations: false,
     });
     expect(fakeCore.calls("permissionSnapshot")).toBe(2);
   });

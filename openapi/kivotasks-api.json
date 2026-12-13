@@ -11488,6 +11488,9 @@
           },
           "manageInitiatives": {
             "type": "boolean"
+          },
+          "manageIntegrations": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -11498,7 +11501,8 @@
           "manageTeams",
           "createTeams",
           "manageProjects",
-          "manageInitiatives"
+          "manageInitiatives",
+          "manageIntegrations"
         ]
       },
       "ColorToken": {

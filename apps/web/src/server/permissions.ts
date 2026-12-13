@@ -128,6 +128,7 @@ export function capabilitiesFromSnapshot(snapshot: PermissionSnapshot): Capabili
     createTeams: manageTeamsScope.type === "ORGANIZATION",
     manageProjects: hasTeamOrOrgScope(manageProjectsScope),
     manageInitiatives: canManageInitiatives(snapshot),
+    manageIntegrations: canManageIntegrations(snapshot),
   };
 }
 
@@ -321,6 +322,25 @@ export function canManageProjectsForAllTeams(snapshot: PermissionSnapshot, teamI
 /** Zwraca `true`, gdy osoba ma `projects.manage` w zakresie całej firmy (`ORGANIZATION`, obejmuje Ownera). */
 export function canManageInitiatives(snapshot: PermissionSnapshot): boolean {
   return scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]).type === "ORGANIZATION";
+}
+
+/** Zwraca `true`, gdy osoba ma `integrations.manage` w zakresie całej firmy (ADR-0112; inne zakresy nie wystarczają). */
+export function canManageIntegrations(snapshot: PermissionSnapshot): boolean {
+  return scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["integrations.manage"]).type === "ORGANIZATION";
+}
+
+/** Wymaga `kivotasks.integrations.manage` w zakresie całej firmy (połączenia z GitHubem, ADR-0112). */
+export async function assertIntegrationsManagePermission(caller: Caller): Promise<PermissionSnapshot> {
+  const snapshot = await getPermissionSnapshot(caller);
+  assertProductAccess(snapshot);
+  if (!canManageIntegrations(snapshot)) {
+    throw new ApiFailure(
+      403,
+      "PERMISSION_DENIED",
+      "Integracje firmy wymagają uprawnienia zarządzania integracjami w całej firmie",
+    );
+  }
+  return snapshot;
 }
 
 /** Zwraca `true`, gdy osoba widzi projekt z poziomu zespołu (`issues.read` lub `issues.write` na co najmniej jednym zespole projektu). */

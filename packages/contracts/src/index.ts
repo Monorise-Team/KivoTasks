@@ -112,6 +112,8 @@ export const Capabilities = z.object({
   createTeams: z.boolean(),
   manageProjects: z.boolean(),
   manageInitiatives: z.boolean(),
+  /** Połączenie firmy z GitHubem (`kivotasks.integrations.manage` w zakresie całej firmy, etap 4g). */
+  manageIntegrations: z.boolean(),
 });
 export type Capabilities = z.infer<typeof Capabilities>;
 

@@ -25,6 +25,7 @@ const SAMPLE_ME: Me = {
     createTeams: false,
     manageProjects: false,
     manageInitiatives: false,
+    manageIntegrations: false,
   },
 };
 

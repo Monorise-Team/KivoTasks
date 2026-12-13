@@ -225,6 +225,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         createTeams: false,
         manageProjects: false,
         manageInitiatives: false,
+        manageIntegrations: false,
       }),
     ).toBe(DEFAULT_NO_ACCESS_MESSAGE);
   });
@@ -240,6 +241,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         createTeams: false,
         manageProjects: false,
         manageInitiatives: false,
+        manageIntegrations: false,
       }),
     ).toBe(DEFAULT_NO_ROLE_MESSAGE);
   });
@@ -255,6 +257,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         createTeams: false,
         manageProjects: false,
         manageInitiatives: false,
+        manageIntegrations: false,
       }),
     ).toBeNull();
     expect(
@@ -267,6 +270,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         createTeams: true,
         manageProjects: true,
         manageInitiatives: true,
+        manageIntegrations: false,
       }),
     ).toBeNull();
   });
@@ -281,6 +285,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
       createTeams: false,
       manageProjects: false,
       manageInitiatives: false,
+      manageIntegrations: false,
     };
     expect(canReadIssues(guest)).toBe(true);
     expect(canWriteIssues(guest, "team-1")).toBe(false);
@@ -304,7 +309,13 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
     expect(canCreateTeams(unitAdmin)).toBe(false);
     expect(canManageInitiatives(unitAdmin)).toBe(false);
 
-    const orgAdmin = { ...unitAdmin, createTeams: true, manageProjects: true, manageInitiatives: true };
+    const orgAdmin = {
+      ...unitAdmin,
+      createTeams: true,
+      manageProjects: true,
+      manageInitiatives: true,
+      manageIntegrations: false,
+    };
     expect(canCreateTeams(orgAdmin)).toBe(true);
     expect(canManageProjects(orgAdmin)).toBe(true);
     expect(canManageProjects({ ...orgAdmin, hasProductAccess: false })).toBe(false);
