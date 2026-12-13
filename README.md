@@ -45,6 +45,7 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
   - **Etap 4f-2 (ekrany importu z CSV i Jiry):** zakładka „Import” w ustawieniach zespołu (`/teams/[key]/settings?tab=import`: wczytanie pliku UTF-8 albo Windows-1250, podgląd z dopasowaniem kolumn, statusów, osób i nowych etykiet, tabela wierszy i problemów, uruchomienie importu oraz lista ostatnich importów z cofaniem dla `teams.manage`) i źródło importu w karcie zadania.
   - **Etap 4g-1 (integracja z GitHubem w API, gotowy):** podpisany webhook `POST /api/integrations/github/webhook` (HMAC SHA-256, limit 2 MiB, deduplikacja po `X-GitHub-Delivery`), wykrywanie identyfikatorów zadań (`MAG-12`) z gałęzi, tytułu i opisu, automatyczne przesuwanie statusów wyłącznie do przodu dla powiązań `CLOSES`, trasy `/api/v1/integrations/github*` (`integrations.manage`), `/api/v1/teams/{teamId}/github-automation` (`teams.manage`) oraz ręczne powiązania `/api/v1/issues/{issueId}/pull-requests*` (`issues.write`).
   - **Etap 4g-1 (ekrany integracji z GitHubem):** strona „Integracje” (`/integrations` dla `integrations.manage`: lista instalacji GitHuba i odłączanie), zakładka „GitHub” w ustawieniach zespołu (`/teams/[key]/settings?tab=github`: automatyczne statusy dla szkicu, gotowego i scalonego pull requesta), sekcja „Pull requesty” i przycisk „Kopiuj nazwę gałęzi” w karcie zadania oraz wpisy GitHuba w historii.
+  - **Etap 4g-2 (prawdziwa aplikacja GitHub, gotowy):** lokalne zakładanie aplikacji z manifestu (`pnpm github:app`) i przekaźnik webhooków przez `smee.io` (`pnpm github:relay`), przepływ „Połącz z GitHubem” (`POST /api/v1/integrations/github/connect` z podpisanym `state` i ciasteczkiem `HttpOnly` oraz `GET /api/integrations/github/callback` weryfikujący dostęp konta GitHub osoby do instalacji), pobieranie nieznanych pull requestów z GitHuba przy ręcznym łączeniu, best-effort odinstalowywanie aplikacji w GitHubie przy „Odłącz” oraz link „Zarządzaj w GitHubie” i komunikaty powrotu na stronie „Integracje”.
 
 ## Uruchomienie lokalne
 
@@ -71,7 +72,15 @@ CORE_OAUTH_SECRETS_FILE=/sciezka/do/MonoriseCore/apps/auth/.data/oauth-clients.j
 
 Logowanie: KivoTasks korzysta z kont Monorise (BFF w ciasteczku `HttpOnly`), więc obok musi działać MonoriseCore.
 
-Webhook GitHub (etap 4g): lokalnie nasłuchuje pod `POST http://kivo.localhost:3500/api/integrations/github/webhook` i wymaga zmiennej `GITHUB_WEBHOOK_SECRET` w `apps/web/.env.local` (pusta wartość powoduje odpowiedź `503`; właściwą wartość wygeneruje skrypt konfiguracji etapu 4g-2, nigdy nie wpisuj sekretu do repozytorium).
+Aplikacja GitHub i webhooki lokalnie (etap 4g-2, ADR-0112):
+
+```bash
+pnpm github:app   # zakłada prywatną aplikację GitHub z manifestu i zapisuje zmienne w apps/web/.env.local
+# uruchom ponownie serwer KivoTasks (pnpm dev), aby wczytał nowe zmienne
+pnpm github:relay # przekazuje webhooki z kanału smee.io pod POST http://kivo.localhost:3500/api/integrations/github/webhook
+```
+
+Następnie na stronie „Integracje” (`/integrations`, wymaga `kivotasks.integrations.manage` w całej firmie) kliknij „Połącz z GitHubem” i wybierz organizację oraz repozytoria. Wymagane zmienne w `apps/web/.env.local` (nigdy nie wpisuj ich wartości do repozytorium): `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_CONNECT_STATE_SECRET` oraz lokalnie `GITHUB_WEBHOOK_PROXY_URL` dla przekaźnika.
 
 ## Uprawnienia, role i dostęp
 
