@@ -747,11 +747,15 @@ export const ISSUE_EVENT_TYPES = [
   /** Zadanie wróciło z archiwum (etap 4b-1). */
   "UNARCHIVED",
   /**
-   * Pull request powiązany z zadaniem (etap 4g): `after` = `{ pullRequestId, repository, number, title, url, kind, source }`;
-   * wpis systemowy (`actorAccountId` puste), gdy powiązanie przyszło z GitHuba.
+   * Pull request powiązany z zadaniem (etap 4g): `after` = `{ pullRequestId, repository, number, title, url, kind,
+   * source: "GITHUB" | "MANUAL", linkSource }`; wpis systemowy (`actorAccountId` puste), gdy powiązanie przyszło z GitHuba.
    */
   "PULL_REQUEST_LINKED",
-  /** Powiązanie z pull requestem usunięte ręcznie: `before` = `{ pullRequestId, repository, number, title, url }`. */
+  /**
+   * Powiązanie zadania z pull requestem usunięte (ręcznie albo przez aktualizację tekstu PR w GitHubie): `before` =
+   * `{ pullRequestId, repository, number, title, url, kind, source: "GITHUB" | "MANUAL", linkSource }`; wpis systemowy
+   * (`actorAccountId` puste), gdy usunięcie przyszło z GitHuba.
+   */
   "PULL_REQUEST_UNLINKED",
 ] as const;
 export const IssueEventType = z.enum(ISSUE_EVENT_TYPES);

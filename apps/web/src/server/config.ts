@@ -168,4 +168,10 @@ export const config = {
   get storageQuotaBytes() {
     return parsePositiveSafeInt(process.env.KIVOTASKS_STORAGE_QUOTA_BYTES, DEFAULT_STORAGE_QUOTA_BYTES);
   },
+
+  // ── Integracja z GitHubem (etap 4g, ADR-0112) ─────────────────────────────────────────────────────
+  /** Sekret podpisu HMAC SHA-256 webhooków GitHub (`X-Hub-Signature-256`; pusty = nieskonfigurowany, 503). */
+  get githubWebhookSecret() {
+    return process.env.GITHUB_WEBHOOK_SECRET?.trim() || "";
+  },
 };

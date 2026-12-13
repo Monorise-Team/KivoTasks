@@ -16,6 +16,8 @@ import * as attachmentContent from "@/app/api/v1/attachments/[attachmentId]/cont
 import * as calendarDaysOff from "@/app/api/v1/calendar/days-off/route";
 import * as cycleById from "@/app/api/v1/cycles/[cycleId]/route";
 import * as health from "@/app/api/v1/health/route";
+import * as githubIntegration from "@/app/api/v1/integrations/github/route";
+import * as githubInstallationById from "@/app/api/v1/integrations/github/installations/[installationId]/route";
 import * as importUndo from "@/app/api/v1/imports/[importId]/undo/route";
 import * as inbox from "@/app/api/v1/inbox/route";
 import * as inboxById from "@/app/api/v1/inbox/[itemId]/route";
@@ -36,6 +38,8 @@ import * as issueRelations from "@/app/api/v1/issues/[issueId]/relations/route";
 import * as issueRelationById from "@/app/api/v1/issues/[issueId]/relations/[relationId]/route";
 import * as issueSubscription from "@/app/api/v1/issues/[issueId]/subscription/route";
 import * as issueArchive from "@/app/api/v1/issues/[issueId]/archive/route";
+import * as issuePullRequests from "@/app/api/v1/issues/[issueId]/pull-requests/route";
+import * as issuePullRequestById from "@/app/api/v1/issues/[issueId]/pull-requests/[pullRequestId]/route";
 import * as issueTriageAccept from "@/app/api/v1/issues/[issueId]/triage/accept/route";
 import * as issueTriageDecline from "@/app/api/v1/issues/[issueId]/triage/decline/route";
 import * as issueUnarchive from "@/app/api/v1/issues/[issueId]/unarchive/route";
@@ -62,6 +66,7 @@ import * as teamArchiveSettings from "@/app/api/v1/teams/[teamId]/archive-settin
 import * as teamSlaSettings from "@/app/api/v1/teams/[teamId]/sla-settings/route";
 import * as teamCycleSettings from "@/app/api/v1/teams/[teamId]/cycle-settings/route";
 import * as teamCycles from "@/app/api/v1/teams/[teamId]/cycles/route";
+import * as teamGithubAutomation from "@/app/api/v1/teams/[teamId]/github-automation/route";
 import * as teamImports from "@/app/api/v1/teams/[teamId]/imports/route";
 import * as teamImportsPreview from "@/app/api/v1/teams/[teamId]/imports/preview/route";
 import * as teamLabels from "@/app/api/v1/teams/[teamId]/labels/route";
@@ -226,6 +231,12 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "POST /api/v1/teams/{teamId}/imports/preview": adapt(teamImportsPreview.POST),
   "POST /api/v1/teams/{teamId}/imports": adapt(teamImports.POST),
   "POST /api/v1/imports/{importId}/undo": adapt(importUndo.POST),
+  "GET /api/v1/integrations/github": adapt(githubIntegration.GET),
+  "DELETE /api/v1/integrations/github/installations/{installationId}": adapt(githubInstallationById.DELETE),
+  "GET /api/v1/teams/{teamId}/github-automation": adapt(teamGithubAutomation.GET),
+  "PUT /api/v1/teams/{teamId}/github-automation": adapt(teamGithubAutomation.PUT),
+  "POST /api/v1/issues/{issueId}/pull-requests": adapt(issuePullRequests.POST),
+  "DELETE /api/v1/issues/{issueId}/pull-requests/{pullRequestId}": adapt(issuePullRequestById.DELETE),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -490,6 +501,20 @@ await defineProductContractTests({
       body: { fileName: "zadania.csv", content: "Tytuł\nZadanie 1" },
     },
     { method: "POST", path: `/api/v1/imports/${DUMMY_UUID_1}/undo` },
+    { method: "GET", path: "/api/v1/integrations/github" },
+    { method: "DELETE", path: `/api/v1/integrations/github/installations/${DUMMY_UUID_1}` },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/github-automation` },
+    {
+      method: "PUT",
+      path: `/api/v1/teams/${DUMMY_UUID_1}/github-automation`,
+      body: { rules: [{ event: "MERGED", mode: "DEFAULT" }] },
+    },
+    {
+      method: "POST",
+      path: `/api/v1/issues/${DUMMY_UUID_1}/pull-requests`,
+      body: { url: "https://github.com/acme/skaner/pull/7" },
+    },
+    { method: "DELETE", path: `/api/v1/issues/${DUMMY_UUID_1}/pull-requests/${DUMMY_UUID_2}` },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {
