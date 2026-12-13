@@ -522,7 +522,7 @@ export function TeamImportSettingsSection({
                   <Badge tone="neutral">{IMPORT_SOURCE_LABELS[preview.source]}</Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-text-secondary tabular-nums">
-                  <span>Liczba wierszy: {formatRowCount(preview.rowCount)}</span>
+                  <span>Wiersze w pliku: {preview.rowCount}</span>
                   <span className="font-medium text-text-primary">
                     Do importu: {formatIssueCount(preview.importableCount)}
                   </span>

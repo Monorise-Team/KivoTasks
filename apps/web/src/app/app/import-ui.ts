@@ -27,7 +27,7 @@ export const IMPORT_FIELD_LABELS: Record<ImportField, string> = {
 
 export const IMPORT_MATCH_KIND_LABELS: Record<ImportMatchKind, string> = {
   NAME: "po nazwie",
-  CATEGORY: "z Jiry",
+  CATEGORY: "po znaczeniu",
   MANUAL: "ręcznie",
   NONE: "nie dopasowano",
 };
