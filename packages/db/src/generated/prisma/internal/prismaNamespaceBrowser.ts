@@ -82,7 +82,14 @@ export const ModelName = {
   TeamSlaRule: 'TeamSlaRule',
   Initiative: 'Initiative',
   InitiativeProject: 'InitiativeProject',
-  ImportBatch: 'ImportBatch'
+  ImportBatch: 'ImportBatch',
+  GithubInstallation: 'GithubInstallation',
+  GithubInstallationRoute: 'GithubInstallationRoute',
+  GithubRepository: 'GithubRepository',
+  GithubPullRequest: 'GithubPullRequest',
+  IssuePullRequest: 'IssuePullRequest',
+  TeamGithubAutomation: 'TeamGithubAutomation',
+  GithubWebhookDelivery: 'GithubWebhookDelivery'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -576,6 +583,102 @@ export const ImportBatchScalarFieldEnum = {
 } as const
 
 export type ImportBatchScalarFieldEnum = (typeof ImportBatchScalarFieldEnum)[keyof typeof ImportBatchScalarFieldEnum]
+
+
+export const GithubInstallationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  githubInstallationId: 'githubInstallationId',
+  accountLogin: 'accountLogin',
+  accountType: 'accountType',
+  repositorySelection: 'repositorySelection',
+  connectedByAccountId: 'connectedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  suspendedAt: 'suspendedAt'
+} as const
+
+export type GithubInstallationScalarFieldEnum = (typeof GithubInstallationScalarFieldEnum)[keyof typeof GithubInstallationScalarFieldEnum]
+
+
+export const GithubInstallationRouteScalarFieldEnum = {
+  githubInstallationId: 'githubInstallationId',
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type GithubInstallationRouteScalarFieldEnum = (typeof GithubInstallationRouteScalarFieldEnum)[keyof typeof GithubInstallationRouteScalarFieldEnum]
+
+
+export const GithubRepositoryScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  installationId: 'installationId',
+  githubRepositoryId: 'githubRepositoryId',
+  fullName: 'fullName',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GithubRepositoryScalarFieldEnum = (typeof GithubRepositoryScalarFieldEnum)[keyof typeof GithubRepositoryScalarFieldEnum]
+
+
+export const GithubPullRequestScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  repositoryId: 'repositoryId',
+  githubPullRequestId: 'githubPullRequestId',
+  number: 'number',
+  title: 'title',
+  url: 'url',
+  state: 'state',
+  headBranch: 'headBranch',
+  authorLogin: 'authorLogin',
+  githubUpdatedAt: 'githubUpdatedAt',
+  mergedAt: 'mergedAt',
+  closedAt: 'closedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GithubPullRequestScalarFieldEnum = (typeof GithubPullRequestScalarFieldEnum)[keyof typeof GithubPullRequestScalarFieldEnum]
+
+
+export const IssuePullRequestScalarFieldEnum = {
+  organizationId: 'organizationId',
+  issueId: 'issueId',
+  pullRequestId: 'pullRequestId',
+  kind: 'kind',
+  source: 'source',
+  createdByAccountId: 'createdByAccountId',
+  createdAt: 'createdAt'
+} as const
+
+export type IssuePullRequestScalarFieldEnum = (typeof IssuePullRequestScalarFieldEnum)[keyof typeof IssuePullRequestScalarFieldEnum]
+
+
+export const TeamGithubAutomationScalarFieldEnum = {
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  event: 'event',
+  stateId: 'stateId',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TeamGithubAutomationScalarFieldEnum = (typeof TeamGithubAutomationScalarFieldEnum)[keyof typeof TeamGithubAutomationScalarFieldEnum]
+
+
+export const GithubWebhookDeliveryScalarFieldEnum = {
+  deliveryId: 'deliveryId',
+  event: 'event',
+  action: 'action',
+  githubInstallationId: 'githubInstallationId',
+  organizationId: 'organizationId',
+  result: 'result',
+  receivedAt: 'receivedAt'
+} as const
+
+export type GithubWebhookDeliveryScalarFieldEnum = (typeof GithubWebhookDeliveryScalarFieldEnum)[keyof typeof GithubWebhookDeliveryScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -195,3 +195,38 @@ export type InitiativeProject = Prisma.InitiativeProjectModel
  * wgranych przez Annę do zespołu MAG. Wymaga `teams.manage`. Cofnięcie przenosi zadania importu do usuniętych.
  */
 export type ImportBatch = Prisma.ImportBatchModel
+/**
+ * Model GithubInstallation
+ * Instalacja aplikacji GitHub „KivoTasks” połączona z firmą (ADR-0112, etap 4g).
+ */
+export type GithubInstallation = Prisma.GithubInstallationModel
+/**
+ * Model GithubInstallationRoute
+ * Trasa instalacji do firmy bez RLS: webhook przychodzi bez sesji, więc najpierw tu szukamy firmy (jak `team_organizations`).
+ */
+export type GithubInstallationRoute = Prisma.GithubInstallationRouteModel
+/**
+ * Model GithubRepository
+ * Repozytorium dostępne dla instalacji (z `installation` i `installation_repositories`).
+ */
+export type GithubRepository = Prisma.GithubRepositoryModel
+/**
+ * Model GithubPullRequest
+ * Pull request z połączonego repozytorium; bez opisu, kodu i komentarzy (ADR-0112).
+ */
+export type GithubPullRequest = Prisma.GithubPullRequestModel
+/**
+ * Model IssuePullRequest
+ * Powiązanie zadania z pull requestem; jedno na parę, z najsilniejszym rodzajem i źródłem.
+ */
+export type IssuePullRequest = Prisma.IssuePullRequestModel
+/**
+ * Model TeamGithubAutomation
+ * Automatyczny status zespołu dla zdarzenia pull requesta; brak wiersza = ustawienie domyślne z ADR-0112.
+ */
+export type TeamGithubAutomation = Prisma.TeamGithubAutomationModel
+/**
+ * Model GithubWebhookDelivery
+ * Dziennik dostarczeń webhooków GitHub bez RLS i bez treści; numer `X-GitHub-Delivery` chroni przed powtórzeniem.
+ */
+export type GithubWebhookDelivery = Prisma.GithubWebhookDeliveryModel

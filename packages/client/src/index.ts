@@ -25,10 +25,15 @@ import {
   type Cycle,
   type CycleListQuery,
   type ErrorCode,
+  type GithubIntegration,
+  type LinkIssuePullRequestInput,
+  type TeamGithubAutomation,
+  type UpdateTeamGithubAutomationInput,
   type ImportBatch,
   type ImportBatchList,
   type ImportFileInput,
   type ImportPreview,
+  type IssuePullRequest,
   type InboxItem,
   type InboxListQuery,
   type InboxReadAllResult,
@@ -516,6 +521,21 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       create: (teamId: string, input: ImportFileInput) =>
         request<ImportBatch>("POST", `/teams/${encodeSegment(teamId)}/imports`, input),
       undo: (importId: string) => request<ImportBatch>("POST", `/imports/${encodeSegment(importId)}/undo`),
+    },
+    github: {
+      /** Połączone instalacje GitHub firmy (`kivotasks.integrations.manage`). */
+      integration: () => request<GithubIntegration>("GET", "/integrations/github"),
+      /** Odłącza instalację w KivoTasks (aplikację w GitHubie odinstalowuje się w GitHubie). */
+      disconnect: (installationId: string) =>
+        requestVoid("DELETE", `/integrations/github/installations/${encodeSegment(installationId)}`),
+      teamAutomation: (teamId: string) =>
+        request<TeamGithubAutomation>("GET", `/teams/${encodeSegment(teamId)}/github-automation`),
+      updateTeamAutomation: (teamId: string, input: UpdateTeamGithubAutomationInput) =>
+        request<TeamGithubAutomation>("PUT", `/teams/${encodeSegment(teamId)}/github-automation`, input),
+      linkPullRequest: (issueId: string, input: LinkIssuePullRequestInput) =>
+        request<IssuePullRequest>("POST", `/issues/${encodeSegment(issueId)}/pull-requests`, input),
+      unlinkPullRequest: (issueId: string, pullRequestId: string) =>
+        requestVoid("DELETE", `/issues/${encodeSegment(issueId)}/pull-requests/${encodeSegment(pullRequestId)}`),
     },
     insights: {
       get: (query?: IssueInsightsQuery) => request<IssueInsights>("GET", `/insights${buildInsightsQuery(query)}`),

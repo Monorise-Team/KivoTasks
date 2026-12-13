@@ -572,6 +572,179 @@ export type EnumImportBatchStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel>
 }
 
+export type BigIntFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntFilter<$PrismaModel> | bigint | number
+}
+
+export type EnumGithubAccountTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAccountType | Prisma.EnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAccountTypeFilter<$PrismaModel> | $Enums.GithubAccountType
+}
+
+export type EnumGithubRepositorySelectionFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubRepositorySelection | Prisma.EnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubRepositorySelectionFilter<$PrismaModel> | $Enums.GithubRepositorySelection
+}
+
+export type BigIntWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntWithAggregatesFilter<$PrismaModel> | bigint | number
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatFilter<$PrismaModel>
+  _sum?: Prisma.NestedBigIntFilter<$PrismaModel>
+  _min?: Prisma.NestedBigIntFilter<$PrismaModel>
+  _max?: Prisma.NestedBigIntFilter<$PrismaModel>
+}
+
+export type EnumGithubAccountTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAccountType | Prisma.EnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAccountTypeWithAggregatesFilter<$PrismaModel> | $Enums.GithubAccountType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubAccountTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubAccountTypeFilter<$PrismaModel>
+}
+
+export type EnumGithubRepositorySelectionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubRepositorySelection | Prisma.EnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubRepositorySelectionWithAggregatesFilter<$PrismaModel> | $Enums.GithubRepositorySelection
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubRepositorySelectionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubRepositorySelectionFilter<$PrismaModel>
+}
+
+export type EnumGithubPullRequestStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubPullRequestState | Prisma.EnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubPullRequestStateFilter<$PrismaModel> | $Enums.GithubPullRequestState
+}
+
+export type EnumGithubPullRequestStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubPullRequestState | Prisma.EnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubPullRequestStateWithAggregatesFilter<$PrismaModel> | $Enums.GithubPullRequestState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubPullRequestStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubPullRequestStateFilter<$PrismaModel>
+}
+
+export type EnumGithubLinkKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkKind | Prisma.EnumGithubLinkKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkKindFilter<$PrismaModel> | $Enums.GithubLinkKind
+}
+
+export type EnumGithubLinkSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkSource | Prisma.EnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkSourceFilter<$PrismaModel> | $Enums.GithubLinkSource
+}
+
+export type EnumGithubLinkKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkKind | Prisma.EnumGithubLinkKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkKindWithAggregatesFilter<$PrismaModel> | $Enums.GithubLinkKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubLinkKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubLinkKindFilter<$PrismaModel>
+}
+
+export type EnumGithubLinkSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkSource | Prisma.EnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkSourceWithAggregatesFilter<$PrismaModel> | $Enums.GithubLinkSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubLinkSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubLinkSourceFilter<$PrismaModel>
+}
+
+export type EnumGithubAutomationEventFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAutomationEvent | Prisma.EnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAutomationEventFilter<$PrismaModel> | $Enums.GithubAutomationEvent
+}
+
+export type EnumGithubAutomationEventWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAutomationEvent | Prisma.EnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAutomationEventWithAggregatesFilter<$PrismaModel> | $Enums.GithubAutomationEvent
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubAutomationEventFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubAutomationEventFilter<$PrismaModel>
+}
+
+export type BigIntNullableFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel> | null
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntNullableFilter<$PrismaModel> | bigint | number | null
+}
+
+export type EnumGithubDeliveryResultFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubDeliveryResult | Prisma.EnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel> | $Enums.GithubDeliveryResult
+}
+
+export type BigIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel> | null
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntNullableWithAggregatesFilter<$PrismaModel> | bigint | number | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+  _sum?: Prisma.NestedBigIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedBigIntNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedBigIntNullableFilter<$PrismaModel>
+}
+
+export type EnumGithubDeliveryResultWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubDeliveryResult | Prisma.EnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubDeliveryResultWithAggregatesFilter<$PrismaModel> | $Enums.GithubDeliveryResult
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1072,6 +1245,179 @@ export type NestedEnumImportBatchStatusWithAggregatesFilter<$PrismaModel = never
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumImportBatchStatusFilter<$PrismaModel>
+}
+
+export type NestedBigIntFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntFilter<$PrismaModel> | bigint | number
+}
+
+export type NestedEnumGithubAccountTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAccountType | Prisma.EnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAccountTypeFilter<$PrismaModel> | $Enums.GithubAccountType
+}
+
+export type NestedEnumGithubRepositorySelectionFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubRepositorySelection | Prisma.EnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubRepositorySelectionFilter<$PrismaModel> | $Enums.GithubRepositorySelection
+}
+
+export type NestedBigIntWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntWithAggregatesFilter<$PrismaModel> | bigint | number
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatFilter<$PrismaModel>
+  _sum?: Prisma.NestedBigIntFilter<$PrismaModel>
+  _min?: Prisma.NestedBigIntFilter<$PrismaModel>
+  _max?: Prisma.NestedBigIntFilter<$PrismaModel>
+}
+
+export type NestedEnumGithubAccountTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAccountType | Prisma.EnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAccountType[] | Prisma.ListEnumGithubAccountTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAccountTypeWithAggregatesFilter<$PrismaModel> | $Enums.GithubAccountType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubAccountTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubAccountTypeFilter<$PrismaModel>
+}
+
+export type NestedEnumGithubRepositorySelectionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubRepositorySelection | Prisma.EnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubRepositorySelection[] | Prisma.ListEnumGithubRepositorySelectionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubRepositorySelectionWithAggregatesFilter<$PrismaModel> | $Enums.GithubRepositorySelection
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubRepositorySelectionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubRepositorySelectionFilter<$PrismaModel>
+}
+
+export type NestedEnumGithubPullRequestStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubPullRequestState | Prisma.EnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubPullRequestStateFilter<$PrismaModel> | $Enums.GithubPullRequestState
+}
+
+export type NestedEnumGithubPullRequestStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubPullRequestState | Prisma.EnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubPullRequestState[] | Prisma.ListEnumGithubPullRequestStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubPullRequestStateWithAggregatesFilter<$PrismaModel> | $Enums.GithubPullRequestState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubPullRequestStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubPullRequestStateFilter<$PrismaModel>
+}
+
+export type NestedEnumGithubLinkKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkKind | Prisma.EnumGithubLinkKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkKindFilter<$PrismaModel> | $Enums.GithubLinkKind
+}
+
+export type NestedEnumGithubLinkSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkSource | Prisma.EnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkSourceFilter<$PrismaModel> | $Enums.GithubLinkSource
+}
+
+export type NestedEnumGithubLinkKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkKind | Prisma.EnumGithubLinkKindFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkKind[] | Prisma.ListEnumGithubLinkKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkKindWithAggregatesFilter<$PrismaModel> | $Enums.GithubLinkKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubLinkKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubLinkKindFilter<$PrismaModel>
+}
+
+export type NestedEnumGithubLinkSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubLinkSource | Prisma.EnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubLinkSource[] | Prisma.ListEnumGithubLinkSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubLinkSourceWithAggregatesFilter<$PrismaModel> | $Enums.GithubLinkSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubLinkSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubLinkSourceFilter<$PrismaModel>
+}
+
+export type NestedEnumGithubAutomationEventFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAutomationEvent | Prisma.EnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAutomationEventFilter<$PrismaModel> | $Enums.GithubAutomationEvent
+}
+
+export type NestedEnumGithubAutomationEventWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubAutomationEvent | Prisma.EnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubAutomationEvent[] | Prisma.ListEnumGithubAutomationEventFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubAutomationEventWithAggregatesFilter<$PrismaModel> | $Enums.GithubAutomationEvent
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubAutomationEventFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubAutomationEventFilter<$PrismaModel>
+}
+
+export type NestedBigIntNullableFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel> | null
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntNullableFilter<$PrismaModel> | bigint | number | null
+}
+
+export type NestedEnumGithubDeliveryResultFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubDeliveryResult | Prisma.EnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel> | $Enums.GithubDeliveryResult
+}
+
+export type NestedBigIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel> | null
+  in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  notIn?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel> | null
+  lt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  lte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gt?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  gte?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedBigIntNullableWithAggregatesFilter<$PrismaModel> | bigint | number | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+  _sum?: Prisma.NestedBigIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedBigIntNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedBigIntNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumGithubDeliveryResultWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.GithubDeliveryResult | Prisma.EnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  in?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.GithubDeliveryResult[] | Prisma.ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumGithubDeliveryResultWithAggregatesFilter<$PrismaModel> | $Enums.GithubDeliveryResult
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel>
 }
 
 

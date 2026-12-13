@@ -14378,6 +14378,88 @@
               "null"
             ]
           },
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "repository": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "DRAFT",
+                    "OPEN",
+                    "MERGED",
+                    "CLOSED"
+                  ]
+                },
+                "headBranch": {
+                  "type": "string"
+                },
+                "authorLogin": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "CLOSES",
+                    "REFERENCES"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "BRANCH",
+                    "TITLE",
+                    "DESCRIPTION",
+                    "MANUAL"
+                  ]
+                },
+                "mergedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "repository",
+                "number",
+                "title",
+                "url",
+                "state",
+                "headBranch",
+                "authorLogin",
+                "kind",
+                "source",
+                "mergedAt",
+                "updatedAt"
+              ]
+            }
+          },
           "parent": {
             "anyOf": [
               {
@@ -14441,6 +14523,7 @@
           "description",
           "importSource",
           "importKey",
+          "pullRequests",
           "parent",
           "children",
           "relations",
@@ -14567,7 +14650,9 @@
           "TRIAGE_ACCEPTED",
           "TRIAGE_DECLINED",
           "ARCHIVED",
-          "UNARCHIVED"
+          "UNARCHIVED",
+          "PULL_REQUEST_LINKED",
+          "PULL_REQUEST_UNLINKED"
         ]
       },
       "IssueInsights": {

@@ -349,6 +349,7 @@ export type TeamWhereInput = {
   issueTemplates?: Prisma.IssueTemplateListRelationFilter
   slaRules?: Prisma.TeamSlaRuleListRelationFilter
   importBatches?: Prisma.ImportBatchListRelationFilter
+  githubAutomations?: Prisma.TeamGithubAutomationListRelationFilter
 }
 
 export type TeamOrderByWithRelationInput = {
@@ -378,6 +379,7 @@ export type TeamOrderByWithRelationInput = {
   issueTemplates?: Prisma.IssueTemplateOrderByRelationAggregateInput
   slaRules?: Prisma.TeamSlaRuleOrderByRelationAggregateInput
   importBatches?: Prisma.ImportBatchOrderByRelationAggregateInput
+  githubAutomations?: Prisma.TeamGithubAutomationOrderByRelationAggregateInput
 }
 
 export type TeamWhereUniqueInput = Prisma.AtLeast<{
@@ -412,6 +414,7 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   issueTemplates?: Prisma.IssueTemplateListRelationFilter
   slaRules?: Prisma.TeamSlaRuleListRelationFilter
   importBatches?: Prisma.ImportBatchListRelationFilter
+  githubAutomations?: Prisma.TeamGithubAutomationListRelationFilter
 }, "id" | "organizationId_id" | "organizationId_key">
 
 export type TeamOrderByWithAggregationInput = {
@@ -489,6 +492,7 @@ export type TeamCreateInput = {
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateInput = {
@@ -518,6 +522,7 @@ export type TeamUncheckedCreateInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUpdateInput = {
@@ -547,6 +552,7 @@ export type TeamUpdateInput = {
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateInput = {
@@ -576,6 +582,7 @@ export type TeamUncheckedUpdateInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateManyInput = {
@@ -892,6 +899,20 @@ export type TeamUpdateOneRequiredWithoutImportBatchesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutImportBatchesInput, Prisma.TeamUpdateWithoutImportBatchesInput>, Prisma.TeamUncheckedUpdateWithoutImportBatchesInput>
 }
 
+export type TeamCreateNestedOneWithoutGithubAutomationsInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutGithubAutomationsInput, Prisma.TeamUncheckedCreateWithoutGithubAutomationsInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutGithubAutomationsInput
+  connect?: Prisma.TeamWhereUniqueInput
+}
+
+export type TeamUpdateOneRequiredWithoutGithubAutomationsNestedInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutGithubAutomationsInput, Prisma.TeamUncheckedCreateWithoutGithubAutomationsInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutGithubAutomationsInput
+  upsert?: Prisma.TeamUpsertWithoutGithubAutomationsInput
+  connect?: Prisma.TeamWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutGithubAutomationsInput, Prisma.TeamUpdateWithoutGithubAutomationsInput>, Prisma.TeamUncheckedUpdateWithoutGithubAutomationsInput>
+}
+
 export type TeamCreateWithoutWorkflowStatesInput = {
   id: string
   organizationId: string
@@ -918,6 +939,7 @@ export type TeamCreateWithoutWorkflowStatesInput = {
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
@@ -946,6 +968,7 @@ export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutWorkflowStatesInput = {
@@ -990,6 +1013,7 @@ export type TeamUpdateWithoutWorkflowStatesInput = {
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
@@ -1018,6 +1042,7 @@ export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutLabelsInput = {
@@ -1046,6 +1071,7 @@ export type TeamCreateWithoutLabelsInput = {
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutLabelsInput = {
@@ -1074,6 +1100,7 @@ export type TeamUncheckedCreateWithoutLabelsInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutLabelsInput = {
@@ -1118,6 +1145,7 @@ export type TeamUpdateWithoutLabelsInput = {
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutLabelsInput = {
@@ -1146,6 +1174,7 @@ export type TeamUncheckedUpdateWithoutLabelsInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutIssuesInput = {
@@ -1174,6 +1203,7 @@ export type TeamCreateWithoutIssuesInput = {
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutIssuesInput = {
@@ -1202,6 +1232,7 @@ export type TeamUncheckedCreateWithoutIssuesInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutIssuesInput = {
@@ -1246,6 +1277,7 @@ export type TeamUpdateWithoutIssuesInput = {
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutIssuesInput = {
@@ -1274,6 +1306,7 @@ export type TeamUncheckedUpdateWithoutIssuesInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutProjectTeamsInput = {
@@ -1302,6 +1335,7 @@ export type TeamCreateWithoutProjectTeamsInput = {
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutProjectTeamsInput = {
@@ -1330,6 +1364,7 @@ export type TeamUncheckedCreateWithoutProjectTeamsInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutProjectTeamsInput = {
@@ -1374,6 +1409,7 @@ export type TeamUpdateWithoutProjectTeamsInput = {
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
@@ -1402,6 +1438,7 @@ export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutCyclesInput = {
@@ -1430,6 +1467,7 @@ export type TeamCreateWithoutCyclesInput = {
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutCyclesInput = {
@@ -1458,6 +1496,7 @@ export type TeamUncheckedCreateWithoutCyclesInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutCyclesInput = {
@@ -1502,6 +1541,7 @@ export type TeamUpdateWithoutCyclesInput = {
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutCyclesInput = {
@@ -1530,6 +1570,7 @@ export type TeamUncheckedUpdateWithoutCyclesInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutSavedViewsInput = {
@@ -1558,6 +1599,7 @@ export type TeamCreateWithoutSavedViewsInput = {
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutSavedViewsInput = {
@@ -1586,6 +1628,7 @@ export type TeamUncheckedCreateWithoutSavedViewsInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutSavedViewsInput = {
@@ -1630,6 +1673,7 @@ export type TeamUpdateWithoutSavedViewsInput = {
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutSavedViewsInput = {
@@ -1658,6 +1702,7 @@ export type TeamUncheckedUpdateWithoutSavedViewsInput = {
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutIssueTemplatesInput = {
@@ -1686,6 +1731,7 @@ export type TeamCreateWithoutIssueTemplatesInput = {
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutIssueTemplatesInput = {
@@ -1714,6 +1760,7 @@ export type TeamUncheckedCreateWithoutIssueTemplatesInput = {
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutIssueTemplatesInput = {
@@ -1758,6 +1805,7 @@ export type TeamUpdateWithoutIssueTemplatesInput = {
   savedViews?: Prisma.SavedViewUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutIssueTemplatesInput = {
@@ -1786,6 +1834,7 @@ export type TeamUncheckedUpdateWithoutIssueTemplatesInput = {
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutSlaRulesInput = {
@@ -1814,6 +1863,7 @@ export type TeamCreateWithoutSlaRulesInput = {
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutTeamInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutSlaRulesInput = {
@@ -1842,6 +1892,7 @@ export type TeamUncheckedCreateWithoutSlaRulesInput = {
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutTeamInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutSlaRulesInput = {
@@ -1886,6 +1937,7 @@ export type TeamUpdateWithoutSlaRulesInput = {
   savedViews?: Prisma.SavedViewUpdateManyWithoutTeamNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutSlaRulesInput = {
@@ -1914,6 +1966,7 @@ export type TeamUncheckedUpdateWithoutSlaRulesInput = {
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutTeamNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutImportBatchesInput = {
@@ -1942,6 +1995,7 @@ export type TeamCreateWithoutImportBatchesInput = {
   savedViews?: Prisma.SavedViewCreateNestedManyWithoutTeamInput
   issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutImportBatchesInput = {
@@ -1970,6 +2024,7 @@ export type TeamUncheckedCreateWithoutImportBatchesInput = {
   savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutTeamInput
   issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
   slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutImportBatchesInput = {
@@ -2014,6 +2069,7 @@ export type TeamUpdateWithoutImportBatchesInput = {
   savedViews?: Prisma.SavedViewUpdateManyWithoutTeamNestedInput
   issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutImportBatchesInput = {
@@ -2042,6 +2098,139 @@ export type TeamUncheckedUpdateWithoutImportBatchesInput = {
   savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutTeamNestedInput
   issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
   slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamCreateWithoutGithubAutomationsInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
+  workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
+  savedViews?: Prisma.SavedViewCreateNestedManyWithoutTeamInput
+  issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
+  slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
+  importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+}
+
+export type TeamUncheckedCreateWithoutGithubAutomationsInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
+  workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
+  savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutTeamInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
+  slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
+  importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+}
+
+export type TeamCreateOrConnectWithoutGithubAutomationsInput = {
+  where: Prisma.TeamWhereUniqueInput
+  create: Prisma.XOR<Prisma.TeamCreateWithoutGithubAutomationsInput, Prisma.TeamUncheckedCreateWithoutGithubAutomationsInput>
+}
+
+export type TeamUpsertWithoutGithubAutomationsInput = {
+  update: Prisma.XOR<Prisma.TeamUpdateWithoutGithubAutomationsInput, Prisma.TeamUncheckedUpdateWithoutGithubAutomationsInput>
+  create: Prisma.XOR<Prisma.TeamCreateWithoutGithubAutomationsInput, Prisma.TeamUncheckedCreateWithoutGithubAutomationsInput>
+  where?: Prisma.TeamWhereInput
+}
+
+export type TeamUpdateToOneWithWhereWithoutGithubAutomationsInput = {
+  where?: Prisma.TeamWhereInput
+  data: Prisma.XOR<Prisma.TeamUpdateWithoutGithubAutomationsInput, Prisma.TeamUncheckedUpdateWithoutGithubAutomationsInput>
+}
+
+export type TeamUpdateWithoutGithubAutomationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
+  savedViews?: Prisma.SavedViewUpdateManyWithoutTeamNestedInput
+  issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
+  slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
+  importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamUncheckedUpdateWithoutGithubAutomationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
+  savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutTeamNestedInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
+  slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
+  importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 
@@ -2059,6 +2248,7 @@ export type TeamCountOutputType = {
   issueTemplates: number
   slaRules: number
   importBatches: number
+  githubAutomations: number
 }
 
 export type TeamCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2071,6 +2261,7 @@ export type TeamCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   issueTemplates?: boolean | TeamCountOutputTypeCountIssueTemplatesArgs
   slaRules?: boolean | TeamCountOutputTypeCountSlaRulesArgs
   importBatches?: boolean | TeamCountOutputTypeCountImportBatchesArgs
+  githubAutomations?: boolean | TeamCountOutputTypeCountGithubAutomationsArgs
 }
 
 /**
@@ -2146,6 +2337,13 @@ export type TeamCountOutputTypeCountImportBatchesArgs<ExtArgs extends runtime.Ty
   where?: Prisma.ImportBatchWhereInput
 }
 
+/**
+ * TeamCountOutputType without action
+ */
+export type TeamCountOutputTypeCountGithubAutomationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TeamGithubAutomationWhereInput
+}
+
 
 export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2174,6 +2372,7 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   issueTemplates?: boolean | Prisma.Team$issueTemplatesArgs<ExtArgs>
   slaRules?: boolean | Prisma.Team$slaRulesArgs<ExtArgs>
   importBatches?: boolean | Prisma.Team$importBatchesArgs<ExtArgs>
+  githubAutomations?: boolean | Prisma.Team$githubAutomationsArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["team"]>
 
@@ -2248,6 +2447,7 @@ export type TeamInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   issueTemplates?: boolean | Prisma.Team$issueTemplatesArgs<ExtArgs>
   slaRules?: boolean | Prisma.Team$slaRulesArgs<ExtArgs>
   importBatches?: boolean | Prisma.Team$importBatchesArgs<ExtArgs>
+  githubAutomations?: boolean | Prisma.Team$githubAutomationsArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TeamIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2265,6 +2465,7 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     issueTemplates: Prisma.$IssueTemplatePayload<ExtArgs>[]
     slaRules: Prisma.$TeamSlaRulePayload<ExtArgs>[]
     importBatches: Prisma.$ImportBatchPayload<ExtArgs>[]
+    githubAutomations: Prisma.$TeamGithubAutomationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     /**
@@ -2726,6 +2927,7 @@ export interface Prisma__TeamClient<T, Null = never, ExtArgs extends runtime.Typ
   issueTemplates<T extends Prisma.Team$issueTemplatesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$issueTemplatesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueTemplatePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   slaRules<T extends Prisma.Team$slaRulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$slaRulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TeamSlaRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   importBatches<T extends Prisma.Team$importBatchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$importBatchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ImportBatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  githubAutomations<T extends Prisma.Team$githubAutomationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$githubAutomationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TeamGithubAutomationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3378,6 +3580,30 @@ export type Team$importBatchesArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.ImportBatchScalarFieldEnum | Prisma.ImportBatchScalarFieldEnum[]
+}
+
+/**
+ * Team.githubAutomations
+ */
+export type Team$githubAutomationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TeamGithubAutomation
+   */
+  select?: Prisma.TeamGithubAutomationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TeamGithubAutomation
+   */
+  omit?: Prisma.TeamGithubAutomationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeamGithubAutomationInclude<ExtArgs> | null
+  where?: Prisma.TeamGithubAutomationWhereInput
+  orderBy?: Prisma.TeamGithubAutomationOrderByWithRelationInput | Prisma.TeamGithubAutomationOrderByWithRelationInput[]
+  cursor?: Prisma.TeamGithubAutomationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TeamGithubAutomationScalarFieldEnum | Prisma.TeamGithubAutomationScalarFieldEnum[]
 }
 
 /**
