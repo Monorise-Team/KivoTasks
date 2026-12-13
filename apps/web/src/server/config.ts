@@ -174,4 +174,55 @@ export const config = {
   get githubWebhookSecret() {
     return process.env.GITHUB_WEBHOOK_SECRET?.trim() || "";
   },
+  /** Numer aplikacji GitHub tego środowiska (lokalnie zapisuje go `pnpm github:app`). */
+  get githubAppId() {
+    return process.env.GITHUB_APP_ID?.trim() || "";
+  },
+  /** Krótka nazwa aplikacji z adresu `github.com/apps/<slug>` (strona instalacji). */
+  get githubAppSlug() {
+    return process.env.GITHUB_APP_SLUG?.trim() || "";
+  },
+  /** Identyfikator klienta aplikacji: wystawca JWT aplikacji i wymiana kodu na token osoby. */
+  get githubClientId() {
+    return process.env.GITHUB_APP_CLIENT_ID?.trim() || "";
+  },
+  /** Sekret klienta aplikacji (tylko na serwerze; wymiana kodu na token osoby). */
+  get githubClientSecret() {
+    return process.env.GITHUB_APP_CLIENT_SECRET?.trim() || "";
+  },
+  /**
+   * Klucz prywatny aplikacji w PEM. Zmienna `GITHUB_APP_PRIVATE_KEY` zawiera PEM zakodowany w base64
+   * (tak zapisuje go `pnpm github:app`) albo PEM z `\n` zamiast końców linii. Niepoprawna wartość = brak klucza.
+   */
+  get githubPrivateKey() {
+    const raw = process.env.GITHUB_APP_PRIVATE_KEY?.trim() || "";
+    if (!raw) return "";
+    if (raw.startsWith("-----BEGIN")) return raw.replace(/\\n/g, "\n");
+    const decoded = Buffer.from(raw, "base64").toString("utf8").trim();
+    return decoded.startsWith("-----BEGIN") ? `${decoded}\n` : "";
+  },
+  /** Sekret podpisu jednorazowego `state` przy „Połącz z GitHubem” (osobny od sekretów GitHuba). */
+  get githubConnectStateSecret() {
+    return process.env.GITHUB_CONNECT_STATE_SECRET?.trim() || "";
+  },
+  /** Adres GitHub REST API (w testach podmieniany na lokalny serwer). */
+  get githubApiUrl() {
+    return (process.env.GITHUB_API_URL?.trim() || "https://api.github.com").replace(/\/+$/, "");
+  },
+  /** Adres strony GitHuba: instalacja aplikacji i wymiana kodu na token osoby (w testach podmieniany). */
+  get githubWebUrl() {
+    return (process.env.GITHUB_WEB_URL?.trim() || "https://github.com").replace(/\/+$/, "");
+  },
+  /** Połączenie z GitHubem jest możliwe: są wszystkie ustawienia aplikacji i sekret webhooka. */
+  get githubAppConfigured() {
+    return Boolean(
+      this.githubWebhookSecret &&
+      this.githubAppId &&
+      this.githubAppSlug &&
+      this.githubClientId &&
+      this.githubClientSecret &&
+      this.githubPrivateKey &&
+      this.githubConnectStateSecret,
+    );
+  },
 };

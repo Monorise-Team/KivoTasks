@@ -34,7 +34,7 @@ export async function getGithubIntegration(caller: Caller): Promise<GithubIntegr
   await assertIntegrationsManagePermission(caller);
   const installations = await listGithubInstallations(caller);
   return {
-    configured: Boolean(config.githubWebhookSecret),
+    configured: config.githubAppConfigured,
     installations,
   };
 }

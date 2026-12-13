@@ -2247,12 +2247,41 @@ export const GithubInstallation = z.object({
 });
 export type GithubInstallation = z.infer<typeof GithubInstallation>;
 
-/** Stan integracji z GitHubem w firmie; `configured` = serwer ma sekret webhooka (bez niego webhook odpowiada 503). */
+/**
+ * Stan integracji z GitHubem w firmie; `configured` = serwer ma wszystkie ustawienia aplikacji GitHub
+ * (numer, nazwę, klienta, klucz prywatny, sekret webhooka i sekret `state`), więc działa „Połącz z GitHubem”.
+ */
 export const GithubIntegration = z.object({
   configured: z.boolean(),
   installations: z.array(GithubInstallation),
 });
 export type GithubIntegration = z.infer<typeof GithubIntegration>;
+
+/** Początek „Połącz z GitHubem” (etap 4g-2): adres strony instalacji aplikacji z podpisanym `state`. */
+export const StartGithubConnectResult = z.object({
+  url: z.string(),
+});
+export type StartGithubConnectResult = z.infer<typeof StartGithubConnectResult>;
+
+/**
+ * Powód nieudanego połączenia w parametrze `reason` po powrocie z GitHuba (`/integrations?github=error&reason=…`):
+ * `STATE` — link wygasł albo nie pochodzi z tej sesji, `DENIED` — osoba anulowała w GitHubie,
+ * `NO_ACCESS` — osoba nie ma dostępu do tej instalacji, `TAKEN` — instalacja należy do innej firmy,
+ * `REQUESTED` — instalacja czeka na zgodę administratora organizacji GitHub, `NOT_CONFIGURED` — serwer bez ustawień aplikacji,
+ * `FORBIDDEN` — brak uprawnienia `kivotasks.integrations.manage` w całej firmie, `UNAVAILABLE` — GitHub nie odpowiedział.
+ */
+export const GITHUB_CONNECT_ERRORS = [
+  "STATE",
+  "DENIED",
+  "NO_ACCESS",
+  "TAKEN",
+  "REQUESTED",
+  "NOT_CONFIGURED",
+  "FORBIDDEN",
+  "UNAVAILABLE",
+] as const;
+export const GithubConnectError = z.enum(GITHUB_CONNECT_ERRORS);
+export type GithubConnectError = z.infer<typeof GithubConnectError>;
 
 /** Zdarzenie pull requesta, które może przesunąć status zadania: szkic, gotowy do przeglądu, scalony. */
 export const GITHUB_AUTOMATION_EVENTS = ["DRAFT", "READY", "MERGED"] as const;

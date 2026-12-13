@@ -26,6 +26,7 @@ import {
   type CycleListQuery,
   type ErrorCode,
   type GithubIntegration,
+  type StartGithubConnectResult,
   type LinkIssuePullRequestInput,
   type TeamGithubAutomation,
   type UpdateTeamGithubAutomationInput,
@@ -525,7 +526,9 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
     github: {
       /** Połączone instalacje GitHub firmy (`kivotasks.integrations.manage`). */
       integration: () => request<GithubIntegration>("GET", "/integrations/github"),
-      /** Odłącza instalację w KivoTasks (aplikację w GitHubie odinstalowuje się w GitHubie). */
+      /** Adres strony instalacji aplikacji GitHub z podpisanym `state` (ustawia też ciasteczko połączenia). */
+      connect: () => request<StartGithubConnectResult>("POST", "/integrations/github/connect"),
+      /** Odłącza instalację w KivoTasks i odinstalowuje aplikację w GitHubie. */
       disconnect: (installationId: string) =>
         requestVoid("DELETE", `/integrations/github/installations/${encodeSegment(installationId)}`),
       teamAutomation: (teamId: string) =>
