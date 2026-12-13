@@ -589,6 +589,15 @@ async function upsertGithubPullRequest(
     readonly now: Date;
   },
 ): Promise<{ readonly stale: boolean; readonly pullRequest: StoredPullRequestRow }> {
+  await tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(
+      hashtextextended(
+        'kivotasks:github-pr:' || ${params.organizationId}::uuid::text || ':' || ${params.pr.githubPullRequestId.toString()},
+        0
+      )
+    )
+  `;
+
   // Starsze zdarzenie tego samego pull requesta pomijamy bez żadnych zmian w bazie.
   // FOR UPDATE szereguje równoległe aktualizacje tego samego pull requesta.
   const existingPrRows = await tx.$queryRaw<StoredPullRequestRow[]>`
