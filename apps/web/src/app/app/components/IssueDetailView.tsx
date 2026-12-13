@@ -69,6 +69,7 @@ import {
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatAttachmentMarkdown, insertTextAtCursor, resolveUploadedFileName } from "../attachments-ui";
 import { formatCycleName, formatCycleOptionLabel } from "../cycle-ui";
+import { formatIssueImportReference } from "../import-ui";
 import { formatArchivedIssueBanner } from "../issue-archive-ui";
 import {
   ISSUE_RELATION_LABELS,
@@ -530,6 +531,7 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
   const overdue = isIssueOverdue(issue, todayYmd);
   const dueDateDayOff = findCompanyDayOff(issue.dueDate, companyDaysOffByDate);
   const slaView = describeIssueSla(issue);
+  const importReference = formatIssueImportReference(issue.importSource, issue.importKey);
 
   const handleSaveTitle = async () => {
     const trimmed = titleDraft.trim();
@@ -1908,6 +1910,14 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
               <div className="flex justify-between gap-2">
                 <dt>W archiwum od</dt>
                 <dd className="text-text-secondary tabular-nums">{formatDateTime(issue.archivedAt)}</dd>
+              </div>
+            ) : null}
+            {importReference ? (
+              <div className="flex justify-between gap-2">
+                <dt>Źródło</dt>
+                <dd className="truncate text-text-secondary" title={importReference}>
+                  {importReference}
+                </dd>
               </div>
             ) : null}
           </dl>
