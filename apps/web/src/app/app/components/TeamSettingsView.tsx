@@ -37,6 +37,7 @@ import {
   Tag,
   Timer,
   Trash2,
+  Upload,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -48,11 +49,12 @@ import { useKivoTasks } from "../KivoTasksContext";
 import { ColorPicker, LabelPill, StateIcon, TeamHeader } from "./IssueBadges";
 import { TeamArchiveSettingsSection } from "./TeamArchiveSettingsSection";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
+import { TeamImportSettingsSection } from "./TeamImportSettingsSection";
 import { TeamSlaSettingsSection } from "./TeamSlaSettingsSection";
 import { TeamTemplatesSettingsSection } from "./TeamTemplatesSettingsSection";
 import { TeamTriageSettingsSection } from "./TeamTriageSettingsSection";
 
-type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "sla" | "archive";
+type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "sla" | "archive" | "import";
 
 const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "general",
@@ -63,6 +65,7 @@ const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "triage",
   "sla",
   "archive",
+  "import",
 ];
 
 /** Sekcja ustawień z adresu (np. `?tab=cycles` z zakładki „Cykle”); nieznana wartość otwiera „Ogólne”. */
@@ -192,6 +195,15 @@ function TeamSettingsBody({
   const canWrite = canWriteTeam(team.id);
   const canManage = canManageTeamById(team.id);
 
+  const refreshLabels = () => {
+    client.labels
+      .list(team.id)
+      .then((res) => setLabels(res.labels))
+      .catch(() => {
+        // Odświeżenie listy etykiet po imporcie jest pomocnicze
+      });
+  };
+
   if (!canManage) {
     return (
       <div className="flex flex-col gap-5">
@@ -213,6 +225,10 @@ function TeamSettingsBody({
         ) : activeTab === "archive" ? (
           <Card surface="middle" className="p-6">
             <TeamArchiveSettingsSection team={team} canManage={false} />
+          </Card>
+        ) : activeTab === "import" ? (
+          <Card surface="middle" className="p-6">
+            <TeamImportSettingsSection team={team} states={states} canManage={false} />
           </Card>
         ) : (
           <>
@@ -476,6 +492,7 @@ function TeamSettingsBody({
     { id: "triage", label: "Triage", icon: <Funnel aria-hidden /> },
     { id: "sla", label: "SLA", icon: <Timer aria-hidden /> },
     { id: "archive", label: "Archiwum", icon: <Archive aria-hidden /> },
+    { id: "import", label: "Import", icon: <Upload aria-hidden /> },
   ];
 
   return (
@@ -855,8 +872,15 @@ function TeamSettingsBody({
           <TeamTriageSettingsSection team={team} />
         ) : activeTab === "sla" ? (
           <TeamSlaSettingsSection team={team} canManage={canManage} />
-        ) : (
+        ) : activeTab === "archive" ? (
           <TeamArchiveSettingsSection team={team} canManage={canManage} />
+        ) : (
+          <TeamImportSettingsSection
+            team={team}
+            states={states}
+            canManage={canManage}
+            onLabelsChanged={refreshLabels}
+          />
         )}
       </SettingsLayout>
 
