@@ -69,6 +69,7 @@ import {
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatAttachmentMarkdown, insertTextAtCursor, resolveUploadedFileName } from "../attachments-ui";
 import { formatCycleName, formatCycleOptionLabel } from "../cycle-ui";
+import { buildIssueBranchName } from "../github-ui";
 import { formatIssueImportReference } from "../import-ui";
 import { formatArchivedIssueBanner } from "../issue-archive-ui";
 import {
@@ -93,6 +94,7 @@ import { SLA_STATUS_LABELS, SLA_STATUS_TONES, describeIssueSla, formatSlaDueAt }
 import { isRequesterView } from "../triage-ui";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
+import { IssuePullRequestsSection } from "./IssuePullRequestsSection";
 import {
   ColorDot,
   CompanyDayOffBadge,
@@ -458,6 +460,17 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     setActivityRevision((prev) => prev + 1);
     refreshStorageUsage();
   }, [refreshStorageUsage]);
+
+  const handlePullRequestsChanged = useCallback(async () => {
+    if (!issue) return;
+    const refreshed = await client.issues.get(issue.id);
+    setIssue(refreshed);
+    setActivityRevision((prev) => prev + 1);
+    bumpIssuesRevision();
+    if (refreshed.project !== null) {
+      bumpProjectsRevision();
+    }
+  }, [issue, client, bumpIssuesRevision, bumpProjectsRevision]);
 
   const handleUploadInlineAttachment = useCallback(
     async (file: File): Promise<IssueAttachment | null> => {
@@ -827,6 +840,16 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
     }
   };
 
+  const handleCopyBranchName = async () => {
+    const branchName = buildIssueBranchName(issue.identifier, issue.title);
+    try {
+      await navigator.clipboard.writeText(branchName);
+      toast({ title: `Skopiowano nazwę gałęzi ${branchName}`, tone: "neutral" });
+    } catch {
+      toast({ title: branchName, description: "Nie udało się skopiować do schowka.", tone: "warning" });
+    }
+  };
+
   const assigneeMember = issue.assigneeAccountId
     ? (members.find((member) => member.accountId === issue.assigneeAccountId) ?? null)
     : null;
@@ -875,6 +898,18 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
           >
             <Copy aria-hidden />
           </Button>
+          {!requesterView ? (
+            <Button
+              variant="ghost"
+              size="xs"
+              icon={<GitBranch aria-hidden />}
+              aria-label="Kopiuj nazwę gałęzi"
+              title="Kopiuj nazwę gałęzi"
+              onClick={() => void handleCopyBranchName()}
+            >
+              Kopiuj nazwę gałęzi
+            </Button>
+          ) : null}
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1098,6 +1133,18 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 attachmentsRevision={attachmentsRevision}
                 storageUsage={storageUsage}
                 onAttachmentsChanged={handleAttachmentsChanged}
+              />
+
+              <Separator />
+
+              {/* Pull requesty */}
+              <IssuePullRequestsSection
+                issueId={issue.id}
+                teamId={issue.teamId}
+                issueIdentifier={issue.identifier}
+                pullRequests={issue.pullRequests}
+                canWrite={canWrite}
+                onPullRequestsChanged={handlePullRequestsChanged}
               />
 
               <Separator />

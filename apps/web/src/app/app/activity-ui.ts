@@ -31,6 +31,15 @@ function readBoolean(obj: Record<string, unknown> | null | undefined, key: strin
   return typeof value === "boolean" ? value : null;
 }
 
+function readPullRequestRef(obj: Record<string, unknown> | null | undefined): string | null {
+  const raw = obj?.pullRequest;
+  if (!raw || typeof raw !== "object") return null;
+  const record = raw as Record<string, unknown>;
+  const repository = readString(record, "repository");
+  const number = readNumber(record, "number");
+  return repository && number !== null ? `${repository}#${number}` : null;
+}
+
 function readLabels(obj: Record<string, unknown> | null | undefined): { id: string; name: string }[] {
   const raw = obj?.labels;
   if (!Array.isArray(raw)) return [];
@@ -66,7 +75,11 @@ function resolvePersonName(
  * (np. „Anna Nowak zmienia status na W toku”).
  */
 export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap<string, string>): string {
-  const systemActor = readString(event.after, "source") === "GITHUB" ? "GitHub" : "KivoTasks";
+  const isGithubSystemEvent =
+    readString(event.after, "source") === "GITHUB" ||
+    event.type === "PULL_REQUEST_LINKED" ||
+    event.type === "PULL_REQUEST_UNLINKED";
+  const systemActor = isGithubSystemEvent ? "GitHub" : "KivoTasks";
   const actor =
     event.actorAccountId === null ? systemActor : resolvePersonName(event.actorAccountId, event.actorName, memberNames);
   const before = event.before;
@@ -93,7 +106,12 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
           ? `${actor} zmienia status na ${stateName}, bo zadanie długo czekało w backlogu bez zmian`
           : `${actor} anuluje zadanie, bo długo czekało w backlogu bez zmian`;
       }
-      return stateName ? `${actor} zmienia status na ${stateName}` : `${actor} zmienia status zadania`;
+      const base = stateName ? `${actor} zmienia status na ${stateName}` : `${actor} zmienia status zadania`;
+      if (readString(after, "source") === "GITHUB") {
+        const prRef = readPullRequestRef(after);
+        return prRef ? `${base} (${prRef})` : base;
+      }
+      return base;
     }
     case "PRIORITY_CHANGED": {
       const priority = readNumber(after, "priority");
