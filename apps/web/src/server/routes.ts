@@ -32,6 +32,7 @@ import {
   CycleList,
   CycleListStatus,
   DeclineTriageInput,
+  GithubIntegration,
   Health,
   ImportBatch,
   ImportBatchList,
@@ -56,6 +57,7 @@ import {
   IssueDetail,
   IssueList,
   IssuePriority,
+  IssuePullRequest,
   IssueRelationView,
   IssueSort,
   IssueSubscription,
@@ -63,6 +65,7 @@ import {
   IssueTemplatesList,
   Label,
   LabelsList,
+  LinkIssuePullRequestInput,
   Me,
   PageCursor,
   PageLimit,
@@ -89,6 +92,7 @@ import {
   TeamSlaSettings,
   TeamCandidatesList,
   TeamCycleSettings,
+  TeamGithubAutomation,
   TeamMembersList,
   TeamsList,
   TeamTriageSettings,
@@ -106,6 +110,7 @@ import {
   UpdateTeamArchiveSettingsInput,
   UpdateTeamSlaSettingsInput,
   UpdateTeamCycleSettingsInput,
+  UpdateTeamGithubAutomationInput,
   UpdateTeamInput,
   UpdateTeamTriageSettingsInput,
   UpdateWorkflowStateInput,
@@ -140,7 +145,8 @@ export type RouteTag =
   | "Views"
   | "Templates"
   | "Insights"
-  | "Import";
+  | "Import"
+  | "Integrations";
 
 /**
  * Wymagane uwierzytelnienie trasy:
@@ -186,6 +192,11 @@ export const TAGS: readonly TagDefinition[] = [
   {
     name: "Import",
     description: "Import zadań do zespołu z plików CSV oraz eksportu CSV z Jiry i cofanie importów (etap 4f).",
+  },
+  {
+    name: "Integrations",
+    description:
+      "Integracja z GitHubem: połączone instalacje, automatyczne statusy zespołów i powiązania pull requestów (etap 4g).",
   },
 ];
 
@@ -395,6 +406,22 @@ const IMPORT_ID_PARAM: ParameterDefinition = {
   in: "path",
   required: true,
   description: "Identyfikator importu (UUID).",
+  schema: UuidSchema,
+};
+
+const INSTALLATION_ID_PARAM: ParameterDefinition = {
+  name: "installationId",
+  in: "path",
+  required: true,
+  description: "Identyfikator instalacji GitHub w KivoTasks (UUID).",
+  schema: UuidSchema,
+};
+
+const PULL_REQUEST_ID_PARAM: ParameterDefinition = {
+  name: "pullRequestId",
+  in: "path",
+  required: true,
+  description: "Identyfikator pull requesta w KivoTasks (UUID).",
   schema: UuidSchema,
 };
 
@@ -3471,6 +3498,165 @@ export const ROUTES = {
     dataSchema: ImportBatch,
     responseSchemaName: "ImportBatchResponse",
     responseDescription: "Podsumowanie importu po cofnięciu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Integracja z GitHubem (etap 4g, ADR-0112) ─────────────────────────────
+  getGithubIntegration: {
+    method: "GET",
+    path: `${API_PREFIX}/integrations/github`,
+    operationId: "getGithubIntegration",
+    tag: "Integrations",
+    summary: "Stan integracji z GitHubem i połączone instalacje firmy",
+    description:
+      "Zwraca informację o konfiguracji webhooka oraz listę połączonych instalacji GitHub firmy (od najnowszych) " +
+      "wraz z repozytoriami posortowanymi po pełnej nazwie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    dataSchemaName: "GithubIntegration",
+    dataSchema: GithubIntegration,
+    responseSchemaName: "GithubIntegrationResponse",
+    responseDescription: "Stan integracji z GitHubem i połączone instalacje.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  disconnectGithubInstallation: {
+    method: "DELETE",
+    path: `${API_PREFIX}/integrations/github/installations/{installationId}`,
+    operationId: "disconnectGithubInstallation",
+    tag: "Integrations",
+    summary: "Odłączenie instalacji GitHub w KivoTasks",
+    description:
+      "Usuwa instalację GitHub w firmie wraz z jej repozytoriami, pull requestami i powiązaniami (wpisy historii " +
+      "zadań zostają). Nie odinstalowuje aplikacji w GitHubie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
+    auth: "user",
+    successStatus: 204,
+    envelope: false,
+    parameters: [INSTALLATION_ID_PARAM],
+    responseDescription: "Instalacja została odłączona.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getTeamGithubAutomation: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/github-automation`,
+    operationId: "getTeamGithubAutomation",
+    tag: "Integrations",
+    summary: "Automatyczne statusy zespołu dla pull requestów z GitHuba",
+    description:
+      "Zwraca trzy reguły zespołu w kolejności `DRAFT`, `READY`, `MERGED` wraz z efektywnym statusem docelowym " +
+      "(`effectiveStateId`, wyliczanym z obiegu zespołu dla trybu `DEFAULT`).",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    dataSchemaName: "TeamGithubAutomation",
+    dataSchema: TeamGithubAutomation,
+    responseSchemaName: "TeamGithubAutomationResponse",
+    responseDescription: "Reguły automatycznych statusów zespołu dla GitHuba.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateTeamGithubAutomation: {
+    method: "PUT",
+    path: `${API_PREFIX}/teams/{teamId}/github-automation`,
+    operationId: "updateTeamGithubAutomation",
+    tag: "Integrations",
+    summary: "Zmiana automatycznych statusów zespołu dla pull requestów z GitHuba",
+    description:
+      "Aktualizuje wskazane reguły zespołu (`DEFAULT`, `NONE` albo `STATE` z aktywnym statusem zespołu spoza `TRIAGE` " +
+      "i `CANCELED`; pominięte reguły zostają bez zmian). Wymaga `kivotasks.teams.manage` na zespole.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    requestBodySchemaName: "UpdateTeamGithubAutomationInput",
+    requestBodySchema: UpdateTeamGithubAutomationInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Reguły do zmiany (od 1 do 3, po jednej na zdarzenie).",
+    dataSchemaName: "TeamGithubAutomation",
+    dataSchema: TeamGithubAutomation,
+    responseSchemaName: "TeamGithubAutomationResponse",
+    responseDescription: "Zaktualizowane reguły automatycznych statusów zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  linkIssuePullRequest: {
+    method: "POST",
+    path: `${API_PREFIX}/issues/{issueId}/pull-requests`,
+    operationId: "linkIssuePullRequest",
+    tag: "Integrations",
+    summary: "Ręczne powiązanie pull requesta z zadaniem",
+    description:
+      "Łączy zadanie z pull requestem z połączonego repozytorium po jego adresie w GitHubie (`201`, albo `200`, gdy " +
+      "dowolne powiązanie już istnieje). Wymaga `kivotasks.issues.write` w zespole zadania; zadania w archiwum zwracają `409`.",
+    auth: "user",
+    successStatus: 201,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    requestBodySchemaName: "LinkIssuePullRequestInput",
+    requestBodySchema: LinkIssuePullRequestInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Adres pull requesta w GitHubie (`https://github.com/właściciel/repo/pull/numer`).",
+    dataSchemaName: "IssuePullRequest",
+    dataSchema: IssuePullRequest,
+    responseSchemaName: "IssuePullRequestResponse",
+    responseDescription: "Powiązany pull request.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  unlinkIssuePullRequest: {
+    method: "DELETE",
+    path: `${API_PREFIX}/issues/{issueId}/pull-requests/{pullRequestId}`,
+    operationId: "unlinkIssuePullRequest",
+    tag: "Integrations",
+    summary: "Usunięcie ręcznego powiązania zadania z pull requestem",
+    description:
+      "Usuwa wyłącznie ręczne powiązanie (`204`, wymaga `kivotasks.issues.write` w zespole zadania). Powiązanie " +
+      "automatyczne z GitHuba zwraca `422 VALIDATION_FAILED`, a zadanie w archiwum `409 CONFLICT`.",
+    auth: "user",
+    successStatus: 204,
+    envelope: false,
+    parameters: [ISSUE_UUID_PARAM, PULL_REQUEST_ID_PARAM],
+    responseDescription: "Powiązanie z pull requestem zostało usunięte.",
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],

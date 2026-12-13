@@ -313,6 +313,10 @@ async function hydrateIssueDetail(
         orderBy: { createdAt: "asc" },
       },
       importBatch: { select: { source: true } },
+      pullRequestLinks: {
+        include: { pullRequest: { include: { repository: { select: { fullName: true } } } } },
+        orderBy: { pullRequest: { githubUpdatedAt: "desc" } },
+      },
     },
   });
 
@@ -362,6 +366,20 @@ async function hydrateIssueDetail(
       description: row.description,
       importSource: row.importBatch?.source ?? null,
       importKey: row.importKey,
+      pullRequests: row.pullRequestLinks.map((link) => ({
+        id: link.pullRequest.id,
+        repository: link.pullRequest.repository.fullName,
+        number: link.pullRequest.number,
+        title: link.pullRequest.title,
+        url: link.pullRequest.url,
+        state: link.pullRequest.state,
+        headBranch: link.pullRequest.headBranch,
+        authorLogin: link.pullRequest.authorLogin,
+        kind: link.kind,
+        source: link.source,
+        mergedAt: link.pullRequest.mergedAt?.toISOString() ?? null,
+        updatedAt: link.pullRequest.githubUpdatedAt.toISOString(),
+      })),
       parent: visibleParent,
       children: visibleChildren,
       relations,

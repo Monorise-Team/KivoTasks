@@ -27,6 +27,15 @@ import {
   CycleListStatus,
   CycleStatus,
   ErrorCode,
+  GithubAccountType,
+  GithubAutomationEvent,
+  GithubAutomationMode,
+  GithubInstallation,
+  GithubLinkKind,
+  GithubLinkSource,
+  GithubPullRequestState,
+  GithubRepository,
+  GithubRepositorySelection,
   Health,
   ImportAssigneeMatch,
   ImportBatchStatus,
@@ -62,6 +71,7 @@ import {
   IssueListItem,
   IssueMilestoneSummary,
   IssuePriority,
+  IssuePullRequest,
   IssueProjectSummary,
   IssueReference,
   IssueRelationDirection,
@@ -92,6 +102,7 @@ import {
   Team,
   TeamArchiveMonths,
   TeamCandidate,
+  TeamGithubAutomationRule,
   TeamMember,
   WorkflowState,
   WorkflowStateCategory,
@@ -310,6 +321,17 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("ImportProblemSeverity", ImportProblemSeverity);
   register("ImportProblem", ImportProblem);
   register("ImportPreviewRow", ImportPreviewRow);
+  register("GithubAccountType", GithubAccountType);
+  register("GithubRepositorySelection", GithubRepositorySelection);
+  register("GithubRepository", GithubRepository);
+  register("GithubInstallation", GithubInstallation);
+  register("GithubPullRequestState", GithubPullRequestState);
+  register("GithubLinkKind", GithubLinkKind);
+  register("GithubLinkSource", GithubLinkSource);
+  register("IssuePullRequest", IssuePullRequest);
+  register("GithubAutomationEvent", GithubAutomationEvent);
+  register("GithubAutomationMode", GithubAutomationMode);
+  register("TeamGithubAutomationRule", TeamGithubAutomationRule);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {

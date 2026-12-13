@@ -66,8 +66,9 @@ function resolvePersonName(
  * (np. „Anna Nowak zmienia status na W toku”).
  */
 export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap<string, string>): string {
+  const systemActor = readString(event.after, "source") === "GITHUB" ? "GitHub" : "KivoTasks";
   const actor =
-    event.actorAccountId === null ? "KivoTasks" : resolvePersonName(event.actorAccountId, event.actorName, memberNames);
+    event.actorAccountId === null ? systemActor : resolvePersonName(event.actorAccountId, event.actorName, memberNames);
   const before = event.before;
   const after = event.after;
 
@@ -220,6 +221,20 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
         : `${actor} przenosi zadanie do archiwum`;
     case "UNARCHIVED":
       return `${actor} przywraca zadanie z archiwum`;
+    case "PULL_REQUEST_LINKED": {
+      const repository = readString(after, "repository");
+      const number = readNumber(after, "number");
+      return repository && number !== null
+        ? `${actor} łączy pull request ${repository}#${number}`
+        : `${actor} łączy pull request`;
+    }
+    case "PULL_REQUEST_UNLINKED": {
+      const repository = readString(before, "repository");
+      const number = readNumber(before, "number");
+      return repository && number !== null
+        ? `${actor} odłącza pull request ${repository}#${number}`
+        : `${actor} odłącza pull request`;
+    }
   }
 }
 

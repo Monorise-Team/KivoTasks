@@ -96,6 +96,10 @@
     {
       "name": "Import",
       "description": "Import zadań do zespołu z plików CSV oraz eksportu CSV z Jiry i cofanie importów (etap 4f)."
+    },
+    {
+      "name": "Integrations",
+      "description": "Integracja z GitHubem: połączone instalacje, automatyczne statusy zespołów i powiązania pull requestów (etap 4g)."
     }
   ],
   "paths": {
@@ -2275,6 +2279,172 @@
         }
       }
     },
+    "/api/v1/integrations/github": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "operationId": "getGithubIntegration",
+        "summary": "Stan integracji z GitHubem i połączone instalacje firmy",
+        "description": "Zwraca informację o konfiguracji webhooka oraz listę połączonych instalacji GitHub firmy (od najnowszych) wraz z repozytoriami posortowanymi po pełnej nazwie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stan integracji z GitHubem i połączone instalacje.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubIntegrationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/github/installations/{installationId}": {
+      "delete": {
+        "tags": [
+          "Integrations"
+        ],
+        "operationId": "disconnectGithubInstallation",
+        "summary": "Odłączenie instalacji GitHub w KivoTasks",
+        "description": "Usuwa instalację GitHub w firmie wraz z jej repozytoriami, pull requestami i powiązaniami (wpisy historii zadań zostają). Nie odinstalowuje aplikacji w GitHubie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "installationId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator instalacji GitHub w KivoTasks (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Instalacja została odłączona."
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/issues": {
       "get": {
         "tags": [
@@ -4207,6 +4377,247 @@
           },
           "404": {
             "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{issueId}/pull-requests": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "operationId": "linkIssuePullRequest",
+        "summary": "Ręczne powiązanie pull requesta z zadaniem",
+        "description": "Łączy zadanie z pull requestem z połączonego repozytorium po jego adresie w GitHubie (`201`, albo `200`, gdy dowolne powiązanie już istnieje). Wymaga `kivotasks.issues.write` w zespole zadania; zadania w archiwum zwracają `409`.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "issueId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zadania (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Adres pull requesta w GitHubie (`https://github.com/właściciel/repo/pull/numer`).",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIssuePullRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Powiązany pull request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuePullRequestResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{issueId}/pull-requests/{pullRequestId}": {
+      "delete": {
+        "tags": [
+          "Integrations"
+        ],
+        "operationId": "unlinkIssuePullRequest",
+        "summary": "Usunięcie ręcznego powiązania zadania z pull requestem",
+        "description": "Usuwa wyłącznie ręczne powiązanie (`204`, wymaga `kivotasks.issues.write` w zespole zadania). Powiązanie automatyczne z GitHuba zwraca `422 VALIDATION_FAILED`, a zadanie w archiwum `409 CONFLICT`.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "issueId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zadania (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "pullRequestId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator pull requesta w KivoTasks (UUID).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Powiązanie z pull requestem zostało usunięte."
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Konflikt stanu zasobu lub przekroczony limit miejsca firmy (CONFLICT).",
             "content": {
               "application/json": {
                 "schema": {
@@ -8305,6 +8716,221 @@
         }
       }
     },
+    "/api/v1/teams/{teamId}/github-automation": {
+      "get": {
+        "tags": [
+          "Integrations"
+        ],
+        "operationId": "getTeamGithubAutomation",
+        "summary": "Automatyczne statusy zespołu dla pull requestów z GitHuba",
+        "description": "Zwraca trzy reguły zespołu w kolejności `DRAFT`, `READY`, `MERGED` wraz z efektywnym statusem docelowym (`effectiveStateId`, wyliczanym z obiegu zespołu dla trybu `DEFAULT`).",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reguły automatycznych statusów zespołu dla GitHuba.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamGithubAutomationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Integrations"
+        ],
+        "operationId": "updateTeamGithubAutomation",
+        "summary": "Zmiana automatycznych statusów zespołu dla pull requestów z GitHuba",
+        "description": "Aktualizuje wskazane reguły zespołu (`DEFAULT`, `NONE` albo `STATE` z aktywnym statusem zespołu spoza `TRIAGE` i `CANCELED`; pominięte reguły zostają bez zmian). Wymaga `kivotasks.teams.manage` na zespole.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "description": "Identyfikator zespołu (UUID jednostki organizacyjnej z MonoriseCore).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Reguły do zmiany (od 1 do 3, po jednej na zdarzenie).",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTeamGithubAutomationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zaktualizowane reguły automatycznych statusów zespołu.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamGithubAutomationResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/teams/{teamId}/imports": {
       "get": {
         "tags": [
@@ -11488,6 +12114,9 @@
           },
           "manageInitiatives": {
             "type": "boolean"
+          },
+          "manageIntegrations": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -11498,7 +12127,8 @@
           "manageTeams",
           "createTeams",
           "manageProjects",
-          "manageInitiatives"
+          "manageInitiatives",
+          "manageIntegrations"
         ]
       },
       "ColorToken": {
@@ -12397,6 +13027,164 @@
           "STORAGE_QUOTA_EXCEEDED",
           "RATE_LIMITED",
           "INTERNAL_ERROR"
+        ]
+      },
+      "GithubAccountType": {
+        "type": "string",
+        "enum": [
+          "ORGANIZATION",
+          "USER"
+        ]
+      },
+      "GithubAutomationEvent": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "READY",
+          "MERGED"
+        ]
+      },
+      "GithubAutomationMode": {
+        "type": "string",
+        "enum": [
+          "DEFAULT",
+          "STATE",
+          "NONE"
+        ]
+      },
+      "GithubInstallation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "githubInstallationId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "accountLogin": {
+            "type": "string"
+          },
+          "accountType": {
+            "$ref": "#/components/schemas/GithubAccountType"
+          },
+          "repositorySelection": {
+            "$ref": "#/components/schemas/GithubRepositorySelection"
+          },
+          "connectedByAccountId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "suspendedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "repositories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubRepository"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "githubInstallationId",
+          "accountLogin",
+          "accountType",
+          "repositorySelection",
+          "connectedByAccountId",
+          "createdAt",
+          "suspendedAt",
+          "repositories"
+        ]
+      },
+      "GithubIntegration": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "installations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GithubInstallation"
+            }
+          }
+        },
+        "required": [
+          "configured",
+          "installations"
+        ]
+      },
+      "GithubIntegrationResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/GithubIntegration"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
+      "GithubLinkKind": {
+        "type": "string",
+        "enum": [
+          "CLOSES",
+          "REFERENCES"
+        ]
+      },
+      "GithubLinkSource": {
+        "type": "string",
+        "enum": [
+          "BRANCH",
+          "TITLE",
+          "DESCRIPTION",
+          "MANUAL"
+        ]
+      },
+      "GithubPullRequestState": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "OPEN",
+          "MERGED",
+          "CLOSED"
+        ]
+      },
+      "GithubRepository": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName"
+        ]
+      },
+      "GithubRepositorySelection": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "SELECTED"
         ]
       },
       "Health": {
@@ -14378,6 +15166,12 @@
               "null"
             ]
           },
+          "pullRequests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssuePullRequest"
+            }
+          },
           "parent": {
             "anyOf": [
               {
@@ -14441,6 +15235,7 @@
           "description",
           "importSource",
           "importKey",
+          "pullRequests",
           "parent",
           "children",
           "relations",
@@ -14567,7 +15362,9 @@
           "TRIAGE_ACCEPTED",
           "TRIAGE_DECLINED",
           "ARCHIVED",
-          "UNARCHIVED"
+          "UNARCHIVED",
+          "PULL_REQUEST_LINKED",
+          "PULL_REQUEST_UNLINKED"
         ]
       },
       "IssueInsights": {
@@ -15188,6 +15985,88 @@
           "color"
         ]
       },
+      "IssuePullRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/GithubPullRequestState"
+          },
+          "headBranch": {
+            "type": "string"
+          },
+          "authorLogin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GithubLinkKind"
+          },
+          "source": {
+            "$ref": "#/components/schemas/GithubLinkSource"
+          },
+          "mergedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "repository",
+          "number",
+          "title",
+          "url",
+          "state",
+          "headBranch",
+          "authorLogin",
+          "kind",
+          "source",
+          "mergedAt",
+          "updatedAt"
+        ]
+      },
+      "IssuePullRequestResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IssuePullRequest"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
       "IssueReference": {
         "type": "object",
         "properties": {
@@ -15619,6 +16498,19 @@
           "data",
           "meta",
           "error"
+        ]
+      },
+      "LinkIssuePullRequestInput": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "url"
         ]
       },
       "Me": {
@@ -17068,6 +17960,72 @@
           "error"
         ]
       },
+      "TeamGithubAutomation": {
+        "type": "object",
+        "properties": {
+          "teamId": {
+            "type": "string"
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamGithubAutomationRule"
+            }
+          }
+        },
+        "required": [
+          "teamId",
+          "rules"
+        ]
+      },
+      "TeamGithubAutomationResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TeamGithubAutomation"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
+      "TeamGithubAutomationRule": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/GithubAutomationEvent"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/GithubAutomationMode"
+          },
+          "stateId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "effectiveStateId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "event",
+          "mode",
+          "stateId",
+          "effectiveStateId"
+        ]
+      },
       "TeamMember": {
         "type": "object",
         "properties": {
@@ -17862,6 +18820,46 @@
           "durationWeeks",
           "startWeekday",
           "upcomingCount"
+        ]
+      },
+      "UpdateTeamGithubAutomationInput": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "minItems": 1,
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "$ref": "#/components/schemas/GithubAutomationEvent"
+                },
+                "mode": {
+                  "$ref": "#/components/schemas/GithubAutomationMode"
+                },
+                "stateId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "event",
+                "mode"
+              ]
+            }
+          }
+        },
+        "required": [
+          "rules"
         ]
       },
       "UpdateTeamInput": {

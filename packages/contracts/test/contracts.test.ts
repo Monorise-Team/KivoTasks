@@ -82,7 +82,7 @@ const SAMPLE_UUID = "019a0000-0000-7000-8000-000000000001";
 describe("manifest uprawnień KivoTasks", () => {
   it("spełnia schemat manifestu z @monorise-team/permissions", () => {
     const parsed = permissionManifestSchema.parse(KIVOTASKS_PERMISSION_MANIFEST);
-    expect(parsed).toHaveLength(5);
+    expect(parsed).toHaveLength(6);
     expect(KIVOTASKS_PERMISSIONS.product).toBe("kivotasks");
   });
 
@@ -93,6 +93,7 @@ describe("manifest uprawnień KivoTasks", () => {
       "kivotasks.issues.comment",
       "kivotasks.teams.manage",
       "kivotasks.projects.manage",
+      "kivotasks.integrations.manage",
     ]);
     for (const entry of KIVOTASKS_PERMISSION_MANIFEST) {
       expect(entry.key.startsWith("kivotasks.")).toBe(true);
@@ -134,12 +135,13 @@ describe("gotowe role (szablony) KivoTasks", () => {
     expect(byKey.get("kivotasks.admin")).toEqual({
       key: "kivotasks.admin",
       name: "Administrator KivoTasks",
-      description: "Zarządza zespołami, obiegami statusów, etykietami, projektami oraz zadaniami",
+      description: "Zarządza zespołami, obiegami statusów, etykietami, projektami, zadaniami i integracjami firmy",
       permissions: [
         "kivotasks.issues.read",
         "kivotasks.issues.write",
         "kivotasks.teams.manage",
         "kivotasks.projects.manage",
+        "kivotasks.integrations.manage",
       ],
     });
 
@@ -167,6 +169,7 @@ describe("schematy kopert API i profilu Me", () => {
         createTeams: false,
         manageProjects: false,
         manageInitiatives: false,
+        manageIntegrations: false,
       },
     });
     expect(meParsed.capabilities).toEqual({
@@ -178,6 +181,7 @@ describe("schematy kopert API i profilu Me", () => {
       createTeams: false,
       manageProjects: false,
       manageInitiatives: false,
+      manageIntegrations: false,
     });
   });
 
@@ -297,12 +301,12 @@ describe("schematy etapu 1a: zespoły, statusy, etykiety i zadania", () => {
 });
 
 describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
-  it("definiuje stały zestaw 6 emoji reakcji, 22 typy zdarzeń historii i 7 rodzajów wpisów skrzynki", () => {
+  it("definiuje stały zestaw 6 emoji reakcji, 24 typy zdarzeń historii i 7 rodzajów wpisów skrzynki", () => {
     expect(COMMENT_REACTION_EMOJIS).toEqual(["👍", "❤️", "🎉", "😄", "👀", "🚀"]);
     expect(CommentReactionEmoji.parse("🚀")).toBe("🚀");
     expect(() => CommentReactionEmoji.parse("🔥")).toThrow();
 
-    expect(ISSUE_EVENT_TYPES).toHaveLength(22);
+    expect(ISSUE_EVENT_TYPES).toHaveLength(24);
     expect(ISSUE_EVENT_TYPES).toContain("TRIAGE_DECLINED");
     expect(ISSUE_EVENT_TYPES).toContain("ARCHIVED");
     expect(ISSUE_EVENT_TYPES).toContain("UNARCHIVED");

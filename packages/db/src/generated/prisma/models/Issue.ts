@@ -452,6 +452,7 @@ export type IssueWhereInput = {
   subscribers?: Prisma.IssueSubscriberListRelationFilter
   inboxItems?: Prisma.InboxItemListRelationFilter
   attachments?: Prisma.IssueAttachmentListRelationFilter
+  pullRequestLinks?: Prisma.IssuePullRequestListRelationFilter
 }
 
 export type IssueOrderByWithRelationInput = {
@@ -502,6 +503,7 @@ export type IssueOrderByWithRelationInput = {
   subscribers?: Prisma.IssueSubscriberOrderByRelationAggregateInput
   inboxItems?: Prisma.InboxItemOrderByRelationAggregateInput
   attachments?: Prisma.IssueAttachmentOrderByRelationAggregateInput
+  pullRequestLinks?: Prisma.IssuePullRequestOrderByRelationAggregateInput
 }
 
 export type IssueWhereUniqueInput = Prisma.AtLeast<{
@@ -558,6 +560,7 @@ export type IssueWhereUniqueInput = Prisma.AtLeast<{
   subscribers?: Prisma.IssueSubscriberListRelationFilter
   inboxItems?: Prisma.InboxItemListRelationFilter
   attachments?: Prisma.IssueAttachmentListRelationFilter
+  pullRequestLinks?: Prisma.IssuePullRequestListRelationFilter
 }, "id" | "organizationId_id" | "organizationId_teamId_id" | "teamId_number">
 
 export type IssueOrderByWithAggregationInput = {
@@ -676,6 +679,7 @@ export type IssueCreateInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateInput = {
@@ -719,6 +723,7 @@ export type IssueUncheckedCreateInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUpdateInput = {
@@ -761,6 +766,7 @@ export type IssueUpdateInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateInput = {
@@ -804,6 +810,7 @@ export type IssueUncheckedUpdateInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateManyInput = {
@@ -1486,6 +1493,20 @@ export type IssueUncheckedUpdateManyWithoutImportBatchNestedInput = {
   deleteMany?: Prisma.IssueScalarWhereInput | Prisma.IssueScalarWhereInput[]
 }
 
+export type IssueCreateNestedOneWithoutPullRequestLinksInput = {
+  create?: Prisma.XOR<Prisma.IssueCreateWithoutPullRequestLinksInput, Prisma.IssueUncheckedCreateWithoutPullRequestLinksInput>
+  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutPullRequestLinksInput
+  connect?: Prisma.IssueWhereUniqueInput
+}
+
+export type IssueUpdateOneRequiredWithoutPullRequestLinksNestedInput = {
+  create?: Prisma.XOR<Prisma.IssueCreateWithoutPullRequestLinksInput, Prisma.IssueUncheckedCreateWithoutPullRequestLinksInput>
+  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutPullRequestLinksInput
+  upsert?: Prisma.IssueUpsertWithoutPullRequestLinksInput
+  connect?: Prisma.IssueWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.IssueUpdateToOneWithWhereWithoutPullRequestLinksInput, Prisma.IssueUpdateWithoutPullRequestLinksInput>, Prisma.IssueUncheckedUpdateWithoutPullRequestLinksInput>
+}
+
 export type IssueCreateWithoutTeamInput = {
   id: string
   number: number
@@ -1525,6 +1546,7 @@ export type IssueCreateWithoutTeamInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutTeamInput = {
@@ -1566,6 +1588,7 @@ export type IssueUncheckedCreateWithoutTeamInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutTeamInput = {
@@ -1670,6 +1693,7 @@ export type IssueCreateWithoutStateInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutStateInput = {
@@ -1710,6 +1734,7 @@ export type IssueUncheckedCreateWithoutStateInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutStateInput = {
@@ -1777,6 +1802,7 @@ export type IssueCreateWithoutChildrenInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutChildrenInput = {
@@ -1819,6 +1845,7 @@ export type IssueUncheckedCreateWithoutChildrenInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutChildrenInput = {
@@ -1865,6 +1892,7 @@ export type IssueCreateWithoutParentInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutParentInput = {
@@ -1905,6 +1933,7 @@ export type IssueUncheckedCreateWithoutParentInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutParentInput = {
@@ -1967,6 +1996,7 @@ export type IssueUpdateWithoutChildrenInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutChildrenInput = {
@@ -2009,6 +2039,7 @@ export type IssueUncheckedUpdateWithoutChildrenInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUpsertWithWhereUniqueWithoutParentInput = {
@@ -2066,6 +2097,7 @@ export type IssueCreateWithoutIssueLabelsInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutIssueLabelsInput = {
@@ -2108,6 +2140,7 @@ export type IssueUncheckedCreateWithoutIssueLabelsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutIssueLabelsInput = {
@@ -2165,6 +2198,7 @@ export type IssueUpdateWithoutIssueLabelsInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutIssueLabelsInput = {
@@ -2207,6 +2241,7 @@ export type IssueUncheckedUpdateWithoutIssueLabelsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutOutgoingRelationsInput = {
@@ -2248,6 +2283,7 @@ export type IssueCreateWithoutOutgoingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutOutgoingRelationsInput = {
@@ -2290,6 +2326,7 @@ export type IssueUncheckedCreateWithoutOutgoingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutOutgoingRelationsInput = {
@@ -2336,6 +2373,7 @@ export type IssueCreateWithoutIncomingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutIncomingRelationsInput = {
@@ -2378,6 +2416,7 @@ export type IssueUncheckedCreateWithoutIncomingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutIncomingRelationsInput = {
@@ -2435,6 +2474,7 @@ export type IssueUpdateWithoutOutgoingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutOutgoingRelationsInput = {
@@ -2477,6 +2517,7 @@ export type IssueUncheckedUpdateWithoutOutgoingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUpsertWithoutIncomingRelationsInput = {
@@ -2529,6 +2570,7 @@ export type IssueUpdateWithoutIncomingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutIncomingRelationsInput = {
@@ -2571,6 +2613,7 @@ export type IssueUncheckedUpdateWithoutIncomingRelationsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutCommentsInput = {
@@ -2612,6 +2655,7 @@ export type IssueCreateWithoutCommentsInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutCommentsInput = {
@@ -2654,6 +2698,7 @@ export type IssueUncheckedCreateWithoutCommentsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutCommentsInput = {
@@ -2711,6 +2756,7 @@ export type IssueUpdateWithoutCommentsInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutCommentsInput = {
@@ -2753,6 +2799,7 @@ export type IssueUncheckedUpdateWithoutCommentsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutEventsInput = {
@@ -2794,6 +2841,7 @@ export type IssueCreateWithoutEventsInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutEventsInput = {
@@ -2836,6 +2884,7 @@ export type IssueUncheckedCreateWithoutEventsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutEventsInput = {
@@ -2893,6 +2942,7 @@ export type IssueUpdateWithoutEventsInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutEventsInput = {
@@ -2935,6 +2985,7 @@ export type IssueUncheckedUpdateWithoutEventsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutAttachmentsInput = {
@@ -2976,6 +3027,7 @@ export type IssueCreateWithoutAttachmentsInput = {
   events?: Prisma.IssueEventCreateNestedManyWithoutIssueInput
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutAttachmentsInput = {
@@ -3018,6 +3070,7 @@ export type IssueUncheckedCreateWithoutAttachmentsInput = {
   events?: Prisma.IssueEventUncheckedCreateNestedManyWithoutIssueInput
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutAttachmentsInput = {
@@ -3075,6 +3128,7 @@ export type IssueUpdateWithoutAttachmentsInput = {
   events?: Prisma.IssueEventUpdateManyWithoutIssueNestedInput
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutAttachmentsInput = {
@@ -3117,6 +3171,7 @@ export type IssueUncheckedUpdateWithoutAttachmentsInput = {
   events?: Prisma.IssueEventUncheckedUpdateManyWithoutIssueNestedInput
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutSubscribersInput = {
@@ -3158,6 +3213,7 @@ export type IssueCreateWithoutSubscribersInput = {
   events?: Prisma.IssueEventCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutSubscribersInput = {
@@ -3200,6 +3256,7 @@ export type IssueUncheckedCreateWithoutSubscribersInput = {
   events?: Prisma.IssueEventUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutSubscribersInput = {
@@ -3257,6 +3314,7 @@ export type IssueUpdateWithoutSubscribersInput = {
   events?: Prisma.IssueEventUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutSubscribersInput = {
@@ -3299,6 +3357,7 @@ export type IssueUncheckedUpdateWithoutSubscribersInput = {
   events?: Prisma.IssueEventUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutInboxItemsInput = {
@@ -3340,6 +3399,7 @@ export type IssueCreateWithoutInboxItemsInput = {
   events?: Prisma.IssueEventCreateNestedManyWithoutIssueInput
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutInboxItemsInput = {
@@ -3382,6 +3442,7 @@ export type IssueUncheckedCreateWithoutInboxItemsInput = {
   events?: Prisma.IssueEventUncheckedCreateNestedManyWithoutIssueInput
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutInboxItemsInput = {
@@ -3439,6 +3500,7 @@ export type IssueUpdateWithoutInboxItemsInput = {
   events?: Prisma.IssueEventUpdateManyWithoutIssueNestedInput
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutInboxItemsInput = {
@@ -3481,6 +3543,7 @@ export type IssueUncheckedUpdateWithoutInboxItemsInput = {
   events?: Prisma.IssueEventUncheckedUpdateManyWithoutIssueNestedInput
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutProjectInput = {
@@ -3522,6 +3585,7 @@ export type IssueCreateWithoutProjectInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutProjectInput = {
@@ -3563,6 +3627,7 @@ export type IssueUncheckedCreateWithoutProjectInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutProjectInput = {
@@ -3630,6 +3695,7 @@ export type IssueCreateWithoutProjectMilestoneInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutProjectMilestoneInput = {
@@ -3670,6 +3736,7 @@ export type IssueUncheckedCreateWithoutProjectMilestoneInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutProjectMilestoneInput = {
@@ -3737,6 +3804,7 @@ export type IssueCreateWithoutCycleInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutCycleInput = {
@@ -3777,6 +3845,7 @@ export type IssueUncheckedCreateWithoutCycleInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutCycleInput = {
@@ -3844,6 +3913,7 @@ export type IssueCreateWithoutImportBatchInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutImportBatchInput = {
@@ -3885,6 +3955,7 @@ export type IssueUncheckedCreateWithoutImportBatchInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutImportBatchInput = {
@@ -3911,6 +3982,192 @@ export type IssueUpdateWithWhereUniqueWithoutImportBatchInput = {
 export type IssueUpdateManyWithWhereWithoutImportBatchInput = {
   where: Prisma.IssueScalarWhereInput
   data: Prisma.XOR<Prisma.IssueUpdateManyMutationInput, Prisma.IssueUncheckedUpdateManyWithoutImportBatchInput>
+}
+
+export type IssueCreateWithoutPullRequestLinksInput = {
+  id: string
+  number: number
+  title: string
+  description?: string | null
+  priority?: number
+  assigneeAccountId?: string | null
+  creatorAccountId: string
+  dueDate?: Date | string | null
+  estimate?: number | null
+  requesterAccountId?: string | null
+  sortOrder?: number
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  canceledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  slaStartedAt?: Date | string | null
+  slaDueAt?: Date | string | null
+  slaWarnedAt?: Date | string | null
+  slaBreachedAt?: Date | string | null
+  importKey?: string | null
+  team: Prisma.TeamCreateNestedOneWithoutIssuesInput
+  state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
+  parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
+  project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
+  projectMilestone?: Prisma.ProjectMilestoneCreateNestedOneWithoutIssuesInput
+  cycle?: Prisma.CycleCreateNestedOneWithoutIssuesInput
+  importBatch?: Prisma.ImportBatchCreateNestedOneWithoutIssuesInput
+  children?: Prisma.IssueCreateNestedManyWithoutParentInput
+  issueLabels?: Prisma.IssueLabelCreateNestedManyWithoutIssueInput
+  outgoingRelations?: Prisma.IssueRelationCreateNestedManyWithoutIssueInput
+  incomingRelations?: Prisma.IssueRelationCreateNestedManyWithoutRelatedIssueInput
+  comments?: Prisma.IssueCommentCreateNestedManyWithoutIssueInput
+  events?: Prisma.IssueEventCreateNestedManyWithoutIssueInput
+  subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
+  inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
+  attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+}
+
+export type IssueUncheckedCreateWithoutPullRequestLinksInput = {
+  id: string
+  organizationId: string
+  teamId: string
+  number: number
+  title: string
+  description?: string | null
+  stateId: string
+  priority?: number
+  assigneeAccountId?: string | null
+  creatorAccountId: string
+  dueDate?: Date | string | null
+  estimate?: number | null
+  parentId?: string | null
+  projectId?: string | null
+  projectMilestoneId?: string | null
+  cycleId?: string | null
+  requesterAccountId?: string | null
+  sortOrder?: number
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  canceledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  slaStartedAt?: Date | string | null
+  slaDueAt?: Date | string | null
+  slaWarnedAt?: Date | string | null
+  slaBreachedAt?: Date | string | null
+  importBatchId?: string | null
+  importKey?: string | null
+  children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
+  issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
+  outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
+  incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
+  comments?: Prisma.IssueCommentUncheckedCreateNestedManyWithoutIssueInput
+  events?: Prisma.IssueEventUncheckedCreateNestedManyWithoutIssueInput
+  subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
+  inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
+  attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+}
+
+export type IssueCreateOrConnectWithoutPullRequestLinksInput = {
+  where: Prisma.IssueWhereUniqueInput
+  create: Prisma.XOR<Prisma.IssueCreateWithoutPullRequestLinksInput, Prisma.IssueUncheckedCreateWithoutPullRequestLinksInput>
+}
+
+export type IssueUpsertWithoutPullRequestLinksInput = {
+  update: Prisma.XOR<Prisma.IssueUpdateWithoutPullRequestLinksInput, Prisma.IssueUncheckedUpdateWithoutPullRequestLinksInput>
+  create: Prisma.XOR<Prisma.IssueCreateWithoutPullRequestLinksInput, Prisma.IssueUncheckedCreateWithoutPullRequestLinksInput>
+  where?: Prisma.IssueWhereInput
+}
+
+export type IssueUpdateToOneWithWhereWithoutPullRequestLinksInput = {
+  where?: Prisma.IssueWhereInput
+  data: Prisma.XOR<Prisma.IssueUpdateWithoutPullRequestLinksInput, Prisma.IssueUncheckedUpdateWithoutPullRequestLinksInput>
+}
+
+export type IssueUpdateWithoutPullRequestLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priority?: Prisma.IntFieldUpdateOperationsInput | number
+  assigneeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  creatorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  estimate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  requesterAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
+  state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
+  parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
+  projectMilestone?: Prisma.ProjectMilestoneUpdateOneWithoutIssuesNestedInput
+  cycle?: Prisma.CycleUpdateOneWithoutIssuesNestedInput
+  importBatch?: Prisma.ImportBatchUpdateOneWithoutIssuesNestedInput
+  children?: Prisma.IssueUpdateManyWithoutParentNestedInput
+  issueLabels?: Prisma.IssueLabelUpdateManyWithoutIssueNestedInput
+  outgoingRelations?: Prisma.IssueRelationUpdateManyWithoutIssueNestedInput
+  incomingRelations?: Prisma.IssueRelationUpdateManyWithoutRelatedIssueNestedInput
+  comments?: Prisma.IssueCommentUpdateManyWithoutIssueNestedInput
+  events?: Prisma.IssueEventUpdateManyWithoutIssueNestedInput
+  subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
+  inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
+  attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+}
+
+export type IssueUncheckedUpdateWithoutPullRequestLinksInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  teamId?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stateId?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.IntFieldUpdateOperationsInput | number
+  assigneeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  creatorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  estimate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectMilestoneId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cycleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requesterAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
+  issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
+  outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
+  incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
+  comments?: Prisma.IssueCommentUncheckedUpdateManyWithoutIssueNestedInput
+  events?: Prisma.IssueEventUncheckedUpdateManyWithoutIssueNestedInput
+  subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
+  inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
+  attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateManyTeamInput = {
@@ -3984,6 +4241,7 @@ export type IssueUpdateWithoutTeamInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutTeamInput = {
@@ -4025,6 +4283,7 @@ export type IssueUncheckedUpdateWithoutTeamInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutTeamInput = {
@@ -4129,6 +4388,7 @@ export type IssueUpdateWithoutStateInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutStateInput = {
@@ -4169,6 +4429,7 @@ export type IssueUncheckedUpdateWithoutStateInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutStateInput = {
@@ -4272,6 +4533,7 @@ export type IssueUpdateWithoutParentInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutParentInput = {
@@ -4312,6 +4574,7 @@ export type IssueUncheckedUpdateWithoutParentInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutParentInput = {
@@ -4416,6 +4679,7 @@ export type IssueUpdateWithoutProjectInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutProjectInput = {
@@ -4457,6 +4721,7 @@ export type IssueUncheckedUpdateWithoutProjectInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutProjectInput = {
@@ -4561,6 +4826,7 @@ export type IssueUpdateWithoutProjectMilestoneInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutProjectMilestoneInput = {
@@ -4601,6 +4867,7 @@ export type IssueUncheckedUpdateWithoutProjectMilestoneInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutProjectMilestoneInput = {
@@ -4704,6 +4971,7 @@ export type IssueUpdateWithoutCycleInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutCycleInput = {
@@ -4744,6 +5012,7 @@ export type IssueUncheckedUpdateWithoutCycleInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutCycleInput = {
@@ -4848,6 +5117,7 @@ export type IssueUpdateWithoutImportBatchInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutImportBatchInput = {
@@ -4889,6 +5159,7 @@ export type IssueUncheckedUpdateWithoutImportBatchInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutImportBatchInput = {
@@ -4938,6 +5209,7 @@ export type IssueCountOutputType = {
   subscribers: number
   inboxItems: number
   attachments: number
+  pullRequestLinks: number
 }
 
 export type IssueCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4950,6 +5222,7 @@ export type IssueCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   subscribers?: boolean | IssueCountOutputTypeCountSubscribersArgs
   inboxItems?: boolean | IssueCountOutputTypeCountInboxItemsArgs
   attachments?: boolean | IssueCountOutputTypeCountAttachmentsArgs
+  pullRequestLinks?: boolean | IssueCountOutputTypeCountPullRequestLinksArgs
 }
 
 /**
@@ -5025,6 +5298,13 @@ export type IssueCountOutputTypeCountAttachmentsArgs<ExtArgs extends runtime.Typ
   where?: Prisma.IssueAttachmentWhereInput
 }
 
+/**
+ * IssueCountOutputType without action
+ */
+export type IssueCountOutputTypeCountPullRequestLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IssuePullRequestWhereInput
+}
+
 
 export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5074,6 +5354,7 @@ export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   subscribers?: boolean | Prisma.Issue$subscribersArgs<ExtArgs>
   inboxItems?: boolean | Prisma.Issue$inboxItemsArgs<ExtArgs>
   attachments?: boolean | Prisma.Issue$attachmentsArgs<ExtArgs>
+  pullRequestLinks?: boolean | Prisma.Issue$pullRequestLinksArgs<ExtArgs>
   _count?: boolean | Prisma.IssueCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issue"]>
 
@@ -5211,6 +5492,7 @@ export type IssueInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   subscribers?: boolean | Prisma.Issue$subscribersArgs<ExtArgs>
   inboxItems?: boolean | Prisma.Issue$inboxItemsArgs<ExtArgs>
   attachments?: boolean | Prisma.Issue$attachmentsArgs<ExtArgs>
+  pullRequestLinks?: boolean | Prisma.Issue$pullRequestLinksArgs<ExtArgs>
   _count?: boolean | Prisma.IssueCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type IssueIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5261,6 +5543,7 @@ export type $IssuePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     subscribers: Prisma.$IssueSubscriberPayload<ExtArgs>[]
     inboxItems: Prisma.$InboxItemPayload<ExtArgs>[]
     attachments: Prisma.$IssueAttachmentPayload<ExtArgs>[]
+    pullRequestLinks: Prisma.$IssuePullRequestPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -5742,6 +6025,7 @@ export interface Prisma__IssueClient<T, Null = never, ExtArgs extends runtime.Ty
   subscribers<T extends Prisma.Issue$subscribersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$subscribersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueSubscriberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   inboxItems<T extends Prisma.Issue$inboxItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$inboxItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboxItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attachments<T extends Prisma.Issue$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueAttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  pullRequestLinks<T extends Prisma.Issue$pullRequestLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$pullRequestLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssuePullRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6511,6 +6795,30 @@ export type Issue$attachmentsArgs<ExtArgs extends runtime.Types.Extensions.Inter
   take?: number
   skip?: number
   distinct?: Prisma.IssueAttachmentScalarFieldEnum | Prisma.IssueAttachmentScalarFieldEnum[]
+}
+
+/**
+ * Issue.pullRequestLinks
+ */
+export type Issue$pullRequestLinksArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IssuePullRequest
+   */
+  select?: Prisma.IssuePullRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IssuePullRequest
+   */
+  omit?: Prisma.IssuePullRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IssuePullRequestInclude<ExtArgs> | null
+  where?: Prisma.IssuePullRequestWhereInput
+  orderBy?: Prisma.IssuePullRequestOrderByWithRelationInput | Prisma.IssuePullRequestOrderByWithRelationInput[]
+  cursor?: Prisma.IssuePullRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IssuePullRequestScalarFieldEnum | Prisma.IssuePullRequestScalarFieldEnum[]
 }
 
 /**

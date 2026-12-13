@@ -120,6 +120,20 @@ Dodaje enum `SlaDurationUnit` (`HOURS`, `BUSINESS_DAYS`), rozszerza `InboxItemKi
 | ---------------- | -------- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `team_sla_rules` | `public` | Tak | Reguły SLA zespołu: klucz `(team_id, priority)`, `priority` 1-4, `unit`, `amount` (CHECK: 1-720 godzin albo 1-60 dni roboczych); klucz obcy `(organization_id, team_id)` do `teams` z `ON DELETE CASCADE`. Zapis zastępuje wszystkie reguły zespołu pod blokadą wiersza zespołu. |
 
+### Migracja integracji z GitHubem etapu 4g-1 (`20261214090000_github_integration`)
+
+Rozszerza `IssueEventType` o `PULL_REQUEST_LINKED` i `PULL_REQUEST_UNLINKED`, dodaje typy wyliczeniowe `GithubAccountType`, `GithubRepositorySelection`, `GithubPullRequestState`, `GithubLinkKind`, `GithubLinkSource`, `GithubAutomationEvent`, `GithubDeliveryResult` oraz siedem tabel (pięć z wymuszonym RLS i dwie bez RLS czytane przez webhook przed poznaniem firmy):
+
+| Tabela                       | Schemat  | RLS | Przeznaczenie                                                                                                                                                                  |
+| ---------------------------- | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `github_installations`       | `public` | Tak | Instalacje aplikacji GitHub połączone z firmą (`github_installation_id` unikalne, `account_login`, `account_type`, `repository_selection`, `suspended_at`).                    |
+| `github_installation_routes` | `public` | Nie | Mapa `github_installation_id -> organization_id` czytana przez webhook przed ustawieniem kontekstu RLS firmy (z `ON DELETE CASCADE` do `github_installations`).                |
+| `github_repositories`        | `public` | Tak | Repozytoria dostępne w instalacji (`(installation_id, github_repository_id)` unikalne, odświeżana pełna nazwa `full_name`).                                                    |
+| `github_pull_requests`       | `public` | Tak | Pull requesty z połączonych repozytoriów bez treści opisu, kodu i komentarzy (`github_updated_at` chroni przed starszymi zdarzeniami; CHECK `state = 'MERGED'` ⇔ `merged_at`). |
+| `issue_pull_requests`        | `public` | Tak | Powiązania zadań z pull requestami (`PRIMARY KEY (issue_id, pull_request_id)`, `kind`, `source`; CHECK `source = 'MANUAL'` ⇔ `created_by_account_id`).                         |
+| `team_github_automations`    | `public` | Tak | Reguły automatycznych statusów zespołu (`PRIMARY KEY (team_id, event)`, `state_id` `NULL` oznacza brak zmiany, brak wiersza oznacza regułę domyślną).                          |
+| `github_webhook_deliveries`  | `public` | Nie | Dziennik dostarczeń `X-GitHub-Delivery` bez treści żądania (`PROCESSED`, `IGNORED`, `FAILED`); chroni przed powtórnym przetwarzaniem i pozwala ponowić dostarczenie `FAILED`.  |
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:

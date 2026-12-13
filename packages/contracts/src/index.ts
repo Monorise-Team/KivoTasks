@@ -112,6 +112,8 @@ export const Capabilities = z.object({
   createTeams: z.boolean(),
   manageProjects: z.boolean(),
   manageInitiatives: z.boolean(),
+  /** Połączenie firmy z GitHubem (`kivotasks.integrations.manage` w zakresie całej firmy, etap 4g). */
+  manageIntegrations: z.boolean(),
 });
 export type Capabilities = z.infer<typeof Capabilities>;
 
@@ -514,12 +516,50 @@ export const IMPORT_SOURCES = ["CSV", "JIRA"] as const;
 export const ImportSource = z.enum(IMPORT_SOURCES);
 export type ImportSource = z.infer<typeof ImportSource>;
 
+/** Stan pull requesta z GitHuba widoczny przy zadaniu (etap 4g, ADR-0112). */
+export const GITHUB_PULL_REQUEST_STATES = ["DRAFT", "OPEN", "MERGED", "CLOSED"] as const;
+export const GithubPullRequestState = z.enum(GITHUB_PULL_REQUEST_STATES);
+export type GithubPullRequestState = z.infer<typeof GithubPullRequestState>;
+
+/** Powiązanie zamykające (gałąź albo `Fixes MAG-12`: przesuwa status) albo zwykłe (`Refs MAG-12`: tylko pokazuje). */
+export const GITHUB_LINK_KINDS = ["CLOSES", "REFERENCES"] as const;
+export const GithubLinkKind = z.enum(GITHUB_LINK_KINDS);
+export type GithubLinkKind = z.infer<typeof GithubLinkKind>;
+
+/** Skąd pochodzi powiązanie: nazwa gałęzi, tytuł, opis pull requesta albo dodane ręcznie w KivoTasks. */
+export const GITHUB_LINK_SOURCES = ["BRANCH", "TITLE", "DESCRIPTION", "MANUAL"] as const;
+export const GithubLinkSource = z.enum(GITHUB_LINK_SOURCES);
+export type GithubLinkSource = z.infer<typeof GithubLinkSource>;
+
+/** Pull request powiązany z zadaniem (etap 4g); bez opisu, kodu i komentarzy. */
+export const IssuePullRequest = z.object({
+  /** Identyfikator pull requesta w KivoTasks (do usunięcia powiązania). */
+  id: z.string(),
+  /** Repozytorium `właściciel/nazwa`, np. `acme/skaner`. */
+  repository: z.string(),
+  number: z.number().int(),
+  title: z.string(),
+  /** Adres pull requesta w GitHubie. */
+  url: z.string(),
+  state: GithubPullRequestState,
+  headBranch: z.string(),
+  authorLogin: z.string().nullable(),
+  kind: GithubLinkKind,
+  source: GithubLinkSource,
+  mergedAt: z.string().nullable(),
+  /** Ostatnia zmiana pull requesta w GitHubie. */
+  updatedAt: z.string(),
+});
+export type IssuePullRequest = z.infer<typeof IssuePullRequest>;
+
 export const IssueDetail = IssueListItem.extend({
   description: z.string().nullable(),
   /** Źródło importu, z którego pochodzi zadanie (etap 4f); `null` dla zadań utworzonych w KivoTasks. */
   importSource: ImportSource.nullable(),
   /** Klucz zadania w źródle importu, np. `WH-104` z Jiry; tylko odnośnik, `null` bez klucza albo poza importem. */
   importKey: z.string().nullable(),
+  /** Pull requesty z GitHuba powiązane z zadaniem (etap 4g), od ostatnio zmienionych; pusta lista dla zgłaszającego. */
+  pullRequests: z.array(IssuePullRequest),
   parent: IssueReference.nullable(),
   children: z.array(IssueReference),
   relations: z.array(IssueRelationView),
@@ -706,6 +746,17 @@ export const ISSUE_EVENT_TYPES = [
   "ARCHIVED",
   /** Zadanie wróciło z archiwum (etap 4b-1). */
   "UNARCHIVED",
+  /**
+   * Pull request powiązany z zadaniem (etap 4g): `after` = `{ pullRequestId, repository, number, title, url, kind,
+   * source: "GITHUB" | "MANUAL", linkSource }`; wpis systemowy (`actorAccountId` puste), gdy powiązanie przyszło z GitHuba.
+   */
+  "PULL_REQUEST_LINKED",
+  /**
+   * Powiązanie zadania z pull requestem usunięte (ręcznie albo przez aktualizację tekstu PR w GitHubie): `before` =
+   * `{ pullRequestId, repository, number, title, url, kind, source: "GITHUB" | "MANUAL", linkSource }`; wpis systemowy
+   * (`actorAccountId` puste), gdy usunięcie przyszło z GitHuba.
+   */
+  "PULL_REQUEST_UNLINKED",
 ] as const;
 export const IssueEventType = z.enum(ISSUE_EVENT_TYPES);
 export type IssueEventType = z.infer<typeof IssueEventType>;
@@ -2162,6 +2213,102 @@ export const ImportBatchList = z.object({
   imports: z.array(ImportBatch),
 });
 export type ImportBatchList = z.infer<typeof ImportBatchList>;
+
+// ── Integracja z GitHubem (etap 4g-1, ADR-0112, plan `Plans/kivotasks-stage-4/plan.md`) ─────────────────────────
+
+export const GITHUB_ACCOUNT_TYPES = ["ORGANIZATION", "USER"] as const;
+export const GithubAccountType = z.enum(GITHUB_ACCOUNT_TYPES);
+export type GithubAccountType = z.infer<typeof GithubAccountType>;
+
+export const GITHUB_REPOSITORY_SELECTIONS = ["ALL", "SELECTED"] as const;
+export const GithubRepositorySelection = z.enum(GITHUB_REPOSITORY_SELECTIONS);
+export type GithubRepositorySelection = z.infer<typeof GithubRepositorySelection>;
+
+export const GithubRepository = z.object({
+  id: z.string(),
+  /** `właściciel/nazwa`, np. `acme/skaner`. */
+  fullName: z.string(),
+});
+export type GithubRepository = z.infer<typeof GithubRepository>;
+
+/** Instalacja aplikacji GitHub „KivoTasks” połączona z firmą. */
+export const GithubInstallation = z.object({
+  id: z.string(),
+  githubInstallationId: z.number().int(),
+  /** Login organizacji albo osoby w GitHubie, np. `acme`. */
+  accountLogin: z.string(),
+  accountType: GithubAccountType,
+  repositorySelection: GithubRepositorySelection,
+  connectedByAccountId: z.string(),
+  createdAt: z.string(),
+  /** Zawieszona w GitHubie: zdarzenia są pomijane do odwieszenia. */
+  suspendedAt: z.string().nullable(),
+  repositories: z.array(GithubRepository),
+});
+export type GithubInstallation = z.infer<typeof GithubInstallation>;
+
+/** Stan integracji z GitHubem w firmie; `configured` = serwer ma sekret webhooka (bez niego webhook odpowiada 503). */
+export const GithubIntegration = z.object({
+  configured: z.boolean(),
+  installations: z.array(GithubInstallation),
+});
+export type GithubIntegration = z.infer<typeof GithubIntegration>;
+
+/** Zdarzenie pull requesta, które może przesunąć status zadania: szkic, gotowy do przeglądu, scalony. */
+export const GITHUB_AUTOMATION_EVENTS = ["DRAFT", "READY", "MERGED"] as const;
+export const GithubAutomationEvent = z.enum(GITHUB_AUTOMATION_EVENTS);
+export type GithubAutomationEvent = z.infer<typeof GithubAutomationEvent>;
+
+/** `DEFAULT` = ustawienie domyślne z ADR-0112, `STATE` = wybrany status, `NONE` = bez zmiany statusu. */
+export const GITHUB_AUTOMATION_MODES = ["DEFAULT", "STATE", "NONE"] as const;
+export const GithubAutomationMode = z.enum(GITHUB_AUTOMATION_MODES);
+export type GithubAutomationMode = z.infer<typeof GithubAutomationMode>;
+
+export const TeamGithubAutomationRule = z.object({
+  event: GithubAutomationEvent,
+  mode: GithubAutomationMode,
+  /** Wybrany status (tylko przy `STATE`). */
+  stateId: z.string().nullable(),
+  /** Status, na który zadanie faktycznie przejdzie (dla `DEFAULT` wyliczony z obiegu zespołu); `null` = bez zmiany. */
+  effectiveStateId: z.string().nullable(),
+});
+export type TeamGithubAutomationRule = z.infer<typeof TeamGithubAutomationRule>;
+
+/** Automatyczne statusy zespołu dla pull requestów, zawsze trzy reguły w kolejności `DRAFT`, `READY`, `MERGED`. */
+export const TeamGithubAutomation = z.object({
+  teamId: z.string(),
+  rules: z.array(TeamGithubAutomationRule),
+});
+export type TeamGithubAutomation = z.infer<typeof TeamGithubAutomation>;
+
+const TeamGithubAutomationRuleInput = z
+  .object({
+    event: GithubAutomationEvent,
+    mode: GithubAutomationMode,
+    stateId: NormalizedUuid("Podaj poprawny identyfikator statusu").nullable().optional(),
+  })
+  .refine((rule) => (rule.mode === "STATE") === (rule.stateId !== null && rule.stateId !== undefined), {
+    message: "Status podaje się tylko przy wybranym statusie",
+    path: ["stateId"],
+  });
+
+export const UpdateTeamGithubAutomationInput = z.object({
+  rules: z
+    .array(TeamGithubAutomationRuleInput)
+    .min(1, "Podaj co najmniej jedną regułę")
+    .max(3, "Zespół ma trzy reguły")
+    .refine(
+      (rules) => new Set(rules.map((rule) => rule.event)).size === rules.length,
+      "Każde zdarzenie może wystąpić raz",
+    ),
+});
+export type UpdateTeamGithubAutomationInput = z.input<typeof UpdateTeamGithubAutomationInput>;
+
+/** Ręczne powiązanie zadania z pull requestem z połączonego repozytorium po adresie (`https://github.com/acme/skaner/pull/7`). */
+export const LinkIssuePullRequestInput = z.object({
+  url: z.string().trim().min(1, "Wklej adres pull requesta").max(500, "Adres może mieć najwyżej 500 znaków"),
+});
+export type LinkIssuePullRequestInput = z.input<typeof LinkIssuePullRequestInput>;
 
 export * from "./permissions.js";
 export * from "./sla.js";

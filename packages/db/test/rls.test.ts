@@ -33,6 +33,11 @@ const DOMAIN_TABLES = [
   "project_members",
   "project_milestones",
   "project_updates",
+  "github_installations",
+  "github_repositories",
+  "github_pull_requests",
+  "issue_pull_requests",
+  "team_github_automations",
 ] as const;
 
 function expectForeignKeyError(error: unknown): void {
@@ -1517,6 +1522,50 @@ describe("RLS i uprawnienia roli aplikacji kivo_tasks_app", () => {
         where: { consumer_eventId: { consumer: "kivotasks-rls-test", eventId } },
       }),
     ).not.toBeNull();
+  });
+
+  it("instalacja GitHub jest widoczna tylko w swojej firmie, a jej trasa i dziennik webhooków działają bez firmy", async () => {
+    const installationId = uuidv7();
+    const githubInstallationId = BigInt(Date.now());
+    const installation = {
+      githubInstallationId,
+      accountLogin: "acme",
+      accountType: "ORGANIZATION",
+      repositorySelection: "ALL",
+      connectedByAccountId: anna.accountId,
+    } as const;
+    await withUser(db, anna, (tx) =>
+      tx.githubInstallation.create({ data: { ...installation, id: installationId, organizationId: acme } }),
+    );
+    await db.githubInstallationRoute.create({ data: { githubInstallationId, organizationId: acme } });
+    expect((await db.githubInstallationRoute.findUnique({ where: { githubInstallationId } }))?.organizationId).toBe(
+      acme,
+    );
+
+    expect(
+      await withUser(db, celina, (tx) => tx.githubInstallation.findMany({ where: { id: installationId } })),
+    ).toEqual([]);
+    await expect(
+      withUser(db, celina, (tx) =>
+        tx.githubInstallation.create({
+          data: {
+            ...installation,
+            githubInstallationId: githubInstallationId + 1n,
+            id: uuidv7(),
+            organizationId: acme,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+
+    const deliveryId = `rls-${uuidv7()}`;
+    await db.githubWebhookDelivery.create({
+      data: { deliveryId, event: "ping", githubInstallationId, organizationId: acme, result: "IGNORED" },
+    });
+    await db.githubWebhookDelivery.delete({ where: { deliveryId } });
+
+    await withUser(db, anna, (tx) => tx.githubInstallation.delete({ where: { id: installationId } }));
+    expect(await db.githubInstallationRoute.findUnique({ where: { githubInstallationId } })).toBeNull();
   });
 
   it("rola aplikacji nie widzi historii migracji", async () => {

@@ -43,6 +43,7 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
   - **Etap 4e-2 (terminy reakcji SLA w interfejsie, gotowy):** zakładka „SLA” w ustawieniach zespołu (`/teams/[key]/settings?tab=sla`: reguła dla każdego priorytetu w godzinach albo dniach roboczych, podgląd tylko do odczytu bez `teams.manage`), czas do terminu SLA na liście, tablicy i karcie zadania (zagrożone na żółto, przekroczone na czerwono, dotrzymane po zamknięciu), filtr „Każde SLA” i sortowanie „Termin SLA” (także w zapisanych widokach) oraz wyróżnione wpisy SLA w skrzynce.
   - **Etap 4f-1 (import z CSV i Jiry w API, gotowy):** import zadań zespołu z plików CSV i eksportu CSV z Jiry (`/api/v1/teams/{teamId}/imports/preview`, `/api/v1/teams/{teamId}/imports`, `/api/v1/imports/{importId}/undo`, `teams.manage`): podgląd dopasowania kolumn, statusów, osób i etykiet, atomowe tworzenie zadań w jednej transakcji bez powiadomień i SLA oraz cofanie całego importu.
   - **Etap 4f-2 (ekrany importu z CSV i Jiry):** zakładka „Import” w ustawieniach zespołu (`/teams/[key]/settings?tab=import`: wczytanie pliku UTF-8 albo Windows-1250, podgląd z dopasowaniem kolumn, statusów, osób i nowych etykiet, tabela wierszy i problemów, uruchomienie importu oraz lista ostatnich importów z cofaniem dla `teams.manage`) i źródło importu w karcie zadania.
+  - **Etap 4g-1 (integracja z GitHubem w API, gotowy):** podpisany webhook `POST /api/integrations/github/webhook` (HMAC SHA-256, limit 2 MiB, deduplikacja po `X-GitHub-Delivery`), wykrywanie identyfikatorów zadań (`MAG-12`) z gałęzi, tytułu i opisu, automatyczne przesuwanie statusów wyłącznie do przodu dla powiązań `CLOSES`, trasy `/api/v1/integrations/github*` (`integrations.manage`), `/api/v1/teams/{teamId}/github-automation` (`teams.manage`) oraz ręczne powiązania `/api/v1/issues/{issueId}/pull-requests*` (`issues.write`).
 
 ## Uruchomienie lokalne
 
@@ -68,6 +69,8 @@ CORE_OAUTH_SECRETS_FILE=/sciezka/do/MonoriseCore/apps/auth/.data/oauth-clients.j
 ```
 
 Logowanie: KivoTasks korzysta z kont Monorise (BFF w ciasteczku `HttpOnly`), więc obok musi działać MonoriseCore.
+
+Webhook GitHub (etap 4g): lokalnie nasłuchuje pod `POST http://kivo.localhost:3500/api/integrations/github/webhook` i wymaga zmiennej `GITHUB_WEBHOOK_SECRET` w `apps/web/.env.local` (pusta wartość powoduje odpowiedź `503`; właściwą wartość wygeneruje skrypt konfiguracji etapu 4g-2, nigdy nie wpisuj sekretu do repozytorium).
 
 ## Uprawnienia, role i dostęp
 

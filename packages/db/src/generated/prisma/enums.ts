@@ -52,7 +52,9 @@ export const IssueEventType = {
   TRIAGE_ACCEPTED: 'TRIAGE_ACCEPTED',
   TRIAGE_DECLINED: 'TRIAGE_DECLINED',
   ARCHIVED: 'ARCHIVED',
-  UNARCHIVED: 'UNARCHIVED'
+  UNARCHIVED: 'UNARCHIVED',
+  PULL_REQUEST_LINKED: 'PULL_REQUEST_LINKED',
+  PULL_REQUEST_UNLINKED: 'PULL_REQUEST_UNLINKED'
 } as const
 
 export type IssueEventType = (typeof IssueEventType)[keyof typeof IssueEventType]
@@ -123,6 +125,68 @@ export const ImportBatchStatus = {
 } as const
 
 export type ImportBatchStatus = (typeof ImportBatchStatus)[keyof typeof ImportBatchStatus]
+
+
+export const GithubAccountType = {
+  ORGANIZATION: 'ORGANIZATION',
+  USER: 'USER'
+} as const
+
+export type GithubAccountType = (typeof GithubAccountType)[keyof typeof GithubAccountType]
+
+
+export const GithubRepositorySelection = {
+  ALL: 'ALL',
+  SELECTED: 'SELECTED'
+} as const
+
+export type GithubRepositorySelection = (typeof GithubRepositorySelection)[keyof typeof GithubRepositorySelection]
+
+
+export const GithubPullRequestState = {
+  DRAFT: 'DRAFT',
+  OPEN: 'OPEN',
+  MERGED: 'MERGED',
+  CLOSED: 'CLOSED'
+} as const
+
+export type GithubPullRequestState = (typeof GithubPullRequestState)[keyof typeof GithubPullRequestState]
+
+
+export const GithubLinkKind = {
+  CLOSES: 'CLOSES',
+  REFERENCES: 'REFERENCES'
+} as const
+
+export type GithubLinkKind = (typeof GithubLinkKind)[keyof typeof GithubLinkKind]
+
+
+export const GithubLinkSource = {
+  BRANCH: 'BRANCH',
+  TITLE: 'TITLE',
+  DESCRIPTION: 'DESCRIPTION',
+  MANUAL: 'MANUAL'
+} as const
+
+export type GithubLinkSource = (typeof GithubLinkSource)[keyof typeof GithubLinkSource]
+
+
+export const GithubAutomationEvent = {
+  DRAFT: 'DRAFT',
+  READY: 'READY',
+  MERGED: 'MERGED'
+} as const
+
+export type GithubAutomationEvent = (typeof GithubAutomationEvent)[keyof typeof GithubAutomationEvent]
+
+
+export const GithubDeliveryResult = {
+  PROCESSED: 'PROCESSED',
+  IGNORED: 'IGNORED',
+  FAILED: 'FAILED'
+} as const
+
+export type GithubDeliveryResult = (typeof GithubDeliveryResult)[keyof typeof GithubDeliveryResult]
 
 
 export const SavedViewLayout = {

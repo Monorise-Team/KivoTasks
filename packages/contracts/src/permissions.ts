@@ -11,6 +11,7 @@ export const KIVOTASKS_PERMISSIONS = definePermissions("kivotasks", {
   "issues.comment": "Komentowanie i reakcje w dostępnych zadaniach",
   "teams.manage": "Ustawienia zespołów: klucze, statusy i etykiety",
   "projects.manage": "Tworzenie i zarządzanie projektami",
+  "integrations.manage": "Połączenie firmy z GitHubem i innymi integracjami (tylko w zakresie całej firmy)",
 });
 
 export const KIVOTASKS_PERMISSION_MANIFEST = KIVOTASKS_PERMISSIONS.manifest;
@@ -37,12 +38,13 @@ export const KIVOTASKS_ROLE_TEMPLATES = [
   {
     key: "kivotasks.admin",
     name: "Administrator KivoTasks",
-    description: "Zarządza zespołami, obiegami statusów, etykietami, projektami oraz zadaniami",
+    description: "Zarządza zespołami, obiegami statusów, etykietami, projektami, zadaniami i integracjami firmy",
     permissions: [
       KIVOTASKS_PERMISSIONS.keys["issues.read"],
       KIVOTASKS_PERMISSIONS.keys["issues.write"],
       KIVOTASKS_PERMISSIONS.keys["teams.manage"],
       KIVOTASKS_PERMISSIONS.keys["projects.manage"],
+      KIVOTASKS_PERMISSIONS.keys["integrations.manage"],
     ],
   },
   {
