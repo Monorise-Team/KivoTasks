@@ -24,9 +24,6 @@ import { useKivoTasks } from "./KivoTasksContext";
 const GITHUB_SECTION_DESCRIPTION =
   "Pull requesty pojawiają się na kartach zadań, a powiązania zamykające przesuwają statusy według ustawień zespołu. KivoTasks odczytuje tylko metadane pull requestów i nigdy nie czyta kodu źródłowego.";
 
-const GITHUB_NOT_CONFIGURED_MESSAGE =
-  "Serwer nie ma jeszcze ustawień aplikacji GitHub. Lokalnie uruchom `pnpm github:app`.";
-
 /**
  * Strona „Integracje” dla całej firmy (`/integrations`): łączenie z GitHubem, lista instalacji i odłączanie.
  * Dostępna wyłącznie przy uprawnieniu `kivotasks.integrations.manage`.
@@ -196,7 +193,18 @@ export function IntegrationsView() {
                   </Button>
                 </div>
               ) : (
-                <Banner tone="neutral" message={GITHUB_NOT_CONFIGURED_MESSAGE} />
+                <Banner
+                  tone="neutral"
+                  message={
+                    <>
+                      Serwer nie ma jeszcze ustawień aplikacji GitHub. Lokalnie uruchom{" "}
+                      <code className="rounded bg-bg-tertiary px-1 py-0.5 font-mono text-[0.85em]">
+                        pnpm github:app
+                      </code>
+                      .
+                    </>
+                  }
+                />
               )}
 
               {integration.installations.length === 0 ? (
