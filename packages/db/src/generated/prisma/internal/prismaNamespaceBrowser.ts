@@ -81,7 +81,8 @@ export const ModelName = {
   IssueTemplateLabel: 'IssueTemplateLabel',
   TeamSlaRule: 'TeamSlaRule',
   Initiative: 'Initiative',
-  InitiativeProject: 'InitiativeProject'
+  InitiativeProject: 'InitiativeProject',
+  ImportBatch: 'ImportBatch'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -212,7 +213,9 @@ export const IssueScalarFieldEnum = {
   slaStartedAt: 'slaStartedAt',
   slaDueAt: 'slaDueAt',
   slaWarnedAt: 'slaWarnedAt',
-  slaBreachedAt: 'slaBreachedAt'
+  slaBreachedAt: 'slaBreachedAt',
+  importBatchId: 'importBatchId',
+  importKey: 'importKey'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -552,6 +555,27 @@ export const InitiativeProjectScalarFieldEnum = {
 } as const
 
 export type InitiativeProjectScalarFieldEnum = (typeof InitiativeProjectScalarFieldEnum)[keyof typeof InitiativeProjectScalarFieldEnum]
+
+
+export const ImportBatchScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  source: 'source',
+  status: 'status',
+  fileName: 'fileName',
+  fileSize: 'fileSize',
+  rowCount: 'rowCount',
+  importedCount: 'importedCount',
+  skippedCount: 'skippedCount',
+  createdLabelCount: 'createdLabelCount',
+  createdByAccountId: 'createdByAccountId',
+  createdAt: 'createdAt',
+  undoneAt: 'undoneAt',
+  undoneByAccountId: 'undoneByAccountId'
+} as const
+
+export type ImportBatchScalarFieldEnum = (typeof ImportBatchScalarFieldEnum)[keyof typeof ImportBatchScalarFieldEnum]
 
 
 export const SortOrder = {

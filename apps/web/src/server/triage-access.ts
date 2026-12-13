@@ -149,6 +149,8 @@ export function redactIssueDetailForViewer(detail: IssueDetail, viewerAccess: Is
     return {
       ...redactIssueListItemForViewer(detail, "GUEST", { parentVisible: detail.parent !== null }),
       description: detail.description,
+      importSource: detail.importSource,
+      importKey: detail.importKey,
       parent: detail.parent,
       children: detail.children,
       relations: detail.relations,
@@ -160,6 +162,8 @@ export function redactIssueDetailForViewer(detail: IssueDetail, viewerAccess: Is
   return {
     ...redactIssueListItemForViewer(detail, "REQUESTER"),
     description: detail.description,
+    importSource: detail.importSource,
+    importKey: detail.importKey,
     parent: null,
     children: [],
     relations: detail.relations,

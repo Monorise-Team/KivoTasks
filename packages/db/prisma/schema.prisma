@@ -124,6 +124,22 @@ enum SlaDurationUnit {
 
 /// Układ zapisanego widoku (etap 3d-1): lista albo tablica. Tablica wymaga zespołu, bo kolumny to statusy zespołu
 /// (CHECK w migracji).
+/// Źródło importu zadań (etap 4f): zwykły plik CSV albo eksport CSV z Jiry (rozpoznany po kolumnach).
+enum ImportSource {
+  CSV
+  JIRA
+
+  @@schema("public")
+}
+
+/// Stan importu: zadania powstają w jednej transakcji, więc import jest od razu gotowy albo cofnięty.
+enum ImportBatchStatus {
+  COMPLETED
+  UNDONE
+
+  @@schema("public")
+}
+
 enum SavedViewLayout {
   LIST
   BOARD
@@ -214,6 +230,7 @@ model Team {
   savedViews         SavedView[]
   issueTemplates     IssueTemplate[]
   slaRules           TeamSlaRule[]
+  importBatches      ImportBatch[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, key])
@@ -306,6 +323,10 @@ model Issue {
   slaWarnedAt        DateTime?                @map("sla_warned_at") @db.Timestamptz(3)
   /// Przekroczenie SLA (równe terminowi): ustawia zadanie w tle albo zamknięcie po terminie.
   slaBreachedAt      DateTime?                @map("sla_breached_at") @db.Timestamptz(3)
+  /// Import, z którego pochodzi zadanie (etap 4f); cofnięcie importu usuwa zadania tego importu.
+  importBatchId      String?                  @map("import_batch_id") @db.Uuid
+  /// Klucz zadania w źródle importu, np. `WH-104` z Jiry (do 100 znaków, CHECK w migracji); tylko odnośnik.
+  importKey          String?                  @map("import_key")
   /// Kolumna generowana PostgreSQL (konfiguracja 'simple', tytuł waga A, opis waga B) z indeksem GIN.
   searchVector       Unsupported("tsvector")? @map("search_vector")
   team               Team                     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
@@ -316,6 +337,9 @@ model Issue {
   projectMilestone   ProjectMilestone?        @relation(fields: [organizationId, projectId, projectMilestoneId], references: [organizationId, projectId, id], onDelete: Restrict)
   /// Usunięcie cyklu najpierw czyści go w zadaniach w tej samej transakcji (serwis), stąd Restrict.
   cycle              Cycle?                   @relation(fields: [organizationId, teamId, cycleId], references: [organizationId, teamId, id], onDelete: Restrict)
+  /// Importów się nie usuwa (cofnięcie zmienia tylko stan), stąd Restrict. Klucz bez zespołu, bo zadanie można przenieść
+  /// do innego zespołu; cofnięcie importu usuwa tylko zadania, które zostały w zespole importu.
+  importBatch        ImportBatch?             @relation(fields: [organizationId, importBatchId], references: [organizationId, id], onDelete: Restrict)
   children           Issue[]                  @relation("IssueHierarchy")
   issueLabels        IssueLabel[]
   outgoingRelations  IssueRelation[]          @relation("IssueOutgoingRelations")
@@ -338,6 +362,7 @@ model Issue {
   @@index([organizationId, projectMilestoneId])
   @@index([organizationId, cycleId, deletedAt])
   @@index([organizationId, requesterAccountId, deletedAt])
+  @@index([organizationId, importBatchId])
   @@index([organizationId, priority, updatedAt])
   @@index([organizationId, dueDate])
   @@index([organizationId, updatedAt])
@@ -845,5 +870,39 @@ model InitiativeProject {
   @@id([initiativeId, projectId])
   @@index([organizationId, projectId])
   @@map("initiative_projects")
+  @@schema("public")
+}
+
+/// Import zadań do zespołu z pliku CSV (etap 4f, plan `Plans/kivotasks-stage-4/plan.md`), np. 800 zadań z eksportu Jiry
+/// wgranych przez Annę do zespołu MAG. Wymaga `teams.manage`. Cofnięcie przenosi zadania importu do usuniętych.
+model ImportBatch {
+  id                 String            @id @db.Uuid
+  organizationId     String            @map("organization_id") @db.Uuid
+  teamId             String            @map("team_id") @db.Uuid
+  source             ImportSource
+  status             ImportBatchStatus @default(COMPLETED)
+  /// Nazwa wgranego pliku (1-255 znaków); samego pliku nie przechowujemy.
+  fileName           String            @map("file_name")
+  /// Rozmiar pliku w bajtach (do 5 MB, CHECK w migracji).
+  fileSize           Int               @map("file_size")
+  /// Wiersze danych w pliku bez nagłówka (do 5000).
+  rowCount           Int               @map("row_count")
+  /// Utworzone zadania i pominięte wiersze (z błędami); razem dają `rowCount`.
+  importedCount      Int               @map("imported_count")
+  skippedCount       Int               @map("skipped_count")
+  /// Etykiety zespołu utworzone przez import (po cofnięciu zostają w zespole).
+  createdLabelCount  Int               @default(0) @map("created_label_count")
+  createdByAccountId String            @map("created_by_account_id") @db.Uuid
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Kiedy i kto cofnął import; oba puste albo oba ustawione razem ze stanem UNDONE (CHECK w migracji).
+  undoneAt           DateTime?         @map("undone_at") @db.Timestamptz(3)
+  undoneByAccountId  String?           @map("undone_by_account_id") @db.Uuid
+  team               Team              @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  issues             Issue[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, teamId, id])
+  @@index([organizationId, teamId, createdAt])
+  @@map("import_batches")
   @@schema("public")
 }

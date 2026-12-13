@@ -196,6 +196,22 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           sort: "updated",
         });
         await replaceTeamSlaRules(actor, team.id, [{ priority: 1, unit: "HOURS", amount: 8 }]);
+        await withUser(db, actor, (tx) =>
+          tx.importBatch.create({
+            data: {
+              id: uuidv7(),
+              organizationId: actor.organizationId,
+              teamId: team.id,
+              source: "JIRA",
+              fileName: "jira-firma-a.csv",
+              fileSize: 120,
+              rowCount: 1,
+              importedCount: 1,
+              skippedCount: 0,
+              createdByAccountId: actor.accountId,
+            },
+          }),
+        );
       },
       readAsTenant: async (tenantId) => {
         const actor = actorFor(tenantId);
@@ -236,6 +252,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.cycle.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.savedView.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.teamSlaRule.findMany({ select: { teamId: true, priority: true, organizationId: true } })),
+          ...(await tx.importBatch.findMany({ select: { id: true, organizationId: true } })),
         ]);
         return allRows;
       },

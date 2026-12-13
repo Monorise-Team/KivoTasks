@@ -189,3 +189,9 @@ export type Initiative = Prisma.InitiativeModel
  * Projekt w inicjatywie; projekt może należeć do kilku inicjatyw (jak w Linear).
  */
 export type InitiativeProject = Prisma.InitiativeProjectModel
+/**
+ * Model ImportBatch
+ * Import zadań do zespołu z pliku CSV (etap 4f, plan `Plans/kivotasks-stage-4/plan.md`), np. 800 zadań z eksportu Jiry
+ * wgranych przez Annę do zespołu MAG. Wymaga `teams.manage`. Cofnięcie przenosi zadania importu do usuniętych.
+ */
+export type ImportBatch = Prisma.ImportBatchModel
