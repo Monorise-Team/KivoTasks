@@ -39,6 +39,7 @@ import {
   LogOut,
   Moon,
   Palette,
+  Plug,
   Plus,
   RefreshCcw,
   RefreshCw,
@@ -98,6 +99,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     issuesRevision,
     busy,
     canManageProjects,
+    canManageIntegrations,
     openCreateIssue,
     openCreateProject,
     refreshSession,
@@ -548,6 +550,17 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             },
           ]
         : []),
+      ...(canManageIntegrations
+        ? [
+            {
+              id: "go-integrations",
+              label: "Integracje",
+              icon: <Plug size={16} aria-hidden />,
+              keywords: ["integracje", "github", "pull request", "repozytoria", "ustawienia"],
+              onSelect: () => navigate(APP_PATHS.integrations),
+            },
+          ]
+        : []),
       {
         id: "go-appearance",
         label: "Wygląd",
@@ -649,6 +662,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
   }, [
     canWrite,
     canManageProjects,
+    canManageIntegrations,
     teams,
     writableTeams.length,
     handleNewIssue,
@@ -693,6 +707,8 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         footer={
           <SidebarFooter
             activeAppearance={route.kind === "appearance"}
+            activeIntegrations={route.kind === "integrations"}
+            showIntegrations={canManageIntegrations}
             busy={busy}
             onLinkClick={handleLinkClick}
             onSignOut={() => void signOut()}
@@ -1035,11 +1051,15 @@ function SidebarTeamsList({
 
 function SidebarFooter({
   activeAppearance,
+  activeIntegrations,
+  showIntegrations,
   busy,
   onLinkClick,
   onSignOut,
 }: {
   activeAppearance: boolean;
+  activeIntegrations: boolean;
+  showIntegrations: boolean;
   busy: boolean;
   onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
   onSignOut: () => void;
@@ -1047,6 +1067,15 @@ function SidebarFooter({
   const { collapsed } = useSidebar();
   return (
     <div className={cn("flex w-full flex-col gap-1", collapsed && "items-center")}>
+      {showIntegrations ? (
+        <SidebarLink
+          href={APP_PATHS.integrations}
+          icon={<Plug aria-hidden />}
+          label="Integracje"
+          active={activeIntegrations}
+          onClick={onLinkClick(APP_PATHS.integrations)}
+        />
+      ) : null}
       <SidebarLink
         href={APP_PATHS.appearance}
         icon={<Palette aria-hidden />}

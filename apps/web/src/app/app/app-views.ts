@@ -20,6 +20,7 @@ export const APP_PATHS = {
   initiatives: "/initiatives",
   views: "/views",
   teams: "/teams",
+  integrations: "/integrations",
   appearance: "/appearance",
   viewDetail: (viewId: string) => `/views/${encodeURIComponent(viewId)}`,
   initiativeDetail: (initiativeId: string) => `/initiatives/${encodeURIComponent(initiativeId)}`,
@@ -64,6 +65,7 @@ export type AppRouteMatch =
   | { kind: "cycle-detail"; teamKey: string; cycleId: string }
   | { kind: "cycle-board"; teamKey: string; cycleId: string }
   | { kind: "issue-detail"; identifier: string }
+  | { kind: "integrations" }
   | { kind: "appearance" }
   | { kind: "unknown" };
 
@@ -92,7 +94,8 @@ export function resolveAccessDenialMessage(capabilities: Capabilities): string |
     capabilities.writeIssues ||
     capabilities.manageTeams ||
     capabilities.manageProjects ||
-    capabilities.manageInitiatives;
+    capabilities.manageInitiatives ||
+    capabilities.manageIntegrations;
   if (!hasAnyPermission) {
     return DEFAULT_NO_ROLE_MESSAGE;
   }
@@ -161,6 +164,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   }
   if (normalized === "/teams") {
     return { kind: "teams" };
+  }
+  if (normalized === "/integrations") {
+    return { kind: "integrations" };
   }
   if (normalized === "/appearance") {
     return { kind: "appearance" };
@@ -327,6 +333,10 @@ export function canManageProjects(capabilities: Capabilities): boolean {
 
 export function canManageInitiatives(capabilities: Capabilities): boolean {
   return capabilities.hasProductAccess && capabilities.manageInitiatives;
+}
+
+export function canManageIntegrations(capabilities: Capabilities): boolean {
+  return capabilities.hasProductAccess && capabilities.manageIntegrations;
 }
 
 /**

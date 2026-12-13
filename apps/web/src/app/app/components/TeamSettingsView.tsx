@@ -30,6 +30,7 @@ import {
   CircleDot,
   FileText,
   Funnel,
+  GitPullRequest,
   KeyRound,
   Pencil,
   Plus,
@@ -49,12 +50,14 @@ import { useKivoTasks } from "../KivoTasksContext";
 import { ColorPicker, LabelPill, StateIcon, TeamHeader } from "./IssueBadges";
 import { TeamArchiveSettingsSection } from "./TeamArchiveSettingsSection";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
+import { TeamGithubSettingsSection } from "./TeamGithubSettingsSection";
 import { TeamImportSettingsSection } from "./TeamImportSettingsSection";
 import { TeamSlaSettingsSection } from "./TeamSlaSettingsSection";
 import { TeamTemplatesSettingsSection } from "./TeamTemplatesSettingsSection";
 import { TeamTriageSettingsSection } from "./TeamTriageSettingsSection";
 
-type SettingsTabId = "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "sla" | "archive" | "import";
+type SettingsTabId =
+  "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "sla" | "archive" | "github" | "import";
 
 const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "general",
@@ -65,6 +68,7 @@ const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "triage",
   "sla",
   "archive",
+  "github",
   "import",
 ];
 
@@ -492,6 +496,7 @@ function TeamSettingsBody({
     { id: "triage", label: "Triage", icon: <Funnel aria-hidden /> },
     { id: "sla", label: "SLA", icon: <Timer aria-hidden /> },
     { id: "archive", label: "Archiwum", icon: <Archive aria-hidden /> },
+    { id: "github", label: "GitHub", icon: <GitPullRequest aria-hidden /> },
     { id: "import", label: "Import", icon: <Upload aria-hidden /> },
   ];
 
@@ -874,6 +879,8 @@ function TeamSettingsBody({
           <TeamSlaSettingsSection team={team} canManage={canManage} />
         ) : activeTab === "archive" ? (
           <TeamArchiveSettingsSection team={team} canManage={canManage} />
+        ) : activeTab === "github" ? (
+          <TeamGithubSettingsSection team={team} states={orderedStates} statesLoading={statesLoading} />
         ) : (
           <TeamImportSettingsSection
             team={team}

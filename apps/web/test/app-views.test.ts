@@ -6,6 +6,7 @@ import {
   DEFAULT_NO_ROLE_MESSAGE,
   canCreateTeams,
   canManageInitiatives,
+  canManageIntegrations,
   canManageProjects,
   canManageTeam,
   canReadIssues,
@@ -120,6 +121,10 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(APP_PATHS.viewDetail("view-1")).toBe("/views/view-1");
     expect(APP_PATHS.projectDetail("proj-1")).toBe("/projects/proj-1");
     expect(APP_PATHS.projectIssues("proj-1")).toBe("/projects/proj-1/issues");
+    expect(APP_PATHS.integrations).toBe("/integrations");
+    expect(parseAppRoute("/integrations")).toEqual({ kind: "integrations" });
+    expect(parseAppRoute("/app/integrations")).toEqual({ kind: "integrations" });
+    expect(teamKeyFromRoute(parseAppRoute("/integrations"))).toBeNull();
     expect(parseAppRoute("/appearance")).toEqual({ kind: "appearance" });
     expect(parseAppRoute("/nieistnieje/cos")).toEqual({ kind: "unknown" });
   });
@@ -273,6 +278,19 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
         manageIntegrations: false,
       }),
     ).toBeNull();
+    expect(
+      resolveAccessDenialMessage({
+        hasProductAccess: true,
+        readIssues: false,
+        writeIssues: false,
+        commentIssues: false,
+        manageTeams: false,
+        createTeams: false,
+        manageProjects: false,
+        manageInitiatives: false,
+        manageIntegrations: true,
+      }),
+    ).toBeNull();
   });
 
   it("ukrywa akcje zapisu dla roli Gość (tylko odczyt) i ustawienia zespołu bez manageTeams", () => {
@@ -293,6 +311,7 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
     expect(canCreateTeams(guest)).toBe(false);
     expect(canManageProjects(guest)).toBe(false);
     expect(canManageInitiatives(guest)).toBe(false);
+    expect(canManageIntegrations(guest)).toBe(false);
 
     const member = { ...guest, writeIssues: true };
     expect(canWriteIssues(member, "team-1")).toBe(true);
@@ -321,6 +340,9 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
     expect(canManageProjects({ ...orgAdmin, hasProductAccess: false })).toBe(false);
     expect(canManageInitiatives(orgAdmin)).toBe(true);
     expect(canManageInitiatives({ ...orgAdmin, hasProductAccess: false })).toBe(false);
+    expect(canManageIntegrations(orgAdmin)).toBe(false);
+    expect(canManageIntegrations({ ...orgAdmin, manageIntegrations: true })).toBe(true);
+    expect(canManageIntegrations({ ...orgAdmin, manageIntegrations: true, hasProductAccess: false })).toBe(false);
   });
 
   it("zachowuje komunikaty 409 CONFLICT z API bez zmian i łączy szczegóły 422", () => {

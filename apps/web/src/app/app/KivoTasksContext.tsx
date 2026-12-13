@@ -55,6 +55,7 @@ export interface KivoTasksContextValue {
   readonly canCreateTeam: boolean;
   readonly canManageProjects: boolean;
   readonly canManageInitiatives: boolean;
+  readonly canManageIntegrations: boolean;
   readonly markTeamWriteDenied: (teamId: string) => void;
   readonly markTeamManageDenied: (teamId: string) => void;
   readonly reloadTeams: () => Promise<void>;
