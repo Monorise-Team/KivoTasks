@@ -8,12 +8,16 @@ import {
 import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { config } from "./config";
+import { deleteAppInstallation, getRepositoryPullRequest } from "./github-app";
 import { parseGithubPullRequestUrl } from "./github-links";
 import {
   deleteGithubInstallation as removeGithubInstallation,
   getTeamGithubAutomation as readTeamGithubAutomation,
-  linkIssuePullRequest as storeLinkIssuePullRequest,
   listGithubInstallations,
+  parseWebhookPullRequest,
+  storeAndLinkManualPullRequest,
+  tryLinkExistingIssuePullRequest,
+  UNKNOWN_PULL_REQUEST_MESSAGE,
   unlinkIssuePullRequest as storeUnlinkIssuePullRequest,
   updateTeamGithubAutomation as storeUpdateTeamGithubAutomation,
   type LinkIssuePullRequestResult,
@@ -39,12 +43,26 @@ export async function getGithubIntegration(caller: Caller): Promise<GithubIntegr
   };
 }
 
-/** Odłącza instalację GitHub w firmie (aplikację w GitHubie odinstalowuje się osobno w GitHubie). */
+const REPOSITORY_NOT_CONNECTED_MESSAGE = "To repozytorium nie jest połączone z KivoTasks";
+const PR_NOT_FOUND_IN_GITHUB_MESSAGE = "Nie znaleziono tego pull requesta w GitHubie";
+const GITHUB_UNAVAILABLE_MESSAGE = "GitHub jest chwilowo niedostępny";
+
+/** Odłącza instalację GitHub w firmie i best-effort odinstalowuje aplikację w GitHubie. */
 export async function deleteGithubInstallation(caller: Caller, installationId: string): Promise<void> {
   await assertIntegrationsManagePermission(caller);
-  const deleted = await removeGithubInstallation(caller, installationId);
-  if (!deleted) {
+  const githubInstallationId = await removeGithubInstallation(caller, installationId);
+  if (githubInstallationId === null) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono instalacji GitHub");
+  }
+  if (config.githubAppConfigured) {
+    try {
+      await deleteAppInstallation(githubInstallationId);
+    } catch (error) {
+      console.warn(
+        "[kivotasks.github] Nie udało się odinstalować aplikacji w GitHubie:",
+        error instanceof Error ? error.name : "UnknownError",
+      );
+    }
   }
 }
 
@@ -85,7 +103,7 @@ async function assertWritableIssueAccess(caller: Caller, issueId: string): Promi
   assertIssueNotArchived(existing);
 }
 
-/** Ręczne powiązanie zadania ze znanym pull requestem z połączonego repozytorium (`kivotasks.issues.write`). */
+/** Ręczne powiązanie zadania z pull requestem z połączonego repozytorium (`kivotasks.issues.write`). */
 export async function linkIssuePullRequest(
   caller: Caller,
   issueId: string,
@@ -99,11 +117,58 @@ export async function linkIssuePullRequest(
       { field: "url", message: "Podaj adres pull requesta w GitHubie, np. https://github.com/acme/skaner/pull/7" },
     ]);
   }
-  const result = await storeLinkIssuePullRequest(caller, issueId, parsedUrl);
-  if (!result) {
+
+  const initial = await tryLinkExistingIssuePullRequest(caller, issueId, parsedUrl);
+  if (initial.kind === "issue_not_found") {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
-  return result;
+  if (initial.kind === "linked") {
+    return initial.result;
+  }
+  if (initial.kind === "repository_not_connected") {
+    throw new ApiFailure(422, "VALIDATION_FAILED", REPOSITORY_NOT_CONNECTED_MESSAGE, [
+      { field: "url", message: REPOSITORY_NOT_CONNECTED_MESSAGE },
+    ]);
+  }
+
+  if (!config.githubAppConfigured) {
+    throw new ApiFailure(422, "VALIDATION_FAILED", UNKNOWN_PULL_REQUEST_MESSAGE, [
+      { field: "url", message: UNKNOWN_PULL_REQUEST_MESSAGE },
+    ]);
+  }
+
+  let rawPullRequest: Record<string, unknown> | null;
+  try {
+    rawPullRequest = await getRepositoryPullRequest(
+      initial.repository.githubInstallationId,
+      initial.repository.fullName,
+      parsedUrl.number,
+    );
+  } catch {
+    throw new ApiFailure(503, "INTERNAL_ERROR", GITHUB_UNAVAILABLE_MESSAGE);
+  }
+
+  if (rawPullRequest === null) {
+    throw new ApiFailure(422, "VALIDATION_FAILED", PR_NOT_FOUND_IN_GITHUB_MESSAGE, [
+      { field: "url", message: PR_NOT_FOUND_IN_GITHUB_MESSAGE },
+    ]);
+  }
+
+  const parsedPr = parseWebhookPullRequest(rawPullRequest);
+  if (!parsedPr) {
+    throw new ApiFailure(503, "INTERNAL_ERROR", GITHUB_UNAVAILABLE_MESSAGE);
+  }
+
+  const saved = await storeAndLinkManualPullRequest(caller, issueId, initial.repository.id, parsedPr);
+  if (saved.kind === "issue_not_found") {
+    throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
+  }
+  if (saved.kind === "repository_not_connected") {
+    throw new ApiFailure(422, "VALIDATION_FAILED", REPOSITORY_NOT_CONNECTED_MESSAGE, [
+      { field: "url", message: REPOSITORY_NOT_CONNECTED_MESSAGE },
+    ]);
+  }
+  return saved.result;
 }
 
 /** Usuwa ręczne powiązanie zadania z pull requestem (`kivotasks.issues.write`; automatyczne powiązania zwracają 422). */

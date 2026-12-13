@@ -17,6 +17,7 @@ import * as calendarDaysOff from "@/app/api/v1/calendar/days-off/route";
 import * as cycleById from "@/app/api/v1/cycles/[cycleId]/route";
 import * as health from "@/app/api/v1/health/route";
 import * as githubIntegration from "@/app/api/v1/integrations/github/route";
+import * as githubConnect from "@/app/api/v1/integrations/github/connect/route";
 import * as githubInstallationById from "@/app/api/v1/integrations/github/installations/[installationId]/route";
 import * as importUndo from "@/app/api/v1/imports/[importId]/undo/route";
 import * as inbox from "@/app/api/v1/inbox/route";
@@ -232,6 +233,7 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "POST /api/v1/teams/{teamId}/imports": adapt(teamImports.POST),
   "POST /api/v1/imports/{importId}/undo": adapt(importUndo.POST),
   "GET /api/v1/integrations/github": adapt(githubIntegration.GET),
+  "POST /api/v1/integrations/github/connect": adapt(githubConnect.POST),
   "DELETE /api/v1/integrations/github/installations/{installationId}": adapt(githubInstallationById.DELETE),
   "GET /api/v1/teams/{teamId}/github-automation": adapt(teamGithubAutomation.GET),
   "PUT /api/v1/teams/{teamId}/github-automation": adapt(teamGithubAutomation.PUT),
@@ -502,6 +504,7 @@ await defineProductContractTests({
     },
     { method: "POST", path: `/api/v1/imports/${DUMMY_UUID_1}/undo` },
     { method: "GET", path: "/api/v1/integrations/github" },
+    { method: "POST", path: "/api/v1/integrations/github/connect" },
     { method: "DELETE", path: `/api/v1/integrations/github/installations/${DUMMY_UUID_1}` },
     { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/github-automation` },
     {

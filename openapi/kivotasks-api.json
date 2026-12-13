@@ -2286,7 +2286,7 @@
         ],
         "operationId": "getGithubIntegration",
         "summary": "Stan integracji z GitHubem i połączone instalacje firmy",
-        "description": "Zwraca informację o konfiguracji webhooka oraz listę połączonych instalacji GitHub firmy (od najnowszych) wraz z repozytoriami posortowanymi po pełnej nazwie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
+        "description": "Zwraca informację o konfiguracji aplikacji GitHub oraz listę połączonych instalacji GitHub firmy (od najnowszych) wraz z repozytoriami posortowanymi po pełnej nazwie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
         "security": [
           {
             "bearerAuth": []
@@ -2349,6 +2349,76 @@
         }
       }
     },
+    "/api/v1/integrations/github/connect": {
+      "post": {
+        "tags": [
+          "Integrations"
+        ],
+        "operationId": "startGithubConnect",
+        "summary": "Rozpoczęcie łączenia firmy z aplikacją GitHub",
+        "description": "Zwraca adres strony instalacji aplikacji GitHub z podpisanym parametrem `state` oraz ustawia ciasteczko HttpOnly `kivotasks_github_connect` wiążące przepływ z przeglądarką. Wymaga `kivotasks.integrations.manage` w całej firmie; brak pełnej konfiguracji aplikacji GitHub na serwerze zwraca `503 INTERNAL_ERROR`.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Adres strony instalacji aplikacji GitHub.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartGithubConnectResultResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/integrations/github/installations/{installationId}": {
       "delete": {
         "tags": [
@@ -2356,7 +2426,7 @@
         ],
         "operationId": "disconnectGithubInstallation",
         "summary": "Odłączenie instalacji GitHub w KivoTasks",
-        "description": "Usuwa instalację GitHub w firmie wraz z jej repozytoriami, pull requestami i powiązaniami (wpisy historii zadań zostają). Nie odinstalowuje aplikacji w GitHubie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
+        "description": "Usuwa instalację GitHub w firmie wraz z jej repozytoriami, pull requestami i powiązaniami (wpisy historii zadań zostają), a następnie best-effort odinstalowuje aplikację w GitHubie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
         "security": [
           {
             "bearerAuth": []
@@ -17669,6 +17739,36 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/SearchIssuesResult"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
+      "StartGithubConnectResult": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "StartGithubConnectResultResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StartGithubConnectResult"
           },
           "meta": {
             "$ref": "#/components/schemas/ApiMeta"

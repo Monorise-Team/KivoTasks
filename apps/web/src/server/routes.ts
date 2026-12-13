@@ -86,6 +86,7 @@ import {
   SavedView,
   SavedViewsList,
   SearchIssuesResult,
+  StartGithubConnectResult,
   StorageUsage,
   Team,
   TeamArchiveSettings,
@@ -3517,7 +3518,7 @@ export const ROUTES = {
     tag: "Integrations",
     summary: "Stan integracji z GitHubem i połączone instalacje firmy",
     description:
-      "Zwraca informację o konfiguracji webhooka oraz listę połączonych instalacji GitHub firmy (od najnowszych) " +
+      "Zwraca informację o konfiguracji aplikacji GitHub oraz listę połączonych instalacji GitHub firmy (od najnowszych) " +
       "wraz z repozytoriami posortowanymi po pełnej nazwie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
     auth: "user",
     successStatus: 200,
@@ -3533,6 +3534,30 @@ export const ROUTES = {
       503: ["INTERNAL_ERROR"],
     },
   },
+  startGithubConnect: {
+    method: "POST",
+    path: `${API_PREFIX}/integrations/github/connect`,
+    operationId: "startGithubConnect",
+    tag: "Integrations",
+    summary: "Rozpoczęcie łączenia firmy z aplikacją GitHub",
+    description:
+      "Zwraca adres strony instalacji aplikacji GitHub z podpisanym parametrem `state` oraz ustawia ciasteczko HttpOnly " +
+      "`kivotasks_github_connect` wiążące przepływ z przeglądarką. Wymaga `kivotasks.integrations.manage` w całej firmie; " +
+      "brak pełnej konfiguracji aplikacji GitHub na serwerze zwraca `503 INTERNAL_ERROR`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    dataSchemaName: "StartGithubConnectResult",
+    dataSchema: StartGithubConnectResult,
+    responseSchemaName: "StartGithubConnectResultResponse",
+    responseDescription: "Adres strony instalacji aplikacji GitHub.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
   disconnectGithubInstallation: {
     method: "DELETE",
     path: `${API_PREFIX}/integrations/github/installations/{installationId}`,
@@ -3541,7 +3566,8 @@ export const ROUTES = {
     summary: "Odłączenie instalacji GitHub w KivoTasks",
     description:
       "Usuwa instalację GitHub w firmie wraz z jej repozytoriami, pull requestami i powiązaniami (wpisy historii " +
-      "zadań zostają). Nie odinstalowuje aplikacji w GitHubie. Wymaga `kivotasks.integrations.manage` w całej firmie.",
+      "zadań zostają), a następnie best-effort odinstalowuje aplikację w GitHubie. Wymaga `kivotasks.integrations.manage` " +
+      "w całej firmie.",
     auth: "user",
     successStatus: 204,
     envelope: false,
