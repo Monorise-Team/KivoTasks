@@ -33,6 +33,10 @@ import {
   CycleListStatus,
   DeclineTriageInput,
   Health,
+  ImportBatch,
+  ImportBatchList,
+  ImportFileInput,
+  ImportPreview,
   InboxFilter,
   InboxItem,
   InboxItemList,
@@ -135,7 +139,8 @@ export type RouteTag =
   | "Calendar"
   | "Views"
   | "Templates"
-  | "Insights";
+  | "Insights"
+  | "Import";
 
 /**
  * Wymagane uwierzytelnienie trasy:
@@ -177,6 +182,10 @@ export const TAGS: readonly TagDefinition[] = [
   {
     name: "Insights",
     description: "Statystyki zadań oraz przebieg cykli i projektów w czasie (etap 4d).",
+  },
+  {
+    name: "Import",
+    description: "Import zadań do zespołu z plików CSV oraz eksportu CSV z Jiry i cofanie importów (etap 4f).",
   },
 ];
 
@@ -378,6 +387,14 @@ const TEMPLATE_ID_PARAM: ParameterDefinition = {
   in: "path",
   required: true,
   description: "Identyfikator szablonu zadania (UUID).",
+  schema: UuidSchema,
+};
+
+const IMPORT_ID_PARAM: ParameterDefinition = {
+  name: "importId",
+  in: "path",
+  required: true,
+  description: "Identyfikator importu (UUID).",
   schema: UuidSchema,
 };
 
@@ -3341,6 +3358,124 @@ export const ROUTES = {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
       404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Import z CSV i Jiry (etap 4f) ─────────────────────────────────────────
+  listTeamImports: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/imports`,
+    operationId: "listTeamImports",
+    tag: "Import",
+    summary: "Lista ostatnich importów zespołu",
+    description:
+      "Zwraca do 50 ostatnich importów zespołu od najnowszych wraz z liczbą aktywnych zadań z każdego importu. " +
+      "Wymaga `kivotasks.teams.manage` na zespole (niewidoczny zespół daje `404`).",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    dataSchemaName: "ImportBatchList",
+    dataSchema: ImportBatchList,
+    responseSchemaName: "ImportBatchListResponse",
+    responseDescription: "Lista ostatnich importów zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  previewTeamImport: {
+    method: "POST",
+    path: `${API_PREFIX}/teams/{teamId}/imports/preview`,
+    operationId: "previewTeamImport",
+    tag: "Import",
+    summary: "Podgląd importu zadań z CSV lub Jiry",
+    description:
+      "Analizuje plik CSV albo eksport CSV z Jiry, dopasowuje kolumny, statusy, osoby i etykiety oraz zwraca " +
+      "podgląd pierwszych 50 wierszy i listę problemów. Niczego nie zapisuje. Wymaga `kivotasks.teams.manage`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    requestBodySchemaName: "ImportFileInput",
+    requestBodySchema: ImportFileInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Nazwa i treść pliku CSV oraz opcjonalne ręczne dopasowania kolumn, statusów i osób.",
+    dataSchemaName: "ImportPreview",
+    dataSchema: ImportPreview,
+    responseSchemaName: "ImportPreviewResponse",
+    responseDescription: "Wynik podglądu importu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  createTeamImport: {
+    method: "POST",
+    path: `${API_PREFIX}/teams/{teamId}/imports`,
+    operationId: "createTeamImport",
+    tag: "Import",
+    summary: "Import zadań zespołu z CSV lub Jiry",
+    description:
+      "Przelicza plik od nowa jak w podglądzie i tworzy wszystkie poprawne zadania w jednej transakcji (bez " +
+      "powiadomień, skrzynki, e-maili i startu SLA). Wymaga `kivotasks.teams.manage` na zespole.",
+    auth: "user",
+    successStatus: 201,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    requestBodySchemaName: "ImportFileInput",
+    requestBodySchema: ImportFileInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Nazwa i treść pliku CSV oraz opcjonalne ręczne dopasowania kolumn, statusów i osób.",
+    dataSchemaName: "ImportBatch",
+    dataSchema: ImportBatch,
+    responseSchemaName: "ImportBatchResponse",
+    responseDescription: "Podsumowanie wykonanego importu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  undoImport: {
+    method: "POST",
+    path: `${API_PREFIX}/imports/{importId}/undo`,
+    operationId: "undoImport",
+    tag: "Import",
+    summary: "Cofnięcie importu zadań",
+    description:
+      "Miękko usuwa wszystkie aktywne zadania z tego importu nadal należące do zespołu importu, odpina ich " +
+      "podzadania spoza importu i usuwa załączniki. Etykiety utworzone przez import zostają. Wymaga " +
+      "`kivotasks.teams.manage` na zespole importu; ponowne cofnięcie daje `409 CONFLICT`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [IMPORT_ID_PARAM],
+    dataSchemaName: "ImportBatch",
+    dataSchema: ImportBatch,
+    responseSchemaName: "ImportBatchResponse",
+    responseDescription: "Podsumowanie importu po cofnięciu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
       422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],
       503: ["INTERNAL_ERROR"],

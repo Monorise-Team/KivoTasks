@@ -28,6 +28,18 @@ import {
   CycleStatus,
   ErrorCode,
   Health,
+  ImportAssigneeMatch,
+  ImportBatchStatus,
+  ImportColumn,
+  ImportColumnMapping,
+  ImportField,
+  ImportLabelMatch,
+  ImportMatchKind,
+  ImportPreviewRow,
+  ImportProblem,
+  ImportProblemSeverity,
+  ImportSource,
+  ImportStatusMatch,
   InboxFilter,
   InboxIssueSummary,
   InboxItem,
@@ -286,6 +298,18 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("IssueTemplate", IssueTemplate);
   register("IssueArchivedFilter", IssueArchivedFilter);
   register("TeamArchiveMonths", TeamArchiveMonths);
+  register("ImportSource", ImportSource);
+  register("ImportBatchStatus", ImportBatchStatus);
+  register("ImportField", ImportField);
+  register("ImportColumnMapping", ImportColumnMapping);
+  register("ImportColumn", ImportColumn);
+  register("ImportMatchKind", ImportMatchKind);
+  register("ImportStatusMatch", ImportStatusMatch);
+  register("ImportAssigneeMatch", ImportAssigneeMatch);
+  register("ImportLabelMatch", ImportLabelMatch);
+  register("ImportProblemSeverity", ImportProblemSeverity);
+  register("ImportProblem", ImportProblem);
+  register("ImportPreviewRow", ImportPreviewRow);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {

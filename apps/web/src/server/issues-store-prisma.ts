@@ -514,7 +514,7 @@ async function lockTeamStates(tx: Tx, teamId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('team_states:' || ${teamId}::uuid::text, 0))`;
 }
 
-async function lockTeamIssueHierarchy(tx: Tx, teamId: string): Promise<void> {
+export async function lockTeamIssueHierarchy(tx: Tx, teamId: string): Promise<void> {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('issue_hierarchy:' || ${teamId}::uuid::text, 0))`;
 }
 
