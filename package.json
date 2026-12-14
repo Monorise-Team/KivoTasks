@@ -22,6 +22,8 @@
     "openapi:check": "pnpm --filter @kivotasks/web openapi:check",
     "check": "pnpm format:check && pnpm check:versions && pnpm openapi:check && turbo run lint typecheck test build",
     "setup:env": "node scripts/setup-env.mjs",
+    "github:app": "node scripts/github-app-setup.mjs",
+    "github:relay": "node scripts/github-webhook-relay.mjs",
     "permissions:register": "pnpm --filter @kivotasks/web permissions:register",
     "db:up": "docker compose up -d database",
     "db:migrate": "pnpm --filter @kivotasks/db migrate:deploy && pnpm --filter @kivotasks/db migrate:deploy:test",

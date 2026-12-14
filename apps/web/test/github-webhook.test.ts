@@ -36,6 +36,7 @@ import {
   CORE_PERMISSIONS_REGISTER_SCOPE,
 } from "@/server/core-machine";
 import { getDb } from "@/server/db";
+import { listGithubInstallations, saveConnectedGithubInstallation } from "@/server/github-store-prisma";
 import { invalidatePermissionCache } from "@/server/permissions";
 import { createFakeCoreWithUnitsFetch } from "./helpers/fake-core-units";
 
@@ -323,7 +324,8 @@ describe("Integracja z GitHubem API i webhook (etap 4g-1, KivoTasks#116)", () =>
 
     const integration = await call(githubIntegrationRoute.GET, "/integrations/github", { token: olaToken });
     expect(integration.status).toBe(200);
-    expect(integration.body.data.configured).toBe(true);
+    // Ustawiono wyłącznie GITHUB_WEBHOOK_SECRET bez pełnych ustawień aplikacji GitHub (etap 4g-2)
+    expect(integration.body.data.configured).toBe(false);
     expect(integration.body.data.installations[0].repositories).toHaveLength(1);
   });
 
@@ -417,5 +419,94 @@ describe("Integracja z GitHubem API i webhook (etap 4g-1, KivoTasks#116)", () =>
       { issueId, pullRequestId },
     );
     expect(unlinked.status).toBe(204);
+  });
+
+  it("saveConnectedGithubInstallation zapisuje instalację, zastępuje repozytoria i blokuje przejęcie przez inną firmę (TAKEN)", async () => {
+    const connectedInstallationId = BigInt(installationNumber + 500_000);
+    const beta = fakeCore.organization({ name: "Beta", domain: "beta.test" });
+    beta.grantEntitlement("kivotasks");
+    const betaOwner = beta.addEmployee({ firstName: "Jan", lastName: "Nowak", isOwner: true });
+
+    try {
+      const firstSave = await saveConnectedGithubInstallation(
+        { organizationId: acme.id, accountId: ola.accountId },
+        {
+          githubInstallationId: connectedInstallationId,
+          accountLogin: "acme-org",
+          accountType: "ORGANIZATION",
+          repositorySelection: "SELECTED",
+          suspendedAt: null,
+          repositories: [
+            { id: installationNumber + 501, full_name: "acme-org/skaner" },
+            { id: installationNumber + 502, full_name: "acme-org/stare" },
+          ],
+        },
+      );
+      expect(firstSave.status).toBe("SAVED");
+
+      const routeRow = await getDb().githubInstallationRoute.findUnique({
+        where: { githubInstallationId: connectedInstallationId },
+      });
+      expect(routeRow?.organizationId).toBe(acme.id);
+
+      const afterFirst = await listGithubInstallations({ organizationId: acme.id, accountId: ola.accountId });
+      const created = afterFirst.find((item) => item.githubInstallationId === Number(connectedInstallationId));
+      expect(created).toBeDefined();
+      expect(created?.connectedByAccountId).toBe(ola.accountId);
+      expect(created?.repositories.map((repo) => repo.fullName)).toEqual(["acme-org/skaner", "acme-org/stare"]);
+
+      // Drugi zapis zastępuje listę repozytoriów, odświeża nazwę i zachowuje pierwotną osobę łączącą
+      const secondSave = await saveConnectedGithubInstallation(
+        { organizationId: acme.id, accountId: anna.accountId },
+        {
+          githubInstallationId: connectedInstallationId,
+          accountLogin: "acme-org",
+          accountType: "ORGANIZATION",
+          repositorySelection: "SELECTED",
+          suspendedAt: null,
+          repositories: [
+            { id: installationNumber + 501, full_name: "acme-org/skaner-v2" },
+            { id: installationNumber + 503, full_name: "acme-org/nowe" },
+          ],
+        },
+      );
+      expect(secondSave.status).toBe("SAVED");
+
+      const afterSecond = await listGithubInstallations({ organizationId: acme.id, accountId: ola.accountId });
+      const updated = afterSecond.find((item) => item.githubInstallationId === Number(connectedInstallationId));
+      expect(updated?.connectedByAccountId).toBe(ola.accountId);
+      expect(updated?.repositories.map((repo) => repo.fullName)).toEqual(["acme-org/nowe", "acme-org/skaner-v2"]);
+
+      // Próba zapisania tej samej instalacji w firmie B zwraca TAKEN bez zapisów
+      const takenSave = await saveConnectedGithubInstallation(
+        { organizationId: beta.id, accountId: betaOwner.accountId },
+        {
+          githubInstallationId: connectedInstallationId,
+          accountLogin: "acme-org",
+          accountType: "ORGANIZATION",
+          repositorySelection: "ALL",
+          suspendedAt: null,
+          repositories: [{ id: installationNumber + 504, full_name: "acme-org/przejete" }],
+        },
+      );
+      expect(takenSave).toEqual({ status: "TAKEN" });
+
+      const routeAfterTaken = await getDb().githubInstallationRoute.findUnique({
+        where: { githubInstallationId: connectedInstallationId },
+      });
+      expect(routeAfterTaken?.organizationId).toBe(acme.id);
+
+      const betaInstallations = await listGithubInstallations({
+        organizationId: beta.id,
+        accountId: betaOwner.accountId,
+      });
+      expect(betaInstallations).toHaveLength(0);
+
+      const acmeAfterTaken = await listGithubInstallations({ organizationId: acme.id, accountId: ola.accountId });
+      const unchanged = acmeAfterTaken.find((item) => item.githubInstallationId === Number(connectedInstallationId));
+      expect(unchanged?.repositories.map((repo) => repo.fullName)).toEqual(["acme-org/nowe", "acme-org/skaner-v2"]);
+    } finally {
+      await cleanupOrg(beta.id, betaOwner.accountId);
+    }
   });
 });

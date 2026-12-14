@@ -34,7 +34,7 @@ export type GithubDeliveryResultValue = "PROCESSED" | "IGNORED" | "FAILED";
 export type GithubHandledResult = "PROCESSED" | "IGNORED";
 
 const MAX_PG_INT4 = 2_147_483_647;
-const UNKNOWN_PULL_REQUEST_MESSAGE =
+export const UNKNOWN_PULL_REQUEST_MESSAGE =
   "Nie znamy jeszcze tego pull requesta. Pojawi się w KivoTasks po pierwszej zmianie w GitHubie.";
 const AUTOMATIC_LINK_DELETE_MESSAGE = "Powiązanie z GitHuba zniknie po usunięciu identyfikatora z pull requesta.";
 
@@ -120,7 +120,7 @@ function parseWebhookRepository(raw: unknown): ParsedWebhookRepository | null {
   return { githubRepositoryId, fullName };
 }
 
-interface ParsedWebhookPullRequest {
+export interface ParsedWebhookPullRequest {
   readonly githubPullRequestId: bigint;
   readonly number: number;
   readonly title: string;
@@ -135,7 +135,7 @@ interface ParsedWebhookPullRequest {
   readonly body: string | null;
 }
 
-function parseWebhookPullRequest(raw: unknown): ParsedWebhookPullRequest | null {
+export function parseWebhookPullRequest(raw: unknown): ParsedWebhookPullRequest | null {
   if (!isPlainRecord(raw)) return null;
   const githubPullRequestId = parsePositiveBigInt(raw.id);
   const number = parsePositivePgInt(raw.number);
@@ -580,6 +580,115 @@ async function applyAutomaticStatusTransitions(
   await insertIssueEvents(tx, events);
 }
 
+async function upsertGithubPullRequest(
+  tx: Tx,
+  params: {
+    readonly organizationId: string;
+    readonly resolveRepository: () => Promise<{ readonly id: string; readonly fullName: string }>;
+    readonly pr: ParsedWebhookPullRequest;
+    readonly now: Date;
+  },
+): Promise<{ readonly stale: boolean; readonly pullRequest: StoredPullRequestRow }> {
+  await tx.$executeRaw`
+    SELECT pg_advisory_xact_lock(
+      hashtextextended(
+        'kivotasks:github-pr:' || ${params.organizationId}::uuid::text || ':' || ${params.pr.githubPullRequestId.toString()},
+        0
+      )
+    )
+  `;
+
+  // Starsze zdarzenie tego samego pull requesta pomijamy bez żadnych zmian w bazie.
+  // FOR UPDATE szereguje równoległe aktualizacje tego samego pull requesta.
+  const existingPrRows = await tx.$queryRaw<StoredPullRequestRow[]>`
+    SELECT pr."id"::text AS "id",
+           r."full_name" AS "repositoryFullName",
+           pr."number",
+           pr."title",
+           pr."url",
+           pr."state"::text AS "state",
+           pr."head_branch" AS "headBranch",
+           pr."author_login" AS "authorLogin",
+           pr."merged_at" AS "mergedAt",
+           pr."github_updated_at" AS "githubUpdatedAt"
+    FROM "public"."github_pull_requests" pr
+    JOIN "public"."github_repositories" r ON r."id" = pr."repository_id"
+    WHERE pr."organization_id" = ${params.organizationId}::uuid
+      AND pr."github_pull_request_id" = ${params.pr.githubPullRequestId}
+    FOR UPDATE OF pr
+  `;
+  const existingPr = existingPrRows[0] ?? null;
+  if (existingPr && existingPr.githubUpdatedAt.getTime() > params.pr.updatedAt.getTime()) {
+    return { stale: true, pullRequest: existingPr };
+  }
+
+  const repository = await params.resolveRepository();
+
+  const saved = existingPr
+    ? await tx.githubPullRequest.update({
+        where: { id: existingPr.id },
+        data: {
+          repositoryId: repository.id,
+          number: params.pr.number,
+          title: params.pr.title,
+          url: params.pr.url,
+          state: params.pr.state,
+          headBranch: params.pr.headBranch,
+          authorLogin: params.pr.authorLogin,
+          githubUpdatedAt: params.pr.updatedAt,
+          mergedAt: params.pr.mergedAt,
+          closedAt: params.pr.closedAt,
+        },
+        select: {
+          id: true,
+          number: true,
+          title: true,
+          url: true,
+          state: true,
+          headBranch: true,
+          authorLogin: true,
+          mergedAt: true,
+          githubUpdatedAt: true,
+        },
+      })
+    : await tx.githubPullRequest.create({
+        data: {
+          id: uuidv7(params.now.getTime()),
+          organizationId: params.organizationId,
+          repositoryId: repository.id,
+          githubPullRequestId: params.pr.githubPullRequestId,
+          number: params.pr.number,
+          title: params.pr.title,
+          url: params.pr.url,
+          state: params.pr.state,
+          headBranch: params.pr.headBranch,
+          authorLogin: params.pr.authorLogin,
+          githubUpdatedAt: params.pr.updatedAt,
+          mergedAt: params.pr.mergedAt,
+          closedAt: params.pr.closedAt,
+        },
+        select: {
+          id: true,
+          number: true,
+          title: true,
+          url: true,
+          state: true,
+          headBranch: true,
+          authorLogin: true,
+          mergedAt: true,
+          githubUpdatedAt: true,
+        },
+      });
+
+  return {
+    stale: false,
+    pullRequest: {
+      ...saved,
+      repositoryFullName: repository.fullName,
+    },
+  };
+}
+
 async function handlePullRequestEvent(
   tx: Tx,
   installation: InstallationRow,
@@ -594,75 +703,37 @@ async function handlePullRequestEvent(
     return "IGNORED";
   }
 
-  // Starsze zdarzenie tego samego pull requesta pomijamy bez żadnych zmian w bazie.
-  // FOR UPDATE szereguje równoległe webhooki tego samego pull requesta.
-  const existingPrRows = await tx.$queryRaw<{ id: string; githubUpdatedAt: Date }[]>`
-    SELECT "id"::text AS "id", "github_updated_at" AS "githubUpdatedAt"
-    FROM "public"."github_pull_requests"
-    WHERE "organization_id" = ${installation.organizationId}::uuid
-      AND "github_pull_request_id" = ${pr.githubPullRequestId}
-    FOR UPDATE
-  `;
-  const existingPr = existingPrRows[0] ?? null;
-  if (existingPr && existingPr.githubUpdatedAt.getTime() > pr.updatedAt.getTime()) {
+  const upserted = await upsertGithubPullRequest(tx, {
+    organizationId: installation.organizationId,
+    resolveRepository: () =>
+      tx.githubRepository.upsert({
+        where: {
+          installationId_githubRepositoryId: {
+            installationId: installation.id,
+            githubRepositoryId: repo.githubRepositoryId,
+          },
+        },
+        create: {
+          id: uuidv7(now.getTime()),
+          organizationId: installation.organizationId,
+          installationId: installation.id,
+          githubRepositoryId: repo.githubRepositoryId,
+          fullName: repo.fullName,
+        },
+        update: {
+          fullName: repo.fullName,
+        },
+        select: { id: true, fullName: true },
+      }),
+    pr,
+    now,
+  });
+  if (upserted.stale) {
     return "IGNORED";
   }
 
-  const repository = await tx.githubRepository.upsert({
-    where: {
-      installationId_githubRepositoryId: {
-        installationId: installation.id,
-        githubRepositoryId: repo.githubRepositoryId,
-      },
-    },
-    create: {
-      id: uuidv7(now.getTime()),
-      organizationId: installation.organizationId,
-      installationId: installation.id,
-      githubRepositoryId: repo.githubRepositoryId,
-      fullName: repo.fullName,
-    },
-    update: {
-      fullName: repo.fullName,
-    },
-    select: { id: true, fullName: true },
-  });
-
-  const savedPr = existingPr
-    ? await tx.githubPullRequest.update({
-        where: { id: existingPr.id },
-        data: {
-          repositoryId: repository.id,
-          number: pr.number,
-          title: pr.title,
-          url: pr.url,
-          state: pr.state,
-          headBranch: pr.headBranch,
-          authorLogin: pr.authorLogin,
-          githubUpdatedAt: pr.updatedAt,
-          mergedAt: pr.mergedAt,
-          closedAt: pr.closedAt,
-        },
-        select: { id: true },
-      })
-    : await tx.githubPullRequest.create({
-        data: {
-          id: uuidv7(now.getTime()),
-          organizationId: installation.organizationId,
-          repositoryId: repository.id,
-          githubPullRequestId: pr.githubPullRequestId,
-          number: pr.number,
-          title: pr.title,
-          url: pr.url,
-          state: pr.state,
-          headBranch: pr.headBranch,
-          authorLogin: pr.authorLogin,
-          githubUpdatedAt: pr.updatedAt,
-          mergedAt: pr.mergedAt,
-          closedAt: pr.closedAt,
-        },
-        select: { id: true },
-      });
+  const savedPr = { id: upserted.pullRequest.id };
+  const repository = { fullName: upserted.pullRequest.repositoryFullName };
 
   if (!options.syncLinksAndAutomate) {
     return "PROCESSED";
@@ -976,12 +1047,121 @@ export async function listGithubInstallations(actor: Actor): Promise<GithubInsta
   });
 }
 
-export async function deleteGithubInstallation(actor: Actor, installationId: string): Promise<boolean> {
+export interface SaveConnectedGithubInstallationInput {
+  readonly githubInstallationId: bigint;
+  readonly accountLogin: string;
+  readonly accountType: GithubAccountType;
+  readonly repositorySelection: GithubRepositorySelection;
+  readonly suspendedAt: Date | null;
+  readonly repositories: readonly { readonly id: number; readonly full_name: string }[];
+  readonly now?: Date;
+}
+
+export type SaveConnectedGithubInstallationResult =
+  { readonly status: "SAVED"; readonly installationId: string } | { readonly status: "TAKEN" };
+
+/**
+ * Zapisuje albo odświeża połączoną instalację aplikacji GitHub wraz z trasą i pełną listą repozytoriów
+ * w jednej transakcji `withUser` (RLS dla tabel firmowych). Jeśli ta instalacja należy już do innej firmy,
+ * zwraca `TAKEN` bez żadnych zapisów.
+ */
+export async function saveConnectedGithubInstallation(
+  actor: Actor,
+  input: SaveConnectedGithubInstallationInput,
+): Promise<SaveConnectedGithubInstallationResult> {
+  const now = input.now ?? new Date();
   return withUser(getDb(), actor, async (tx) => {
+    await tx.$executeRaw`
+      SELECT pg_advisory_xact_lock(
+        hashtextextended('kivotasks:github-installation:' || ${input.githubInstallationId.toString()}, 0)
+      )
+    `;
+
+    const existingRoutes = await tx.$queryRaw<{ organizationId: string }[]>`
+      SELECT "organization_id"::text AS "organizationId"
+      FROM "public"."github_installation_routes"
+      WHERE "github_installation_id" = ${input.githubInstallationId}
+      FOR UPDATE
+    `;
+    const existingRoute = existingRoutes[0];
+    if (existingRoute && existingRoute.organizationId !== actor.organizationId) {
+      return { status: "TAKEN" as const };
+    }
+
+    const installation = await tx.githubInstallation.upsert({
+      where: { githubInstallationId: input.githubInstallationId },
+      create: {
+        id: uuidv7(now.getTime()),
+        organizationId: actor.organizationId,
+        githubInstallationId: input.githubInstallationId,
+        accountLogin: input.accountLogin,
+        accountType: input.accountType,
+        repositorySelection: input.repositorySelection,
+        connectedByAccountId: actor.accountId,
+        suspendedAt: input.suspendedAt,
+      },
+      update: {
+        accountLogin: input.accountLogin,
+        accountType: input.accountType,
+        repositorySelection: input.repositorySelection,
+        suspendedAt: input.suspendedAt,
+      },
+      select: {
+        id: true,
+        organizationId: true,
+        githubInstallationId: true,
+        suspendedAt: true,
+      },
+    });
+
+    await tx.githubInstallationRoute.upsert({
+      where: { githubInstallationId: input.githubInstallationId },
+      create: {
+        githubInstallationId: input.githubInstallationId,
+        organizationId: actor.organizationId,
+      },
+      update: {},
+    });
+
+    await upsertRepositories(tx, installation, input.repositories, now);
+
+    const keptRepoIds: bigint[] = [];
+    for (const rawRepo of input.repositories) {
+      const parsed = parseWebhookRepository(rawRepo);
+      if (parsed) {
+        keptRepoIds.push(parsed.githubRepositoryId);
+      }
+    }
+
+    if (keptRepoIds.length === 0) {
+      await tx.githubRepository.deleteMany({
+        where: { installationId: installation.id },
+      });
+    } else {
+      await tx.githubRepository.deleteMany({
+        where: {
+          installationId: installation.id,
+          githubRepositoryId: { notIn: keptRepoIds },
+        },
+      });
+    }
+
+    return { status: "SAVED" as const, installationId: installation.id };
+  });
+}
+
+export async function deleteGithubInstallation(actor: Actor, installationId: string): Promise<bigint | null> {
+  return withUser(getDb(), actor, async (tx) => {
+    const existing = await tx.githubInstallation.findUnique({
+      where: { id: installationId },
+      select: { githubInstallationId: true },
+    });
+    if (!existing) return null;
+
     const deleted = await tx.githubInstallation.deleteMany({
       where: { id: installationId },
     });
-    return deleted.count > 0;
+    return deleted.count > 0 ? existing.githubInstallationId : null;
   });
 }
 
@@ -1147,14 +1327,85 @@ export interface LinkIssuePullRequestResult {
   readonly pullRequest: IssuePullRequest;
 }
 
-export async function linkIssuePullRequest(
+export type TryLinkExistingPullRequestOutcome =
+  | { readonly kind: "issue_not_found" }
+  | { readonly kind: "linked"; readonly result: LinkIssuePullRequestResult }
+  | { readonly kind: "repository_not_connected" }
+  | {
+      readonly kind: "missing_pr";
+      readonly repository: {
+        readonly id: string;
+        readonly fullName: string;
+        readonly githubInstallationId: bigint;
+      };
+    };
+
+async function insertManualIssuePullRequestLink(
+  tx: Tx,
+  actor: Actor,
+  issue: { readonly id: string; readonly teamId: string },
+  pr: StoredPullRequestRow,
+  now: Date,
+): Promise<LinkIssuePullRequestResult> {
+  const inserted = await tx.$queryRaw<{ issueId: string }[]>`
+    INSERT INTO "public"."issue_pull_requests"
+      ("organization_id", "issue_id", "pull_request_id", "kind", "source", "created_by_account_id", "created_at")
+    VALUES (
+      ${actor.organizationId}::uuid,
+      ${issue.id}::uuid,
+      ${pr.id}::uuid,
+      'REFERENCES'::"public"."GithubLinkKind",
+      'MANUAL'::"public"."GithubLinkSource",
+      ${actor.accountId}::uuid,
+      ${now}
+    )
+    ON CONFLICT ("issue_id", "pull_request_id") DO NOTHING
+    RETURNING "issue_id"::text AS "issueId"
+  `;
+
+  if (inserted.length > 0) {
+    await insertIssueEvents(tx, [
+      {
+        organizationId: actor.organizationId,
+        teamId: issue.teamId,
+        issueId: issue.id,
+        actorAccountId: actor.accountId,
+        type: "PULL_REQUEST_LINKED",
+        before: null,
+        after: {
+          pullRequestId: pr.id,
+          repository: pr.repositoryFullName,
+          number: pr.number,
+          title: pr.title,
+          url: pr.url,
+          kind: "REFERENCES",
+          source: "MANUAL",
+          linkSource: "MANUAL",
+        },
+        createdAt: now,
+      },
+    ]);
+    return { created: true, pullRequest: serializeIssuePullRequest(pr, "REFERENCES", "MANUAL") };
+  }
+
+  const existing = await tx.issuePullRequest.findUnique({
+    where: { issueId_pullRequestId: { issueId: issue.id, pullRequestId: pr.id } },
+    select: { kind: true, source: true },
+  });
+  return {
+    created: false,
+    pullRequest: serializeIssuePullRequest(pr, existing?.kind ?? "REFERENCES", existing?.source ?? "MANUAL"),
+  };
+}
+
+export async function tryLinkExistingIssuePullRequest(
   actor: Actor,
   issueId: string,
   parsedUrl: ParsedGithubPullRequestUrl,
-): Promise<LinkIssuePullRequestResult | null> {
+): Promise<TryLinkExistingPullRequestOutcome> {
   return withUser(getDb(), actor, async (tx) => {
     const issue = await lockWritableIssue(tx, issueId);
-    if (!issue) return null;
+    if (!issue) return { kind: "issue_not_found" as const };
 
     const fullNameLower = parsedUrl.fullName.toLowerCase();
     const prRows = await tx.$queryRaw<StoredPullRequestRow[]>`
@@ -1177,62 +1428,61 @@ export async function linkIssuePullRequest(
       LIMIT 1
     `;
     const pr = prRows[0];
-    if (!pr) {
-      throw new ApiFailure(422, "VALIDATION_FAILED", UNKNOWN_PULL_REQUEST_MESSAGE, [
-        { field: "url", message: UNKNOWN_PULL_REQUEST_MESSAGE },
-      ]);
+    if (pr) {
+      const result = await insertManualIssuePullRequestLink(tx, actor, issue, pr, new Date());
+      return { kind: "linked" as const, result };
+    }
+
+    const repoRows = await tx.$queryRaw<{ id: string; fullName: string; githubInstallationId: bigint }[]>`
+      SELECT r."id"::text AS "id",
+             r."full_name" AS "fullName",
+             inst."github_installation_id" AS "githubInstallationId"
+      FROM "public"."github_repositories" r
+      JOIN "public"."github_installations" inst ON inst."id" = r."installation_id"
+      WHERE lower(r."full_name") = ${fullNameLower}
+      ORDER BY (inst."suspended_at" IS NOT NULL) ASC, inst."created_at" DESC, r."id" DESC
+      LIMIT 1
+    `;
+    const repo = repoRows[0];
+    if (!repo) {
+      return { kind: "repository_not_connected" as const };
+    }
+
+    return { kind: "missing_pr" as const, repository: repo };
+  });
+}
+
+export async function storeAndLinkManualPullRequest(
+  actor: Actor,
+  issueId: string,
+  repositoryId: string,
+  pr: ParsedWebhookPullRequest,
+): Promise<
+  | { readonly kind: "issue_not_found" }
+  | { readonly kind: "repository_not_connected" }
+  | { readonly kind: "linked"; readonly result: LinkIssuePullRequestResult }
+> {
+  return withUser(getDb(), actor, async (tx) => {
+    const issue = await lockWritableIssue(tx, issueId);
+    if (!issue) return { kind: "issue_not_found" as const };
+
+    const repo = await tx.githubRepository.findUnique({
+      where: { id: repositoryId },
+      select: { id: true, fullName: true },
+    });
+    if (!repo) {
+      return { kind: "repository_not_connected" as const };
     }
 
     const now = new Date();
-    const inserted = await tx.$queryRaw<{ issueId: string }[]>`
-      INSERT INTO "public"."issue_pull_requests"
-        ("organization_id", "issue_id", "pull_request_id", "kind", "source", "created_by_account_id", "created_at")
-      VALUES (
-        ${actor.organizationId}::uuid,
-        ${issue.id}::uuid,
-        ${pr.id}::uuid,
-        'REFERENCES'::"public"."GithubLinkKind",
-        'MANUAL'::"public"."GithubLinkSource",
-        ${actor.accountId}::uuid,
-        ${now}
-      )
-      ON CONFLICT ("issue_id", "pull_request_id") DO NOTHING
-      RETURNING "issue_id"::text AS "issueId"
-    `;
-
-    if (inserted.length > 0) {
-      await insertIssueEvents(tx, [
-        {
-          organizationId: actor.organizationId,
-          teamId: issue.teamId,
-          issueId: issue.id,
-          actorAccountId: actor.accountId,
-          type: "PULL_REQUEST_LINKED",
-          before: null,
-          after: {
-            pullRequestId: pr.id,
-            repository: pr.repositoryFullName,
-            number: pr.number,
-            title: pr.title,
-            url: pr.url,
-            kind: "REFERENCES",
-            source: "MANUAL",
-            linkSource: "MANUAL",
-          },
-          createdAt: now,
-        },
-      ]);
-      return { created: true, pullRequest: serializeIssuePullRequest(pr, "REFERENCES", "MANUAL") };
-    }
-
-    const existing = await tx.issuePullRequest.findUnique({
-      where: { issueId_pullRequestId: { issueId: issue.id, pullRequestId: pr.id } },
-      select: { kind: true, source: true },
+    const { pullRequest } = await upsertGithubPullRequest(tx, {
+      organizationId: actor.organizationId,
+      resolveRepository: async () => repo,
+      pr,
+      now,
     });
-    return {
-      created: false,
-      pullRequest: serializeIssuePullRequest(pr, existing?.kind ?? "REFERENCES", existing?.source ?? "MANUAL"),
-    };
+    const result = await insertManualIssuePullRequestLink(tx, actor, issue, pullRequest, now);
+    return { kind: "linked" as const, result };
   });
 }
 
