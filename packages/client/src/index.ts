@@ -26,6 +26,17 @@ import {
   type CycleListQuery,
   type ErrorCode,
   type GithubIntegration,
+  type SlackAccountLink,
+  type SlackAccountLinkList,
+  type SlackChannelOptionList,
+  type SlackInstallation,
+  type SlackIntegration,
+  type SlackLinkPreview,
+  type SlackLinkTokenInput,
+  type StartSlackConnectResult,
+  type TeamSlackSettings,
+  type UpdateSlackInstallationInput,
+  type UpdateTeamSlackChannelInput,
   type StartGithubConnectResult,
   type LinkIssuePullRequestInput,
   type TeamGithubAutomation,
@@ -539,6 +550,46 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<IssuePullRequest>("POST", `/issues/${encodeSegment(issueId)}/pull-requests`, input),
       unlinkPullRequest: (issueId: string, pullRequestId: string) =>
         requestVoid("DELETE", `/issues/${encodeSegment(issueId)}/pull-requests/${encodeSegment(pullRequestId)}`),
+    },
+    /** Integracja ze Slackiem (etap 4h, ADR-0114). */
+    slack: {
+      /** Połączone przestrzenie Slack firmy (`kivotasks.integrations.manage` w całej firmie). */
+      integration: () => request<SlackIntegration>("GET", "/integrations/slack"),
+      /** Adres autoryzacji OAuth Slacka z podpisanym `state` (ustawia też ciasteczko połączenia). */
+      connect: () => request<StartSlackConnectResult>("POST", "/integrations/slack/connect"),
+      /** Ustawienia przestrzeni, np. wyłączenie podglądów linków. */
+      updateInstallation: (installationId: string, input: UpdateSlackInstallationInput) =>
+        request<SlackInstallation>(
+          "PATCH",
+          `/integrations/slack/installations/${encodeSegment(installationId)}`,
+          input,
+        ),
+      /** Odłącza przestrzeń: odwołuje token w Slacku i usuwa połączenia kont, kanały zespołów i kolejkę. */
+      disconnect: (installationId: string) =>
+        requestVoid("DELETE", `/integrations/slack/installations/${encodeSegment(installationId)}`),
+      /** Kanał Slack zespołu i przestrzenie firmy do wyboru (odczyt zespołu). */
+      teamSettings: (teamId: string) => request<TeamSlackSettings>("GET", `/teams/${encodeSegment(teamId)}/slack`),
+      /** Kanały przestrzeni do wyboru w ustawieniach zespołu (`kivotasks.teams.manage`). */
+      teamChannels: (teamId: string, installationId: string) =>
+        request<SlackChannelOptionList>(
+          "GET",
+          `/teams/${encodeSegment(teamId)}/slack/channels?installationId=${encodeURIComponent(installationId)}`,
+        ),
+      /** Ustawia kanał i zdarzenia zespołu; zdejmuje wstrzymanie (`kivotasks.teams.manage`). */
+      updateTeamChannel: (teamId: string, input: UpdateTeamSlackChannelInput) =>
+        request<TeamSlackSettings>("PUT", `/teams/${encodeSegment(teamId)}/slack`, input),
+      /** Wyłącza powiadomienia zespołu na Slacku (`kivotasks.teams.manage`). */
+      removeTeamChannel: (teamId: string) => requestVoid("DELETE", `/teams/${encodeSegment(teamId)}/slack`),
+      /** Własne połączenia kont Slack zalogowanej osoby. */
+      accountLinks: () => request<SlackAccountLinkList>("GET", "/me/slack-links"),
+      /** Podgląd tokenu „Połącz konto” przed potwierdzeniem (przestrzeń i osoba w Slacku). */
+      previewAccountLink: (input: SlackLinkTokenInput) =>
+        request<SlackLinkPreview>("POST", "/me/slack-links/preview", input),
+      /** Potwierdza połączenie osoby w Slacku z zalogowanym kontem. */
+      confirmAccountLink: (input: SlackLinkTokenInput) => request<SlackAccountLink>("POST", "/me/slack-links", input),
+      /** Usuwa własne połączenie z przestrzenią Slack. */
+      removeAccountLink: (installationId: string) =>
+        requestVoid("DELETE", `/me/slack-links/${encodeSegment(installationId)}`),
     },
     insights: {
       get: (query?: IssueInsightsQuery) => request<IssueInsights>("GET", `/insights${buildInsightsQuery(query)}`),

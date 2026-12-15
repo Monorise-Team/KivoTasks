@@ -276,6 +276,39 @@ describe("klient API KivoTasks", () => {
     expect(attachmentContentUrl("att-1")).toBe("/api/v1/attachments/att-1/content");
   });
 
+  it("obsługuje integrację ze Slackiem: przestrzenie, kanał zespołu i połączenia kont", async () => {
+    const seen: { url?: string; init?: RequestInit } = {};
+    const client = createClient({ fetch: fakeFetch(204, null, seen) });
+
+    await client.slack.disconnect("inst/1");
+    expect(seen.url).toBe("/api/v1/integrations/slack/installations/inst%2F1");
+    expect(seen.init?.method).toBe("DELETE");
+    await client.slack.removeTeamChannel("team-1");
+    expect(seen.url).toBe("/api/v1/teams/team-1/slack");
+    await client.slack.removeAccountLink("inst-1");
+    expect(seen.url).toBe("/api/v1/me/slack-links/inst-1");
+
+    const channels = { channels: [{ id: "C0MAGAZYN", name: "magazyn", isPrivate: false }] };
+    const listing = createClient({ fetch: fakeFetch(200, { data: channels, meta: {}, error: null }, seen) });
+    expect(await listing.slack.teamChannels("team-1", "inst 1")).toEqual(channels);
+    expect(seen.url).toBe("/api/v1/teams/team-1/slack/channels?installationId=inst%201");
+
+    const preview = { slackTeamName: "Acme", slackUserName: "anna", expiresAt: "2026-12-15T12:10:00.000Z" };
+    const linking = createClient({ fetch: fakeFetch(200, { data: preview, meta: {}, error: null }, seen) });
+    expect(await linking.slack.previewAccountLink({ token: "abc.def" })).toEqual(preview);
+    expect(seen.url).toBe("/api/v1/me/slack-links/preview");
+    expect(seen.init?.method).toBe("POST");
+    expect(JSON.parse(String(seen.init?.body))).toEqual({ token: "abc.def" });
+
+    await linking.slack.updateTeamChannel("team-1", {
+      installationId: "019a0000-0000-7000-8000-000000000301",
+      channelId: "C0MAGAZYN",
+      events: ["ISSUE_CREATED"],
+    });
+    expect(seen.url).toBe("/api/v1/teams/team-1/slack");
+    expect(seen.init?.method).toBe("PUT");
+  });
+
   it("zamienia błąd API oraz błąd sieci na ApiError z kodem", async () => {
     const productDeniedClient = createClient({
       fetch: fakeFetch(403, {

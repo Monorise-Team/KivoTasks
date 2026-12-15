@@ -2397,6 +2397,22 @@ export const SlackIntegration = z.object({
 });
 export type SlackIntegration = z.infer<typeof SlackIntegration>;
 
+/** Adres autoryzacji OAuth Slacka z podpisanym `state` (przycisk „Połącz ze Slackiem”). */
+export const StartSlackConnectResult = z.object({
+  url: z.string(),
+});
+export type StartSlackConnectResult = z.infer<typeof StartSlackConnectResult>;
+
+/**
+ * Powód nieudanego połączenia w parametrze `reason` po powrocie ze Slacka (`/integrations?slack=error&reason=…`):
+ * `STATE` — link wygasł albo nie pochodzi z tej sesji, `DENIED` — osoba anulowała w Slacku,
+ * `FORBIDDEN` — osoba straciła uprawnienie, `TAKEN` — przestrzeń jest połączona z inną firmą,
+ * `FAILED` — Slack nie wymienił kodu albo zabrakło konfiguracji.
+ */
+export const SLACK_CONNECT_ERROR_REASONS = ["STATE", "DENIED", "FORBIDDEN", "TAKEN", "FAILED"] as const;
+export const SlackConnectErrorReason = z.enum(SLACK_CONNECT_ERROR_REASONS);
+export type SlackConnectErrorReason = z.infer<typeof SlackConnectErrorReason>;
+
 export const UpdateSlackInstallationInput = z.object({
   linkPreviewsEnabled: z.boolean(),
 });
