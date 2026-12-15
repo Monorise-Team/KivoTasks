@@ -9,7 +9,7 @@ import {
   type SavedView,
   type Team,
 } from "@kivotasks/client";
-import { ThemeProvider, ToastProvider, TooltipProvider } from "@monorise-team/ui";
+import { productThemes, ThemeProvider, ToastProvider, TooltipProvider } from "@monorise-team/ui";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -83,7 +83,7 @@ function createSessionCalendarStore(client: KivoTasksClient) {
 /** Aplikacja KivoTasks w przeglądarce: sesja BFF w ciasteczku HttpOnly i wspólne API `/api/v1`. */
 export function KivoTasksApp({ children }: { children?: ReactNode }) {
   return (
-    <ThemeProvider>
+    <ThemeProvider defaultTheme={productThemes.kivotasks}>
       <ToastProvider>
         <TooltipProvider>
           <KivoTasksContent>{children}</KivoTasksContent>
