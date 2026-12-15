@@ -49,6 +49,7 @@ export interface CreateIssueStoreInput {
   projectId?: string | null;
   projectMilestoneId?: string | null;
   cycleId?: string | null;
+  slackMessageUrl?: string | null;
   readScope?: IssueReadScope;
 }
 
