@@ -618,7 +618,8 @@ describe("API integracji ze Slackiem, OAuth i kolejka wysyłki", () => {
       },
     }));
 
-    const now = new Date("2026-12-15T12:00:00Z");
+    // Kolejka zapisuje termin pierwszej próby zegarem aplikacji, więc zadanie liczy od bieżącej chwili.
+    const now = new Date(Date.now() + 1_000);
     const run1 = await runSlackOutboxJobOnce({ organizationIds: [acme.id], now });
     expect(run1.sent).toBe(1);
     const postCall = slackServer.calls.find((c) => c.method === "chat.postMessage");
