@@ -15236,6 +15236,12 @@
               "null"
             ]
           },
+          "slackMessageUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "pullRequests": {
             "type": "array",
             "items": {
@@ -15305,6 +15311,7 @@
           "description",
           "importSource",
           "importKey",
+          "slackMessageUrl",
           "pullRequests",
           "parent",
           "children",

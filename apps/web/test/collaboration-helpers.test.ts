@@ -781,6 +781,7 @@ describe("triage: dostęp zgłaszającego, redakcja TRIAGE_DECLINED i walidacja 
       description: "Opis problemu",
       importSource: null,
       importKey: null,
+      slackMessageUrl: null,
       pullRequests: [],
       parent: {
         id: "i-parent",

@@ -225,4 +225,44 @@ export const config = {
       this.githubConnectStateSecret,
     );
   },
+
+  // ── Integracja ze Slackiem (etap 4h, ADR-0114) ────────────────────────────────────────────────────
+  /** Sekret podpisywania aplikacji Slack (`X-Slack-Signature`, wersja `v0`; pusty = nieskonfigurowany, 503). */
+  get slackSigningSecret() {
+    return process.env.SLACK_SIGNING_SECRET?.trim() || "";
+  },
+  /** Sekret HMAC naszych tokenów: link „Połącz konto” ze Slacka i `state` przy „Połącz ze Slackiem” (4h-2). */
+  get slackStateSecret() {
+    return process.env.SLACK_STATE_SECRET?.trim() || "";
+  },
+  /**
+   * Klucze szyfrowania tokenów Slacka (AES-256-GCM) w formacie `id:base64,id:base64` (32 bajty każdy). Pierwszy
+   * szyfruje, wszystkie odszyfrowują, więc klucz da się wymienić bez przestoju (jak klucze pól w HiraHR).
+   */
+  get slackTokenEncryptionKeys(): readonly string[] {
+    return (process.env.SLACK_TOKEN_ENCRYPTION_KEYS ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+  },
+  /** Identyfikator klienta aplikacji Slack (OAuth, etap 4h-2). */
+  get slackClientId() {
+    return process.env.SLACK_CLIENT_ID?.trim() || "";
+  },
+  /** Sekret klienta aplikacji Slack (wymiana kodu OAuth i odświeżanie tokenów, etap 4h-2). */
+  get slackClientSecret() {
+    return process.env.SLACK_CLIENT_SECRET?.trim() || "";
+  },
+  /** Adres Web API Slacka (lokalnie i w testach atrapa). */
+  get slackApiUrl() {
+    return (process.env.SLACK_API_URL?.trim() || "https://slack.com/api").replace(/\/+$/, "");
+  },
+  /** Serwer przyjmuje żądania Slacka: ma sekret podpisywania, sekret stanu i klucze szyfrowania tokenów. */
+  get slackConfigured() {
+    return Boolean(this.slackSigningSecret && this.slackStateSecret && this.slackTokenEncryptionKeys.length > 0);
+  },
+  /** Działa „Połącz ze Slackiem” (etap 4h-2): do tego identyfikator i sekret klienta. */
+  get slackConnectAvailable() {
+    return Boolean(this.slackConfigured && this.slackClientId && this.slackClientSecret);
+  },
 };

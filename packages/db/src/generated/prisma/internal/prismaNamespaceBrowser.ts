@@ -89,7 +89,13 @@ export const ModelName = {
   GithubPullRequest: 'GithubPullRequest',
   IssuePullRequest: 'IssuePullRequest',
   TeamGithubAutomation: 'TeamGithubAutomation',
-  GithubWebhookDelivery: 'GithubWebhookDelivery'
+  GithubWebhookDelivery: 'GithubWebhookDelivery',
+  SlackInstallation: 'SlackInstallation',
+  SlackInstallationRoute: 'SlackInstallationRoute',
+  SlackUserLink: 'SlackUserLink',
+  TeamSlackChannel: 'TeamSlackChannel',
+  SlackOutboxMessage: 'SlackOutboxMessage',
+  SlackEventDelivery: 'SlackEventDelivery'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -222,7 +228,8 @@ export const IssueScalarFieldEnum = {
   slaWarnedAt: 'slaWarnedAt',
   slaBreachedAt: 'slaBreachedAt',
   importBatchId: 'importBatchId',
-  importKey: 'importKey'
+  importKey: 'importKey',
+  slackMessageUrl: 'slackMessageUrl'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -679,6 +686,100 @@ export const GithubWebhookDeliveryScalarFieldEnum = {
 } as const
 
 export type GithubWebhookDeliveryScalarFieldEnum = (typeof GithubWebhookDeliveryScalarFieldEnum)[keyof typeof GithubWebhookDeliveryScalarFieldEnum]
+
+
+export const SlackInstallationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  slackTeamId: 'slackTeamId',
+  teamName: 'teamName',
+  botUserId: 'botUserId',
+  scopes: 'scopes',
+  botTokenEncrypted: 'botTokenEncrypted',
+  refreshTokenEncrypted: 'refreshTokenEncrypted',
+  botTokenExpiresAt: 'botTokenExpiresAt',
+  linkPreviewsEnabled: 'linkPreviewsEnabled',
+  connectedByAccountId: 'connectedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SlackInstallationScalarFieldEnum = (typeof SlackInstallationScalarFieldEnum)[keyof typeof SlackInstallationScalarFieldEnum]
+
+
+export const SlackInstallationRouteScalarFieldEnum = {
+  slackTeamId: 'slackTeamId',
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type SlackInstallationRouteScalarFieldEnum = (typeof SlackInstallationRouteScalarFieldEnum)[keyof typeof SlackInstallationRouteScalarFieldEnum]
+
+
+export const SlackUserLinkScalarFieldEnum = {
+  organizationId: 'organizationId',
+  installationId: 'installationId',
+  slackUserId: 'slackUserId',
+  slackUserName: 'slackUserName',
+  accountId: 'accountId',
+  createdAt: 'createdAt'
+} as const
+
+export type SlackUserLinkScalarFieldEnum = (typeof SlackUserLinkScalarFieldEnum)[keyof typeof SlackUserLinkScalarFieldEnum]
+
+
+export const TeamSlackChannelScalarFieldEnum = {
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  installationId: 'installationId',
+  channelId: 'channelId',
+  channelName: 'channelName',
+  isPrivate: 'isPrivate',
+  events: 'events',
+  pausedReason: 'pausedReason',
+  pausedAt: 'pausedAt',
+  updatedByAccountId: 'updatedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TeamSlackChannelScalarFieldEnum = (typeof TeamSlackChannelScalarFieldEnum)[keyof typeof TeamSlackChannelScalarFieldEnum]
+
+
+export const SlackOutboxMessageScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  installationId: 'installationId',
+  kind: 'kind',
+  issueId: 'issueId',
+  teamId: 'teamId',
+  event: 'event',
+  channelId: 'channelId',
+  messageTs: 'messageTs',
+  unfurlId: 'unfurlId',
+  unfurlSource: 'unfurlSource',
+  url: 'url',
+  state: 'state',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  sentAt: 'sentAt'
+} as const
+
+export type SlackOutboxMessageScalarFieldEnum = (typeof SlackOutboxMessageScalarFieldEnum)[keyof typeof SlackOutboxMessageScalarFieldEnum]
+
+
+export const SlackEventDeliveryScalarFieldEnum = {
+  eventId: 'eventId',
+  eventType: 'eventType',
+  slackTeamId: 'slackTeamId',
+  organizationId: 'organizationId',
+  result: 'result',
+  receivedAt: 'receivedAt'
+} as const
+
+export type SlackEventDeliveryScalarFieldEnum = (typeof SlackEventDeliveryScalarFieldEnum)[keyof typeof SlackEventDeliveryScalarFieldEnum]
 
 
 export const SortOrder = {

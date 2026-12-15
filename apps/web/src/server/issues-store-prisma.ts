@@ -95,6 +95,7 @@ import {
   REQUESTER_VISIBLE_EVENT_TYPES,
   resolveIssueViewerAccess,
 } from "./triage-access";
+import { enqueueSlackIssueNotifications } from "./slack-outbox-store";
 
 const ALL_TEAMS_READ_SCOPE: IssueReadScope = { teams: "ALL", guestProjectIds: [] };
 
@@ -366,6 +367,7 @@ async function hydrateIssueDetail(
       description: row.description,
       importSource: row.importBatch?.source ?? null,
       importKey: row.importKey,
+      slackMessageUrl: row.slackMessageUrl,
       pullRequests: row.pullRequestLinks.map((link) => ({
         id: link.pullRequest.id,
         repository: link.pullRequest.repository.fullName,
@@ -961,6 +963,8 @@ export async function insertIssueEvents(tx: Tx, events: readonly PendingIssueEve
       "type", "before", "after", "created_at"
     )
   `;
+  // Powiadomienia zespołów na kanałach Slack (etap 4h, ADR-0114) w tej samej transakcji co wpisy historii.
+  await enqueueSlackIssueNotifications(tx, events);
 }
 
 async function ensureIssueSubscribers(

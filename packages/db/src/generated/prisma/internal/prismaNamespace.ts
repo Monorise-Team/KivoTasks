@@ -435,7 +435,13 @@ export const ModelName = {
   GithubPullRequest: 'GithubPullRequest',
   IssuePullRequest: 'IssuePullRequest',
   TeamGithubAutomation: 'TeamGithubAutomation',
-  GithubWebhookDelivery: 'GithubWebhookDelivery'
+  GithubWebhookDelivery: 'GithubWebhookDelivery',
+  SlackInstallation: 'SlackInstallation',
+  SlackInstallationRoute: 'SlackInstallationRoute',
+  SlackUserLink: 'SlackUserLink',
+  TeamSlackChannel: 'TeamSlackChannel',
+  SlackOutboxMessage: 'SlackOutboxMessage',
+  SlackEventDelivery: 'SlackEventDelivery'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -451,7 +457,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3341,6 +3347,450 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SlackInstallation: {
+      payload: Prisma.$SlackInstallationPayload<ExtArgs>
+      fields: Prisma.SlackInstallationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SlackInstallationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SlackInstallationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>
+        }
+        findFirst: {
+          args: Prisma.SlackInstallationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SlackInstallationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>
+        }
+        findMany: {
+          args: Prisma.SlackInstallationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>[]
+        }
+        create: {
+          args: Prisma.SlackInstallationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>
+        }
+        createMany: {
+          args: Prisma.SlackInstallationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SlackInstallationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>[]
+        }
+        delete: {
+          args: Prisma.SlackInstallationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>
+        }
+        update: {
+          args: Prisma.SlackInstallationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>
+        }
+        deleteMany: {
+          args: Prisma.SlackInstallationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SlackInstallationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SlackInstallationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>[]
+        }
+        upsert: {
+          args: Prisma.SlackInstallationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationPayload>
+        }
+        aggregate: {
+          args: Prisma.SlackInstallationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSlackInstallation>
+        }
+        groupBy: {
+          args: Prisma.SlackInstallationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackInstallationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SlackInstallationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackInstallationCountAggregateOutputType> | number
+        }
+      }
+    }
+    SlackInstallationRoute: {
+      payload: Prisma.$SlackInstallationRoutePayload<ExtArgs>
+      fields: Prisma.SlackInstallationRouteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SlackInstallationRouteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SlackInstallationRouteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>
+        }
+        findFirst: {
+          args: Prisma.SlackInstallationRouteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SlackInstallationRouteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>
+        }
+        findMany: {
+          args: Prisma.SlackInstallationRouteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>[]
+        }
+        create: {
+          args: Prisma.SlackInstallationRouteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>
+        }
+        createMany: {
+          args: Prisma.SlackInstallationRouteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SlackInstallationRouteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>[]
+        }
+        delete: {
+          args: Prisma.SlackInstallationRouteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>
+        }
+        update: {
+          args: Prisma.SlackInstallationRouteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>
+        }
+        deleteMany: {
+          args: Prisma.SlackInstallationRouteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SlackInstallationRouteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SlackInstallationRouteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>[]
+        }
+        upsert: {
+          args: Prisma.SlackInstallationRouteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackInstallationRoutePayload>
+        }
+        aggregate: {
+          args: Prisma.SlackInstallationRouteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSlackInstallationRoute>
+        }
+        groupBy: {
+          args: Prisma.SlackInstallationRouteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackInstallationRouteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SlackInstallationRouteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackInstallationRouteCountAggregateOutputType> | number
+        }
+      }
+    }
+    SlackUserLink: {
+      payload: Prisma.$SlackUserLinkPayload<ExtArgs>
+      fields: Prisma.SlackUserLinkFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SlackUserLinkFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SlackUserLinkFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>
+        }
+        findFirst: {
+          args: Prisma.SlackUserLinkFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SlackUserLinkFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>
+        }
+        findMany: {
+          args: Prisma.SlackUserLinkFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>[]
+        }
+        create: {
+          args: Prisma.SlackUserLinkCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>
+        }
+        createMany: {
+          args: Prisma.SlackUserLinkCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SlackUserLinkCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>[]
+        }
+        delete: {
+          args: Prisma.SlackUserLinkDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>
+        }
+        update: {
+          args: Prisma.SlackUserLinkUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>
+        }
+        deleteMany: {
+          args: Prisma.SlackUserLinkDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SlackUserLinkUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SlackUserLinkUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>[]
+        }
+        upsert: {
+          args: Prisma.SlackUserLinkUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackUserLinkPayload>
+        }
+        aggregate: {
+          args: Prisma.SlackUserLinkAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSlackUserLink>
+        }
+        groupBy: {
+          args: Prisma.SlackUserLinkGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackUserLinkGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SlackUserLinkCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackUserLinkCountAggregateOutputType> | number
+        }
+      }
+    }
+    TeamSlackChannel: {
+      payload: Prisma.$TeamSlackChannelPayload<ExtArgs>
+      fields: Prisma.TeamSlackChannelFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TeamSlackChannelFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TeamSlackChannelFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>
+        }
+        findFirst: {
+          args: Prisma.TeamSlackChannelFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TeamSlackChannelFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>
+        }
+        findMany: {
+          args: Prisma.TeamSlackChannelFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>[]
+        }
+        create: {
+          args: Prisma.TeamSlackChannelCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>
+        }
+        createMany: {
+          args: Prisma.TeamSlackChannelCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TeamSlackChannelCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>[]
+        }
+        delete: {
+          args: Prisma.TeamSlackChannelDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>
+        }
+        update: {
+          args: Prisma.TeamSlackChannelUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>
+        }
+        deleteMany: {
+          args: Prisma.TeamSlackChannelDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TeamSlackChannelUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TeamSlackChannelUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>[]
+        }
+        upsert: {
+          args: Prisma.TeamSlackChannelUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TeamSlackChannelPayload>
+        }
+        aggregate: {
+          args: Prisma.TeamSlackChannelAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTeamSlackChannel>
+        }
+        groupBy: {
+          args: Prisma.TeamSlackChannelGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TeamSlackChannelGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TeamSlackChannelCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TeamSlackChannelCountAggregateOutputType> | number
+        }
+      }
+    }
+    SlackOutboxMessage: {
+      payload: Prisma.$SlackOutboxMessagePayload<ExtArgs>
+      fields: Prisma.SlackOutboxMessageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SlackOutboxMessageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SlackOutboxMessageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>
+        }
+        findFirst: {
+          args: Prisma.SlackOutboxMessageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SlackOutboxMessageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>
+        }
+        findMany: {
+          args: Prisma.SlackOutboxMessageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>[]
+        }
+        create: {
+          args: Prisma.SlackOutboxMessageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>
+        }
+        createMany: {
+          args: Prisma.SlackOutboxMessageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SlackOutboxMessageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>[]
+        }
+        delete: {
+          args: Prisma.SlackOutboxMessageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>
+        }
+        update: {
+          args: Prisma.SlackOutboxMessageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>
+        }
+        deleteMany: {
+          args: Prisma.SlackOutboxMessageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SlackOutboxMessageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SlackOutboxMessageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>[]
+        }
+        upsert: {
+          args: Prisma.SlackOutboxMessageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackOutboxMessagePayload>
+        }
+        aggregate: {
+          args: Prisma.SlackOutboxMessageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSlackOutboxMessage>
+        }
+        groupBy: {
+          args: Prisma.SlackOutboxMessageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackOutboxMessageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SlackOutboxMessageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackOutboxMessageCountAggregateOutputType> | number
+        }
+      }
+    }
+    SlackEventDelivery: {
+      payload: Prisma.$SlackEventDeliveryPayload<ExtArgs>
+      fields: Prisma.SlackEventDeliveryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SlackEventDeliveryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SlackEventDeliveryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>
+        }
+        findFirst: {
+          args: Prisma.SlackEventDeliveryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SlackEventDeliveryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>
+        }
+        findMany: {
+          args: Prisma.SlackEventDeliveryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>[]
+        }
+        create: {
+          args: Prisma.SlackEventDeliveryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>
+        }
+        createMany: {
+          args: Prisma.SlackEventDeliveryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SlackEventDeliveryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>[]
+        }
+        delete: {
+          args: Prisma.SlackEventDeliveryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>
+        }
+        update: {
+          args: Prisma.SlackEventDeliveryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>
+        }
+        deleteMany: {
+          args: Prisma.SlackEventDeliveryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SlackEventDeliveryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SlackEventDeliveryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>[]
+        }
+        upsert: {
+          args: Prisma.SlackEventDeliveryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SlackEventDeliveryPayload>
+        }
+        aggregate: {
+          args: Prisma.SlackEventDeliveryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSlackEventDelivery>
+        }
+        groupBy: {
+          args: Prisma.SlackEventDeliveryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackEventDeliveryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SlackEventDeliveryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SlackEventDeliveryCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3494,7 +3944,8 @@ export const IssueScalarFieldEnum = {
   slaWarnedAt: 'slaWarnedAt',
   slaBreachedAt: 'slaBreachedAt',
   importBatchId: 'importBatchId',
-  importKey: 'importKey'
+  importKey: 'importKey',
+  slackMessageUrl: 'slackMessageUrl'
 } as const
 
 export type IssueScalarFieldEnum = (typeof IssueScalarFieldEnum)[keyof typeof IssueScalarFieldEnum]
@@ -3953,6 +4404,100 @@ export const GithubWebhookDeliveryScalarFieldEnum = {
 export type GithubWebhookDeliveryScalarFieldEnum = (typeof GithubWebhookDeliveryScalarFieldEnum)[keyof typeof GithubWebhookDeliveryScalarFieldEnum]
 
 
+export const SlackInstallationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  slackTeamId: 'slackTeamId',
+  teamName: 'teamName',
+  botUserId: 'botUserId',
+  scopes: 'scopes',
+  botTokenEncrypted: 'botTokenEncrypted',
+  refreshTokenEncrypted: 'refreshTokenEncrypted',
+  botTokenExpiresAt: 'botTokenExpiresAt',
+  linkPreviewsEnabled: 'linkPreviewsEnabled',
+  connectedByAccountId: 'connectedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SlackInstallationScalarFieldEnum = (typeof SlackInstallationScalarFieldEnum)[keyof typeof SlackInstallationScalarFieldEnum]
+
+
+export const SlackInstallationRouteScalarFieldEnum = {
+  slackTeamId: 'slackTeamId',
+  organizationId: 'organizationId',
+  createdAt: 'createdAt'
+} as const
+
+export type SlackInstallationRouteScalarFieldEnum = (typeof SlackInstallationRouteScalarFieldEnum)[keyof typeof SlackInstallationRouteScalarFieldEnum]
+
+
+export const SlackUserLinkScalarFieldEnum = {
+  organizationId: 'organizationId',
+  installationId: 'installationId',
+  slackUserId: 'slackUserId',
+  slackUserName: 'slackUserName',
+  accountId: 'accountId',
+  createdAt: 'createdAt'
+} as const
+
+export type SlackUserLinkScalarFieldEnum = (typeof SlackUserLinkScalarFieldEnum)[keyof typeof SlackUserLinkScalarFieldEnum]
+
+
+export const TeamSlackChannelScalarFieldEnum = {
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  installationId: 'installationId',
+  channelId: 'channelId',
+  channelName: 'channelName',
+  isPrivate: 'isPrivate',
+  events: 'events',
+  pausedReason: 'pausedReason',
+  pausedAt: 'pausedAt',
+  updatedByAccountId: 'updatedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type TeamSlackChannelScalarFieldEnum = (typeof TeamSlackChannelScalarFieldEnum)[keyof typeof TeamSlackChannelScalarFieldEnum]
+
+
+export const SlackOutboxMessageScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  installationId: 'installationId',
+  kind: 'kind',
+  issueId: 'issueId',
+  teamId: 'teamId',
+  event: 'event',
+  channelId: 'channelId',
+  messageTs: 'messageTs',
+  unfurlId: 'unfurlId',
+  unfurlSource: 'unfurlSource',
+  url: 'url',
+  state: 'state',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  sentAt: 'sentAt'
+} as const
+
+export type SlackOutboxMessageScalarFieldEnum = (typeof SlackOutboxMessageScalarFieldEnum)[keyof typeof SlackOutboxMessageScalarFieldEnum]
+
+
+export const SlackEventDeliveryScalarFieldEnum = {
+  eventId: 'eventId',
+  eventType: 'eventType',
+  slackTeamId: 'slackTeamId',
+  organizationId: 'organizationId',
+  result: 'result',
+  receivedAt: 'receivedAt'
+} as const
+
+export type SlackEventDeliveryScalarFieldEnum = (typeof SlackEventDeliveryScalarFieldEnum)[keyof typeof SlackEventDeliveryScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4349,6 +4894,76 @@ export type EnumGithubDeliveryResultFieldRefInput<$PrismaModel> = FieldRefInputT
 export type ListEnumGithubDeliveryResultFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'GithubDeliveryResult[]'>
     
 
+
+/**
+ * Reference to a field of type 'SlackNotificationEvent[]'
+ */
+export type ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackNotificationEvent[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackNotificationEvent'
+ */
+export type EnumSlackNotificationEventFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackNotificationEvent'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackChannelPauseReason'
+ */
+export type EnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackChannelPauseReason'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackChannelPauseReason[]'
+ */
+export type ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackChannelPauseReason[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackOutboxKind'
+ */
+export type EnumSlackOutboxKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackOutboxKind'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackOutboxKind[]'
+ */
+export type ListEnumSlackOutboxKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackOutboxKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackOutboxState'
+ */
+export type EnumSlackOutboxStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackOutboxState'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackOutboxState[]'
+ */
+export type ListEnumSlackOutboxStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackOutboxState[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackEventResult'
+ */
+export type EnumSlackEventResultFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackEventResult'>
+    
+
+
+/**
+ * Reference to a field of type 'SlackEventResult[]'
+ */
+export type ListEnumSlackEventResultFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackEventResult[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -4539,6 +5154,12 @@ export type GlobalOmitConfig = {
   issuePullRequest?: Prisma.IssuePullRequestOmit
   teamGithubAutomation?: Prisma.TeamGithubAutomationOmit
   githubWebhookDelivery?: Prisma.GithubWebhookDeliveryOmit
+  slackInstallation?: Prisma.SlackInstallationOmit
+  slackInstallationRoute?: Prisma.SlackInstallationRouteOmit
+  slackUserLink?: Prisma.SlackUserLinkOmit
+  teamSlackChannel?: Prisma.TeamSlackChannelOmit
+  slackOutboxMessage?: Prisma.SlackOutboxMessageOmit
+  slackEventDelivery?: Prisma.SlackEventDeliveryOmit
 }
 
 /* Types for Logging */
