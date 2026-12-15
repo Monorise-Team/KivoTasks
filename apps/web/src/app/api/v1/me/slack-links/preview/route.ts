@@ -1,0 +1,10 @@
+import { readJson, route } from "@/server/api";
+import { requireUser } from "@/server/auth";
+import { previewMySlackLink } from "@/server/slack-service";
+
+export const dynamic = "force-dynamic";
+
+export const POST = route(async ({ request }) => {
+  const caller = await requireUser(request);
+  return previewMySlackLink(caller, await readJson(request));
+});

@@ -98,12 +98,16 @@ import {
   SavedViewFilters,
   SavedViewLayout,
   SavedViewScope,
+  SlackChannelOption,
+  SlackChannelPauseReason,
+  SlackNotificationEvent,
   StorageUsageState,
   Team,
   TeamArchiveMonths,
   TeamCandidate,
   TeamGithubAutomationRule,
   TeamMember,
+  TeamSlackChannel,
   WorkflowState,
   WorkflowStateCategory,
 } from "@kivotasks/contracts";
@@ -120,6 +124,7 @@ import {
 const ROOT_PACKAGE_JSON_PATH = resolve(import.meta.dirname, "../../../../package.json");
 
 const ERROR_STATUS_SUMMARY: Record<ErrorStatus, string> = {
+  400: "Niepoprawne żądanie albo wygasły link",
   401: "Brak albo nieważny token dostępu albo wygasła sesja",
   403: "Brak dostępu do produktu albo brak uprawnienia",
   404: "Nie znaleziono zasobu",
@@ -332,6 +337,10 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("GithubAutomationEvent", GithubAutomationEvent);
   register("GithubAutomationMode", GithubAutomationMode);
   register("TeamGithubAutomationRule", TeamGithubAutomationRule);
+  register("SlackNotificationEvent", SlackNotificationEvent);
+  register("SlackChannelPauseReason", SlackChannelPauseReason);
+  register("SlackChannelOption", SlackChannelOption);
+  register("TeamSlackChannel", TeamSlackChannel);
 
   const responseEnvelopes = new Map<string, z.ZodType>();
   for (const route of routes) {

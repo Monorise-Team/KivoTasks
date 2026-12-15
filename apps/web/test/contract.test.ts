@@ -19,6 +19,12 @@ import * as health from "@/app/api/v1/health/route";
 import * as githubIntegration from "@/app/api/v1/integrations/github/route";
 import * as githubConnect from "@/app/api/v1/integrations/github/connect/route";
 import * as githubInstallationById from "@/app/api/v1/integrations/github/installations/[installationId]/route";
+import * as slackIntegration from "@/app/api/v1/integrations/slack/route";
+import * as slackConnect from "@/app/api/v1/integrations/slack/connect/route";
+import * as slackInstallationById from "@/app/api/v1/integrations/slack/installations/[installationId]/route";
+import * as meSlackLinks from "@/app/api/v1/me/slack-links/route";
+import * as meSlackLinksPreview from "@/app/api/v1/me/slack-links/preview/route";
+import * as meSlackLinkById from "@/app/api/v1/me/slack-links/[installationId]/route";
 import * as importUndo from "@/app/api/v1/imports/[importId]/undo/route";
 import * as inbox from "@/app/api/v1/inbox/route";
 import * as inboxById from "@/app/api/v1/inbox/[itemId]/route";
@@ -68,6 +74,8 @@ import * as teamSlaSettings from "@/app/api/v1/teams/[teamId]/sla-settings/route
 import * as teamCycleSettings from "@/app/api/v1/teams/[teamId]/cycle-settings/route";
 import * as teamCycles from "@/app/api/v1/teams/[teamId]/cycles/route";
 import * as teamGithubAutomation from "@/app/api/v1/teams/[teamId]/github-automation/route";
+import * as teamSlack from "@/app/api/v1/teams/[teamId]/slack/route";
+import * as teamSlackChannels from "@/app/api/v1/teams/[teamId]/slack/channels/route";
 import * as teamImports from "@/app/api/v1/teams/[teamId]/imports/route";
 import * as teamImportsPreview from "@/app/api/v1/teams/[teamId]/imports/preview/route";
 import * as teamLabels from "@/app/api/v1/teams/[teamId]/labels/route";
@@ -239,6 +247,18 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "PUT /api/v1/teams/{teamId}/github-automation": adapt(teamGithubAutomation.PUT),
   "POST /api/v1/issues/{issueId}/pull-requests": adapt(issuePullRequests.POST),
   "DELETE /api/v1/issues/{issueId}/pull-requests/{pullRequestId}": adapt(issuePullRequestById.DELETE),
+  "GET /api/v1/integrations/slack": adapt(slackIntegration.GET),
+  "POST /api/v1/integrations/slack/connect": adapt(slackConnect.POST),
+  "PATCH /api/v1/integrations/slack/installations/{installationId}": adapt(slackInstallationById.PATCH),
+  "DELETE /api/v1/integrations/slack/installations/{installationId}": adapt(slackInstallationById.DELETE),
+  "GET /api/v1/teams/{teamId}/slack": adapt(teamSlack.GET),
+  "GET /api/v1/teams/{teamId}/slack/channels": adapt(teamSlackChannels.GET),
+  "PUT /api/v1/teams/{teamId}/slack": adapt(teamSlack.PUT),
+  "DELETE /api/v1/teams/{teamId}/slack": adapt(teamSlack.DELETE),
+  "GET /api/v1/me/slack-links": adapt(meSlackLinks.GET),
+  "POST /api/v1/me/slack-links/preview": adapt(meSlackLinksPreview.POST),
+  "POST /api/v1/me/slack-links": adapt(meSlackLinks.POST),
+  "DELETE /api/v1/me/slack-links/{installationId}": adapt(meSlackLinkById.DELETE),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)
@@ -518,6 +538,37 @@ await defineProductContractTests({
       body: { url: "https://github.com/acme/skaner/pull/7" },
     },
     { method: "DELETE", path: `/api/v1/issues/${DUMMY_UUID_1}/pull-requests/${DUMMY_UUID_2}` },
+    { method: "GET", path: "/api/v1/integrations/slack" },
+    { method: "POST", path: "/api/v1/integrations/slack/connect" },
+    {
+      method: "PATCH",
+      path: `/api/v1/integrations/slack/installations/${DUMMY_UUID_1}`,
+      body: { linkPreviewsEnabled: false },
+    },
+    { method: "DELETE", path: `/api/v1/integrations/slack/installations/${DUMMY_UUID_1}` },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/slack` },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/slack/channels?installationId=${DUMMY_UUID_2}` },
+    {
+      method: "PUT",
+      path: `/api/v1/teams/${DUMMY_UUID_1}/slack`,
+      body: { installationId: DUMMY_UUID_2, channelId: "C0MAGAZYN", events: ["ISSUE_CREATED"] },
+    },
+    { method: "DELETE", path: `/api/v1/teams/${DUMMY_UUID_1}/slack` },
+    // Trasy `/me/slack-links*` wymagają wyłącznie dostępu do produktu (bez osobnego uprawnienia roli)
+    { method: "GET", path: "/api/v1/me/slack-links", skipPermissionCheck: true },
+    {
+      method: "POST",
+      path: "/api/v1/me/slack-links/preview",
+      body: { token: "token-testowy" },
+      skipPermissionCheck: true,
+    },
+    {
+      method: "POST",
+      path: "/api/v1/me/slack-links",
+      body: { token: "token-testowy" },
+      skipPermissionCheck: true,
+    },
+    { method: "DELETE", path: `/api/v1/me/slack-links/${DUMMY_UUID_1}`, skipPermissionCheck: true },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {
