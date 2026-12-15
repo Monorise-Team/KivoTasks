@@ -32,6 +32,7 @@ import {
   Funnel,
   GitPullRequest,
   KeyRound,
+  MessageSquare,
   Pencil,
   Plus,
   RefreshCcw,
@@ -52,12 +53,23 @@ import { TeamArchiveSettingsSection } from "./TeamArchiveSettingsSection";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
 import { TeamGithubSettingsSection } from "./TeamGithubSettingsSection";
 import { TeamImportSettingsSection } from "./TeamImportSettingsSection";
+import { TeamSlackSettingsSection } from "./TeamSlackSettingsSection";
 import { TeamSlaSettingsSection } from "./TeamSlaSettingsSection";
 import { TeamTemplatesSettingsSection } from "./TeamTemplatesSettingsSection";
 import { TeamTriageSettingsSection } from "./TeamTriageSettingsSection";
 
 type SettingsTabId =
-  "general" | "states" | "labels" | "templates" | "cycles" | "triage" | "sla" | "archive" | "github" | "import";
+  | "general"
+  | "states"
+  | "labels"
+  | "templates"
+  | "cycles"
+  | "triage"
+  | "sla"
+  | "archive"
+  | "github"
+  | "slack"
+  | "import";
 
 const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "general",
@@ -69,6 +81,7 @@ const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "sla",
   "archive",
   "github",
+  "slack",
   "import",
 ];
 
@@ -229,6 +242,10 @@ function TeamSettingsBody({
         ) : activeTab === "archive" ? (
           <Card surface="middle" className="p-6">
             <TeamArchiveSettingsSection team={team} canManage={false} />
+          </Card>
+        ) : activeTab === "slack" ? (
+          <Card surface="middle" className="p-6">
+            <TeamSlackSettingsSection team={team} canManage={false} />
           </Card>
         ) : activeTab === "import" ? (
           <Card surface="middle" className="p-6">
@@ -497,6 +514,7 @@ function TeamSettingsBody({
     { id: "sla", label: "SLA", icon: <Timer aria-hidden /> },
     { id: "archive", label: "Archiwum", icon: <Archive aria-hidden /> },
     { id: "github", label: "GitHub", icon: <GitPullRequest aria-hidden /> },
+    { id: "slack", label: "Slack", icon: <MessageSquare aria-hidden /> },
     { id: "import", label: "Import", icon: <Upload aria-hidden /> },
   ];
 
@@ -881,6 +899,8 @@ function TeamSettingsBody({
           <TeamArchiveSettingsSection team={team} canManage={canManage} />
         ) : activeTab === "github" ? (
           <TeamGithubSettingsSection team={team} states={orderedStates} statesLoading={statesLoading} />
+        ) : activeTab === "slack" ? (
+          <TeamSlackSettingsSection team={team} canManage={canManage} />
         ) : (
           <TeamImportSettingsSection
             team={team}
