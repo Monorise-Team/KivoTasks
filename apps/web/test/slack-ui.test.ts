@@ -1,10 +1,13 @@
+import { ApiError } from "@kivotasks/client";
 import type { SlackChannelOption, TeamSlackChannel } from "@kivotasks/contracts";
 import { describe, expect, it } from "vitest";
 import {
   SLACK_CHANNEL_PAUSE_MESSAGES,
   SLACK_CONNECT_ERROR_MESSAGES,
+  SLACK_LINK_NOT_CONNECTED_MESSAGE,
   SLACK_NOTIFICATION_EVENT_LABELS,
   filterSlackChannels,
+  formatSlackLinkError,
   isSafeSlackMessageUrl,
   normalizeSlackNotificationEvents,
   resolveSlackConnectReturnToast,
@@ -177,5 +180,17 @@ describe("wyszukiwanie kanałów i walidacja linku wiadomości Slack", () => {
     expect(isSafeSlackMessageUrl("javascript:alert(1)")).toBe(false);
     expect(isSafeSlackMessageUrl(null)).toBe(false);
     expect(isSafeSlackMessageUrl(undefined)).toBe(false);
+  });
+
+  it("tłumaczy błąd 404 przy podglądzie linku połączenia konta Slack", () => {
+    const notFound = new ApiError(404, { code: "NOT_FOUND", message: "Nie znaleziono", details: [] });
+    expect(formatSlackLinkError(notFound, "Błąd")).toBe(SLACK_LINK_NOT_CONNECTED_MESSAGE);
+
+    const conflict = new ApiError(409, {
+      code: "CONFLICT",
+      message: "To konto Slack jest już połączone z innym kontem KivoTasks.",
+      details: [],
+    });
+    expect(formatSlackLinkError(conflict, "Błąd")).toBe("To konto Slack jest już połączone z innym kontem KivoTasks.");
   });
 });

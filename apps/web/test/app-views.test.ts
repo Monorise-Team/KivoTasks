@@ -125,6 +125,10 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(parseAppRoute("/integrations")).toEqual({ kind: "integrations" });
     expect(parseAppRoute("/app/integrations")).toEqual({ kind: "integrations" });
     expect(teamKeyFromRoute(parseAppRoute("/integrations"))).toBeNull();
+    expect(APP_PATHS.slack).toBe("/slack");
+    expect(parseAppRoute("/slack")).toEqual({ kind: "slack" });
+    expect(parseAppRoute("/app/slack")).toEqual({ kind: "slack" });
+    expect(teamKeyFromRoute(parseAppRoute("/slack"))).toBeNull();
     expect(parseAppRoute("/appearance")).toEqual({ kind: "appearance" });
     expect(parseAppRoute("/nieistnieje/cos")).toEqual({ kind: "unknown" });
   });

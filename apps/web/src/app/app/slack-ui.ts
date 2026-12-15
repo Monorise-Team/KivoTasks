@@ -1,3 +1,4 @@
+import { ApiError } from "@kivotasks/client";
 import {
   SLACK_CONNECT_ERROR_REASONS,
   SLACK_NOTIFICATION_EVENTS,
@@ -7,6 +8,7 @@ import {
   type SlackNotificationEvent,
   type TeamSlackChannel,
 } from "@kivotasks/contracts";
+import { formatApiError } from "./app-views";
 import { isSafeExternalHttpUrl } from "./github-ui";
 
 export const SLACK_NOTIFICATION_EVENT_LABELS: Record<SlackNotificationEvent, string> = {
@@ -28,6 +30,8 @@ export const SLACK_CONNECT_ERROR_MESSAGES: Record<SlackConnectErrorReason, strin
   TAKEN: "Ta przestrzeń Slack jest już połączona z inną firmą.",
   FAILED: "Nie udało się połączyć ze Slackiem. Spróbuj ponownie.",
 };
+
+export const SLACK_LINK_NOT_CONNECTED_MESSAGE = "Ta przestrzeń Slack nie jest połączona z Twoją firmą.";
 
 const SLACK_CONNECT_ERROR_SET: ReadonlySet<string> = new Set(SLACK_CONNECT_ERROR_REASONS);
 
@@ -57,7 +61,7 @@ export function resolveSlackConnectReturnToast(
 /** Usuwa wskazane parametry zapytania z adresu URL i zachowuje pozostałe. */
 export function stripSearchParams(
   pathname: string,
-  searchParams: URLSearchParams | string,
+  searchParams: { toString(): string } | string,
   keys: readonly string[],
 ): string {
   const next = new URLSearchParams(typeof searchParams === "string" ? searchParams : searchParams.toString());
@@ -146,6 +150,14 @@ export function filterSlackChannels(channels: readonly SlackChannelOption[], que
     return [...channels];
   }
   return channels.filter((channel) => normalizeSearchText(channel.name).includes(needle));
+}
+
+/** Zamienia błąd podglądu albo potwierdzenia połączenia konta Slack na komunikat po polsku. */
+export function formatSlackLinkError(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && error.status === 404) {
+    return SLACK_LINK_NOT_CONNECTED_MESSAGE;
+  }
+  return formatApiError(error, fallback);
 }
 
 /** Sprawdza, czy link do wiadomości w Slacku jest bezpiecznym adresem `http:` albo `https:`. */

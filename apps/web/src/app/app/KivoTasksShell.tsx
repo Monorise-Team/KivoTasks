@@ -38,6 +38,7 @@ import {
   Keyboard,
   ListTodo,
   LogOut,
+  MessageSquare,
   Moon,
   Palette,
   Plug,
@@ -557,11 +558,18 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
               id: "go-integrations",
               label: "Integracje",
               icon: <Plug size={16} aria-hidden />,
-              keywords: ["integracje", "github", "pull request", "repozytoria", "ustawienia"],
+              keywords: ["integracje", "github", "slack", "pull request", "repozytoria", "ustawienia"],
               onSelect: () => navigate(APP_PATHS.integrations),
             },
           ]
         : []),
+      {
+        id: "go-slack",
+        label: "Połączenia ze Slackiem",
+        icon: <MessageSquare size={16} aria-hidden />,
+        keywords: ["slack", "polaczenia", "połączenia", "konto", "integracje"],
+        onSelect: () => navigate(APP_PATHS.slack),
+      },
       {
         id: "go-appearance",
         label: "Wygląd",
