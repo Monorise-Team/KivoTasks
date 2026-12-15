@@ -55,6 +55,20 @@ export function getPermissionSnapshot(caller: Caller): Promise<PermissionSnapsho
   });
 }
 
+/**
+ * Pobiera zawsze świeżą migawkę uprawnień z MonoriseCore (z pominięciem 5-minutowej pamięci podręcznej).
+ * Używane przy akcjach ze Slacka, gdzie cofnięty dostęp albo rola muszą zadziałać natychmiast (ADR-0114).
+ */
+export function getFreshPermissionSnapshot(actor: {
+  readonly organizationId: string;
+  readonly accountId: string;
+}): Promise<PermissionSnapshot> {
+  return getMachineCoreClient().getProductPermissionSnapshot({
+    path: { productKey: KIVOTASKS_PERMISSIONS.product },
+    query: { organizationId: actor.organizationId, accountId: actor.accountId },
+  });
+}
+
 /** Czyści pamięć podręczną migawek uprawnień (np. w testach lub po zdarzeniu zmiany uprawnień). */
 export function invalidatePermissionCache(filter?: PermissionCacheFilter): void {
   permissionCache.invalidate(filter);
@@ -64,6 +78,13 @@ export function assertProductAccess(snapshot: PermissionSnapshot): void {
   if (!snapshot.products.includes(KIVOTASKS_PERMISSIONS.product)) {
     throw new ApiFailure(403, "PRODUCT_ACCESS_REQUIRED", PRODUCT_ACCESS_REQUIRED_MESSAGE);
   }
+}
+
+/** Wymaga dostępu do produktu `kivotasks` (bez osobnego uprawnienia roli). */
+export async function requireProductAccess(caller: Caller): Promise<PermissionSnapshot> {
+  const snapshot = await getPermissionSnapshot(caller);
+  assertProductAccess(snapshot);
+  return snapshot;
 }
 
 /** Prefiks identyfikatorów projektów w zakresie `RESOURCE` MonoriseCore (`project:<uuid>`, ADR-0109). */

@@ -13,6 +13,7 @@ import {
   type SearchIssuesResult,
   type TeamMember,
 } from "@kivotasks/contracts";
+import type { Actor } from "@kivotasks/db";
 import type { PermissionSnapshot } from "@monorise-team/permissions";
 import { ApiFailure } from "./api";
 import { deleteAttachmentObjectsBestEffort } from "./attachments-service";
@@ -188,25 +189,44 @@ export async function listIssues(
   });
 }
 
-export async function createIssue(caller: Caller, rawInput: unknown): Promise<IssueDetail> {
-  const snapshot = await requireAuthorizedSnapshot(caller);
+export interface CreateIssueActorContext {
+  readonly actor: Actor;
+  readonly snapshot: PermissionSnapshot;
+  readonly session?: Caller["session"];
+}
+
+export interface CreateIssueWithSnapshotOptions {
+  readonly slackMessageUrl?: string | null;
+  readonly allowTriageFallback?: boolean;
+}
+
+export async function createIssueWithSnapshot(
+  ctx: CreateIssueActorContext,
+  rawInput: unknown,
+  options: CreateIssueWithSnapshotOptions = {},
+): Promise<IssueDetail> {
+  const { actor, snapshot } = ctx;
+  const allowTriageFallback = options.allowTriageFallback ?? true;
   const input = CreateIssueInput.parse(rawInput);
   const store = getIssuesStore();
 
   if (!canWriteTeamIssues(snapshot, input.teamId)) {
+    if (!allowTriageFallback) {
+      throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
+    }
     const canReadTargetTeam = canReadTeam(snapshot, input.teamId);
     if (!hasAnyIssueWrite(snapshot)) {
       if (!canReadTargetTeam) {
         throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
       }
-      const existingTeam = await store.findTeamById(caller, input.teamId);
+      const existingTeam = await store.findTeamById(actor, input.teamId);
       if (!existingTeam) {
         throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
       }
       throw new ApiFailure(403, "PERMISSION_DENIED", PERMISSION_DENIED_MESSAGE);
     }
 
-    const targetTeam = await store.findTeamById(caller, input.teamId);
+    const targetTeam = await store.findTeamById(actor, input.teamId);
     if (!targetTeam) {
       throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
     }
@@ -222,7 +242,7 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
       throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", fieldErrors);
     }
 
-    const createdTriage = await store.createTriageIssue(caller, {
+    const createdTriage = await store.createTriageIssue(actor, {
       teamId: input.teamId,
       title: input.title,
       description: input.description ?? null,
@@ -233,24 +253,24 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     return withViewerCanComment(createdTriage, snapshot);
   }
 
-  const team = await store.findTeamById(caller, input.teamId);
+  const team = await store.findTeamById(actor, input.teamId);
   if (!team) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
   }
 
   let teamMembers: TeamMember[] = [];
   if (input.assigneeAccountId) {
-    teamMembers = await assertAssigneeIsTeamMember(caller.organizationId, input.teamId, input.assigneeAccountId);
+    teamMembers = await assertAssigneeIsTeamMember(actor.organizationId, input.teamId, input.assigneeAccountId);
   }
 
-  const created = await store.createIssue(caller, {
+  const created = await store.createIssue(actor, {
     teamId: input.teamId,
     title: input.title,
     description: input.description ?? null,
     stateId: input.stateId,
     priority: input.priority ?? 0,
     assigneeAccountId: input.assigneeAccountId ?? null,
-    creatorAccountId: caller.accountId,
+    creatorAccountId: actor.accountId,
     labelIds: input.labelIds ?? [],
     dueDate: input.dueDate ?? null,
     estimate: input.estimate ?? null,
@@ -258,6 +278,7 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     projectId: input.projectId ?? null,
     projectMilestoneId: input.projectMilestoneId ?? null,
     cycleId: input.cycleId ?? null,
+    slackMessageUrl: options.slackMessageUrl ?? null,
     readScope: readableIssueScope(snapshot),
   });
 
@@ -266,19 +287,24 @@ export async function createIssue(caller: Caller, rawInput: unknown): Promise<Is
     shouldNotifyIssueAssignment({
       previousAssigneeAccountId: null,
       nextAssigneeAccountId: created.assigneeAccountId,
-      actorAccountId: caller.accountId,
+      actorAccountId: actor.accountId,
     })
   ) {
     await notifyIssueAssigned({
-      organizationId: caller.organizationId,
+      organizationId: actor.organizationId,
       recipientAccountId: created.assigneeAccountId,
       issue: created,
       teamName: team.name,
-      actorName: resolveAssignmentActorName(caller, teamMembers),
+      actorName: resolveAssignmentActorName({ accountId: actor.accountId, session: ctx.session ?? null }, teamMembers),
     });
   }
 
   return withViewerCanComment(created, snapshot);
+}
+
+export async function createIssue(caller: Caller, rawInput: unknown): Promise<IssueDetail> {
+  const snapshot = await requireAuthorizedSnapshot(caller);
+  return createIssueWithSnapshot({ actor: caller, snapshot, session: caller.session }, rawInput);
 }
 
 export async function getIssue(caller: Caller, idOrIdentifier: string): Promise<IssueDetail> {

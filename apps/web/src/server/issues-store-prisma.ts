@@ -2892,6 +2892,7 @@ export const prismaIssuesStore: IssuesStore = {
           projectId: requestedProjectId,
           projectMilestoneId: requestedMilestoneId,
           cycleId: requestedCycleId,
+          slackMessageUrl: input.slackMessageUrl ?? null,
           sortOrder: number * 1000,
           startedAt: timestamps.startedAt,
           completedAt: timestamps.completedAt,
