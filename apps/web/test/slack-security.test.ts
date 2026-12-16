@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
+import { config } from "@/server/config";
 import { createSlackLinkToken, SLACK_LINK_TOKEN_TTL_MS, verifySlackLinkToken } from "@/server/slack-link-token";
 import { computeSlackSignature, verifySlackSignature } from "@/server/slack-signature";
 import {
@@ -15,7 +16,12 @@ const ORG_B = "019a0000-0000-7000-8000-000000000020";
 const INSTALLATION_A = "019a0000-0000-7000-8000-000000000301";
 const INSTALLATION_B = "019a0000-0000-7000-8000-000000000302";
 
-const SAVED_ENV_KEYS = ["SLACK_STATE_SECRET", "SLACK_TOKEN_ENCRYPTION_KEYS"] as const;
+const SAVED_ENV_KEYS = [
+  "SLACK_STATE_SECRET",
+  "SLACK_TOKEN_ENCRYPTION_KEYS",
+  "SLACK_REDIRECT_URL",
+  "KIVOTASKS_APP_URL",
+] as const;
 const originalEnv = Object.fromEntries(SAVED_ENV_KEYS.map((key) => [key, process.env[key]]));
 
 afterEach(() => {
@@ -149,5 +155,28 @@ describe("token „Połącz konto”", () => {
     const token = createSlackLinkToken({ ...subject, slackUserName: "  jan\u0007  " }, now);
     expect(verifySlackLinkToken(token, now)?.slackUserName).toBe("jan");
     expect(() => createSlackLinkToken({ ...subject, slackTeamId: "acme" }, now)).toThrow();
+  });
+});
+
+describe("adres powrotu z autoryzacji Slacka", () => {
+  const fallback = "http://kivotasks.localhost:3500/api/integrations/slack/callback";
+
+  it("domyślnie wskazuje trasę KivoTasks, a SLACK_REDIRECT_URL przyjmuje tylko HTTPS", () => {
+    process.env.KIVOTASKS_APP_URL = "http://kivotasks.localhost:3500";
+    delete process.env.SLACK_REDIRECT_URL;
+    expect(config.slackRedirectUrl).toBe(fallback);
+
+    process.env.SLACK_REDIRECT_URL = " https://localhost:3797/slack/oauth/callback ";
+    expect(config.slackRedirectUrl).toBe("https://localhost:3797/slack/oauth/callback");
+
+    for (const value of [
+      "http://localhost:3797/slack/oauth/callback",
+      "https://localhost:3797/slack/oauth/callback#x",
+      "https://anna:haslo@localhost:3797/slack/oauth/callback",
+      "nie-adres",
+    ]) {
+      process.env.SLACK_REDIRECT_URL = value;
+      expect(config.slackRedirectUrl).toBe(fallback);
+    }
   });
 });

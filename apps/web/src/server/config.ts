@@ -260,6 +260,22 @@ export const config = {
   get slackClientSecret() {
     return process.env.SLACK_CLIENT_SECRET?.trim() || "";
   },
+  /**
+   * Adres powrotu z autoryzacji Slacka (OAuth `redirect_uri`). Domyślnie `<KIVOTASKS_APP_URL>/api/integrations/slack/callback`.
+   * Slack przyjmuje tylko adresy HTTPS, więc lokalnie `pnpm slack:app` wpisuje tu adres HTTPS przekaźnika
+   * `pnpm slack:relay`, który odsyła przeglądarkę pod adres domyślny. Wartość inna niż `https://` bez `#` jest pomijana.
+   */
+  get slackRedirectUrl() {
+    const fallback = `${new URL(this.appUrl).origin}/api/integrations/slack/callback`;
+    const configured = process.env.SLACK_REDIRECT_URL?.trim();
+    if (!configured) return fallback;
+    try {
+      const url = new URL(configured);
+      return url.protocol === "https:" && !url.hash && !url.username && !url.password ? url.href : fallback;
+    } catch {
+      return fallback;
+    }
+  },
   /** Adres Web API Slacka (lokalnie i w testach atrapa). */
   get slackApiUrl() {
     return (process.env.SLACK_API_URL?.trim() || "https://slack.com/api").replace(/\/+$/, "");

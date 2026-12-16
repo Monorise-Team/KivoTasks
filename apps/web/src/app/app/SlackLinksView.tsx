@@ -226,7 +226,7 @@ export function SlackLinksView() {
             <EmptyState
               icon={<MessageSquare aria-hidden />}
               title="Nie masz jeszcze połączonych kont Slack."
-              description="Aby połączyć konto, użyj w Slacku skrótu „Utwórz zadanie w KivoTasks” na dowolnej wiadomości albo wpisz /kivotasks i wybierz przycisk połączenia konta."
+              description="Aby połączyć konto, użyj w Slacku skrótu „Nowe zadanie w KivoTasks” na dowolnej wiadomości albo wpisz /kivotasks i wybierz przycisk połączenia konta."
             />
           ) : (
             <ul

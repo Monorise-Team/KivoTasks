@@ -18,7 +18,7 @@ interface SlackPlainTextOption {
 
 /**
  * Czyste pomocniki Slack Block Kit i adresów (etap 4h, ADR-0114):
- * - okno „Nowe zadanie” (otwierane przez `/kivotasks` i skrót na wiadomości „Utwórz zadanie w KivoTasks”);
+ * - okno „Nowe zadanie” (otwierane przez `/kivotasks` i skrót na wiadomości „Nowe zadanie w KivoTasks”);
  * - blok „Połącz konto”;
  * - składanie powiadomień kanału, odpowiedzi w wątku i podglądu linku wyłącznie z tytułu, identyfikatora,
  *   statusu, priorytetu i osoby przypisanej (nigdy z opisu ani komentarzy);
