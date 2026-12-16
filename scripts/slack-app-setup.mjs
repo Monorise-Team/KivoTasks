@@ -107,7 +107,7 @@ function escapeHtml(text) {
 
 function page(title, body) {
   return `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:42rem;margin:4rem auto;padding:0 1rem}
 input{font:inherit;width:100%;padding:.5rem;box-sizing:border-box}button{font:inherit;padding:.6rem 1.2rem;margin-top:1rem}
 code{font-size:.9em}</style></head><body><h1>${escapeHtml(title)}</h1>${body}</body></html>`;
@@ -264,7 +264,10 @@ function sameCsrf(received) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-/** Formularz tylko z tej strony: adres 127.0.0.1, ten sam origin i jednorazowy znacznik CSRF. */
+/**
+ * Formularz tylko z tej strony: adres 127.0.0.1, ten sam origin i jednorazowy znacznik CSRF. Strona ma politykę
+ * `same-origin`, bo przy `no-referrer` przeglądarka wysyła formularz z `Origin: null`.
+ */
 async function readForm(request) {
   if (request.headers.host !== `127.0.0.1:${port}`) return null;
   const origin = request.headers.origin;
@@ -280,13 +283,31 @@ async function readForm(request) {
   return sameCsrf(form.get("csrf")) ? form : null;
 }
 
+/** Token bez spacji, końców linii i niewidocznych znaków, które czasem dochodzą przy kopiowaniu. */
+function cleanToken(value) {
+  return String(value ?? "").replace(/[\s\u200B-\u200D\u2060\uFEFF]/g, "");
+}
+
+/** Formularz z wcześniejszego uruchomienia skryptu (inny znacznik CSRF) albo spoza tej strony. */
+function rejectStalePage(send) {
+  console.warn("Odrzucono formularz: strona z wcześniejszego uruchomienia skryptu albo spoza 127.0.0.1.");
+  return send(
+    400,
+    page(
+      "Odśwież stronę",
+      "<p>Ta strona pochodzi z wcześniejszego uruchomienia skryptu. Token jest w porządku, ale trzeba go wkleić " +
+        'na świeżej stronie. <a href="/">Otwórz ją ponownie</a> i wklej token jeszcze raz.</p>',
+    ),
+  );
+}
+
 const server = createServer(async (request, response) => {
   const url = new URL(request.url ?? "/", `http://127.0.0.1:${port}`);
   const send = (status, html) => {
     response.writeHead(status, {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Referrer-Policy": "no-referrer",
+      "Referrer-Policy": "same-origin",
       "X-Frame-Options": "DENY",
     });
     response.end(html);
@@ -300,11 +321,17 @@ const server = createServer(async (request, response) => {
 
   if (request.method === "POST" && url.pathname === "/create" && !appId) {
     const form = await readForm(request);
-    const configToken = form?.get("config_token")?.trim() ?? "";
-    if (!form || !/^xoxe\.xoxp-[A-Za-z0-9-]+$/.test(configToken)) {
+    if (!form) return rejectStalePage(send);
+    const configToken = cleanToken(form.get("config_token"));
+    if (!/^xoxe\.xoxp-[A-Za-z0-9-]+$/.test(configToken)) {
+      console.warn(`Odrzucono token konfiguracyjny: zły format (długość ${configToken.length}).`);
       return send(
         400,
-        page("Niepoprawny token", '<p>Wklej token konfiguracyjny (xoxe.xoxp-…). <a href="/">Wróć</a></p>'),
+        page(
+          "Niepoprawny token",
+          "<p>Token konfiguracyjny zaczyna się od <code>xoxe.xoxp-</code>. Skopiuj „Access Token”, nie „Refresh " +
+            'Token”. <a href="/">Wróć</a></p>',
+        ),
       );
     }
     try {
@@ -331,8 +358,10 @@ const server = createServer(async (request, response) => {
 
   if (request.method === "POST" && url.pathname === "/app-token" && appId) {
     const form = await readForm(request);
-    const appToken = form?.get("app_token")?.trim() ?? "";
-    if (!form || !/^xapp-[A-Za-z0-9-]+$/.test(appToken)) {
+    if (!form) return rejectStalePage(send);
+    const appToken = cleanToken(form.get("app_token"));
+    if (!/^xapp-[A-Za-z0-9-]+$/.test(appToken)) {
+      console.warn(`Odrzucono token aplikacji: zły format (długość ${appToken.length}).`);
       return send(400, page("Niepoprawny token", '<p>Wklej token aplikacji (xapp-…). <a href="/">Wróć</a></p>'));
     }
     writeEnv({ SLACK_APP_TOKEN: appToken }, { header: "Aplikacja Slack KivoTasks (pnpm slack:app, ADR-0114)" });
