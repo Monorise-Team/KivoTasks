@@ -230,3 +230,37 @@ export type TeamGithubAutomation = Prisma.TeamGithubAutomationModel
  * Dziennik dostarczeń webhooków GitHub bez RLS i bez treści; numer `X-GitHub-Delivery` chroni przed powtórzeniem.
  */
 export type GithubWebhookDelivery = Prisma.GithubWebhookDeliveryModel
+/**
+ * Model SlackInstallation
+ * Przestrzeń Slack (workspace) połączona z firmą (etap 4h, ADR-0114). Token bota i token odświeżania są
+ * zaszyfrowane AES-256-GCM (`slack-tokens.ts`, AAD: firma, instalacja, pole) i nigdy nie trafiają do odpowiedzi
+ * API ani do logów. Jedna przestrzeń należy do jednej firmy; firma może połączyć kilka przestrzeni.
+ */
+export type SlackInstallation = Prisma.SlackInstallationModel
+/**
+ * Model SlackInstallationRoute
+ * Trasa przestrzeni Slack do firmy bez RLS: żądania Slacka przychodzą bez sesji, więc najpierw tu szukamy firmy.
+ */
+export type SlackInstallationRoute = Prisma.SlackInstallationRouteModel
+/**
+ * Model SlackUserLink
+ * Połączenie osoby w Slacku z kontem Monorise w firmie (potwierdzone w KivoTasks podpisanym linkiem, bez e-maili).
+ * Akcje w Slacku wykonujemy w imieniu tego konta i z jego uprawnieniami.
+ */
+export type SlackUserLink = Prisma.SlackUserLinkModel
+/**
+ * Model TeamSlackChannel
+ * Kanał Slack zespołu na powiadomienia (jeden na zespół) z wybranymi zdarzeniami.
+ */
+export type TeamSlackChannel = Prisma.TeamSlackChannelModel
+/**
+ * Model SlackOutboxMessage
+ * Kolejka wiadomości do Slacka w bazie (do czasu kolejek AWS). Treść składamy przy wysyłce z bieżących danych
+ * zadania, więc kolejka nie przechowuje kopii tytułów ani opisów. Wysłane wiadomości usuwa zadanie w tle.
+ */
+export type SlackOutboxMessage = Prisma.SlackOutboxMessageModel
+/**
+ * Model SlackEventDelivery
+ * Dziennik zdarzeń Slacka (Events API) bez RLS i bez treści; `event_id` chroni przed powtórzeniem.
+ */
+export type SlackEventDelivery = Prisma.SlackEventDeliveryModel

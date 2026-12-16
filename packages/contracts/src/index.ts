@@ -558,6 +558,11 @@ export const IssueDetail = IssueListItem.extend({
   importSource: ImportSource.nullable(),
   /** Klucz zadania w źródle importu, np. `WH-104` z Jiry; tylko odnośnik, `null` bez klucza albo poza importem. */
   importKey: z.string().nullable(),
+  /**
+   * Odnośnik do wiadomości w Slacku, z której utworzono zadanie (etap 4h, ADR-0114), np.
+   * `https://acme.slack.com/archives/C0123/p1734264000000100`; `null` dla zadań spoza Slacka i dla zgłaszającego.
+   */
+  slackMessageUrl: z.string().nullable(),
   /** Pull requesty z GitHuba powiązane z zadaniem (etap 4g), od ostatnio zmienionych; pusta lista dla zgłaszającego. */
   pullRequests: z.array(IssuePullRequest),
   parent: IssueReference.nullable(),
@@ -2338,6 +2343,160 @@ export const LinkIssuePullRequestInput = z.object({
   url: z.string().trim().min(1, "Wklej adres pull requesta").max(500, "Adres może mieć najwyżej 500 znaków"),
 });
 export type LinkIssuePullRequestInput = z.input<typeof LinkIssuePullRequestInput>;
+
+// ── Integracja ze Slackiem (etap 4h-1, ADR-0114, plan `Plans/kivotasks-stage-4/plan.md`) ─────────────────────────
+
+/** Identyfikator ze Slacka (przestrzeń `T…`, osoba `U…`, kanał `C…`): wielkie litery i cyfry. */
+const SlackId = (message: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^[A-Z0-9]{2,32}$/, message);
+
+/**
+ * Zdarzenie zespołu wysyłane na kanał Slack: nowe zadanie (utworzone poza triage albo przyjęte z triage), nowe
+ * zadanie w triage, zadanie zakończone (status kategorii „Zrobione” albo „Anulowane”), przekroczony termin SLA.
+ */
+export const SLACK_NOTIFICATION_EVENTS = [
+  "ISSUE_CREATED",
+  "TRIAGE_CREATED",
+  "ISSUE_COMPLETED",
+  "SLA_BREACHED",
+] as const;
+export const SlackNotificationEvent = z.enum(SLACK_NOTIFICATION_EVENTS);
+export type SlackNotificationEvent = z.infer<typeof SlackNotificationEvent>;
+
+/** Powód wstrzymania wysyłki: kanał współdzielony z inną firmą (Slack Connect) albo kanał niedostępny. */
+export const SLACK_CHANNEL_PAUSE_REASONS = ["EXTERNALLY_SHARED", "CHANNEL_UNAVAILABLE"] as const;
+export const SlackChannelPauseReason = z.enum(SLACK_CHANNEL_PAUSE_REASONS);
+export type SlackChannelPauseReason = z.infer<typeof SlackChannelPauseReason>;
+
+/** Przestrzeń Slack połączona z firmą (bez tokenów, które nigdy nie opuszczają serwera). */
+export const SlackInstallation = z.object({
+  id: z.string(),
+  /** Identyfikator przestrzeni w Slacku, np. `T0123ABCD`. */
+  slackTeamId: z.string(),
+  /** Nazwa przestrzeni w Slacku, np. `Acme`. */
+  teamName: z.string(),
+  /** Podgląd linków do zadań w tej przestrzeni. */
+  linkPreviewsEnabled: z.boolean(),
+  connectedByAccountId: z.string(),
+  createdAt: z.string(),
+});
+export type SlackInstallation = z.infer<typeof SlackInstallation>;
+
+/**
+ * Stan integracji ze Slackiem w firmie. `configured` = serwer ma sekret podpisywania, sekret stanu i klucze
+ * szyfrowania tokenów, więc przyjmuje żądania Slacka; `connectAvailable` = do tego identyfikator i sekret klienta,
+ * więc działa „Połącz ze Slackiem” (etap 4h-2).
+ */
+export const SlackIntegration = z.object({
+  configured: z.boolean(),
+  connectAvailable: z.boolean(),
+  installations: z.array(SlackInstallation),
+});
+export type SlackIntegration = z.infer<typeof SlackIntegration>;
+
+/** Adres autoryzacji OAuth Slacka z podpisanym `state` (przycisk „Połącz ze Slackiem”). */
+export const StartSlackConnectResult = z.object({
+  url: z.string(),
+});
+export type StartSlackConnectResult = z.infer<typeof StartSlackConnectResult>;
+
+/**
+ * Powód nieudanego połączenia w parametrze `reason` po powrocie ze Slacka (`/integrations?slack=error&reason=…`):
+ * `STATE` — link wygasł albo nie pochodzi z tej sesji, `DENIED` — osoba anulowała w Slacku,
+ * `FORBIDDEN` — osoba straciła uprawnienie, `TAKEN` — przestrzeń jest połączona z inną firmą,
+ * `FAILED` — Slack nie wymienił kodu albo zabrakło konfiguracji.
+ */
+export const SLACK_CONNECT_ERROR_REASONS = ["STATE", "DENIED", "FORBIDDEN", "TAKEN", "FAILED"] as const;
+export const SlackConnectErrorReason = z.enum(SLACK_CONNECT_ERROR_REASONS);
+export type SlackConnectErrorReason = z.infer<typeof SlackConnectErrorReason>;
+
+export const UpdateSlackInstallationInput = z.object({
+  linkPreviewsEnabled: z.boolean(),
+});
+export type UpdateSlackInstallationInput = z.input<typeof UpdateSlackInstallationInput>;
+
+/** Kanał przestrzeni do wyboru w ustawieniach zespołu (bez zarchiwizowanych i współdzielonych z innymi firmami). */
+export const SlackChannelOption = z.object({
+  id: z.string(),
+  /** Nazwa bez `#`, np. `magazyn-zadania`. */
+  name: z.string(),
+  isPrivate: z.boolean(),
+});
+export type SlackChannelOption = z.infer<typeof SlackChannelOption>;
+
+export const SlackChannelOptionList = z.object({
+  channels: z.array(SlackChannelOption),
+});
+export type SlackChannelOptionList = z.infer<typeof SlackChannelOptionList>;
+
+/** Kanał Slack zespołu na powiadomienia. */
+export const TeamSlackChannel = z.object({
+  installationId: z.string(),
+  /** Nazwa przestrzeni Slack, do której należy kanał. */
+  slackTeamName: z.string(),
+  channelId: z.string(),
+  channelName: z.string(),
+  isPrivate: z.boolean(),
+  events: z.array(SlackNotificationEvent),
+  /** Wysyłka wstrzymana; `null` = działa. Zapis ustawień zdejmuje wstrzymanie. */
+  pausedReason: SlackChannelPauseReason.nullable(),
+  pausedAt: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type TeamSlackChannel = z.infer<typeof TeamSlackChannel>;
+
+/** Ustawienia Slacka zespołu: wybrany kanał (albo `null`) i przestrzenie firmy do wyboru. */
+export const TeamSlackSettings = z.object({
+  teamId: z.string(),
+  channel: TeamSlackChannel.nullable(),
+  installations: z.array(z.object({ id: z.string(), teamName: z.string() })),
+});
+export type TeamSlackSettings = z.infer<typeof TeamSlackSettings>;
+
+/** Wybór kanału zespołu; nazwę i rodzaj kanału serwer sprawdza w Slacku (nie ufa danym z przeglądarki). */
+export const UpdateTeamSlackChannelInput = z.object({
+  installationId: NormalizedUuid("Wybierz przestrzeń Slack"),
+  channelId: SlackId("Wybierz kanał"),
+  events: z
+    .array(SlackNotificationEvent)
+    .min(1, "Wybierz co najmniej jedno zdarzenie")
+    .max(SLACK_NOTIFICATION_EVENTS.length)
+    .refine((events) => new Set(events).size === events.length, "Każde zdarzenie może wystąpić raz"),
+});
+export type UpdateTeamSlackChannelInput = z.input<typeof UpdateTeamSlackChannelInput>;
+
+/** Połączenie własnego konta Monorise z osobą w przestrzeni Slack. */
+export const SlackAccountLink = z.object({
+  installationId: z.string(),
+  slackTeamName: z.string(),
+  slackUserId: z.string(),
+  /** Nazwa osoby w Slacku z chwili połączenia, np. `jan`. */
+  slackUserName: z.string(),
+  createdAt: z.string(),
+});
+export type SlackAccountLink = z.infer<typeof SlackAccountLink>;
+
+export const SlackAccountLinkList = z.object({
+  links: z.array(SlackAccountLink),
+});
+export type SlackAccountLinkList = z.infer<typeof SlackAccountLinkList>;
+
+/** Token z przycisku „Połącz konto” w Slacku (podpisany, ważny 10 minut). */
+export const SlackLinkTokenInput = z.object({
+  token: z.string().trim().min(1, "Brak tokenu połączenia").max(2000, "Niepoprawny token połączenia"),
+});
+export type SlackLinkTokenInput = z.input<typeof SlackLinkTokenInput>;
+
+/** Podgląd przed potwierdzeniem połączenia: której przestrzeni i osoby w Slacku dotyczy link. */
+export const SlackLinkPreview = z.object({
+  slackTeamName: z.string(),
+  slackUserName: z.string(),
+  expiresAt: z.string(),
+});
+export type SlackLinkPreview = z.infer<typeof SlackLinkPreview>;
 
 export * from "./permissions.js";
 export * from "./sla.js";

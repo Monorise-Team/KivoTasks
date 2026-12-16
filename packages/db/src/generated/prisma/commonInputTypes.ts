@@ -745,6 +745,91 @@ export type EnumGithubDeliveryResultWithAggregatesFilter<$PrismaModel = never> =
   _max?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel>
 }
 
+export type EnumSlackChannelPauseReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackChannelPauseReason | Prisma.EnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackChannelPauseReasonNullableFilter<$PrismaModel> | $Enums.SlackChannelPauseReason | null
+}
+
+export type EnumSlackChannelPauseReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackChannelPauseReason | Prisma.EnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackChannelPauseReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.SlackChannelPauseReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackChannelPauseReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackChannelPauseReasonNullableFilter<$PrismaModel>
+}
+
+export type EnumSlackOutboxKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxKind | Prisma.EnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxKindFilter<$PrismaModel> | $Enums.SlackOutboxKind
+}
+
+export type EnumSlackNotificationEventNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackNotificationEvent | Prisma.EnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackNotificationEventNullableFilter<$PrismaModel> | $Enums.SlackNotificationEvent | null
+}
+
+export type EnumSlackOutboxStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxState | Prisma.EnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxStateFilter<$PrismaModel> | $Enums.SlackOutboxState
+}
+
+export type EnumSlackOutboxKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxKind | Prisma.EnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxKindWithAggregatesFilter<$PrismaModel> | $Enums.SlackOutboxKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackOutboxKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackOutboxKindFilter<$PrismaModel>
+}
+
+export type EnumSlackNotificationEventNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackNotificationEvent | Prisma.EnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackNotificationEventNullableWithAggregatesFilter<$PrismaModel> | $Enums.SlackNotificationEvent | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackNotificationEventNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackNotificationEventNullableFilter<$PrismaModel>
+}
+
+export type EnumSlackOutboxStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxState | Prisma.EnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxStateWithAggregatesFilter<$PrismaModel> | $Enums.SlackOutboxState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackOutboxStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackOutboxStateFilter<$PrismaModel>
+}
+
+export type EnumSlackEventResultFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackEventResult | Prisma.EnumSlackEventResultFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel> | $Enums.SlackEventResult
+}
+
+export type EnumSlackEventResultWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackEventResult | Prisma.EnumSlackEventResultFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackEventResultWithAggregatesFilter<$PrismaModel> | $Enums.SlackEventResult
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1418,6 +1503,91 @@ export type NestedEnumGithubDeliveryResultWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel>
   _max?: Prisma.NestedEnumGithubDeliveryResultFilter<$PrismaModel>
+}
+
+export type NestedEnumSlackChannelPauseReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackChannelPauseReason | Prisma.EnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackChannelPauseReasonNullableFilter<$PrismaModel> | $Enums.SlackChannelPauseReason | null
+}
+
+export type NestedEnumSlackChannelPauseReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackChannelPauseReason | Prisma.EnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackChannelPauseReason[] | Prisma.ListEnumSlackChannelPauseReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackChannelPauseReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.SlackChannelPauseReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackChannelPauseReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackChannelPauseReasonNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumSlackOutboxKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxKind | Prisma.EnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxKindFilter<$PrismaModel> | $Enums.SlackOutboxKind
+}
+
+export type NestedEnumSlackNotificationEventNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackNotificationEvent | Prisma.EnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackNotificationEventNullableFilter<$PrismaModel> | $Enums.SlackNotificationEvent | null
+}
+
+export type NestedEnumSlackOutboxStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxState | Prisma.EnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxStateFilter<$PrismaModel> | $Enums.SlackOutboxState
+}
+
+export type NestedEnumSlackOutboxKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxKind | Prisma.EnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxKind[] | Prisma.ListEnumSlackOutboxKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxKindWithAggregatesFilter<$PrismaModel> | $Enums.SlackOutboxKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackOutboxKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackOutboxKindFilter<$PrismaModel>
+}
+
+export type NestedEnumSlackNotificationEventNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackNotificationEvent | Prisma.EnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  in?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.SlackNotificationEvent[] | Prisma.ListEnumSlackNotificationEventFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumSlackNotificationEventNullableWithAggregatesFilter<$PrismaModel> | $Enums.SlackNotificationEvent | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackNotificationEventNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackNotificationEventNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumSlackOutboxStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackOutboxState | Prisma.EnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackOutboxState[] | Prisma.ListEnumSlackOutboxStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackOutboxStateWithAggregatesFilter<$PrismaModel> | $Enums.SlackOutboxState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackOutboxStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackOutboxStateFilter<$PrismaModel>
+}
+
+export type NestedEnumSlackEventResultFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackEventResult | Prisma.EnumSlackEventResultFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel> | $Enums.SlackEventResult
+}
+
+export type NestedEnumSlackEventResultWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SlackEventResult | Prisma.EnumSlackEventResultFieldRefInput<$PrismaModel>
+  in?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SlackEventResult[] | Prisma.ListEnumSlackEventResultFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSlackEventResultWithAggregatesFilter<$PrismaModel> | $Enums.SlackEventResult
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel>
 }
 
 

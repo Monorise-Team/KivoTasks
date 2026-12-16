@@ -12,6 +12,7 @@ import { getDb } from "./db";
 import { insertInboxItems } from "./issues-store-prisma";
 import { resolveSlaClock } from "./sla-clock";
 import { planIssueSla, type IssueSlaFields, type SlaRuleDuration } from "./sla-helpers";
+import { enqueueSlackSlaBreaches } from "./slack-outbox-store";
 
 /** Najwyżej tyle zadań firmy na jeden przebieg zadania w tle SLA (reszta w kolejnym przebiegu). */
 export const SLA_JOB_BATCH_LIMIT = 500;
@@ -128,9 +129,9 @@ export async function runSlaMaintenance(
 ): Promise<SlaMaintenanceResult> {
   const limit = input.limit ?? SLA_JOB_BATCH_LIMIT;
   const candidates = await tx.$queryRaw<
-    { id: string; assigneeAccountId: string | null; dueAt: Date; warnedAt: Date | null }[]
+    { id: string; teamId: string; assigneeAccountId: string | null; dueAt: Date; warnedAt: Date | null }[]
   >`
-    SELECT i."id"::text AS "id", i."assignee_account_id"::text AS "assigneeAccountId",
+    SELECT i."id"::text AS "id", i."team_id"::text AS "teamId", i."assignee_account_id"::text AS "assigneeAccountId",
            i."sla_due_at" AS "dueAt", i."sla_warned_at" AS "warnedAt"
     FROM "public"."issues" i
     JOIN "public"."workflow_states" s ON s."id" = i."state_id"
@@ -196,6 +197,11 @@ export async function runSlaMaintenance(
       : [],
   );
   await insertInboxItems(tx, inbox);
+  await enqueueSlackSlaBreaches(tx, {
+    organizationId: input.organizationId,
+    issues: breached.map((row) => ({ id: row.id, teamId: row.teamId })),
+    now,
+  });
 
   return { warned: warned.length, breached: breached.length };
 }

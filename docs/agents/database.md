@@ -134,6 +134,21 @@ Rozszerza `IssueEventType` o `PULL_REQUEST_LINKED` i `PULL_REQUEST_UNLINKED`, do
 | `team_github_automations`    | `public` | Tak | Reguły automatycznych statusów zespołu (`PRIMARY KEY (team_id, event)`, `state_id` `NULL` oznacza brak zmiany, brak wiersza oznacza regułę domyślną).                          |
 | `github_webhook_deliveries`  | `public` | Nie | Dziennik dostarczeń `X-GitHub-Delivery` bez treści żądania (`PROCESSED`, `IGNORED`, `FAILED`); chroni przed powtórnym przetwarzaniem i pozwala ponowić dostarczenie `FAILED`.  |
 
+### Migracja integracji ze Slackiem etapu 4h-1 (`20261215120000_slack_integration`)
+
+Dodaje kolumnę `issues.slack_message_url` (źródło zadania utworzonego ze Slacka; CHECK: adres `https://….slack.com/`, najwyżej 500 znaków), typy wyliczeniowe `SlackNotificationEvent`, `SlackChannelPauseReason`, `SlackOutboxKind`, `SlackOutboxState`, `SlackEventResult` oraz sześć tabel (cztery z wymuszonym RLS i dwie bez RLS czytane przez żądania Slacka przed poznaniem firmy, ADR-0114). Identyfikatory Slacka mają CHECK `^[A-Z0-9]{2,32}$`, a tokeny są wyłącznie szyfrogramami AES-256-GCM (`apps/web/src/server/slack-tokens.ts`).
+
+| Tabela                      | Schemat  | RLS | Przeznaczenie                                                                                                                                                                                                |
+| --------------------------- | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `slack_installations`       | `public` | Tak | Przestrzenie Slacka połączone z firmą (`slack_team_id` unikalne, nazwa, bot, zakresy, szyfrogram tokenu bota i opcjonalnie tokenu odświeżania z datą wygaśnięcia, przełącznik podglądów linków).             |
+| `slack_installation_routes` | `public` | Nie | Mapa `slack_team_id -> organization_id` czytana przez żądania Slacka przed ustawieniem kontekstu RLS firmy (z `ON DELETE CASCADE` do `slack_installations`).                                                 |
+| `slack_user_links`          | `public` | Tak | Połączenia osoby w Slacku z kontem KivoTasks (`PRIMARY KEY (installation_id, slack_user_id)`, jedno połączenie konta na przestrzeń), potwierdzane przez osobę po zalogowaniu.                                |
+| `team_slack_channels`       | `public` | Tak | Kanał powiadomień zespołu (jeden na zespół) z wybranymi zdarzeniami (1–4, bez powtórzeń) i wstrzymaniem (`EXTERNALLY_SHARED`, `CHANNEL_UNAVAILABLE`; CHECK: powód ⇔ data).                                   |
+| `slack_outbox`              | `public` | Tak | Kolejka wiadomości do Slacka bez treści (powiadomienie kanału, odpowiedź w wątku, podgląd linku) z próbami, terminem następnej próby i kodem błędu; CHECK spójności pól dla rodzaju oraz `SENT` ⇔ `sent_at`. |
+| `slack_event_deliveries`    | `public` | Nie | Dziennik `event_id` zdarzeń Slacka bez treści (wynik, typ, przestrzeń); chroni przed powtórnym przetwarzaniem ponowionych zdarzeń.                                                                           |
+
+Powiadomienia trafiają do `slack_outbox` w tej samej transakcji co zmiana zadania (`insertIssueEvents` i zadanie SLA w tle, `apps/web/src/server/slack-outbox-store.ts`); zadania z importu ich nie dają.
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:

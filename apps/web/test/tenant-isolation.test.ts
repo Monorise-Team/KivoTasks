@@ -22,6 +22,7 @@ afterAll(async () => {
 
 async function cleanupTenant(actor: Actor): Promise<void> {
   await withUser(getDb(), actor, async (tx) => {
+    await tx.$executeRaw`DELETE FROM "public"."slack_installations"`;
     await tx.employeeAbsence.deleteMany({});
     await tx.$executeRaw`DELETE FROM "public"."issue_attachments"`;
     await tx.$executeRaw`DELETE FROM "public"."inbox_items"`;
@@ -212,6 +213,54 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
             },
           }),
         );
+        await withUser(db, actor, async (tx) => {
+          const installationId = uuidv7();
+          await tx.slackInstallation.create({
+            data: {
+              id: installationId,
+              organizationId: actor.organizationId,
+              slackTeamId: `T${installationId.replace(/-/g, "").slice(-12).toUpperCase()}`,
+              teamName: "Acme firmy A",
+              botUserId: "U0BOT0001",
+              scopes: "commands,chat:write",
+              botTokenEncrypted: "v1.k1.test.test.test",
+              connectedByAccountId: actor.accountId,
+            },
+          });
+          await tx.slackUserLink.create({
+            data: {
+              organizationId: actor.organizationId,
+              installationId,
+              slackUserId: "U0ANNA001",
+              slackUserName: "anna",
+              accountId: actor.accountId,
+            },
+          });
+          await tx.teamSlackChannel.create({
+            data: {
+              organizationId: actor.organizationId,
+              teamId: team.id,
+              installationId,
+              channelId: "C0MAGAZYN",
+              channelName: "magazyn-zadania",
+              isPrivate: false,
+              events: ["ISSUE_CREATED"],
+              updatedByAccountId: actor.accountId,
+            },
+          });
+          await tx.slackOutboxMessage.create({
+            data: {
+              id: uuidv7(),
+              organizationId: actor.organizationId,
+              installationId,
+              kind: "CHANNEL_NOTIFICATION",
+              issueId: issue1.id,
+              teamId: team.id,
+              event: "ISSUE_CREATED",
+              channelId: "C0MAGAZYN",
+            },
+          });
+        });
       },
       readAsTenant: async (tenantId) => {
         const actor = actorFor(tenantId);
@@ -253,6 +302,10 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.savedView.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.teamSlaRule.findMany({ select: { teamId: true, priority: true, organizationId: true } })),
           ...(await tx.importBatch.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.slackInstallation.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.slackUserLink.findMany({ select: { slackUserId: true, organizationId: true } })),
+          ...(await tx.teamSlackChannel.findMany({ select: { teamId: true, organizationId: true } })),
+          ...(await tx.slackOutboxMessage.findMany({ select: { id: true, organizationId: true } })),
         ]);
         return allRows;
       },

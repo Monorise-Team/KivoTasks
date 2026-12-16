@@ -204,6 +204,52 @@ enum GithubDeliveryResult {
   @@schema("public")
 }
 
+/// Zdarzenie zespołu wysyłane na kanał Slack (etap 4h, ADR-0114). Nowe zadanie to utworzenie poza triage
+/// albo przyjęcie z triage; zakończone = przejście na status kategorii „Zrobione” albo „Anulowane”.
+enum SlackNotificationEvent {
+  ISSUE_CREATED
+  TRIAGE_CREATED
+  ISSUE_COMPLETED
+  SLA_BREACHED
+
+  @@schema("public")
+}
+
+/// Powód wstrzymania wysyłki na kanał zespołu: kanał współdzielony z inną firmą (Slack Connect) albo
+/// niedostępny (zarchiwizowany, usunięty, aplikacja usunięta z kanału prywatnego).
+enum SlackChannelPauseReason {
+  EXTERNALLY_SHARED
+  CHANNEL_UNAVAILABLE
+
+  @@schema("public")
+}
+
+/// Rodzaj wiadomości w kolejce do Slacka: powiadomienie zespołu, odpowiedź w wątku albo podgląd linku.
+enum SlackOutboxKind {
+  CHANNEL_NOTIFICATION
+  THREAD_REPLY
+  LINK_UNFURL
+
+  @@schema("public")
+}
+
+enum SlackOutboxState {
+  PENDING
+  SENT
+  FAILED
+
+  @@schema("public")
+}
+
+/// Wynik obsługi zdarzenia Slacka (Events API).
+enum SlackEventResult {
+  PROCESSED
+  IGNORED
+  FAILED
+
+  @@schema("public")
+}
+
 enum SavedViewLayout {
   LIST
   BOARD
@@ -296,6 +342,8 @@ model Team {
   slaRules           TeamSlaRule[]
   importBatches      ImportBatch[]
   githubAutomations  TeamGithubAutomation[]
+  slackChannel       TeamSlackChannel?
+  slackOutbox        SlackOutboxMessage[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, key])
@@ -393,6 +441,9 @@ model Issue {
   importBatchId      String?                  @map("import_batch_id") @db.Uuid
   /// Klucz zadania w źródle importu, np. `WH-104` z Jiry (do 100 znaków, CHECK w migracji); tylko odnośnik.
   importKey          String?                  @map("import_key")
+  /// Odnośnik do wiadomości w Slacku, z której utworzono zadanie (etap 4h, ADR-0114), np.
+  /// `https://acme.slack.com/archives/C0123/p1734264000000100`; tylko odnośnik, bez treści wiadomości.
+  slackMessageUrl    String?                  @map("slack_message_url")
   /// Kolumna generowana PostgreSQL (konfiguracja 'simple', tytuł waga A, opis waga B) z indeksem GIN.
   searchVector       Unsupported("tsvector")? @map("search_vector")
   team               Team                     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Restrict)
@@ -416,6 +467,7 @@ model Issue {
   inboxItems         InboxItem[]
   attachments        IssueAttachment[]
   pullRequestLinks   IssuePullRequest[]
+  slackOutbox        SlackOutboxMessage[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, teamId, id])
@@ -1108,5 +1160,146 @@ model GithubWebhookDelivery {
 
   @@index([receivedAt])
   @@map("github_webhook_deliveries")
+  @@schema("public")
+}
+
+/// Przestrzeń Slack (workspace) połączona z firmą (etap 4h, ADR-0114). Token bota i token odświeżania są
+/// zaszyfrowane AES-256-GCM (`slack-tokens.ts`, AAD: firma, instalacja, pole) i nigdy nie trafiają do odpowiedzi
+/// API ani do logów. Jedna przestrzeń należy do jednej firmy; firma może połączyć kilka przestrzeni.
+model SlackInstallation {
+  id                    String                  @id @db.Uuid
+  organizationId        String                  @map("organization_id") @db.Uuid
+  /// Identyfikator przestrzeni w Slacku (`team_id`, np. `T0123ABCD`); unikalny w całym Slacku.
+  slackTeamId           String                  @unique @map("slack_team_id")
+  /// Nazwa przestrzeni w Slacku z chwili połączenia, np. `Acme`.
+  teamName              String                  @map("team_name")
+  /// Identyfikator użytkownika bota aplikacji w tej przestrzeni (`bot_user_id`).
+  botUserId             String                  @map("bot_user_id")
+  /// Zakresy nadane przy instalacji, oddzielone przecinkami (jak w odpowiedzi `oauth.v2.access`).
+  scopes                String
+  botTokenEncrypted     String                  @map("bot_token_encrypted")
+  /// Token odświeżania przy rotacji tokenów Slacka; `null` = token bez wygasania (np. wpisany ręcznie lokalnie).
+  refreshTokenEncrypted String?                 @map("refresh_token_encrypted")
+  botTokenExpiresAt     DateTime?               @map("bot_token_expires_at") @db.Timestamptz(3)
+  /// Podgląd linków do zadań w tej przestrzeni (strona „Integracje”).
+  linkPreviewsEnabled   Boolean                 @default(true) @map("link_previews_enabled")
+  connectedByAccountId  String                  @map("connected_by_account_id") @db.Uuid
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  route                 SlackInstallationRoute?
+  userLinks             SlackUserLink[]
+  teamChannels          TeamSlackChannel[]
+  outbox                SlackOutboxMessage[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, createdAt])
+  @@map("slack_installations")
+  @@schema("public")
+}
+
+/// Trasa przestrzeni Slack do firmy bez RLS: żądania Slacka przychodzą bez sesji, więc najpierw tu szukamy firmy.
+model SlackInstallationRoute {
+  slackTeamId    String            @id @map("slack_team_id")
+  organizationId String            @map("organization_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  installation   SlackInstallation @relation(fields: [slackTeamId], references: [slackTeamId], onDelete: Cascade)
+
+  @@map("slack_installation_routes")
+  @@schema("public")
+}
+
+/// Połączenie osoby w Slacku z kontem Monorise w firmie (potwierdzone w KivoTasks podpisanym linkiem, bez e-maili).
+/// Akcje w Slacku wykonujemy w imieniu tego konta i z jego uprawnieniami.
+model SlackUserLink {
+  organizationId String            @map("organization_id") @db.Uuid
+  installationId String            @map("installation_id") @db.Uuid
+  /// Identyfikator osoby w Slacku (`user_id`, np. `U0123ABCD`).
+  slackUserId    String            @map("slack_user_id")
+  /// Nazwa osoby w Slacku z chwili połączenia (np. `jan`), tylko do wyświetlenia.
+  slackUserName  String            @map("slack_user_name")
+  accountId      String            @map("account_id") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  installation   SlackInstallation @relation(fields: [organizationId, installationId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([installationId, slackUserId])
+  @@unique([installationId, accountId])
+  @@index([organizationId, accountId])
+  @@map("slack_user_links")
+  @@schema("public")
+}
+
+/// Kanał Slack zespołu na powiadomienia (jeden na zespół) z wybranymi zdarzeniami.
+model TeamSlackChannel {
+  organizationId     String                   @map("organization_id") @db.Uuid
+  teamId             String                   @id @map("team_id") @db.Uuid
+  installationId     String                   @map("installation_id") @db.Uuid
+  /// Identyfikator kanału w Slacku (`C…` publiczny, `G…`/`C…` prywatny).
+  channelId          String                   @map("channel_id")
+  /// Nazwa kanału z chwili wyboru, np. `magazyn-zadania` (bez `#`), tylko do wyświetlenia.
+  channelName        String                   @map("channel_name")
+  isPrivate          Boolean                  @map("is_private")
+  /// Wybrane zdarzenia (co najmniej jedno, bez powtórzeń; CHECK w migracji).
+  events             SlackNotificationEvent[]
+  /// Wysyłka wstrzymana; `null` = działa. Zmiana kanału albo zapis ustawień zdejmuje wstrzymanie.
+  pausedReason       SlackChannelPauseReason? @map("paused_reason")
+  pausedAt           DateTime?                @map("paused_at") @db.Timestamptz(3)
+  updatedByAccountId String                   @map("updated_by_account_id") @db.Uuid
+  createdAt          DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  team               Team                     @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  installation       SlackInstallation        @relation(fields: [organizationId, installationId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, teamId])
+  @@index([organizationId, installationId])
+  @@map("team_slack_channels")
+  @@schema("public")
+}
+
+/// Kolejka wiadomości do Slacka w bazie (do czasu kolejek AWS). Treść składamy przy wysyłce z bieżących danych
+/// zadania, więc kolejka nie przechowuje kopii tytułów ani opisów. Wysłane wiadomości usuwa zadanie w tle.
+model SlackOutboxMessage {
+  id             String                  @id @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  installationId String                  @map("installation_id") @db.Uuid
+  kind           SlackOutboxKind
+  issueId        String                  @map("issue_id") @db.Uuid
+  /// Zespół i zdarzenie powiadomienia (`CHANNEL_NOTIFICATION`); przy innych rodzajach `null`.
+  teamId         String?                 @map("team_id") @db.Uuid
+  event          SlackNotificationEvent?
+  channelId      String                  @map("channel_id")
+  /// `THREAD_REPLY`: `ts` wiadomości, pod którą odpowiadamy; `LINK_UNFURL`: `ts` wiadomości z linkiem.
+  messageTs      String?                 @map("message_ts")
+  /// `LINK_UNFURL`: `unfurl_id` i `source` ze zdarzenia `link_shared` oraz adres zadania w postaci z wiadomości.
+  unfurlId       String?                 @map("unfurl_id")
+  unfurlSource   String?                 @map("unfurl_source")
+  url            String?
+  state          SlackOutboxState        @default(PENDING)
+  attempts       Int                     @default(0) @db.SmallInt
+  nextAttemptAt  DateTime                @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  /// Kod błędu ze Slacka (np. `channel_not_found`), bez treści wiadomości.
+  lastError      String?                 @map("last_error")
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt         DateTime?               @map("sent_at") @db.Timestamptz(3)
+  installation   SlackInstallation       @relation(fields: [organizationId, installationId], references: [organizationId, id], onDelete: Cascade)
+  issue          Issue                   @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+  team           Team?                   @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([organizationId, state, nextAttemptAt])
+  @@index([organizationId, installationId])
+  @@map("slack_outbox")
+  @@schema("public")
+}
+
+/// Dziennik zdarzeń Slacka (Events API) bez RLS i bez treści; `event_id` chroni przed powtórzeniem.
+model SlackEventDelivery {
+  eventId        String           @id @map("event_id")
+  eventType      String           @map("event_type")
+  slackTeamId    String?          @map("slack_team_id")
+  organizationId String?          @map("organization_id") @db.Uuid
+  result         SlackEventResult
+  receivedAt     DateTime         @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  @@index([receivedAt])
+  @@map("slack_event_deliveries")
   @@schema("public")
 }

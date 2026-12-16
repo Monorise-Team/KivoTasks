@@ -25,6 +25,7 @@
     "@monorise-team/permissions": "0.0.1-dev.43",
     "@monorise-team/sdk": "0.0.1-dev.43",
     "@monorise-team/ui": "0.0.1-dev.43",
+    "@slack/web-api": "8.8.0",
     "jose": "^6.2.0",
     "lucide-react": "^1.77.0",
     "next": "^16.4.5",

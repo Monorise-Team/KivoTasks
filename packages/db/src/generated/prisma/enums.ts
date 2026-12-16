@@ -189,6 +189,51 @@ export const GithubDeliveryResult = {
 export type GithubDeliveryResult = (typeof GithubDeliveryResult)[keyof typeof GithubDeliveryResult]
 
 
+export const SlackNotificationEvent = {
+  ISSUE_CREATED: 'ISSUE_CREATED',
+  TRIAGE_CREATED: 'TRIAGE_CREATED',
+  ISSUE_COMPLETED: 'ISSUE_COMPLETED',
+  SLA_BREACHED: 'SLA_BREACHED'
+} as const
+
+export type SlackNotificationEvent = (typeof SlackNotificationEvent)[keyof typeof SlackNotificationEvent]
+
+
+export const SlackChannelPauseReason = {
+  EXTERNALLY_SHARED: 'EXTERNALLY_SHARED',
+  CHANNEL_UNAVAILABLE: 'CHANNEL_UNAVAILABLE'
+} as const
+
+export type SlackChannelPauseReason = (typeof SlackChannelPauseReason)[keyof typeof SlackChannelPauseReason]
+
+
+export const SlackOutboxKind = {
+  CHANNEL_NOTIFICATION: 'CHANNEL_NOTIFICATION',
+  THREAD_REPLY: 'THREAD_REPLY',
+  LINK_UNFURL: 'LINK_UNFURL'
+} as const
+
+export type SlackOutboxKind = (typeof SlackOutboxKind)[keyof typeof SlackOutboxKind]
+
+
+export const SlackOutboxState = {
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED'
+} as const
+
+export type SlackOutboxState = (typeof SlackOutboxState)[keyof typeof SlackOutboxState]
+
+
+export const SlackEventResult = {
+  PROCESSED: 'PROCESSED',
+  IGNORED: 'IGNORED',
+  FAILED: 'FAILED'
+} as const
+
+export type SlackEventResult = (typeof SlackEventResult)[keyof typeof SlackEventResult]
+
+
 export const SavedViewLayout = {
   LIST: 'LIST',
   BOARD: 'BOARD'

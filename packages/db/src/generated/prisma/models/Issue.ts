@@ -72,6 +72,7 @@ export type IssueMinAggregateOutputType = {
   slaBreachedAt: Date | null
   importBatchId: string | null
   importKey: string | null
+  slackMessageUrl: string | null
 }
 
 export type IssueMaxAggregateOutputType = {
@@ -106,6 +107,7 @@ export type IssueMaxAggregateOutputType = {
   slaBreachedAt: Date | null
   importBatchId: string | null
   importKey: string | null
+  slackMessageUrl: string | null
 }
 
 export type IssueCountAggregateOutputType = {
@@ -140,6 +142,7 @@ export type IssueCountAggregateOutputType = {
   slaBreachedAt: number
   importBatchId: number
   importKey: number
+  slackMessageUrl: number
   _all: number
 }
 
@@ -190,6 +193,7 @@ export type IssueMinAggregateInputType = {
   slaBreachedAt?: true
   importBatchId?: true
   importKey?: true
+  slackMessageUrl?: true
 }
 
 export type IssueMaxAggregateInputType = {
@@ -224,6 +228,7 @@ export type IssueMaxAggregateInputType = {
   slaBreachedAt?: true
   importBatchId?: true
   importKey?: true
+  slackMessageUrl?: true
 }
 
 export type IssueCountAggregateInputType = {
@@ -258,6 +263,7 @@ export type IssueCountAggregateInputType = {
   slaBreachedAt?: true
   importBatchId?: true
   importKey?: true
+  slackMessageUrl?: true
   _all?: true
 }
 
@@ -379,6 +385,7 @@ export type IssueGroupByOutputType = {
   slaBreachedAt: Date | null
   importBatchId: string | null
   importKey: string | null
+  slackMessageUrl: string | null
   _count: IssueCountAggregateOutputType | null
   _avg: IssueAvgAggregateOutputType | null
   _sum: IssueSumAggregateOutputType | null
@@ -436,6 +443,7 @@ export type IssueWhereInput = {
   slaBreachedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
   importBatchId?: Prisma.UuidNullableFilter<"Issue"> | string | null
   importKey?: Prisma.StringNullableFilter<"Issue"> | string | null
+  slackMessageUrl?: Prisma.StringNullableFilter<"Issue"> | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   state?: Prisma.XOR<Prisma.WorkflowStateScalarRelationFilter, Prisma.WorkflowStateWhereInput>
   parent?: Prisma.XOR<Prisma.IssueNullableScalarRelationFilter, Prisma.IssueWhereInput> | null
@@ -453,6 +461,7 @@ export type IssueWhereInput = {
   inboxItems?: Prisma.InboxItemListRelationFilter
   attachments?: Prisma.IssueAttachmentListRelationFilter
   pullRequestLinks?: Prisma.IssuePullRequestListRelationFilter
+  slackOutbox?: Prisma.SlackOutboxMessageListRelationFilter
 }
 
 export type IssueOrderByWithRelationInput = {
@@ -487,6 +496,7 @@ export type IssueOrderByWithRelationInput = {
   slaBreachedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   importBatchId?: Prisma.SortOrderInput | Prisma.SortOrder
   importKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  slackMessageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   team?: Prisma.TeamOrderByWithRelationInput
   state?: Prisma.WorkflowStateOrderByWithRelationInput
   parent?: Prisma.IssueOrderByWithRelationInput
@@ -504,6 +514,7 @@ export type IssueOrderByWithRelationInput = {
   inboxItems?: Prisma.InboxItemOrderByRelationAggregateInput
   attachments?: Prisma.IssueAttachmentOrderByRelationAggregateInput
   pullRequestLinks?: Prisma.IssuePullRequestOrderByRelationAggregateInput
+  slackOutbox?: Prisma.SlackOutboxMessageOrderByRelationAggregateInput
 }
 
 export type IssueWhereUniqueInput = Prisma.AtLeast<{
@@ -544,6 +555,7 @@ export type IssueWhereUniqueInput = Prisma.AtLeast<{
   slaBreachedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
   importBatchId?: Prisma.UuidNullableFilter<"Issue"> | string | null
   importKey?: Prisma.StringNullableFilter<"Issue"> | string | null
+  slackMessageUrl?: Prisma.StringNullableFilter<"Issue"> | string | null
   team?: Prisma.XOR<Prisma.TeamScalarRelationFilter, Prisma.TeamWhereInput>
   state?: Prisma.XOR<Prisma.WorkflowStateScalarRelationFilter, Prisma.WorkflowStateWhereInput>
   parent?: Prisma.XOR<Prisma.IssueNullableScalarRelationFilter, Prisma.IssueWhereInput> | null
@@ -561,6 +573,7 @@ export type IssueWhereUniqueInput = Prisma.AtLeast<{
   inboxItems?: Prisma.InboxItemListRelationFilter
   attachments?: Prisma.IssueAttachmentListRelationFilter
   pullRequestLinks?: Prisma.IssuePullRequestListRelationFilter
+  slackOutbox?: Prisma.SlackOutboxMessageListRelationFilter
 }, "id" | "organizationId_id" | "organizationId_teamId_id" | "teamId_number">
 
 export type IssueOrderByWithAggregationInput = {
@@ -595,6 +608,7 @@ export type IssueOrderByWithAggregationInput = {
   slaBreachedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   importBatchId?: Prisma.SortOrderInput | Prisma.SortOrder
   importKey?: Prisma.SortOrderInput | Prisma.SortOrder
+  slackMessageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.IssueCountOrderByAggregateInput
   _avg?: Prisma.IssueAvgOrderByAggregateInput
   _max?: Prisma.IssueMaxOrderByAggregateInput
@@ -637,6 +651,7 @@ export type IssueScalarWhereWithAggregatesInput = {
   slaBreachedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Issue"> | Date | string | null
   importBatchId?: Prisma.UuidNullableWithAggregatesFilter<"Issue"> | string | null
   importKey?: Prisma.StringNullableWithAggregatesFilter<"Issue"> | string | null
+  slackMessageUrl?: Prisma.StringNullableWithAggregatesFilter<"Issue"> | string | null
 }
 
 export type IssueCreateInput = {
@@ -663,6 +678,7 @@ export type IssueCreateInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -680,6 +696,7 @@ export type IssueCreateInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateInput = {
@@ -714,6 +731,7 @@ export type IssueUncheckedCreateInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -724,6 +742,7 @@ export type IssueUncheckedCreateInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUpdateInput = {
@@ -750,6 +769,7 @@ export type IssueUpdateInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -767,6 +787,7 @@ export type IssueUpdateInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateInput = {
@@ -801,6 +822,7 @@ export type IssueUncheckedUpdateInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -811,6 +833,7 @@ export type IssueUncheckedUpdateInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateManyInput = {
@@ -845,6 +868,7 @@ export type IssueCreateManyInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateManyMutationInput = {
@@ -871,6 +895,7 @@ export type IssueUpdateManyMutationInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueUncheckedUpdateManyInput = {
@@ -905,6 +930,7 @@ export type IssueUncheckedUpdateManyInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueListRelationFilter = {
@@ -970,6 +996,7 @@ export type IssueCountOrderByAggregateInput = {
   slaBreachedAt?: Prisma.SortOrder
   importBatchId?: Prisma.SortOrder
   importKey?: Prisma.SortOrder
+  slackMessageUrl?: Prisma.SortOrder
 }
 
 export type IssueAvgOrderByAggregateInput = {
@@ -1011,6 +1038,7 @@ export type IssueMaxOrderByAggregateInput = {
   slaBreachedAt?: Prisma.SortOrder
   importBatchId?: Prisma.SortOrder
   importKey?: Prisma.SortOrder
+  slackMessageUrl?: Prisma.SortOrder
 }
 
 export type IssueMinOrderByAggregateInput = {
@@ -1045,6 +1073,7 @@ export type IssueMinOrderByAggregateInput = {
   slaBreachedAt?: Prisma.SortOrder
   importBatchId?: Prisma.SortOrder
   importKey?: Prisma.SortOrder
+  slackMessageUrl?: Prisma.SortOrder
 }
 
 export type IssueSumOrderByAggregateInput = {
@@ -1507,6 +1536,20 @@ export type IssueUpdateOneRequiredWithoutPullRequestLinksNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.IssueUpdateToOneWithWhereWithoutPullRequestLinksInput, Prisma.IssueUpdateWithoutPullRequestLinksInput>, Prisma.IssueUncheckedUpdateWithoutPullRequestLinksInput>
 }
 
+export type IssueCreateNestedOneWithoutSlackOutboxInput = {
+  create?: Prisma.XOR<Prisma.IssueCreateWithoutSlackOutboxInput, Prisma.IssueUncheckedCreateWithoutSlackOutboxInput>
+  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutSlackOutboxInput
+  connect?: Prisma.IssueWhereUniqueInput
+}
+
+export type IssueUpdateOneRequiredWithoutSlackOutboxNestedInput = {
+  create?: Prisma.XOR<Prisma.IssueCreateWithoutSlackOutboxInput, Prisma.IssueUncheckedCreateWithoutSlackOutboxInput>
+  connectOrCreate?: Prisma.IssueCreateOrConnectWithoutSlackOutboxInput
+  upsert?: Prisma.IssueUpsertWithoutSlackOutboxInput
+  connect?: Prisma.IssueWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.IssueUpdateToOneWithWhereWithoutSlackOutboxInput, Prisma.IssueUpdateWithoutSlackOutboxInput>, Prisma.IssueUncheckedUpdateWithoutSlackOutboxInput>
+}
+
 export type IssueCreateWithoutTeamInput = {
   id: string
   number: number
@@ -1531,6 +1574,7 @@ export type IssueCreateWithoutTeamInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
@@ -1547,6 +1591,7 @@ export type IssueCreateWithoutTeamInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutTeamInput = {
@@ -1579,6 +1624,7 @@ export type IssueUncheckedCreateWithoutTeamInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -1589,6 +1635,7 @@ export type IssueUncheckedCreateWithoutTeamInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutTeamInput = {
@@ -1652,6 +1699,7 @@ export type IssueScalarWhereInput = {
   slaBreachedAt?: Prisma.DateTimeNullableFilter<"Issue"> | Date | string | null
   importBatchId?: Prisma.UuidNullableFilter<"Issue"> | string | null
   importKey?: Prisma.StringNullableFilter<"Issue"> | string | null
+  slackMessageUrl?: Prisma.StringNullableFilter<"Issue"> | string | null
 }
 
 export type IssueCreateWithoutStateInput = {
@@ -1678,6 +1726,7 @@ export type IssueCreateWithoutStateInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
@@ -1694,6 +1743,7 @@ export type IssueCreateWithoutStateInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutStateInput = {
@@ -1725,6 +1775,7 @@ export type IssueUncheckedCreateWithoutStateInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -1735,6 +1786,7 @@ export type IssueUncheckedCreateWithoutStateInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutStateInput = {
@@ -1787,6 +1839,7 @@ export type IssueCreateWithoutChildrenInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -1803,6 +1856,7 @@ export type IssueCreateWithoutChildrenInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutChildrenInput = {
@@ -1837,6 +1891,7 @@ export type IssueUncheckedCreateWithoutChildrenInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
   incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
@@ -1846,6 +1901,7 @@ export type IssueUncheckedCreateWithoutChildrenInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutChildrenInput = {
@@ -1877,6 +1933,7 @@ export type IssueCreateWithoutParentInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
@@ -1893,6 +1950,7 @@ export type IssueCreateWithoutParentInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutParentInput = {
@@ -1924,6 +1982,7 @@ export type IssueUncheckedCreateWithoutParentInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -1934,6 +1993,7 @@ export type IssueUncheckedCreateWithoutParentInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutParentInput = {
@@ -1981,6 +2041,7 @@ export type IssueUpdateWithoutChildrenInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -1997,6 +2058,7 @@ export type IssueUpdateWithoutChildrenInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutChildrenInput = {
@@ -2031,6 +2093,7 @@ export type IssueUncheckedUpdateWithoutChildrenInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
   incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
@@ -2040,6 +2103,7 @@ export type IssueUncheckedUpdateWithoutChildrenInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUpsertWithWhereUniqueWithoutParentInput = {
@@ -2082,6 +2146,7 @@ export type IssueCreateWithoutIssueLabelsInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2098,6 +2163,7 @@ export type IssueCreateWithoutIssueLabelsInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutIssueLabelsInput = {
@@ -2132,6 +2198,7 @@ export type IssueUncheckedCreateWithoutIssueLabelsInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
   incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
@@ -2141,6 +2208,7 @@ export type IssueUncheckedCreateWithoutIssueLabelsInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutIssueLabelsInput = {
@@ -2183,6 +2251,7 @@ export type IssueUpdateWithoutIssueLabelsInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2199,6 +2268,7 @@ export type IssueUpdateWithoutIssueLabelsInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutIssueLabelsInput = {
@@ -2233,6 +2303,7 @@ export type IssueUncheckedUpdateWithoutIssueLabelsInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
   incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
@@ -2242,6 +2313,7 @@ export type IssueUncheckedUpdateWithoutIssueLabelsInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutOutgoingRelationsInput = {
@@ -2268,6 +2340,7 @@ export type IssueCreateWithoutOutgoingRelationsInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2284,6 +2357,7 @@ export type IssueCreateWithoutOutgoingRelationsInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutOutgoingRelationsInput = {
@@ -2318,6 +2392,7 @@ export type IssueUncheckedCreateWithoutOutgoingRelationsInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
@@ -2327,6 +2402,7 @@ export type IssueUncheckedCreateWithoutOutgoingRelationsInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutOutgoingRelationsInput = {
@@ -2358,6 +2434,7 @@ export type IssueCreateWithoutIncomingRelationsInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2374,6 +2451,7 @@ export type IssueCreateWithoutIncomingRelationsInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutIncomingRelationsInput = {
@@ -2408,6 +2486,7 @@ export type IssueUncheckedCreateWithoutIncomingRelationsInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2417,6 +2496,7 @@ export type IssueUncheckedCreateWithoutIncomingRelationsInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutIncomingRelationsInput = {
@@ -2459,6 +2539,7 @@ export type IssueUpdateWithoutOutgoingRelationsInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2475,6 +2556,7 @@ export type IssueUpdateWithoutOutgoingRelationsInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutOutgoingRelationsInput = {
@@ -2509,6 +2591,7 @@ export type IssueUncheckedUpdateWithoutOutgoingRelationsInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
@@ -2518,6 +2601,7 @@ export type IssueUncheckedUpdateWithoutOutgoingRelationsInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUpsertWithoutIncomingRelationsInput = {
@@ -2555,6 +2639,7 @@ export type IssueUpdateWithoutIncomingRelationsInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2571,6 +2656,7 @@ export type IssueUpdateWithoutIncomingRelationsInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutIncomingRelationsInput = {
@@ -2605,6 +2691,7 @@ export type IssueUncheckedUpdateWithoutIncomingRelationsInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2614,6 +2701,7 @@ export type IssueUncheckedUpdateWithoutIncomingRelationsInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutCommentsInput = {
@@ -2640,6 +2728,7 @@ export type IssueCreateWithoutCommentsInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2656,6 +2745,7 @@ export type IssueCreateWithoutCommentsInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutCommentsInput = {
@@ -2690,6 +2780,7 @@ export type IssueUncheckedCreateWithoutCommentsInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2699,6 +2790,7 @@ export type IssueUncheckedCreateWithoutCommentsInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutCommentsInput = {
@@ -2741,6 +2833,7 @@ export type IssueUpdateWithoutCommentsInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2757,6 +2850,7 @@ export type IssueUpdateWithoutCommentsInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutCommentsInput = {
@@ -2791,6 +2885,7 @@ export type IssueUncheckedUpdateWithoutCommentsInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2800,6 +2895,7 @@ export type IssueUncheckedUpdateWithoutCommentsInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutEventsInput = {
@@ -2826,6 +2922,7 @@ export type IssueCreateWithoutEventsInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -2842,6 +2939,7 @@ export type IssueCreateWithoutEventsInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutEventsInput = {
@@ -2876,6 +2974,7 @@ export type IssueUncheckedCreateWithoutEventsInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -2885,6 +2984,7 @@ export type IssueUncheckedCreateWithoutEventsInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutEventsInput = {
@@ -2927,6 +3027,7 @@ export type IssueUpdateWithoutEventsInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -2943,6 +3044,7 @@ export type IssueUpdateWithoutEventsInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutEventsInput = {
@@ -2977,6 +3079,7 @@ export type IssueUncheckedUpdateWithoutEventsInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -2986,6 +3089,7 @@ export type IssueUncheckedUpdateWithoutEventsInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutAttachmentsInput = {
@@ -3012,6 +3116,7 @@ export type IssueCreateWithoutAttachmentsInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3028,6 +3133,7 @@ export type IssueCreateWithoutAttachmentsInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutAttachmentsInput = {
@@ -3062,6 +3168,7 @@ export type IssueUncheckedCreateWithoutAttachmentsInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3071,6 +3178,7 @@ export type IssueUncheckedCreateWithoutAttachmentsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutAttachmentsInput = {
@@ -3113,6 +3221,7 @@ export type IssueUpdateWithoutAttachmentsInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -3129,6 +3238,7 @@ export type IssueUpdateWithoutAttachmentsInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutAttachmentsInput = {
@@ -3163,6 +3273,7 @@ export type IssueUncheckedUpdateWithoutAttachmentsInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3172,6 +3283,7 @@ export type IssueUncheckedUpdateWithoutAttachmentsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutSubscribersInput = {
@@ -3198,6 +3310,7 @@ export type IssueCreateWithoutSubscribersInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3214,6 +3327,7 @@ export type IssueCreateWithoutSubscribersInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutSubscribersInput = {
@@ -3248,6 +3362,7 @@ export type IssueUncheckedCreateWithoutSubscribersInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3257,6 +3372,7 @@ export type IssueUncheckedCreateWithoutSubscribersInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutSubscribersInput = {
@@ -3299,6 +3415,7 @@ export type IssueUpdateWithoutSubscribersInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -3315,6 +3432,7 @@ export type IssueUpdateWithoutSubscribersInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutSubscribersInput = {
@@ -3349,6 +3467,7 @@ export type IssueUncheckedUpdateWithoutSubscribersInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3358,6 +3477,7 @@ export type IssueUncheckedUpdateWithoutSubscribersInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutInboxItemsInput = {
@@ -3384,6 +3504,7 @@ export type IssueCreateWithoutInboxItemsInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3400,6 +3521,7 @@ export type IssueCreateWithoutInboxItemsInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutInboxItemsInput = {
@@ -3434,6 +3556,7 @@ export type IssueUncheckedCreateWithoutInboxItemsInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3443,6 +3566,7 @@ export type IssueUncheckedCreateWithoutInboxItemsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutInboxItemsInput = {
@@ -3485,6 +3609,7 @@ export type IssueUpdateWithoutInboxItemsInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -3501,6 +3626,7 @@ export type IssueUpdateWithoutInboxItemsInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutInboxItemsInput = {
@@ -3535,6 +3661,7 @@ export type IssueUncheckedUpdateWithoutInboxItemsInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -3544,6 +3671,7 @@ export type IssueUncheckedUpdateWithoutInboxItemsInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateWithoutProjectInput = {
@@ -3570,6 +3698,7 @@ export type IssueCreateWithoutProjectInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3586,6 +3715,7 @@ export type IssueCreateWithoutProjectInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutProjectInput = {
@@ -3618,6 +3748,7 @@ export type IssueUncheckedCreateWithoutProjectInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3628,6 +3759,7 @@ export type IssueUncheckedCreateWithoutProjectInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutProjectInput = {
@@ -3680,6 +3812,7 @@ export type IssueCreateWithoutProjectMilestoneInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3696,6 +3829,7 @@ export type IssueCreateWithoutProjectMilestoneInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutProjectMilestoneInput = {
@@ -3727,6 +3861,7 @@ export type IssueUncheckedCreateWithoutProjectMilestoneInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3737,6 +3872,7 @@ export type IssueUncheckedCreateWithoutProjectMilestoneInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutProjectMilestoneInput = {
@@ -3789,6 +3925,7 @@ export type IssueCreateWithoutCycleInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3805,6 +3942,7 @@ export type IssueCreateWithoutCycleInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutCycleInput = {
@@ -3836,6 +3974,7 @@ export type IssueUncheckedCreateWithoutCycleInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3846,6 +3985,7 @@ export type IssueUncheckedCreateWithoutCycleInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutCycleInput = {
@@ -3898,6 +4038,7 @@ export type IssueCreateWithoutImportBatchInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -3914,6 +4055,7 @@ export type IssueCreateWithoutImportBatchInput = {
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutImportBatchInput = {
@@ -3946,6 +4088,7 @@ export type IssueUncheckedCreateWithoutImportBatchInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -3956,6 +4099,7 @@ export type IssueUncheckedCreateWithoutImportBatchInput = {
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutImportBatchInput = {
@@ -4008,6 +4152,7 @@ export type IssueCreateWithoutPullRequestLinksInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   team: Prisma.TeamCreateNestedOneWithoutIssuesInput
   state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
   parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
@@ -4024,6 +4169,7 @@ export type IssueCreateWithoutPullRequestLinksInput = {
   subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutIssueInput
 }
 
 export type IssueUncheckedCreateWithoutPullRequestLinksInput = {
@@ -4058,6 +4204,7 @@ export type IssueUncheckedCreateWithoutPullRequestLinksInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
   children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
   issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
   outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
@@ -4067,6 +4214,7 @@ export type IssueUncheckedCreateWithoutPullRequestLinksInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
   inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
   attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutIssueInput
 }
 
 export type IssueCreateOrConnectWithoutPullRequestLinksInput = {
@@ -4109,6 +4257,7 @@ export type IssueUpdateWithoutPullRequestLinksInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -4125,6 +4274,7 @@ export type IssueUpdateWithoutPullRequestLinksInput = {
   subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutPullRequestLinksInput = {
@@ -4159,6 +4309,7 @@ export type IssueUncheckedUpdateWithoutPullRequestLinksInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -4168,6 +4319,201 @@ export type IssueUncheckedUpdateWithoutPullRequestLinksInput = {
   subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
+}
+
+export type IssueCreateWithoutSlackOutboxInput = {
+  id: string
+  number: number
+  title: string
+  description?: string | null
+  priority?: number
+  assigneeAccountId?: string | null
+  creatorAccountId: string
+  dueDate?: Date | string | null
+  estimate?: number | null
+  requesterAccountId?: string | null
+  sortOrder?: number
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  canceledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  slaStartedAt?: Date | string | null
+  slaDueAt?: Date | string | null
+  slaWarnedAt?: Date | string | null
+  slaBreachedAt?: Date | string | null
+  importKey?: string | null
+  slackMessageUrl?: string | null
+  team: Prisma.TeamCreateNestedOneWithoutIssuesInput
+  state: Prisma.WorkflowStateCreateNestedOneWithoutIssuesInput
+  parent?: Prisma.IssueCreateNestedOneWithoutChildrenInput
+  project?: Prisma.ProjectCreateNestedOneWithoutIssuesInput
+  projectMilestone?: Prisma.ProjectMilestoneCreateNestedOneWithoutIssuesInput
+  cycle?: Prisma.CycleCreateNestedOneWithoutIssuesInput
+  importBatch?: Prisma.ImportBatchCreateNestedOneWithoutIssuesInput
+  children?: Prisma.IssueCreateNestedManyWithoutParentInput
+  issueLabels?: Prisma.IssueLabelCreateNestedManyWithoutIssueInput
+  outgoingRelations?: Prisma.IssueRelationCreateNestedManyWithoutIssueInput
+  incomingRelations?: Prisma.IssueRelationCreateNestedManyWithoutRelatedIssueInput
+  comments?: Prisma.IssueCommentCreateNestedManyWithoutIssueInput
+  events?: Prisma.IssueEventCreateNestedManyWithoutIssueInput
+  subscribers?: Prisma.IssueSubscriberCreateNestedManyWithoutIssueInput
+  inboxItems?: Prisma.InboxItemCreateNestedManyWithoutIssueInput
+  attachments?: Prisma.IssueAttachmentCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestCreateNestedManyWithoutIssueInput
+}
+
+export type IssueUncheckedCreateWithoutSlackOutboxInput = {
+  id: string
+  organizationId: string
+  teamId: string
+  number: number
+  title: string
+  description?: string | null
+  stateId: string
+  priority?: number
+  assigneeAccountId?: string | null
+  creatorAccountId: string
+  dueDate?: Date | string | null
+  estimate?: number | null
+  parentId?: string | null
+  projectId?: string | null
+  projectMilestoneId?: string | null
+  cycleId?: string | null
+  requesterAccountId?: string | null
+  sortOrder?: number
+  startedAt?: Date | string | null
+  completedAt?: Date | string | null
+  canceledAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  slaStartedAt?: Date | string | null
+  slaDueAt?: Date | string | null
+  slaWarnedAt?: Date | string | null
+  slaBreachedAt?: Date | string | null
+  importBatchId?: string | null
+  importKey?: string | null
+  slackMessageUrl?: string | null
+  children?: Prisma.IssueUncheckedCreateNestedManyWithoutParentInput
+  issueLabels?: Prisma.IssueLabelUncheckedCreateNestedManyWithoutIssueInput
+  outgoingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutIssueInput
+  incomingRelations?: Prisma.IssueRelationUncheckedCreateNestedManyWithoutRelatedIssueInput
+  comments?: Prisma.IssueCommentUncheckedCreateNestedManyWithoutIssueInput
+  events?: Prisma.IssueEventUncheckedCreateNestedManyWithoutIssueInput
+  subscribers?: Prisma.IssueSubscriberUncheckedCreateNestedManyWithoutIssueInput
+  inboxItems?: Prisma.InboxItemUncheckedCreateNestedManyWithoutIssueInput
+  attachments?: Prisma.IssueAttachmentUncheckedCreateNestedManyWithoutIssueInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedCreateNestedManyWithoutIssueInput
+}
+
+export type IssueCreateOrConnectWithoutSlackOutboxInput = {
+  where: Prisma.IssueWhereUniqueInput
+  create: Prisma.XOR<Prisma.IssueCreateWithoutSlackOutboxInput, Prisma.IssueUncheckedCreateWithoutSlackOutboxInput>
+}
+
+export type IssueUpsertWithoutSlackOutboxInput = {
+  update: Prisma.XOR<Prisma.IssueUpdateWithoutSlackOutboxInput, Prisma.IssueUncheckedUpdateWithoutSlackOutboxInput>
+  create: Prisma.XOR<Prisma.IssueCreateWithoutSlackOutboxInput, Prisma.IssueUncheckedCreateWithoutSlackOutboxInput>
+  where?: Prisma.IssueWhereInput
+}
+
+export type IssueUpdateToOneWithWhereWithoutSlackOutboxInput = {
+  where?: Prisma.IssueWhereInput
+  data: Prisma.XOR<Prisma.IssueUpdateWithoutSlackOutboxInput, Prisma.IssueUncheckedUpdateWithoutSlackOutboxInput>
+}
+
+export type IssueUpdateWithoutSlackOutboxInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priority?: Prisma.IntFieldUpdateOperationsInput | number
+  assigneeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  creatorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  estimate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  requesterAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
+  state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
+  parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
+  projectMilestone?: Prisma.ProjectMilestoneUpdateOneWithoutIssuesNestedInput
+  cycle?: Prisma.CycleUpdateOneWithoutIssuesNestedInput
+  importBatch?: Prisma.ImportBatchUpdateOneWithoutIssuesNestedInput
+  children?: Prisma.IssueUpdateManyWithoutParentNestedInput
+  issueLabels?: Prisma.IssueLabelUpdateManyWithoutIssueNestedInput
+  outgoingRelations?: Prisma.IssueRelationUpdateManyWithoutIssueNestedInput
+  incomingRelations?: Prisma.IssueRelationUpdateManyWithoutRelatedIssueNestedInput
+  comments?: Prisma.IssueCommentUpdateManyWithoutIssueNestedInput
+  events?: Prisma.IssueEventUpdateManyWithoutIssueNestedInput
+  subscribers?: Prisma.IssueSubscriberUpdateManyWithoutIssueNestedInput
+  inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
+  attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+}
+
+export type IssueUncheckedUpdateWithoutSlackOutboxInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  teamId?: Prisma.StringFieldUpdateOperationsInput | string
+  number?: Prisma.IntFieldUpdateOperationsInput | number
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stateId?: Prisma.StringFieldUpdateOperationsInput | string
+  priority?: Prisma.IntFieldUpdateOperationsInput | number
+  assigneeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  creatorAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  estimate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  parentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectMilestoneId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cycleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  requesterAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  canceledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaStartedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaDueAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
+  issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
+  outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
+  incomingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutRelatedIssueNestedInput
+  comments?: Prisma.IssueCommentUncheckedUpdateManyWithoutIssueNestedInput
+  events?: Prisma.IssueEventUncheckedUpdateManyWithoutIssueNestedInput
+  subscribers?: Prisma.IssueSubscriberUncheckedUpdateManyWithoutIssueNestedInput
+  inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
+  attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
+  pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueCreateManyTeamInput = {
@@ -4200,6 +4546,7 @@ export type IssueCreateManyTeamInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateWithoutTeamInput = {
@@ -4226,6 +4573,7 @@ export type IssueUpdateWithoutTeamInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
@@ -4242,6 +4590,7 @@ export type IssueUpdateWithoutTeamInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutTeamInput = {
@@ -4274,6 +4623,7 @@ export type IssueUncheckedUpdateWithoutTeamInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -4284,6 +4634,7 @@ export type IssueUncheckedUpdateWithoutTeamInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutTeamInput = {
@@ -4316,6 +4667,7 @@ export type IssueUncheckedUpdateManyWithoutTeamInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueCreateManyStateInput = {
@@ -4347,6 +4699,7 @@ export type IssueCreateManyStateInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateWithoutStateInput = {
@@ -4373,6 +4726,7 @@ export type IssueUpdateWithoutStateInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
@@ -4389,6 +4743,7 @@ export type IssueUpdateWithoutStateInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutStateInput = {
@@ -4420,6 +4775,7 @@ export type IssueUncheckedUpdateWithoutStateInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -4430,6 +4786,7 @@ export type IssueUncheckedUpdateWithoutStateInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutStateInput = {
@@ -4461,6 +4818,7 @@ export type IssueUncheckedUpdateManyWithoutStateInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueCreateManyParentInput = {
@@ -4492,6 +4850,7 @@ export type IssueCreateManyParentInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateWithoutParentInput = {
@@ -4518,6 +4877,7 @@ export type IssueUpdateWithoutParentInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssuesNestedInput
@@ -4534,6 +4894,7 @@ export type IssueUpdateWithoutParentInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutParentInput = {
@@ -4565,6 +4926,7 @@ export type IssueUncheckedUpdateWithoutParentInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -4575,6 +4937,7 @@ export type IssueUncheckedUpdateWithoutParentInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutParentInput = {
@@ -4606,6 +4969,7 @@ export type IssueUncheckedUpdateManyWithoutParentInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueCreateManyProjectInput = {
@@ -4638,6 +5002,7 @@ export type IssueCreateManyProjectInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateWithoutProjectInput = {
@@ -4664,6 +5029,7 @@ export type IssueUpdateWithoutProjectInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -4680,6 +5046,7 @@ export type IssueUpdateWithoutProjectInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutProjectInput = {
@@ -4712,6 +5079,7 @@ export type IssueUncheckedUpdateWithoutProjectInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -4722,6 +5090,7 @@ export type IssueUncheckedUpdateWithoutProjectInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutProjectInput = {
@@ -4754,6 +5123,7 @@ export type IssueUncheckedUpdateManyWithoutProjectInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueCreateManyProjectMilestoneInput = {
@@ -4785,6 +5155,7 @@ export type IssueCreateManyProjectMilestoneInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateWithoutProjectMilestoneInput = {
@@ -4811,6 +5182,7 @@ export type IssueUpdateWithoutProjectMilestoneInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -4827,6 +5199,7 @@ export type IssueUpdateWithoutProjectMilestoneInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutProjectMilestoneInput = {
@@ -4858,6 +5231,7 @@ export type IssueUncheckedUpdateWithoutProjectMilestoneInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -4868,6 +5242,7 @@ export type IssueUncheckedUpdateWithoutProjectMilestoneInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutProjectMilestoneInput = {
@@ -4899,6 +5274,7 @@ export type IssueUncheckedUpdateManyWithoutProjectMilestoneInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueCreateManyCycleInput = {
@@ -4930,6 +5306,7 @@ export type IssueCreateManyCycleInput = {
   slaBreachedAt?: Date | string | null
   importBatchId?: string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateWithoutCycleInput = {
@@ -4956,6 +5333,7 @@ export type IssueUpdateWithoutCycleInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -4972,6 +5350,7 @@ export type IssueUpdateWithoutCycleInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutCycleInput = {
@@ -5003,6 +5382,7 @@ export type IssueUncheckedUpdateWithoutCycleInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -5013,6 +5393,7 @@ export type IssueUncheckedUpdateWithoutCycleInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutCycleInput = {
@@ -5044,6 +5425,7 @@ export type IssueUncheckedUpdateManyWithoutCycleInput = {
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importBatchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type IssueCreateManyImportBatchInput = {
@@ -5076,6 +5458,7 @@ export type IssueCreateManyImportBatchInput = {
   slaWarnedAt?: Date | string | null
   slaBreachedAt?: Date | string | null
   importKey?: string | null
+  slackMessageUrl?: string | null
 }
 
 export type IssueUpdateWithoutImportBatchInput = {
@@ -5102,6 +5485,7 @@ export type IssueUpdateWithoutImportBatchInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   team?: Prisma.TeamUpdateOneRequiredWithoutIssuesNestedInput
   state?: Prisma.WorkflowStateUpdateOneRequiredWithoutIssuesNestedInput
   parent?: Prisma.IssueUpdateOneWithoutChildrenNestedInput
@@ -5118,6 +5502,7 @@ export type IssueUpdateWithoutImportBatchInput = {
   inboxItems?: Prisma.InboxItemUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateWithoutImportBatchInput = {
@@ -5150,6 +5535,7 @@ export type IssueUncheckedUpdateWithoutImportBatchInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   children?: Prisma.IssueUncheckedUpdateManyWithoutParentNestedInput
   issueLabels?: Prisma.IssueLabelUncheckedUpdateManyWithoutIssueNestedInput
   outgoingRelations?: Prisma.IssueRelationUncheckedUpdateManyWithoutIssueNestedInput
@@ -5160,6 +5546,7 @@ export type IssueUncheckedUpdateWithoutImportBatchInput = {
   inboxItems?: Prisma.InboxItemUncheckedUpdateManyWithoutIssueNestedInput
   attachments?: Prisma.IssueAttachmentUncheckedUpdateManyWithoutIssueNestedInput
   pullRequestLinks?: Prisma.IssuePullRequestUncheckedUpdateManyWithoutIssueNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutIssueNestedInput
 }
 
 export type IssueUncheckedUpdateManyWithoutImportBatchInput = {
@@ -5192,6 +5579,7 @@ export type IssueUncheckedUpdateManyWithoutImportBatchInput = {
   slaWarnedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   slaBreachedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   importKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slackMessageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -5210,6 +5598,7 @@ export type IssueCountOutputType = {
   inboxItems: number
   attachments: number
   pullRequestLinks: number
+  slackOutbox: number
 }
 
 export type IssueCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5223,6 +5612,7 @@ export type IssueCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.
   inboxItems?: boolean | IssueCountOutputTypeCountInboxItemsArgs
   attachments?: boolean | IssueCountOutputTypeCountAttachmentsArgs
   pullRequestLinks?: boolean | IssueCountOutputTypeCountPullRequestLinksArgs
+  slackOutbox?: boolean | IssueCountOutputTypeCountSlackOutboxArgs
 }
 
 /**
@@ -5305,6 +5695,13 @@ export type IssueCountOutputTypeCountPullRequestLinksArgs<ExtArgs extends runtim
   where?: Prisma.IssuePullRequestWhereInput
 }
 
+/**
+ * IssueCountOutputType without action
+ */
+export type IssueCountOutputTypeCountSlackOutboxArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SlackOutboxMessageWhereInput
+}
+
 
 export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5338,6 +5735,7 @@ export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   slaBreachedAt?: boolean
   importBatchId?: boolean
   importKey?: boolean
+  slackMessageUrl?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
   parent?: boolean | Prisma.Issue$parentArgs<ExtArgs>
@@ -5355,6 +5753,7 @@ export type IssueSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   inboxItems?: boolean | Prisma.Issue$inboxItemsArgs<ExtArgs>
   attachments?: boolean | Prisma.Issue$attachmentsArgs<ExtArgs>
   pullRequestLinks?: boolean | Prisma.Issue$pullRequestLinksArgs<ExtArgs>
+  slackOutbox?: boolean | Prisma.Issue$slackOutboxArgs<ExtArgs>
   _count?: boolean | Prisma.IssueCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issue"]>
 
@@ -5390,6 +5789,7 @@ export type IssueSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   slaBreachedAt?: boolean
   importBatchId?: boolean
   importKey?: boolean
+  slackMessageUrl?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
   parent?: boolean | Prisma.Issue$parentArgs<ExtArgs>
@@ -5431,6 +5831,7 @@ export type IssueSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   slaBreachedAt?: boolean
   importBatchId?: boolean
   importKey?: boolean
+  slackMessageUrl?: boolean
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
   parent?: boolean | Prisma.Issue$parentArgs<ExtArgs>
@@ -5472,9 +5873,10 @@ export type IssueSelectScalar = {
   slaBreachedAt?: boolean
   importBatchId?: boolean
   importKey?: boolean
+  slackMessageUrl?: boolean
 }
 
-export type IssueOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "teamId" | "number" | "title" | "description" | "stateId" | "priority" | "assigneeAccountId" | "creatorAccountId" | "dueDate" | "estimate" | "parentId" | "projectId" | "projectMilestoneId" | "cycleId" | "requesterAccountId" | "sortOrder" | "startedAt" | "completedAt" | "canceledAt" | "createdAt" | "updatedAt" | "deletedAt" | "archivedAt" | "slaStartedAt" | "slaDueAt" | "slaWarnedAt" | "slaBreachedAt" | "importBatchId" | "importKey", ExtArgs["result"]["issue"]>
+export type IssueOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "teamId" | "number" | "title" | "description" | "stateId" | "priority" | "assigneeAccountId" | "creatorAccountId" | "dueDate" | "estimate" | "parentId" | "projectId" | "projectMilestoneId" | "cycleId" | "requesterAccountId" | "sortOrder" | "startedAt" | "completedAt" | "canceledAt" | "createdAt" | "updatedAt" | "deletedAt" | "archivedAt" | "slaStartedAt" | "slaDueAt" | "slaWarnedAt" | "slaBreachedAt" | "importBatchId" | "importKey" | "slackMessageUrl", ExtArgs["result"]["issue"]>
 export type IssueInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   team?: boolean | Prisma.TeamDefaultArgs<ExtArgs>
   state?: boolean | Prisma.WorkflowStateDefaultArgs<ExtArgs>
@@ -5493,6 +5895,7 @@ export type IssueInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   inboxItems?: boolean | Prisma.Issue$inboxItemsArgs<ExtArgs>
   attachments?: boolean | Prisma.Issue$attachmentsArgs<ExtArgs>
   pullRequestLinks?: boolean | Prisma.Issue$pullRequestLinksArgs<ExtArgs>
+  slackOutbox?: boolean | Prisma.Issue$slackOutboxArgs<ExtArgs>
   _count?: boolean | Prisma.IssueCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type IssueIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5544,6 +5947,7 @@ export type $IssuePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     inboxItems: Prisma.$InboxItemPayload<ExtArgs>[]
     attachments: Prisma.$IssueAttachmentPayload<ExtArgs>[]
     pullRequestLinks: Prisma.$IssuePullRequestPayload<ExtArgs>[]
+    slackOutbox: Prisma.$SlackOutboxMessagePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -5615,6 +6019,11 @@ export type $IssuePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
      * Klucz zadania w źródle importu, np. `WH-104` z Jiry (do 100 znaków, CHECK w migracji); tylko odnośnik.
      */
     importKey: string | null
+    /**
+     * Odnośnik do wiadomości w Slacku, z której utworzono zadanie (etap 4h, ADR-0114), np.
+     * `https://acme.slack.com/archives/C0123/p1734264000000100`; tylko odnośnik, bez treści wiadomości.
+     */
+    slackMessageUrl: string | null
   }, ExtArgs["result"]["issue"]>
   composites: {}
 }
@@ -6026,6 +6435,7 @@ export interface Prisma__IssueClient<T, Null = never, ExtArgs extends runtime.Ty
   inboxItems<T extends Prisma.Issue$inboxItemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$inboxItemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InboxItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attachments<T extends Prisma.Issue$attachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$attachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueAttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pullRequestLinks<T extends Prisma.Issue$pullRequestLinksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$pullRequestLinksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssuePullRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  slackOutbox<T extends Prisma.Issue$slackOutboxArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Issue$slackOutboxArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SlackOutboxMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6086,6 +6496,7 @@ export interface IssueFieldRefs {
   readonly slaBreachedAt: Prisma.FieldRef<"Issue", 'DateTime'>
   readonly importBatchId: Prisma.FieldRef<"Issue", 'String'>
   readonly importKey: Prisma.FieldRef<"Issue", 'String'>
+  readonly slackMessageUrl: Prisma.FieldRef<"Issue", 'String'>
 }
     
 
@@ -6819,6 +7230,30 @@ export type Issue$pullRequestLinksArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.IssuePullRequestScalarFieldEnum | Prisma.IssuePullRequestScalarFieldEnum[]
+}
+
+/**
+ * Issue.slackOutbox
+ */
+export type Issue$slackOutboxArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SlackOutboxMessage
+   */
+  select?: Prisma.SlackOutboxMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SlackOutboxMessage
+   */
+  omit?: Prisma.SlackOutboxMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SlackOutboxMessageInclude<ExtArgs> | null
+  where?: Prisma.SlackOutboxMessageWhereInput
+  orderBy?: Prisma.SlackOutboxMessageOrderByWithRelationInput | Prisma.SlackOutboxMessageOrderByWithRelationInput[]
+  cursor?: Prisma.SlackOutboxMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SlackOutboxMessageScalarFieldEnum | Prisma.SlackOutboxMessageScalarFieldEnum[]
 }
 
 /**

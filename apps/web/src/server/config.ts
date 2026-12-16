@@ -51,6 +51,9 @@ export const DEFAULT_ARCHIVE_INTERVAL_MS = 3_600_000;
 /** Domyślny interwał zadania w tle SLA (etap 4e): 5 minut. */
 export const DEFAULT_SLA_INTERVAL_MS = 300_000;
 
+/** Domyślny interwał zadania w tle kolejki wiadomości Slacka (etap 4h): 5 sekund. */
+export const DEFAULT_SLACK_OUTBOX_INTERVAL_MS = 5_000;
+
 /** Domyślny maksymalny rozmiar pojedynczego załącznika: 25 MB. */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
 
@@ -123,6 +126,10 @@ export const config = {
   /** Interwał zadania w tle SLA w ms (domyślnie 300000 = 5 min; 0 wyłącza). */
   get slaIntervalMs() {
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_SLA_INTERVAL_MS, DEFAULT_SLA_INTERVAL_MS);
+  },
+  /** Interwał zadania w tle kolejki wiadomości Slacka w ms (domyślnie 5000 = 5 s; 0 wyłącza). */
+  get slackOutboxIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_SLACK_OUTBOX_INTERVAL_MS, DEFAULT_SLACK_OUTBOX_INTERVAL_MS);
   },
 
   // ── Magazyn plików zgodny z S3 (etap 2b, ADR-0103) ────────────────────────────────────────────────
@@ -224,5 +231,45 @@ export const config = {
       this.githubPrivateKey &&
       this.githubConnectStateSecret,
     );
+  },
+
+  // ── Integracja ze Slackiem (etap 4h, ADR-0114) ────────────────────────────────────────────────────
+  /** Sekret podpisywania aplikacji Slack (`X-Slack-Signature`, wersja `v0`; pusty = nieskonfigurowany, 503). */
+  get slackSigningSecret() {
+    return process.env.SLACK_SIGNING_SECRET?.trim() || "";
+  },
+  /** Sekret HMAC naszych tokenów: link „Połącz konto” ze Slacka i `state` przy „Połącz ze Slackiem” (4h-2). */
+  get slackStateSecret() {
+    return process.env.SLACK_STATE_SECRET?.trim() || "";
+  },
+  /**
+   * Klucze szyfrowania tokenów Slacka (AES-256-GCM) w formacie `id:base64,id:base64` (32 bajty każdy). Pierwszy
+   * szyfruje, wszystkie odszyfrowują, więc klucz da się wymienić bez przestoju (jak klucze pól w HiraHR).
+   */
+  get slackTokenEncryptionKeys(): readonly string[] {
+    return (process.env.SLACK_TOKEN_ENCRYPTION_KEYS ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0);
+  },
+  /** Identyfikator klienta aplikacji Slack (OAuth, etap 4h-2). */
+  get slackClientId() {
+    return process.env.SLACK_CLIENT_ID?.trim() || "";
+  },
+  /** Sekret klienta aplikacji Slack (wymiana kodu OAuth i odświeżanie tokenów, etap 4h-2). */
+  get slackClientSecret() {
+    return process.env.SLACK_CLIENT_SECRET?.trim() || "";
+  },
+  /** Adres Web API Slacka (lokalnie i w testach atrapa). */
+  get slackApiUrl() {
+    return (process.env.SLACK_API_URL?.trim() || "https://slack.com/api").replace(/\/+$/, "");
+  },
+  /** Serwer przyjmuje żądania Slacka: ma sekret podpisywania, sekret stanu i klucze szyfrowania tokenów. */
+  get slackConfigured() {
+    return Boolean(this.slackSigningSecret && this.slackStateSecret && this.slackTokenEncryptionKeys.length > 0);
+  },
+  /** Działa „Połącz ze Slackiem” (etap 4h-2): do tego identyfikator i sekret klienta. */
+  get slackConnectAvailable() {
+    return Boolean(this.slackConfigured && this.slackClientId && this.slackClientSecret);
   },
 };
