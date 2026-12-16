@@ -21,6 +21,7 @@ export const APP_PATHS = {
   views: "/views",
   teams: "/teams",
   integrations: "/integrations",
+  slack: "/slack",
   appearance: "/appearance",
   viewDetail: (viewId: string) => `/views/${encodeURIComponent(viewId)}`,
   initiativeDetail: (initiativeId: string) => `/initiatives/${encodeURIComponent(initiativeId)}`,
@@ -66,6 +67,7 @@ export type AppRouteMatch =
   | { kind: "cycle-board"; teamKey: string; cycleId: string }
   | { kind: "issue-detail"; identifier: string }
   | { kind: "integrations" }
+  | { kind: "slack" }
   | { kind: "appearance" }
   | { kind: "unknown" };
 
@@ -167,6 +169,9 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   }
   if (normalized === "/integrations") {
     return { kind: "integrations" };
+  }
+  if (normalized === "/slack") {
+    return { kind: "slack" };
   }
   if (normalized === "/appearance") {
     return { kind: "appearance" };

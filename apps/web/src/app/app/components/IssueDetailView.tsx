@@ -91,6 +91,7 @@ import {
   sortProjectMilestones,
 } from "../project-ui";
 import { SLA_STATUS_LABELS, SLA_STATUS_TONES, describeIssueSla, formatSlaDueAt } from "../sla-ui";
+import { isSafeSlackMessageUrl } from "../slack-ui";
 import { isRequesterView } from "../triage-ui";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
@@ -1964,6 +1965,21 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
                 <dt>Źródło</dt>
                 <dd className="truncate text-text-secondary" title={importReference}>
                   {importReference}
+                </dd>
+              </div>
+            ) : null}
+            {isSafeSlackMessageUrl(issue.slackMessageUrl) ? (
+              <div className="flex justify-between gap-2">
+                <dt>Utworzono ze Slacka</dt>
+                <dd>
+                  <a
+                    href={issue.slackMessageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-link hover:underline"
+                  >
+                    Otwórz wiadomość
+                  </a>
                 </dd>
               </div>
             ) : null}
