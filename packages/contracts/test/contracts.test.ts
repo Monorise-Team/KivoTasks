@@ -82,7 +82,7 @@ const SAMPLE_UUID = "019a0000-0000-7000-8000-000000000001";
 describe("manifest uprawnień KivoTasks", () => {
   it("spełnia schemat manifestu z @monorise-team/permissions", () => {
     const parsed = permissionManifestSchema.parse(KIVOTASKS_PERMISSION_MANIFEST);
-    expect(parsed).toHaveLength(6);
+    expect(parsed).toHaveLength(8);
     expect(KIVOTASKS_PERMISSIONS.product).toBe("kivotasks");
   });
 
@@ -94,6 +94,8 @@ describe("manifest uprawnień KivoTasks", () => {
       "kivotasks.teams.manage",
       "kivotasks.projects.manage",
       "kivotasks.integrations.manage",
+      "kivotasks.time.log",
+      "kivotasks.time.read",
     ]);
     for (const entry of KIVOTASKS_PERMISSION_MANIFEST) {
       expect(entry.key.startsWith("kivotasks.")).toBe(true);
@@ -128,20 +130,23 @@ describe("gotowe role (szablony) KivoTasks", () => {
     expect(byKey.get("kivotasks.member")).toEqual({
       key: "kivotasks.member",
       name: "Członek KivoTasks",
-      description: "Przegląda, tworzy i edytuje zadania we własnych zespołach",
-      permissions: ["kivotasks.issues.read", "kivotasks.issues.write"],
+      description: "Przegląda, tworzy i edytuje zadania we własnych zespołach oraz zapisuje przy nich swój czas pracy",
+      permissions: ["kivotasks.issues.read", "kivotasks.issues.write", "kivotasks.time.log"],
     });
 
     expect(byKey.get("kivotasks.admin")).toEqual({
       key: "kivotasks.admin",
       name: "Administrator KivoTasks",
-      description: "Zarządza zespołami, obiegami statusów, etykietami, projektami, zadaniami i integracjami firmy",
+      description:
+        "Zarządza zespołami, obiegami statusów, etykietami, projektami, zadaniami i integracjami firmy oraz widzi czas pracy osób",
       permissions: [
         "kivotasks.issues.read",
         "kivotasks.issues.write",
         "kivotasks.teams.manage",
         "kivotasks.projects.manage",
         "kivotasks.integrations.manage",
+        "kivotasks.time.log",
+        "kivotasks.time.read",
       ],
     });
 

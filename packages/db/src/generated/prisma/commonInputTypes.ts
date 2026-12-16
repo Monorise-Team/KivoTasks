@@ -830,6 +830,23 @@ export type EnumSlackEventResultWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel>
 }
 
+export type EnumTimeEntrySourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.TimeEntrySource | Prisma.EnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel> | $Enums.TimeEntrySource
+}
+
+export type EnumTimeEntrySourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TimeEntrySource | Prisma.EnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTimeEntrySourceWithAggregatesFilter<$PrismaModel> | $Enums.TimeEntrySource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1588,6 +1605,23 @@ export type NestedEnumSlackEventResultWithAggregatesFilter<$PrismaModel = never>
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSlackEventResultFilter<$PrismaModel>
+}
+
+export type NestedEnumTimeEntrySourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.TimeEntrySource | Prisma.EnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel> | $Enums.TimeEntrySource
+}
+
+export type NestedEnumTimeEntrySourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TimeEntrySource | Prisma.EnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  in?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TimeEntrySource[] | Prisma.ListEnumTimeEntrySourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTimeEntrySourceWithAggregatesFilter<$PrismaModel> | $Enums.TimeEntrySource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel>
 }
 
 

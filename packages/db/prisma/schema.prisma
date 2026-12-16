@@ -111,6 +111,8 @@ enum InboxItemKind {
   TRIAGE_DECLINED
   SLA_WARNING
   SLA_BREACHED
+  /// Licznik czasu zatrzymany automatycznie po 12 godzinach (ADR-0115).
+  TIMER_AUTO_STOPPED
 
   @@schema("public")
 }
@@ -468,6 +470,8 @@ model Issue {
   attachments        IssueAttachment[]
   pullRequestLinks   IssuePullRequest[]
   slackOutbox        SlackOutboxMessage[]
+  timeEntries        IssueTimeEntry[]
+  timers             IssueTimer[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, teamId, id])
@@ -1301,5 +1305,88 @@ model SlackEventDelivery {
 
   @@index([receivedAt])
   @@map("slack_event_deliveries")
+  @@schema("public")
+}
+
+/// Skąd pochodzi wpis czasu pracy przy zadaniu (ADR-0115).
+enum TimeEntrySource {
+  /// Wpis dodany ręcznie.
+  MANUAL
+  /// Odcinek licznika; licznik przechodzący przez północ w strefie firmy daje osobny wpis na każdy dzień.
+  TIMER
+
+  @@schema("public")
+}
+
+/// Wpis czasu pracy osoby przy zadaniu (K-09, ADR-0115). Osoba i pracownik zawsze z sesji; zmienia i usuwa go tylko
+/// autor. Usunięcie zadania (także miękkie i cofnięcie importu) usuwa wpisy w serwisie; archiwum je zostawia.
+model IssueTimeEntry {
+  id             String          @id @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  issueId        String          @map("issue_id") @db.Uuid
+  /// Konto Monorise autora wpisu.
+  accountId      String          @map("account_id") @db.Uuid
+  /// Pracownik Core autora; dzienne sumy dla TimoTime idą po pracowniku.
+  employeeId     String          @map("employee_id") @db.Uuid
+  /// Dzień pracy w strefie czasowej firmy (dzisiaj albo wcześniej).
+  workDate       DateTime        @map("work_date") @db.Date
+  /// Minuty 1–1440 (CHECK w migracji); suma osoby w jednym dniu też najwyżej 1440 (pilnuje serwis).
+  minutes        Int             @db.SmallInt
+  /// Notatka do 500 znaków (CHECK w migracji); anonimizacja pracownika ją czyści, czas zostaje.
+  note           String?
+  source         TimeEntrySource
+  /// Początek i koniec odcinka licznika; tylko przy `TIMER` (CHECK w migracji).
+  startedAt      DateTime?       @map("started_at") @db.Timestamptz(3)
+  endedAt        DateTime?       @map("ended_at") @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  issue          Issue           @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+
+  @@index([organizationId, issueId])
+  @@index([organizationId, employeeId, workDate])
+  @@index([organizationId, accountId, workDate])
+  @@map("issue_time_entries")
+  @@schema("public")
+}
+
+/// Włączony licznik czasu osoby (najwyżej jeden na osobę w firmie, ADR-0115). Włączenie przy innym zadaniu
+/// najpierw zatrzymuje poprzedni; zadanie w tle zatrzymuje licznik po 12 godzinach.
+model IssueTimer {
+  organizationId String   @map("organization_id") @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  employeeId     String   @map("employee_id") @db.Uuid
+  issueId        String   @map("issue_id") @db.Uuid
+  startedAt      DateTime @map("started_at") @db.Timestamptz(3)
+  issue          Issue    @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([organizationId, accountId])
+  @@index([organizationId, issueId])
+  @@index([organizationId, startedAt])
+  @@map("issue_timers")
+  @@schema("public")
+}
+
+/// Transakcyjny outbox zdarzeń KivoTasks dla kanału Core (ADR-0105, ADR-0115), wzór HiraHR. Wiersz powstaje w tej
+/// samej transakcji `withUser` co zmiana wpisów czasu; proces wysyłający (`withOutboxWorker`) tylko oznacza wysyłkę.
+/// Koperta jest niezmienna (wyzwalacz w migracji), a rola aplikacji nie ma prawa DELETE.
+model OutboxEvent {
+  id              String    @id @db.Uuid
+  organizationId  String    @map("organization_id") @db.Uuid
+  type            String
+  version         Int
+  resourceType    String    @map("resource_type")
+  resourceId      String    @map("resource_id")
+  resourceVersion Int       @map("resource_version")
+  payload         Json      @db.JsonB
+  occurredAt      DateTime  @map("occurred_at") @db.Timestamptz(3)
+  publishedAt     DateTime? @map("published_at") @db.Timestamptz(3)
+  attempts        Int       @default(0)
+  nextAttemptAt   DateTime  @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  failedAt        DateTime? @map("failed_at") @db.Timestamptz(3)
+  lastError       String?   @map("last_error")
+
+  @@unique([organizationId, resourceType, resourceId, resourceVersion], map: "outbox_events_resource_version_key")
+  @@index([nextAttemptAt, occurredAt, id], map: "outbox_events_pending_idx")
+  @@map("outbox_events")
   @@schema("public")
 }

@@ -95,7 +95,10 @@ export const ModelName = {
   SlackUserLink: 'SlackUserLink',
   TeamSlackChannel: 'TeamSlackChannel',
   SlackOutboxMessage: 'SlackOutboxMessage',
-  SlackEventDelivery: 'SlackEventDelivery'
+  SlackEventDelivery: 'SlackEventDelivery',
+  IssueTimeEntry: 'IssueTimeEntry',
+  IssueTimer: 'IssueTimer',
+  OutboxEvent: 'OutboxEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -780,6 +783,56 @@ export const SlackEventDeliveryScalarFieldEnum = {
 } as const
 
 export type SlackEventDeliveryScalarFieldEnum = (typeof SlackEventDeliveryScalarFieldEnum)[keyof typeof SlackEventDeliveryScalarFieldEnum]
+
+
+export const IssueTimeEntryScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  issueId: 'issueId',
+  accountId: 'accountId',
+  employeeId: 'employeeId',
+  workDate: 'workDate',
+  minutes: 'minutes',
+  note: 'note',
+  source: 'source',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IssueTimeEntryScalarFieldEnum = (typeof IssueTimeEntryScalarFieldEnum)[keyof typeof IssueTimeEntryScalarFieldEnum]
+
+
+export const IssueTimerScalarFieldEnum = {
+  organizationId: 'organizationId',
+  accountId: 'accountId',
+  employeeId: 'employeeId',
+  issueId: 'issueId',
+  startedAt: 'startedAt'
+} as const
+
+export type IssueTimerScalarFieldEnum = (typeof IssueTimerScalarFieldEnum)[keyof typeof IssueTimerScalarFieldEnum]
+
+
+export const OutboxEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  type: 'type',
+  version: 'version',
+  resourceType: 'resourceType',
+  resourceId: 'resourceId',
+  resourceVersion: 'resourceVersion',
+  payload: 'payload',
+  occurredAt: 'occurredAt',
+  publishedAt: 'publishedAt',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  failedAt: 'failedAt',
+  lastError: 'lastError'
+} as const
+
+export type OutboxEventScalarFieldEnum = (typeof OutboxEventScalarFieldEnum)[keyof typeof OutboxEventScalarFieldEnum]
 
 
 export const SortOrder = {

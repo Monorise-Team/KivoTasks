@@ -260,6 +260,44 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
               channelId: "C0MAGAZYN",
             },
           });
+          // Czas pracy na zadaniach i outbox zdarzeń dla Core (K-09, ADR-0115); wiersze outboxu zostają po teście,
+          // bo rola aplikacji nie ma prawa DELETE.
+          const employeeId = uuidv7();
+          await tx.issueTimeEntry.create({
+            data: {
+              id: uuidv7(),
+              organizationId: actor.organizationId,
+              issueId: issue1.id,
+              accountId: actor.accountId,
+              employeeId,
+              workDate: new Date("2026-12-16"),
+              minutes: 45,
+              note: "Rozmowa z serwisem",
+              source: "MANUAL",
+            },
+          });
+          await tx.issueTimer.create({
+            data: {
+              organizationId: actor.organizationId,
+              accountId: actor.accountId,
+              employeeId,
+              issueId: issue1.id,
+              startedAt: new Date("2026-12-16T09:00:00.000Z"),
+            },
+          });
+          await tx.outboxEvent.create({
+            data: {
+              id: uuidv7(),
+              organizationId: actor.organizationId,
+              type: "kivotasks.time_log.daily_total_changed",
+              version: 1,
+              resourceType: "employee_day",
+              resourceId: `${employeeId}:2026-12-16`,
+              resourceVersion: 1,
+              payload: { employeeId, date: "2026-12-16", minutes: 45 },
+              occurredAt: new Date("2026-12-16T09:00:00.000Z"),
+            },
+          });
         });
       },
       readAsTenant: async (tenantId) => {
@@ -306,6 +344,9 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.slackUserLink.findMany({ select: { slackUserId: true, organizationId: true } })),
           ...(await tx.teamSlackChannel.findMany({ select: { teamId: true, organizationId: true } })),
           ...(await tx.slackOutboxMessage.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.issueTimeEntry.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.issueTimer.findMany({ select: { accountId: true, organizationId: true } })),
+          ...(await tx.outboxEvent.findMany({ select: { id: true, organizationId: true } })),
         ]);
         return allRows;
       },

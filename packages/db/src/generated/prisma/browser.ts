@@ -264,3 +264,22 @@ export type SlackOutboxMessage = Prisma.SlackOutboxMessageModel
  * Dziennik zdarzeń Slacka (Events API) bez RLS i bez treści; `event_id` chroni przed powtórzeniem.
  */
 export type SlackEventDelivery = Prisma.SlackEventDeliveryModel
+/**
+ * Model IssueTimeEntry
+ * Wpis czasu pracy osoby przy zadaniu (K-09, ADR-0115). Osoba i pracownik zawsze z sesji; zmienia i usuwa go tylko
+ * autor. Usunięcie zadania (także miękkie i cofnięcie importu) usuwa wpisy w serwisie; archiwum je zostawia.
+ */
+export type IssueTimeEntry = Prisma.IssueTimeEntryModel
+/**
+ * Model IssueTimer
+ * Włączony licznik czasu osoby (najwyżej jeden na osobę w firmie, ADR-0115). Włączenie przy innym zadaniu
+ * najpierw zatrzymuje poprzedni; zadanie w tle zatrzymuje licznik po 12 godzinach.
+ */
+export type IssueTimer = Prisma.IssueTimerModel
+/**
+ * Model OutboxEvent
+ * Transakcyjny outbox zdarzeń KivoTasks dla kanału Core (ADR-0105, ADR-0115), wzór HiraHR. Wiersz powstaje w tej
+ * samej transakcji `withUser` co zmiana wpisów czasu; proces wysyłający (`withOutboxWorker`) tylko oznacza wysyłkę.
+ * Koperta jest niezmienna (wyzwalacz w migracji), a rola aplikacji nie ma prawa DELETE.
+ */
+export type OutboxEvent = Prisma.OutboxEventModel

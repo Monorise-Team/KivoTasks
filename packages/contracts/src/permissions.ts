@@ -12,6 +12,8 @@ export const KIVOTASKS_PERMISSIONS = definePermissions("kivotasks", {
   "teams.manage": "Ustawienia zespołów: klucze, statusy i etykiety",
   "projects.manage": "Tworzenie i zarządzanie projektami",
   "integrations.manage": "Połączenie firmy z GitHubem i innymi integracjami (tylko w zakresie całej firmy)",
+  "time.log": "Zapisywanie własnego czasu pracy przy zadaniach, które osoba może edytować",
+  "time.read": "Podgląd wpisów czasu pracy innych osób w zespołach w zakresie uprawnienia",
 });
 
 export const KIVOTASKS_PERMISSION_MANIFEST = KIVOTASKS_PERMISSIONS.manifest;
@@ -32,19 +34,26 @@ export const KIVOTASKS_ROLE_TEMPLATES = [
   {
     key: "kivotasks.member",
     name: "Członek KivoTasks",
-    description: "Przegląda, tworzy i edytuje zadania we własnych zespołach",
-    permissions: [KIVOTASKS_PERMISSIONS.keys["issues.read"], KIVOTASKS_PERMISSIONS.keys["issues.write"]],
+    description: "Przegląda, tworzy i edytuje zadania we własnych zespołach oraz zapisuje przy nich swój czas pracy",
+    permissions: [
+      KIVOTASKS_PERMISSIONS.keys["issues.read"],
+      KIVOTASKS_PERMISSIONS.keys["issues.write"],
+      KIVOTASKS_PERMISSIONS.keys["time.log"],
+    ],
   },
   {
     key: "kivotasks.admin",
     name: "Administrator KivoTasks",
-    description: "Zarządza zespołami, obiegami statusów, etykietami, projektami, zadaniami i integracjami firmy",
+    description:
+      "Zarządza zespołami, obiegami statusów, etykietami, projektami, zadaniami i integracjami firmy oraz widzi czas pracy osób",
     permissions: [
       KIVOTASKS_PERMISSIONS.keys["issues.read"],
       KIVOTASKS_PERMISSIONS.keys["issues.write"],
       KIVOTASKS_PERMISSIONS.keys["teams.manage"],
       KIVOTASKS_PERMISSIONS.keys["projects.manage"],
       KIVOTASKS_PERMISSIONS.keys["integrations.manage"],
+      KIVOTASKS_PERMISSIONS.keys["time.log"],
+      KIVOTASKS_PERMISSIONS.keys["time.read"],
     ],
   },
   {

@@ -12,9 +12,11 @@ export const CORE_PERMISSIONS_READ_SCOPE = "core:permissions.read";
 export const CORE_DIRECTORY_READ_SCOPE = "core:directory.read";
 export const CORE_EVENTS_READ_SCOPE = "core:events.read";
 export const CORE_NOTIFICATIONS_SEND_SCOPE = "core:notifications.send";
+/** Publikowanie zdarzeń produktu w kanale Core (dzienne sumy czasu na zadaniach, ADR-0105, ADR-0115). */
+export const CORE_EVENTS_PUBLISH_SCOPE = "core:events.publish";
 /** Zakres maszynowy do ról zasobowych (`resource-roles`, ADR-0109); poza domyślnym tokenem maszynowym. */
 export const CORE_RESOURCE_ROLES_WRITE_SCOPE = "core:resource_roles.write";
-export const CORE_MACHINE_SCOPES = `${CORE_PERMISSIONS_READ_SCOPE} ${CORE_DIRECTORY_READ_SCOPE} ${CORE_EVENTS_READ_SCOPE} ${CORE_NOTIFICATIONS_SEND_SCOPE}`;
+export const CORE_MACHINE_SCOPES = `${CORE_PERMISSIONS_READ_SCOPE} ${CORE_DIRECTORY_READ_SCOPE} ${CORE_EVENTS_READ_SCOPE} ${CORE_NOTIFICATIONS_SEND_SCOPE} ${CORE_EVENTS_PUBLISH_SCOPE}`;
 
 export const DEFAULT_TOKEN_REFRESH_MARGIN_MS = 30_000;
 const DEFAULT_TOKEN_TTL_SECONDS = 300;

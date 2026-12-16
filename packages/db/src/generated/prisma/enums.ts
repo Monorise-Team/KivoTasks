@@ -97,7 +97,8 @@ export const InboxItemKind = {
   TRIAGE_ACCEPTED: 'TRIAGE_ACCEPTED',
   TRIAGE_DECLINED: 'TRIAGE_DECLINED',
   SLA_WARNING: 'SLA_WARNING',
-  SLA_BREACHED: 'SLA_BREACHED'
+  SLA_BREACHED: 'SLA_BREACHED',
+  TIMER_AUTO_STOPPED: 'TIMER_AUTO_STOPPED'
 } as const
 
 export type InboxItemKind = (typeof InboxItemKind)[keyof typeof InboxItemKind]
@@ -240,3 +241,11 @@ export const SavedViewLayout = {
 } as const
 
 export type SavedViewLayout = (typeof SavedViewLayout)[keyof typeof SavedViewLayout]
+
+
+export const TimeEntrySource = {
+  MANUAL: 'MANUAL',
+  TIMER: 'TIMER'
+} as const
+
+export type TimeEntrySource = (typeof TimeEntrySource)[keyof typeof TimeEntrySource]
