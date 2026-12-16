@@ -1,5 +1,13 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { createDb, Prisma, setTransactionOrganization, uuidv7, withUser, type Actor } from "../src/index.js";
+import {
+  createDb,
+  Prisma,
+  setTransactionOrganization,
+  uuidv7,
+  withOutboxWorker,
+  withUser,
+  type Actor,
+} from "../src/index.js";
 
 // Rola aplikacji (kivo_tasks_app): RLS obowiązuje ją zawsze. Lokalnie: pnpm db:up && pnpm db:migrate.
 const url =
@@ -38,6 +46,9 @@ const DOMAIN_TABLES = [
   "github_pull_requests",
   "issue_pull_requests",
   "team_github_automations",
+  "issue_time_entries",
+  "issue_timers",
+  "outbox_events",
 ] as const;
 
 function expectForeignKeyError(error: unknown): void {
@@ -1570,5 +1581,262 @@ describe("RLS i uprawnienia roli aplikacji kivo_tasks_app", () => {
 
   it("rola aplikacji nie widzi historii migracji", async () => {
     await expect(db.$queryRaw`SELECT count(*) FROM public._prisma_migrations`).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("RLS i ograniczenia czasu pracy na zadaniach oraz outboxu zdarzeń (K-09, ADR-0115)", () => {
+  // Osobne firmy, żeby klucz zespołu nie zderzał się z innymi testami
+  const firmA = uuidv7();
+  const firmB = uuidv7();
+  const ania: Actor = { organizationId: firmA, accountId: uuidv7() };
+  const cyryl: Actor = { organizationId: firmB, accountId: uuidv7() };
+  const aniaEmployee = uuidv7();
+  const cyrylEmployee = uuidv7();
+  const now = new Date("2026-12-16T08:00:00.000Z");
+
+  async function seedIssue(actor: Actor): Promise<string> {
+    const teamId = uuidv7();
+    const stateId = uuidv7();
+    const issueId = uuidv7();
+    await withUser(db, actor, async (tx) => {
+      await tx.team.create({
+        data: { id: teamId, organizationId: actor.organizationId, key: "CZS", name: "Czas", nextIssueNumber: 2 },
+      });
+      await tx.workflowState.create({
+        data: {
+          id: stateId,
+          organizationId: actor.organizationId,
+          teamId,
+          name: "W toku",
+          category: "STARTED",
+          color: "blue",
+          position: 0,
+        },
+      });
+      await tx.issue.create({
+        data: {
+          id: issueId,
+          organizationId: actor.organizationId,
+          teamId,
+          number: 1,
+          title: "Wymiana akumulatora",
+          stateId,
+          priority: 2,
+          creatorAccountId: actor.accountId,
+          sortOrder: 1000,
+        },
+      });
+    });
+    return issueId;
+  }
+
+  it("rola aplikacji nie może usuwać wierszy outboxu zdarzeń", async () => {
+    const privileges = await db.$queryRaw<{ canDelete: boolean }[]>`
+      SELECT has_table_privilege(current_user, 'public.outbox_events', 'DELETE') AS "canDelete"
+    `;
+    expect(privileges).toEqual([{ canDelete: false }]);
+  });
+
+  it("izoluje wpisy czasu i liczniki między firmami i pilnuje zakresu minut, notatki i odcinka licznika", async () => {
+    const issueA = await seedIssue(ania);
+    const issueB = await seedIssue(cyryl);
+    const entryA = uuidv7();
+    const entryB = uuidv7();
+
+    await withUser(db, ania, async (tx) => {
+      await tx.issueTimeEntry.create({
+        data: {
+          id: entryA,
+          organizationId: firmA,
+          issueId: issueA,
+          accountId: ania.accountId,
+          employeeId: aniaEmployee,
+          workDate: new Date("2026-12-16"),
+          minutes: 90,
+          note: "Rozmowa z serwisem",
+          source: "TIMER",
+          startedAt: new Date("2026-12-16T07:10:00.000Z"),
+          endedAt: new Date("2026-12-16T08:40:00.000Z"),
+        },
+      });
+      await tx.issueTimer.create({
+        data: {
+          organizationId: firmA,
+          accountId: ania.accountId,
+          employeeId: aniaEmployee,
+          issueId: issueA,
+          startedAt: now,
+        },
+      });
+    });
+    await withUser(db, cyryl, (tx) =>
+      tx.issueTimeEntry.create({
+        data: {
+          id: entryB,
+          organizationId: firmB,
+          issueId: issueB,
+          accountId: cyryl.accountId,
+          employeeId: cyrylEmployee,
+          workDate: new Date("2026-12-16"),
+          minutes: 45,
+          source: "MANUAL",
+        },
+      }),
+    );
+
+    const ids = { id: { in: [entryA, entryB] } };
+    expect(await withUser(db, ania, (tx) => tx.issueTimeEntry.count({ where: ids }))).toBe(1);
+    expect(await withUser(db, cyryl, (tx) => tx.issueTimeEntry.count({ where: ids }))).toBe(1);
+    expect(await db.issueTimeEntry.count({ where: ids })).toBe(0);
+    expect(await withUser(db, cyryl, (tx) => tx.issueTimer.count({ where: { organizationId: firmA } }))).toBe(0);
+
+    // Cudza firma, zadanie z innej firmy (klucz obcy z organization_id), drugi licznik tej samej osoby
+    await expect(
+      withUser(db, cyryl, (tx) =>
+        tx.issueTimeEntry.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmA,
+            issueId: issueA,
+            accountId: cyryl.accountId,
+            employeeId: cyrylEmployee,
+            workDate: new Date("2026-12-16"),
+            minutes: 10,
+            source: "MANUAL",
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, cyryl, (tx) =>
+        tx.issueTimeEntry.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmB,
+            issueId: issueA,
+            accountId: cyryl.accountId,
+            employeeId: cyrylEmployee,
+            workDate: new Date("2026-12-16"),
+            minutes: 10,
+            source: "MANUAL",
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, ania, (tx) =>
+        tx.issueTimer.create({
+          data: {
+            organizationId: firmA,
+            accountId: ania.accountId,
+            employeeId: aniaEmployee,
+            issueId: issueA,
+            startedAt: now,
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+
+    // CHECK: minuty 1–1440, notatka do 500 znaków, wpis ręczny bez odcinka, odcinek licznika najwyżej 24 h
+    const base = {
+      organizationId: firmA,
+      issueId: issueA,
+      accountId: ania.accountId,
+      employeeId: aniaEmployee,
+      workDate: new Date("2026-12-16"),
+    };
+    const invalid = [
+      { ...base, minutes: 0, source: "MANUAL" as const },
+      { ...base, minutes: 1441, source: "MANUAL" as const },
+      { ...base, minutes: 10, note: "x".repeat(501), source: "MANUAL" as const },
+      { ...base, minutes: 10, note: "", source: "MANUAL" as const },
+      { ...base, minutes: 10, source: "MANUAL" as const, startedAt: now, endedAt: new Date(now.getTime() + 600_000) },
+      { ...base, minutes: 10, source: "TIMER" as const },
+      { ...base, minutes: 10, source: "TIMER" as const, startedAt: now, endedAt: now },
+      {
+        ...base,
+        minutes: 1440,
+        source: "TIMER" as const,
+        startedAt: now,
+        endedAt: new Date(now.getTime() + 25 * 3_600_000),
+      },
+    ];
+    for (const data of invalid) {
+      await expect(
+        withUser(db, ania, (tx) => tx.issueTimeEntry.create({ data: { id: uuidv7(), ...data } })),
+      ).rejects.toThrow();
+    }
+  });
+
+  it("izoluje outbox w withUser, a withOutboxWorker widzi i oznacza wysyłkę bez INSERT i bez zmiany koperty", async () => {
+    const eventA = uuidv7();
+    const eventB = uuidv7();
+    const resourceA = `${aniaEmployee}:2098-12-16`;
+    const envelope = (
+      organizationId: string,
+      id: string,
+      resourceId: string,
+      employeeId: string,
+      resourceVersion = 1,
+    ) => ({
+      id,
+      organizationId,
+      type: "kivotasks.time_log.daily_total_changed",
+      version: 1,
+      resourceType: "employee_day",
+      resourceId,
+      resourceVersion,
+      payload: { employeeId, date: "2098-12-16", minutes: 90 },
+      occurredAt: now,
+      nextAttemptAt: now,
+    });
+
+    await withUser(db, ania, (tx) => tx.outboxEvent.create({ data: envelope(firmA, eventA, resourceA, aniaEmployee) }));
+    await withUser(db, cyryl, (tx) =>
+      tx.outboxEvent.create({ data: envelope(firmB, eventB, `${cyrylEmployee}:2098-12-16`, cyrylEmployee) }),
+    );
+
+    const ids = { id: { in: [eventA, eventB] } };
+    expect(await withUser(db, ania, (tx) => tx.outboxEvent.count({ where: ids }))).toBe(1);
+    expect(await withUser(db, cyryl, (tx) => tx.outboxEvent.count({ where: ids }))).toBe(1);
+    expect(await db.outboxEvent.count({ where: ids })).toBe(0);
+
+    // Firma nie zapisze zdarzenia dla innej firmy
+    await expect(
+      withUser(db, ania, (tx) =>
+        tx.outboxEvent.create({ data: envelope(firmB, uuidv7(), `${cyrylEmployee}:2098-12-17`, cyrylEmployee) }),
+      ),
+    ).rejects.toThrow();
+
+    // Proces wysyłający widzi oba wiersze i oznacza wysyłkę, ale nie widzi wpisów czasu i nie dopisze zdarzenia
+    expect(await withOutboxWorker(db, (tx) => tx.outboxEvent.count({ where: ids }))).toBe(2);
+    expect(await withOutboxWorker(db, (tx) => tx.issueTimeEntry.count())).toBe(0);
+    await withOutboxWorker(db, (tx) =>
+      tx.outboxEvent.updateMany({ where: ids, data: { publishedAt: new Date("2026-12-16T08:00:05.000Z") } }),
+    );
+    expect(await db.outboxEvent.count({ where: ids })).toBe(0);
+    await expect(
+      withOutboxWorker(db, (tx) =>
+        tx.outboxEvent.create({ data: envelope(firmA, uuidv7(), `${aniaEmployee}:2098-12-18`, aniaEmployee) }),
+      ),
+    ).rejects.toThrow();
+
+    // Koperta jest niezmienna, obcy prefiks typu i powtórzona wersja zasobu są odrzucane
+    await expect(
+      withOutboxWorker(db, (tx) => tx.outboxEvent.update({ where: { id: eventA }, data: { payload: { minutes: 1 } } })),
+    ).rejects.toThrow(/niezmienna/);
+    await expect(
+      withUser(db, ania, (tx) =>
+        tx.outboxEvent.create({
+          data: {
+            ...envelope(firmA, uuidv7(), `${aniaEmployee}:2098-12-19`, aniaEmployee),
+            type: "hirahr.absence.approved",
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, ania, (tx) => tx.outboxEvent.create({ data: envelope(firmA, uuidv7(), resourceA, aniaEmployee) })),
+    ).rejects.toThrow();
   });
 });

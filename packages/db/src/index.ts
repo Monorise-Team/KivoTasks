@@ -9,6 +9,7 @@ export {
   PrismaClient,
   ProjectHealth,
   ProjectStatus,
+  TimeEntrySource,
   WorkflowStateCategory,
 } from "./generated/prisma/client.js";
 export type * from "./generated/prisma/models.js";
@@ -84,6 +85,20 @@ export async function withUser<T>(
     },
     options?.timeout === undefined ? undefined : { timeout: options.timeout },
   );
+}
+
+/**
+ * Proces wysyłający outbox zdarzeń do Core (ADR-0115, wzór HiraHR). Czyści firmę i osobę w transakcji i ustawia
+ * `app.outbox_worker`, więc polityki RLS pozwalają wyłącznie odczytać oczekujące zdarzenia wszystkich firm i zapisać
+ * wynik wysyłki (bez prawa do INSERT i bez możliwości zmiany treści koperty). Inne tabele domenowe są wtedy niewidoczne.
+ */
+export async function withOutboxWorker<T>(db: PrismaClient, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.organization_id', '', true),
+                                set_config('app.account_id', '', true),
+                                set_config('app.outbox_worker', 'true', true)`;
+    return fn(tx);
+  });
 }
 
 /** Opcje transakcji `withUser`. */

@@ -149,6 +149,16 @@ Dodaje kolumnę `issues.slack_message_url` (źródło zadania utworzonego ze Sla
 
 Powiadomienia trafiają do `slack_outbox` w tej samej transakcji co zmiana zadania (`insertIssueEvents` i zadanie SLA w tle, `apps/web/src/server/slack-outbox-store.ts`); zadania z importu ich nie dają.
 
+### Czas pracy na zadaniach (K-09, ADR-0115, migracja `20261216120000_task_time`)
+
+| Tabela               | Schemat  | RLS | Przeznaczenie                                                                                                                                                                                                      |
+| -------------------- | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `issue_time_entries` | `public` | Tak | Wpisy czasu osoby przy zadaniu: konto i pracownik Core z sesji, dzień w strefie firmy, minuty 1–1440, notatka do 500 znaków, źródło `MANUAL` albo `TIMER` (odcinek licznika z początkiem i końcem, najwyżej 24 h). |
+| `issue_timers`       | `public` | Tak | Włączony licznik osoby (`PRIMARY KEY (organization_id, account_id)`, najwyżej jeden na osobę) z zadaniem i chwilą włączenia.                                                                                       |
+| `outbox_events`      | `public` | Tak | Transakcyjny outbox zdarzeń KivoTasks dla kanału Core (wzór HiraHR): typ z prefiksem `kivotasks.`, niezmienna koperta (wyzwalacz), unikalna wersja zasobu, bez prawa DELETE dla `kivo_tasks_app`.                  |
+
+Wpisy i liczniki mają klucz obcy do zadania z `ON DELETE CASCADE`, ale zadania usuwamy miękko (`deleted_at`), więc usunięcie zadania i cofnięcie importu kasują wpisy i liczniki w serwisie i wysyłają nowe dzienne sumy. Zdarzenie `kivotasks.time_log.daily_total_changed` trafia do `outbox_events` w tej samej transakcji `withUser` co zmiana wpisów. Proces wysyłający działa w `withOutboxWorker(db, fn)`: czyści firmę i osobę, ustawia `app.outbox_worker = 'true'`, a polityki `outbox_worker_select` i `outbox_worker_update` (funkcja `public.is_outbox_worker()`) pozwalają mu tylko odczytać oczekujące zdarzenia wszystkich firm i zapisać wynik wysyłki. Innych tabel domenowych wtedy nie widzi.
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:

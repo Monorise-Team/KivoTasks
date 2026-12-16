@@ -38,6 +38,7 @@ import { invalidateDirectoryNamesCache } from "@/server/core-directory";
 import {
   CORE_DIRECTORY_READ_SCOPE,
   CORE_EVENTS_READ_SCOPE,
+  CORE_EVENTS_PUBLISH_SCOPE,
   CORE_NOTIFICATIONS_SEND_SCOPE,
   CORE_PERMISSIONS_READ_SCOPE,
   CORE_PERMISSIONS_REGISTER_SCOPE,
@@ -305,6 +306,7 @@ beforeAll(async () => {
           CORE_DIRECTORY_READ_SCOPE,
           CORE_EVENTS_READ_SCOPE,
           CORE_NOTIFICATIONS_SEND_SCOPE,
+          CORE_EVENTS_PUBLISH_SCOPE,
         ],
       },
     ],

@@ -441,7 +441,10 @@ export const ModelName = {
   SlackUserLink: 'SlackUserLink',
   TeamSlackChannel: 'TeamSlackChannel',
   SlackOutboxMessage: 'SlackOutboxMessage',
-  SlackEventDelivery: 'SlackEventDelivery'
+  SlackEventDelivery: 'SlackEventDelivery',
+  IssueTimeEntry: 'IssueTimeEntry',
+  IssueTimer: 'IssueTimer',
+  OutboxEvent: 'OutboxEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -457,7 +460,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3791,6 +3794,228 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    IssueTimeEntry: {
+      payload: Prisma.$IssueTimeEntryPayload<ExtArgs>
+      fields: Prisma.IssueTimeEntryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IssueTimeEntryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IssueTimeEntryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>
+        }
+        findFirst: {
+          args: Prisma.IssueTimeEntryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IssueTimeEntryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>
+        }
+        findMany: {
+          args: Prisma.IssueTimeEntryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>[]
+        }
+        create: {
+          args: Prisma.IssueTimeEntryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>
+        }
+        createMany: {
+          args: Prisma.IssueTimeEntryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IssueTimeEntryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>[]
+        }
+        delete: {
+          args: Prisma.IssueTimeEntryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>
+        }
+        update: {
+          args: Prisma.IssueTimeEntryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>
+        }
+        deleteMany: {
+          args: Prisma.IssueTimeEntryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IssueTimeEntryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IssueTimeEntryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>[]
+        }
+        upsert: {
+          args: Prisma.IssueTimeEntryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimeEntryPayload>
+        }
+        aggregate: {
+          args: Prisma.IssueTimeEntryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIssueTimeEntry>
+        }
+        groupBy: {
+          args: Prisma.IssueTimeEntryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IssueTimeEntryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IssueTimeEntryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IssueTimeEntryCountAggregateOutputType> | number
+        }
+      }
+    }
+    IssueTimer: {
+      payload: Prisma.$IssueTimerPayload<ExtArgs>
+      fields: Prisma.IssueTimerFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IssueTimerFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IssueTimerFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>
+        }
+        findFirst: {
+          args: Prisma.IssueTimerFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IssueTimerFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>
+        }
+        findMany: {
+          args: Prisma.IssueTimerFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>[]
+        }
+        create: {
+          args: Prisma.IssueTimerCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>
+        }
+        createMany: {
+          args: Prisma.IssueTimerCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IssueTimerCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>[]
+        }
+        delete: {
+          args: Prisma.IssueTimerDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>
+        }
+        update: {
+          args: Prisma.IssueTimerUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>
+        }
+        deleteMany: {
+          args: Prisma.IssueTimerDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IssueTimerUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IssueTimerUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>[]
+        }
+        upsert: {
+          args: Prisma.IssueTimerUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTimerPayload>
+        }
+        aggregate: {
+          args: Prisma.IssueTimerAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIssueTimer>
+        }
+        groupBy: {
+          args: Prisma.IssueTimerGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IssueTimerGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IssueTimerCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IssueTimerCountAggregateOutputType> | number
+        }
+      }
+    }
+    OutboxEvent: {
+      payload: Prisma.$OutboxEventPayload<ExtArgs>
+      fields: Prisma.OutboxEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OutboxEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OutboxEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+        }
+        findFirst: {
+          args: Prisma.OutboxEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OutboxEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+        }
+        findMany: {
+          args: Prisma.OutboxEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>[]
+        }
+        create: {
+          args: Prisma.OutboxEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+        }
+        createMany: {
+          args: Prisma.OutboxEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OutboxEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>[]
+        }
+        delete: {
+          args: Prisma.OutboxEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+        }
+        update: {
+          args: Prisma.OutboxEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.OutboxEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OutboxEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OutboxEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.OutboxEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OutboxEventPayload>
+        }
+        aggregate: {
+          args: Prisma.OutboxEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOutboxEvent>
+        }
+        groupBy: {
+          args: Prisma.OutboxEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OutboxEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OutboxEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OutboxEventCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4498,6 +4723,56 @@ export const SlackEventDeliveryScalarFieldEnum = {
 export type SlackEventDeliveryScalarFieldEnum = (typeof SlackEventDeliveryScalarFieldEnum)[keyof typeof SlackEventDeliveryScalarFieldEnum]
 
 
+export const IssueTimeEntryScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  issueId: 'issueId',
+  accountId: 'accountId',
+  employeeId: 'employeeId',
+  workDate: 'workDate',
+  minutes: 'minutes',
+  note: 'note',
+  source: 'source',
+  startedAt: 'startedAt',
+  endedAt: 'endedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IssueTimeEntryScalarFieldEnum = (typeof IssueTimeEntryScalarFieldEnum)[keyof typeof IssueTimeEntryScalarFieldEnum]
+
+
+export const IssueTimerScalarFieldEnum = {
+  organizationId: 'organizationId',
+  accountId: 'accountId',
+  employeeId: 'employeeId',
+  issueId: 'issueId',
+  startedAt: 'startedAt'
+} as const
+
+export type IssueTimerScalarFieldEnum = (typeof IssueTimerScalarFieldEnum)[keyof typeof IssueTimerScalarFieldEnum]
+
+
+export const OutboxEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  type: 'type',
+  version: 'version',
+  resourceType: 'resourceType',
+  resourceId: 'resourceId',
+  resourceVersion: 'resourceVersion',
+  payload: 'payload',
+  occurredAt: 'occurredAt',
+  publishedAt: 'publishedAt',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  failedAt: 'failedAt',
+  lastError: 'lastError'
+} as const
+
+export type OutboxEventScalarFieldEnum = (typeof OutboxEventScalarFieldEnum)[keyof typeof OutboxEventScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -4964,6 +5239,20 @@ export type EnumSlackEventResultFieldRefInput<$PrismaModel> = FieldRefInputType<
 export type ListEnumSlackEventResultFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlackEventResult[]'>
     
 
+
+/**
+ * Reference to a field of type 'TimeEntrySource'
+ */
+export type EnumTimeEntrySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimeEntrySource'>
+    
+
+
+/**
+ * Reference to a field of type 'TimeEntrySource[]'
+ */
+export type ListEnumTimeEntrySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimeEntrySource[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -5160,6 +5449,9 @@ export type GlobalOmitConfig = {
   teamSlackChannel?: Prisma.TeamSlackChannelOmit
   slackOutboxMessage?: Prisma.SlackOutboxMessageOmit
   slackEventDelivery?: Prisma.SlackEventDeliveryOmit
+  issueTimeEntry?: Prisma.IssueTimeEntryOmit
+  issueTimer?: Prisma.IssueTimerOmit
+  outboxEvent?: Prisma.OutboxEventOmit
 }
 
 /* Types for Logging */
