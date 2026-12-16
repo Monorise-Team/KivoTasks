@@ -132,6 +132,13 @@ import {
   IssueInsights,
   InsightsWeeks,
   ProgressHistory,
+  CreateTimeEntryInput,
+  IssueTime,
+  IssueTimeEntry,
+  RunningTimer,
+  StoppedTimer,
+  TimeTotal,
+  UpdateTimeEntryInput,
   type ErrorCode,
 } from "@kivotasks/contracts";
 import { z } from "zod";
@@ -158,7 +165,8 @@ export type RouteTag =
   | "Templates"
   | "Insights"
   | "Import"
-  | "Integrations";
+  | "Integrations"
+  | "Time";
 
 /**
  * Wymagane uwierzytelnienie trasy:
@@ -209,6 +217,12 @@ export const TAGS: readonly TagDefinition[] = [
     name: "Integrations",
     description:
       "Integracje z GitHubem i Slackiem: instalacje firmy, kanały i automatyczne statusy zespołów, powiązania kont oraz pull requestów (etapy 4g i 4h).",
+  },
+  {
+    name: "Time",
+    description:
+      "Czas pracy na zadaniach: ręczne wpisy, licznik (jeden na osobę, zatrzymanie po 12 h) i sumy projektów i cykli. " +
+      "Dzienne sumy osób trafiają do TimoTime przez kanał zdarzeń Core (K-09 i K-10, ADR-0115).",
   },
 ];
 
@@ -354,6 +368,14 @@ const INITIATIVE_ID_PARAM: ParameterDefinition = {
   in: "path",
   required: true,
   description: "Identyfikator inicjatywy (UUID).",
+  schema: UuidSchema,
+};
+
+const TIME_ENTRY_ID_PARAM: ParameterDefinition = {
+  name: "entryId",
+  in: "path",
+  required: true,
+  description: "Identyfikator wpisu czasu pracy (UUID).",
   schema: UuidSchema,
 };
 
@@ -3393,6 +3415,246 @@ export const ROUTES = {
     dataSchema: ProgressHistory,
     responseSchemaName: "ProgressHistoryResponse",
     responseDescription: "Punkty przebiegu projektu tydzień po tygodniu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Czas pracy na zadaniach (K-09, ADR-0115) ──────────────────────────────
+  getIssueTime: {
+    method: "GET",
+    path: `${API_PREFIX}/issues/{issueId}/time`,
+    operationId: "getIssueTime",
+    tag: "Time",
+    summary: "Czas pracy przy zadaniu",
+    description:
+      "Zwraca sumę czasu zadania, własną sumę i własne wpisy, a osobie z `kivotasks.time.read` w zespole zadania także " +
+      "wpisy innych osób (`canViewOthers`). Wymaga dostępu do zadania z poziomu zespołu: gość projektu i zgłaszający " +
+      "z innego zespołu dostają `403`, zadanie poza zasięgiem odczytu `404`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    dataSchemaName: "IssueTime",
+    dataSchema: IssueTime,
+    responseSchemaName: "IssueTimeResponse",
+    responseDescription: "Czas pracy przy zadaniu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  createTimeEntry: {
+    method: "POST",
+    path: `${API_PREFIX}/issues/{issueId}/time`,
+    operationId: "createTimeEntry",
+    tag: "Time",
+    summary: "Ręczny wpis czasu pracy",
+    description:
+      "Zapisuje własny czas przy zadaniu na dziś albo wcześniejszy dzień w strefie czasowej firmy. Suma osoby w jednym " +
+      "dniu na wszystkich zadaniach nie może przekroczyć 24 godzin (`422`). Wymaga `kivotasks.time.log` i " +
+      "`kivotasks.issues.write` w zespole zadania; zadanie w archiwum to `409`. Nowa dzienna suma trafia do Core.",
+    auth: "user",
+    successStatus: 201,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    requestBodySchemaName: "CreateTimeEntryInput",
+    requestBodySchema: CreateTimeEntryInput,
+    requestBodyRequired: true,
+    dataSchemaName: "IssueTimeEntry",
+    dataSchema: IssueTimeEntry,
+    responseSchemaName: "IssueTimeEntryResponse",
+    responseDescription: "Zapisany wpis czasu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateTimeEntry: {
+    method: "PATCH",
+    path: `${API_PREFIX}/time-entries/{entryId}`,
+    operationId: "updateTimeEntry",
+    tag: "Time",
+    summary: "Zmiana własnego wpisu czasu",
+    description:
+      "Zmienia dzień, minuty albo notatkę własnego wpisu (wpis innej osoby to `404`). Zmiana minut albo dnia wpisu " +
+      "z licznika zamienia go na wpis ręczny. Te same zasady co przy nowym wpisie (24 godziny dziennie, uprawnienia, archiwum).",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TIME_ENTRY_ID_PARAM],
+    requestBodySchemaName: "UpdateTimeEntryInput",
+    requestBodySchema: UpdateTimeEntryInput,
+    requestBodyRequired: true,
+    dataSchemaName: "IssueTimeEntry",
+    dataSchema: IssueTimeEntry,
+    responseSchemaName: "IssueTimeEntryResponse",
+    responseDescription: "Zmieniony wpis czasu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  deleteTimeEntry: {
+    method: "DELETE",
+    path: `${API_PREFIX}/time-entries/{entryId}`,
+    operationId: "deleteTimeEntry",
+    tag: "Time",
+    summary: "Usunięcie własnego wpisu czasu",
+    description:
+      "Usuwa własny wpis czasu (wpis innej osoby to `404`) i wysyła do Core nową dzienną sumę osoby. Wymaga " +
+      "`kivotasks.time.log` i `kivotasks.issues.write` w zespole zadania; zadanie w archiwum to `409`.",
+    auth: "user",
+    successStatus: 204,
+    envelope: false,
+    parameters: [TIME_ENTRY_ID_PARAM],
+    responseDescription: "Wpis czasu został usunięty.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getMyTimer: {
+    method: "GET",
+    path: `${API_PREFIX}/me/timer`,
+    operationId: "getMyTimer",
+    tag: "Time",
+    summary: "Uruchomiony licznik",
+    description:
+      "Zwraca uruchomiony licznik zalogowanej osoby (zadanie, start i chwilę zatrzymania po 12 h) albo `null`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    dataSchemaName: "MyTimer",
+    dataSchema: RunningTimer.nullable(),
+    responseSchemaName: "MyTimerResponse",
+    responseDescription: "Uruchomiony licznik albo `null`.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  startTimer: {
+    method: "POST",
+    path: `${API_PREFIX}/issues/{issueId}/timer`,
+    operationId: "startTimer",
+    tag: "Time",
+    summary: "Uruchomienie licznika przy zadaniu",
+    description:
+      "Uruchamia licznik przy zadaniu. Licznik uruchomiony przy innym zadaniu jest najpierw zatrzymywany i zapisywany " +
+      "(jeden licznik na osobę); licznik przy tym samym zadaniu zostaje bez zmian. Wymaga `kivotasks.time.log` i " +
+      "`kivotasks.issues.write` w zespole zadania; zadanie w archiwum to `409`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [ISSUE_UUID_PARAM],
+    dataSchemaName: "RunningTimer",
+    dataSchema: RunningTimer,
+    responseSchemaName: "RunningTimerResponse",
+    responseDescription: "Uruchomiony licznik.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  stopTimer: {
+    method: "DELETE",
+    path: `${API_PREFIX}/me/timer`,
+    operationId: "stopTimer",
+    tag: "Time",
+    summary: "Zatrzymanie licznika",
+    description:
+      "Zatrzymuje licznik i zapisuje czas: po jednym wpisie na każdy dzień w strefie czasowej firmy (podział o północy), " +
+      "bez odcinków krótszych niż minuta, najwyżej 12 godzin od startu i najwyżej 24 godziny dziennie. Brak licznika to `404`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    dataSchemaName: "StoppedTimer",
+    dataSchema: StoppedTimer,
+    responseSchemaName: "StoppedTimerResponse",
+    responseDescription: "Zatrzymany licznik i zapisane wpisy.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getProjectTimeTotal: {
+    method: "GET",
+    path: `${API_PREFIX}/projects/{projectId}/time-total`,
+    operationId: "getProjectTimeTotal",
+    tag: "Time",
+    summary: "Suma czasu pracy w projekcie",
+    description:
+      "Zwraca sumę czasu na nieusuniętych zadaniach projektu w zespołach, które osoba widzi. Dostęp jak do projektu " +
+      "(`404`); gość projektu dostaje `403`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [PROJECT_ID_PARAM],
+    dataSchemaName: "TimeTotal",
+    dataSchema: TimeTotal,
+    responseSchemaName: "TimeTotalResponse",
+    responseDescription: "Suma czasu pracy w minutach.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  getCycleTimeTotal: {
+    method: "GET",
+    path: `${API_PREFIX}/cycles/{cycleId}/time-total`,
+    operationId: "getCycleTimeTotal",
+    tag: "Time",
+    summary: "Suma czasu pracy w cyklu",
+    description:
+      "Zwraca sumę czasu na nieusuniętych zadaniach cyklu. Dostęp jak do cyklu (`kivotasks.issues.read` lub " +
+      "`issues.write` w zespole, inaczej `404`).",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [CYCLE_ID_PARAM],
+    dataSchemaName: "TimeTotal",
+    dataSchema: TimeTotal,
+    responseSchemaName: "TimeTotalResponse",
+    responseDescription: "Suma czasu pracy w minutach.",
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],

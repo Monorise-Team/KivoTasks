@@ -330,6 +330,22 @@ export function canManageTeam(snapshot: PermissionSnapshot, teamId: string): boo
   return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]), teamId);
 }
 
+/**
+ * Zwraca `true`, gdy osoba może zapisywać własny czas przy zadaniach zespołu (K-09, ADR-0115): `time.log` i `issues.write`
+ * w zespole (czas zapisuje się tylko przy zadaniach, które osoba może edytować).
+ */
+export function canLogTeamTime(snapshot: PermissionSnapshot, teamId: string): boolean {
+  return (
+    canWriteTeamIssues(snapshot, teamId) &&
+    scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["time.log"]), teamId)
+  );
+}
+
+/** Zwraca `true`, gdy osoba widzi wpisy czasu innych osób w zespole (`time.read`, K-09, ADR-0115). */
+export function canReadTeamTime(snapshot: PermissionSnapshot, teamId: string): boolean {
+  return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["time.read"]), teamId);
+}
+
 /** Zwraca `true`, gdy osoba ma `projects.manage` na tym zespole. */
 export function canManageProjectsForTeam(snapshot: PermissionSnapshot, teamId: string): boolean {
   return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["projects.manage"]), teamId);

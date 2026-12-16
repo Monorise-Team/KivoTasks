@@ -22,9 +22,16 @@ import {
   type CreateProjectUpdateInput,
   type CreateTeamInput,
   type CreateWorkflowStateInput,
+  type CreateTimeEntryInput,
   type Cycle,
   type CycleListQuery,
   type ErrorCode,
+  type IssueTime,
+  type IssueTimeEntry,
+  type RunningTimer,
+  type StoppedTimer,
+  type TimeTotal,
+  type UpdateTimeEntryInput,
   type GithubIntegration,
   type SlackAccountLink,
   type SlackAccountLinkList,
@@ -591,6 +598,21 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
       removeAccountLink: (installationId: string) =>
         requestVoid("DELETE", `/me/slack-links/${encodeSegment(installationId)}`),
     },
+    /** Czas pracy na zadaniach (K-09, ADR-0115): wpisy, licznik i sumy projektów i cykli. */
+    time: {
+      forIssue: (issueId: string) => request<IssueTime>("GET", `/issues/${encodeSegment(issueId)}/time`),
+      create: (issueId: string, input: CreateTimeEntryInput) =>
+        request<IssueTimeEntry>("POST", `/issues/${encodeSegment(issueId)}/time`, input),
+      update: (entryId: string, input: UpdateTimeEntryInput) =>
+        request<IssueTimeEntry>("PATCH", `/time-entries/${encodeSegment(entryId)}`, input),
+      remove: (entryId: string) => requestVoid("DELETE", `/time-entries/${encodeSegment(entryId)}`),
+      myTimer: () => request<RunningTimer | null>("GET", "/me/timer"),
+      startTimer: (issueId: string) => request<RunningTimer>("POST", `/issues/${encodeSegment(issueId)}/timer`),
+      stopTimer: () => request<StoppedTimer>("DELETE", "/me/timer"),
+      projectTotal: (projectId: string) =>
+        request<TimeTotal>("GET", `/projects/${encodeSegment(projectId)}/time-total`),
+      cycleTotal: (cycleId: string) => request<TimeTotal>("GET", `/cycles/${encodeSegment(cycleId)}/time-total`),
+    },
     insights: {
       get: (query?: IssueInsightsQuery) => request<IssueInsights>("GET", `/insights${buildInsightsQuery(query)}`),
       cycleProgress: (cycleId: string) => request<ProgressHistory>("GET", `/cycles/${encodeSegment(cycleId)}/progress`),
@@ -822,4 +844,17 @@ export {
   type SlaDurationUnit,
   type SlaPriority,
   type SlaStatus,
+  TIME_ENTRY_MAX_MINUTES,
+  TIME_ENTRY_NOTE_MAX_LENGTH,
+  TIME_ENTRY_SOURCES,
+  TIMER_AUTO_STOP_HOURS,
+  type CreateTimeEntryInput,
+  type IssueTime,
+  type IssueTimeEntry,
+  type RunningTimer,
+  type StoppedTimer,
+  type TimeEntryPerson,
+  type TimeEntrySource,
+  type TimeTotal,
+  type UpdateTimeEntryInput,
 } from "@kivotasks/contracts";

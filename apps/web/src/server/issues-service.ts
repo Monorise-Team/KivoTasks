@@ -1,4 +1,5 @@
 import "server-only";
+import { flushTimeOutbox } from "./time-events";
 import {
   CreateIssueInput,
   CreateIssueRelationInput,
@@ -429,6 +430,9 @@ export async function deleteIssue(caller: Caller, issueId: string): Promise<void
   }
   if (deleted.deletedAttachmentKeys.length > 0) {
     await deleteAttachmentObjectsBestEffort(deleted.deletedAttachmentKeys);
+  }
+  if (deleted.timeTotalsChanged) {
+    await flushTimeOutbox({ organizationId: caller.organizationId });
   }
 }
 

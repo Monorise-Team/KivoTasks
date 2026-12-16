@@ -769,7 +769,8 @@ export type IssueEventType = z.infer<typeof IssueEventType>;
 /** `TRIAGE_ACCEPTED` i `TRIAGE_DECLINED` trafiają do zgłaszającego po rozpatrzeniu zgłoszenia (ADR-0108). */
 /**
  * `SLA_WARNING` (minęło 80% czasu SLA) i `SLA_BREACHED` (minął termin SLA) to wpisy systemowe zadania w tle SLA
- * dla osoby przypisanej (etap 4e), bez osoby wykonującej (`actorAccountId` puste).
+ * dla osoby przypisanej (etap 4e), bez osoby wykonującej (`actorAccountId` puste). `TIMER_AUTO_STOPPED` to wpis
+ * systemowy dla osoby, której licznik czasu pracy zatrzymał się sam po 12 godzinach (K-09, ADR-0115).
  */
 export const INBOX_ITEM_KINDS = [
   "ASSIGNED",
@@ -779,6 +780,7 @@ export const INBOX_ITEM_KINDS = [
   "TRIAGE_DECLINED",
   "SLA_WARNING",
   "SLA_BREACHED",
+  "TIMER_AUTO_STOPPED",
 ] as const;
 export const InboxItemKind = z.enum(INBOX_ITEM_KINDS);
 export type InboxItemKind = z.infer<typeof InboxItemKind>;
@@ -2500,3 +2502,4 @@ export type SlackLinkPreview = z.infer<typeof SlackLinkPreview>;
 
 export * from "./permissions.js";
 export * from "./sla.js";
+export * from "./time.js";

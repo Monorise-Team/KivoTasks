@@ -229,6 +229,8 @@ export type IssueLookup = { type: "id"; id: string } | { type: "identifier"; key
 
 export interface SoftDeleteIssueResult {
   readonly deletedAttachmentKeys: string[];
+  /** Usunięcie zadania zmieniło dzienne sumy czasu pracy osób (K-09): po zatwierdzeniu wysyłamy outbox. */
+  readonly timeTotalsChanged: boolean;
 }
 
 export interface IssuesStore {
