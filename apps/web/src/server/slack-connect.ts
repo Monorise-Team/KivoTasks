@@ -22,8 +22,9 @@ import { saveConnectedSlackInstallation } from "./slack-store-prisma";
 export const SLACK_OAUTH_BOT_SCOPES =
   "commands,chat:write,chat:write.public,channels:read,groups:read,links:read,links:write";
 
+/** Ten sam adres przy autoryzacji i przy wymianie kodu (Slack porównuje oba). */
 function slackCallbackRedirectUri(): string {
-  return `${new URL(config.appUrl).origin}/api/integrations/slack/callback`;
+  return config.slackRedirectUrl;
 }
 
 function redirectAndClearCookie(targetUrl: string): NextResponse {
