@@ -19,7 +19,9 @@ import { invalidateDirectoryNamesCache } from "./core-directory";
 import { getMachineCoreClient } from "./core";
 import { getDb } from "./db";
 import { invalidatePermissionCache } from "./permissions";
+import { isUuid } from "./issue-helpers";
 import { applyUnitChangeInTx } from "./teams-sync";
+import { anonymizeEmployeeTimeNotesInTx } from "./time-store-prisma";
 
 const CORE_EVENT_CONSUMER_NAME = "kivotasks";
 const CORE_FEED_CURSOR_ID = "core";
@@ -68,7 +70,8 @@ export interface CreateCoreEventPollerOptions {
  * Zapisuje przetworzone identyfikatory w `processed_events`, po `organization.permissions.changed`
  * natychmiast unieważnia pamięć podręczną uprawnień, po `organization.calendar.updated` (ADR-0107)
  * unieważnia pamięć podręczną kalendarza dni wolnych firmy, a po `hirahr.absence.approved` / `cancelled`
- * (integracja K-05, ADR-0105) aktualizuje tabelę `employee_absences` według `resourceVersion`.
+ * (integracja K-05, ADR-0105) aktualizuje tabelę `employee_absences` według `resourceVersion`, a po
+ * `organization.employee.anonymized` czyści notatki wpisów czasu pracy tej osoby (K-09, ADR-0115).
  */
 export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
   return createEventConsumer<EventFeedTx, typeof kivoTasksEventCatalog.definitions>({
@@ -113,6 +116,11 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
       },
       "organization.unit.member.removed": async (event) => {
         if (event.organizationId) invalidateDirectoryNamesCache(event.organizationId);
+      },
+      // Anonimizacja pracownika w Core: notatki jego wpisów czasu pracy znikają, minuty zostają (K-09, ADR-0115)
+      "organization.employee.anonymized": async (event, { tx }) => {
+        if (!event.organizationId || event.resourceType !== "employee" || !isUuid(event.resourceId)) return;
+        await anonymizeEmployeeTimeNotesInTx(tx, event.organizationId, event.resourceId);
       },
       "hirahr.absence.approved": async (event, { tx }) => {
         if (!event.organizationId || event.source !== "hirahr" || event.resourceType !== "absence") {

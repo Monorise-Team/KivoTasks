@@ -86,6 +86,12 @@ import * as teamStateById from "@/app/api/v1/teams/[teamId]/states/[stateId]/rou
 import * as teamTemplates from "@/app/api/v1/teams/[teamId]/templates/route";
 import * as teamTemplateById from "@/app/api/v1/teams/[teamId]/templates/[templateId]/route";
 import * as teamTriageSettings from "@/app/api/v1/teams/[teamId]/triage-settings/route";
+import * as cycleTimeTotal from "@/app/api/v1/cycles/[cycleId]/time-total/route";
+import * as issueTime from "@/app/api/v1/issues/[issueId]/time/route";
+import * as issueTimer from "@/app/api/v1/issues/[issueId]/timer/route";
+import * as meTimer from "@/app/api/v1/me/timer/route";
+import * as projectTimeTotal from "@/app/api/v1/projects/[projectId]/time-total/route";
+import * as timeEntryById from "@/app/api/v1/time-entries/[entryId]/route";
 import * as teamCandidates from "@/app/api/v1/teams/candidates/route";
 import * as teams from "@/app/api/v1/teams/route";
 import * as viewById from "@/app/api/v1/views/[viewId]/route";
@@ -260,6 +266,15 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "POST /api/v1/me/slack-links/preview": adapt(meSlackLinksPreview.POST),
   "POST /api/v1/me/slack-links": adapt(meSlackLinks.POST),
   "DELETE /api/v1/me/slack-links/{installationId}": adapt(meSlackLinkById.DELETE),
+  "GET /api/v1/issues/{issueId}/time": adapt(issueTime.GET),
+  "POST /api/v1/issues/{issueId}/time": adapt(issueTime.POST),
+  "PATCH /api/v1/time-entries/{entryId}": adapt(timeEntryById.PATCH),
+  "DELETE /api/v1/time-entries/{entryId}": adapt(timeEntryById.DELETE),
+  "GET /api/v1/me/timer": adapt(meTimer.GET),
+  "DELETE /api/v1/me/timer": adapt(meTimer.DELETE),
+  "POST /api/v1/issues/{issueId}/timer": adapt(issueTimer.POST),
+  "GET /api/v1/projects/{projectId}/time-total": adapt(projectTimeTotal.GET),
+  "GET /api/v1/cycles/{cycleId}/time-total": adapt(cycleTimeTotal.GET),
 };
 
 const COMPILED_ROUTES: RoutePatternEntry[] = Object.entries(ROUTE_HANDLERS)

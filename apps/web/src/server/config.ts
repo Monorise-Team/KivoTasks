@@ -53,6 +53,8 @@ export const DEFAULT_SLA_INTERVAL_MS = 300_000;
 
 /** Domyślny interwał zadania w tle kolejki wiadomości Slacka (etap 4h): 5 sekund. */
 export const DEFAULT_SLACK_OUTBOX_INTERVAL_MS = 5_000;
+/** Domyślny interwał zadania w tle liczników czasu pracy (5 min, K-09). */
+export const DEFAULT_TIMER_INTERVAL_MS = 300_000;
 
 /** Domyślny maksymalny rozmiar pojedynczego załącznika: 25 MB. */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
@@ -130,6 +132,15 @@ export const config = {
   /** Interwał zadania w tle kolejki wiadomości Slacka w ms (domyślnie 5000 = 5 s; 0 wyłącza). */
   get slackOutboxIntervalMs() {
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_SLACK_OUTBOX_INTERVAL_MS, DEFAULT_SLACK_OUTBOX_INTERVAL_MS);
+  },
+  /** Interwał zadania w tle liczników czasu pracy w ms (zatrzymanie po 12 h; domyślnie 300000 = 5 min; 0 wyłącza). */
+  get timerIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_TIMER_INTERVAL_MS, DEFAULT_TIMER_INTERVAL_MS);
+  },
+  /** Interwał ponawiania wysyłki outboxu zdarzeń do Core w ms (0 wyłącza; domyślnie 5000 w development, 0 poza nim). */
+  get outboxIntervalMs() {
+    const fallback = process.env.NODE_ENV === "development" ? 5000 : 0;
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_OUTBOX_INTERVAL_MS, fallback);
   },
 
   // ── Magazyn plików zgodny z S3 (etap 2b, ADR-0103) ────────────────────────────────────────────────

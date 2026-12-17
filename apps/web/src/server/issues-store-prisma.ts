@@ -96,6 +96,7 @@ import {
   resolveIssueViewerAccess,
 } from "./triage-access";
 import { enqueueSlackIssueNotifications } from "./slack-outbox-store";
+import { purgeIssuesTimeInTx } from "./time-store-prisma";
 
 const ALL_TEAMS_READ_SCOPE: IssueReadScope = { teams: "ALL", guestProjectIds: [] };
 
@@ -3096,7 +3097,9 @@ export const prismaIssuesStore: IssuesStore = {
         createdAt: now,
       });
       await insertIssueEvents(tx, eventsToInsert);
-      return { deletedAttachmentKeys: deletedAttachments.map((row) => row.storageKey) };
+      // Czas pracy usuniętego zadania znika z sum osób (K-09, ADR-0115); blokada wiersza zadania jest już wzięta
+      const timeTotalsChanged = await purgeIssuesTimeInTx(tx, actor.organizationId, [issueId], now);
+      return { deletedAttachmentKeys: deletedAttachments.map((row) => row.storageKey), timeTotalsChanged };
     });
   },
 

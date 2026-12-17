@@ -1,4 +1,5 @@
 import "server-only";
+import { flushTimeOutbox } from "./time-events";
 import { ImportFileInput, type ImportBatch, type ImportBatchList, type ImportPreview } from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
 import { deleteAttachmentObjectsBestEffort } from "./attachments-service";
@@ -92,6 +93,9 @@ export async function undoTeamImport(caller: Caller, importId: string): Promise<
 
   if (result.deletedAttachmentKeys.length > 0) {
     await deleteAttachmentObjectsBestEffort(result.deletedAttachmentKeys);
+  }
+  if (result.timeTotalsChanged) {
+    await flushTimeOutbox({ organizationId: caller.organizationId });
   }
 
   return result.batch;

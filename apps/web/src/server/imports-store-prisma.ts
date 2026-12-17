@@ -16,6 +16,7 @@ import { buildImportPlan, type ImportTeamLabel, type ImportTeamMember, type Impo
 import { formatIssueIdentifier, parseDateOnly } from "./issue-helpers";
 import { insertIssueEvents, lockTeamIssueHierarchy, type PendingIssueEventRow } from "./issues-store-prisma";
 import { PERMISSION_DENIED_MESSAGE } from "./permissions";
+import { purgeIssuesTimeInTx } from "./time-store-prisma";
 
 /** Limit czasu transakcji dla dużego importu lub cofnięcia (do 5000 zadań). */
 const IMPORT_TX_TIMEOUT_MS = 60_000;
@@ -122,6 +123,8 @@ export interface CreateImportBatchStoreInput {
 export interface UndoImportBatchResult {
   readonly batch: ImportBatch;
   readonly deletedAttachmentKeys: readonly string[];
+  /** Cofnięcie importu zmieniło dzienne sumy czasu pracy osób (K-09): po zatwierdzeniu wysyłamy outbox. */
+  readonly timeTotalsChanged: boolean;
 }
 
 export interface UndoImportAccessCheck {
@@ -496,6 +499,7 @@ export const prismaImportsStore = {
         });
 
         let deletedAttachmentKeys: string[] = [];
+        let timeTotalsChanged = false;
 
         if (targetIssues.length > 0) {
           const targetIds = targetIssues.map((issue) => issue.id);
@@ -528,6 +532,7 @@ export const prismaImportsStore = {
             RETURNING "storage_key" AS "storageKey"
           `;
           deletedAttachmentKeys = deletedAttachments.map((row) => row.storageKey);
+          timeTotalsChanged = await purgeIssuesTimeInTx(tx, actor.organizationId, targetIds, now);
 
           const eventsToInsert: PendingIssueEventRow[] = [];
 
@@ -590,6 +595,7 @@ export const prismaImportsStore = {
         return {
           batch: serializeImportBatch(updatedBatch as ImportBatchRow, 0),
           deletedAttachmentKeys,
+          timeTotalsChanged,
         };
       },
       { timeout: IMPORT_TX_TIMEOUT_MS },
