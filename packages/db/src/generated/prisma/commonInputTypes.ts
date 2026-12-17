@@ -402,6 +402,23 @@ export type EnumInboxItemKindWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumInboxItemKindFilter<$PrismaModel>
 }
 
+export type EnumInboxEmailStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboxEmailState | Prisma.EnumInboxEmailStateFieldRefInput<$PrismaModel>
+  in?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboxEmailStateFilter<$PrismaModel> | $Enums.InboxEmailState
+}
+
+export type EnumInboxEmailStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboxEmailState | Prisma.EnumInboxEmailStateFieldRefInput<$PrismaModel>
+  in?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboxEmailStateWithAggregatesFilter<$PrismaModel> | $Enums.InboxEmailState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInboxEmailStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInboxEmailStateFilter<$PrismaModel>
+}
+
 export type EnumProjectStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.ProjectStatus | Prisma.EnumProjectStatusFieldRefInput<$PrismaModel>
   in?: $Enums.ProjectStatus[] | Prisma.ListEnumProjectStatusFieldRefInput<$PrismaModel>
@@ -1204,6 +1221,23 @@ export type NestedEnumInboxItemKindWithAggregatesFilter<$PrismaModel = never> = 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumInboxItemKindFilter<$PrismaModel>
   _max?: Prisma.NestedEnumInboxItemKindFilter<$PrismaModel>
+}
+
+export type NestedEnumInboxEmailStateFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboxEmailState | Prisma.EnumInboxEmailStateFieldRefInput<$PrismaModel>
+  in?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboxEmailStateFilter<$PrismaModel> | $Enums.InboxEmailState
+}
+
+export type NestedEnumInboxEmailStateWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.InboxEmailState | Prisma.EnumInboxEmailStateFieldRefInput<$PrismaModel>
+  in?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  notIn?: $Enums.InboxEmailState[] | Prisma.ListEnumInboxEmailStateFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumInboxEmailStateWithAggregatesFilter<$PrismaModel> | $Enums.InboxEmailState
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumInboxEmailStateFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumInboxEmailStateFilter<$PrismaModel>
 }
 
 export type NestedEnumProjectStatusFilter<$PrismaModel = never> = {

@@ -306,7 +306,7 @@ describe("schematy etapu 1a: zespoły, statusy, etykiety i zadania", () => {
 });
 
 describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
-  it("definiuje stały zestaw 6 emoji reakcji, 24 typy zdarzeń historii i 8 rodzajów wpisów skrzynki", () => {
+  it("definiuje stały zestaw 6 emoji reakcji, 24 typy zdarzeń historii i 10 rodzajów wpisów skrzynki", () => {
     expect(COMMENT_REACTION_EMOJIS).toEqual(["👍", "❤️", "🎉", "😄", "👀", "🚀"]);
     expect(CommentReactionEmoji.parse("🚀")).toBe("🚀");
     expect(() => CommentReactionEmoji.parse("🔥")).toThrow();
@@ -332,6 +332,8 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
       "SLA_WARNING",
       "SLA_BREACHED",
       "TIMER_AUTO_STOPPED",
+      "DUE_SOON",
+      "OVERDUE",
     ]);
   });
 

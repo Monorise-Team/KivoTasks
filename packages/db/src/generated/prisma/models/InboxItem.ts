@@ -35,6 +35,7 @@ export type InboxItemMinAggregateOutputType = {
   createdAt: Date | null
   readAt: Date | null
   archivedAt: Date | null
+  dueDate: Date | null
 }
 
 export type InboxItemMaxAggregateOutputType = {
@@ -48,6 +49,7 @@ export type InboxItemMaxAggregateOutputType = {
   createdAt: Date | null
   readAt: Date | null
   archivedAt: Date | null
+  dueDate: Date | null
 }
 
 export type InboxItemCountAggregateOutputType = {
@@ -61,6 +63,7 @@ export type InboxItemCountAggregateOutputType = {
   createdAt: number
   readAt: number
   archivedAt: number
+  dueDate: number
   _all: number
 }
 
@@ -76,6 +79,7 @@ export type InboxItemMinAggregateInputType = {
   createdAt?: true
   readAt?: true
   archivedAt?: true
+  dueDate?: true
 }
 
 export type InboxItemMaxAggregateInputType = {
@@ -89,6 +93,7 @@ export type InboxItemMaxAggregateInputType = {
   createdAt?: true
   readAt?: true
   archivedAt?: true
+  dueDate?: true
 }
 
 export type InboxItemCountAggregateInputType = {
@@ -102,6 +107,7 @@ export type InboxItemCountAggregateInputType = {
   createdAt?: true
   readAt?: true
   archivedAt?: true
+  dueDate?: true
   _all?: true
 }
 
@@ -188,6 +194,7 @@ export type InboxItemGroupByOutputType = {
   createdAt: Date
   readAt: Date | null
   archivedAt: Date | null
+  dueDate: Date | null
   _count: InboxItemCountAggregateOutputType | null
   _min: InboxItemMinAggregateOutputType | null
   _max: InboxItemMaxAggregateOutputType | null
@@ -222,8 +229,10 @@ export type InboxItemWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
   archivedAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
+  dueDate?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
   issue?: Prisma.XOR<Prisma.IssueScalarRelationFilter, Prisma.IssueWhereInput>
   comment?: Prisma.XOR<Prisma.IssueCommentNullableScalarRelationFilter, Prisma.IssueCommentWhereInput> | null
+  emailOutbox?: Prisma.XOR<Prisma.InboxEmailOutboxNullableScalarRelationFilter, Prisma.InboxEmailOutboxWhereInput> | null
 }
 
 export type InboxItemOrderByWithRelationInput = {
@@ -237,12 +246,15 @@ export type InboxItemOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  dueDate?: Prisma.SortOrderInput | Prisma.SortOrder
   issue?: Prisma.IssueOrderByWithRelationInput
   comment?: Prisma.IssueCommentOrderByWithRelationInput
+  emailOutbox?: Prisma.InboxEmailOutboxOrderByWithRelationInput
 }
 
 export type InboxItemWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  organizationId_id?: Prisma.InboxItemOrganizationIdIdCompoundUniqueInput
   AND?: Prisma.InboxItemWhereInput | Prisma.InboxItemWhereInput[]
   OR?: Prisma.InboxItemWhereInput[]
   NOT?: Prisma.InboxItemWhereInput | Prisma.InboxItemWhereInput[]
@@ -255,9 +267,11 @@ export type InboxItemWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
   archivedAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
+  dueDate?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
   issue?: Prisma.XOR<Prisma.IssueScalarRelationFilter, Prisma.IssueWhereInput>
   comment?: Prisma.XOR<Prisma.IssueCommentNullableScalarRelationFilter, Prisma.IssueCommentWhereInput> | null
-}, "id">
+  emailOutbox?: Prisma.XOR<Prisma.InboxEmailOutboxNullableScalarRelationFilter, Prisma.InboxEmailOutboxWhereInput> | null
+}, "id" | "organizationId_id">
 
 export type InboxItemOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -270,6 +284,7 @@ export type InboxItemOrderByWithAggregationInput = {
   createdAt?: Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
   archivedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  dueDate?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.InboxItemCountOrderByAggregateInput
   _max?: Prisma.InboxItemMaxOrderByAggregateInput
   _min?: Prisma.InboxItemMinOrderByAggregateInput
@@ -289,6 +304,7 @@ export type InboxItemScalarWhereWithAggregatesInput = {
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableWithAggregatesFilter<"InboxItem"> | Date | string | null
   archivedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"InboxItem"> | Date | string | null
+  dueDate?: Prisma.DateTimeNullableWithAggregatesFilter<"InboxItem"> | Date | string | null
 }
 
 export type InboxItemCreateInput = {
@@ -299,8 +315,10 @@ export type InboxItemCreateInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
   issue: Prisma.IssueCreateNestedOneWithoutInboxItemsInput
   comment?: Prisma.IssueCommentCreateNestedOneWithoutInboxItemsInput
+  emailOutbox?: Prisma.InboxEmailOutboxCreateNestedOneWithoutInboxItemInput
 }
 
 export type InboxItemUncheckedCreateInput = {
@@ -314,6 +332,8 @@ export type InboxItemUncheckedCreateInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
+  emailOutbox?: Prisma.InboxEmailOutboxUncheckedCreateNestedOneWithoutInboxItemInput
 }
 
 export type InboxItemUpdateInput = {
@@ -324,8 +344,10 @@ export type InboxItemUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issue?: Prisma.IssueUpdateOneRequiredWithoutInboxItemsNestedInput
   comment?: Prisma.IssueCommentUpdateOneWithoutInboxItemsNestedInput
+  emailOutbox?: Prisma.InboxEmailOutboxUpdateOneWithoutInboxItemNestedInput
 }
 
 export type InboxItemUncheckedUpdateInput = {
@@ -339,6 +361,8 @@ export type InboxItemUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailOutbox?: Prisma.InboxEmailOutboxUncheckedUpdateOneWithoutInboxItemNestedInput
 }
 
 export type InboxItemCreateManyInput = {
@@ -352,6 +376,7 @@ export type InboxItemCreateManyInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
 }
 
 export type InboxItemUpdateManyMutationInput = {
@@ -362,6 +387,7 @@ export type InboxItemUpdateManyMutationInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type InboxItemUncheckedUpdateManyInput = {
@@ -375,6 +401,7 @@ export type InboxItemUncheckedUpdateManyInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type InboxItemListRelationFilter = {
@@ -385,6 +412,11 @@ export type InboxItemListRelationFilter = {
 
 export type InboxItemOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type InboxItemOrganizationIdIdCompoundUniqueInput = {
+  organizationId: string
+  id: string
 }
 
 export type InboxItemCountOrderByAggregateInput = {
@@ -398,6 +430,7 @@ export type InboxItemCountOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
+  dueDate?: Prisma.SortOrder
 }
 
 export type InboxItemMaxOrderByAggregateInput = {
@@ -411,6 +444,7 @@ export type InboxItemMaxOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
+  dueDate?: Prisma.SortOrder
 }
 
 export type InboxItemMinOrderByAggregateInput = {
@@ -424,6 +458,12 @@ export type InboxItemMinOrderByAggregateInput = {
   createdAt?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   archivedAt?: Prisma.SortOrder
+  dueDate?: Prisma.SortOrder
+}
+
+export type InboxItemScalarRelationFilter = {
+  is?: Prisma.InboxItemWhereInput
+  isNot?: Prisma.InboxItemWhereInput
 }
 
 export type InboxItemCreateNestedManyWithoutIssueInput = {
@@ -514,6 +554,20 @@ export type EnumInboxItemKindFieldUpdateOperationsInput = {
   set?: $Enums.InboxItemKind
 }
 
+export type InboxItemCreateNestedOneWithoutEmailOutboxInput = {
+  create?: Prisma.XOR<Prisma.InboxItemCreateWithoutEmailOutboxInput, Prisma.InboxItemUncheckedCreateWithoutEmailOutboxInput>
+  connectOrCreate?: Prisma.InboxItemCreateOrConnectWithoutEmailOutboxInput
+  connect?: Prisma.InboxItemWhereUniqueInput
+}
+
+export type InboxItemUpdateOneRequiredWithoutEmailOutboxNestedInput = {
+  create?: Prisma.XOR<Prisma.InboxItemCreateWithoutEmailOutboxInput, Prisma.InboxItemUncheckedCreateWithoutEmailOutboxInput>
+  connectOrCreate?: Prisma.InboxItemCreateOrConnectWithoutEmailOutboxInput
+  upsert?: Prisma.InboxItemUpsertWithoutEmailOutboxInput
+  connect?: Prisma.InboxItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.InboxItemUpdateToOneWithWhereWithoutEmailOutboxInput, Prisma.InboxItemUpdateWithoutEmailOutboxInput>, Prisma.InboxItemUncheckedUpdateWithoutEmailOutboxInput>
+}
+
 export type InboxItemCreateWithoutIssueInput = {
   id: string
   recipientAccountId: string
@@ -522,7 +576,9 @@ export type InboxItemCreateWithoutIssueInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
   comment?: Prisma.IssueCommentCreateNestedOneWithoutInboxItemsInput
+  emailOutbox?: Prisma.InboxEmailOutboxCreateNestedOneWithoutInboxItemInput
 }
 
 export type InboxItemUncheckedCreateWithoutIssueInput = {
@@ -534,6 +590,8 @@ export type InboxItemUncheckedCreateWithoutIssueInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
+  emailOutbox?: Prisma.InboxEmailOutboxUncheckedCreateNestedOneWithoutInboxItemInput
 }
 
 export type InboxItemCreateOrConnectWithoutIssueInput = {
@@ -576,6 +634,7 @@ export type InboxItemScalarWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"InboxItem"> | Date | string
   readAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
   archivedAt?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
+  dueDate?: Prisma.DateTimeNullableFilter<"InboxItem"> | Date | string | null
 }
 
 export type InboxItemCreateWithoutCommentInput = {
@@ -586,7 +645,9 @@ export type InboxItemCreateWithoutCommentInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
   issue: Prisma.IssueCreateNestedOneWithoutInboxItemsInput
+  emailOutbox?: Prisma.InboxEmailOutboxCreateNestedOneWithoutInboxItemInput
 }
 
 export type InboxItemUncheckedCreateWithoutCommentInput = {
@@ -597,6 +658,8 @@ export type InboxItemUncheckedCreateWithoutCommentInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
+  emailOutbox?: Prisma.InboxEmailOutboxUncheckedCreateNestedOneWithoutInboxItemInput
 }
 
 export type InboxItemCreateOrConnectWithoutCommentInput = {
@@ -625,6 +688,76 @@ export type InboxItemUpdateManyWithWhereWithoutCommentInput = {
   data: Prisma.XOR<Prisma.InboxItemUpdateManyMutationInput, Prisma.InboxItemUncheckedUpdateManyWithoutCommentInput>
 }
 
+export type InboxItemCreateWithoutEmailOutboxInput = {
+  id: string
+  recipientAccountId: string
+  kind: $Enums.InboxItemKind
+  actorAccountId?: string | null
+  createdAt?: Date | string
+  readAt?: Date | string | null
+  archivedAt?: Date | string | null
+  dueDate?: Date | string | null
+  issue: Prisma.IssueCreateNestedOneWithoutInboxItemsInput
+  comment?: Prisma.IssueCommentCreateNestedOneWithoutInboxItemsInput
+}
+
+export type InboxItemUncheckedCreateWithoutEmailOutboxInput = {
+  id: string
+  organizationId: string
+  recipientAccountId: string
+  kind: $Enums.InboxItemKind
+  issueId: string
+  actorAccountId?: string | null
+  commentId?: string | null
+  createdAt?: Date | string
+  readAt?: Date | string | null
+  archivedAt?: Date | string | null
+  dueDate?: Date | string | null
+}
+
+export type InboxItemCreateOrConnectWithoutEmailOutboxInput = {
+  where: Prisma.InboxItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.InboxItemCreateWithoutEmailOutboxInput, Prisma.InboxItemUncheckedCreateWithoutEmailOutboxInput>
+}
+
+export type InboxItemUpsertWithoutEmailOutboxInput = {
+  update: Prisma.XOR<Prisma.InboxItemUpdateWithoutEmailOutboxInput, Prisma.InboxItemUncheckedUpdateWithoutEmailOutboxInput>
+  create: Prisma.XOR<Prisma.InboxItemCreateWithoutEmailOutboxInput, Prisma.InboxItemUncheckedCreateWithoutEmailOutboxInput>
+  where?: Prisma.InboxItemWhereInput
+}
+
+export type InboxItemUpdateToOneWithWhereWithoutEmailOutboxInput = {
+  where?: Prisma.InboxItemWhereInput
+  data: Prisma.XOR<Prisma.InboxItemUpdateWithoutEmailOutboxInput, Prisma.InboxItemUncheckedUpdateWithoutEmailOutboxInput>
+}
+
+export type InboxItemUpdateWithoutEmailOutboxInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  issue?: Prisma.IssueUpdateOneRequiredWithoutInboxItemsNestedInput
+  comment?: Prisma.IssueCommentUpdateOneWithoutInboxItemsNestedInput
+}
+
+export type InboxItemUncheckedUpdateWithoutEmailOutboxInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  recipientAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumInboxItemKindFieldUpdateOperationsInput | $Enums.InboxItemKind
+  issueId?: Prisma.StringFieldUpdateOperationsInput | string
+  actorAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  commentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
 export type InboxItemCreateManyIssueInput = {
   id: string
   recipientAccountId: string
@@ -634,6 +767,7 @@ export type InboxItemCreateManyIssueInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
 }
 
 export type InboxItemUpdateWithoutIssueInput = {
@@ -644,7 +778,9 @@ export type InboxItemUpdateWithoutIssueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   comment?: Prisma.IssueCommentUpdateOneWithoutInboxItemsNestedInput
+  emailOutbox?: Prisma.InboxEmailOutboxUpdateOneWithoutInboxItemNestedInput
 }
 
 export type InboxItemUncheckedUpdateWithoutIssueInput = {
@@ -656,6 +792,8 @@ export type InboxItemUncheckedUpdateWithoutIssueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailOutbox?: Prisma.InboxEmailOutboxUncheckedUpdateOneWithoutInboxItemNestedInput
 }
 
 export type InboxItemUncheckedUpdateManyWithoutIssueInput = {
@@ -667,6 +805,7 @@ export type InboxItemUncheckedUpdateManyWithoutIssueInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type InboxItemCreateManyCommentInput = {
@@ -677,6 +816,7 @@ export type InboxItemCreateManyCommentInput = {
   createdAt?: Date | string
   readAt?: Date | string | null
   archivedAt?: Date | string | null
+  dueDate?: Date | string | null
 }
 
 export type InboxItemUpdateWithoutCommentInput = {
@@ -687,7 +827,9 @@ export type InboxItemUpdateWithoutCommentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   issue?: Prisma.IssueUpdateOneRequiredWithoutInboxItemsNestedInput
+  emailOutbox?: Prisma.InboxEmailOutboxUpdateOneWithoutInboxItemNestedInput
 }
 
 export type InboxItemUncheckedUpdateWithoutCommentInput = {
@@ -698,6 +840,8 @@ export type InboxItemUncheckedUpdateWithoutCommentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  emailOutbox?: Prisma.InboxEmailOutboxUncheckedUpdateOneWithoutInboxItemNestedInput
 }
 
 export type InboxItemUncheckedUpdateManyWithoutCommentInput = {
@@ -708,6 +852,7 @@ export type InboxItemUncheckedUpdateManyWithoutCommentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -723,8 +868,10 @@ export type InboxItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   createdAt?: boolean
   readAt?: boolean
   archivedAt?: boolean
+  dueDate?: boolean
   issue?: boolean | Prisma.IssueDefaultArgs<ExtArgs>
   comment?: boolean | Prisma.InboxItem$commentArgs<ExtArgs>
+  emailOutbox?: boolean | Prisma.InboxItem$emailOutboxArgs<ExtArgs>
 }, ExtArgs["result"]["inboxItem"]>
 
 export type InboxItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -738,6 +885,7 @@ export type InboxItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   createdAt?: boolean
   readAt?: boolean
   archivedAt?: boolean
+  dueDate?: boolean
   issue?: boolean | Prisma.IssueDefaultArgs<ExtArgs>
   comment?: boolean | Prisma.InboxItem$commentArgs<ExtArgs>
 }, ExtArgs["result"]["inboxItem"]>
@@ -753,6 +901,7 @@ export type InboxItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   createdAt?: boolean
   readAt?: boolean
   archivedAt?: boolean
+  dueDate?: boolean
   issue?: boolean | Prisma.IssueDefaultArgs<ExtArgs>
   comment?: boolean | Prisma.InboxItem$commentArgs<ExtArgs>
 }, ExtArgs["result"]["inboxItem"]>
@@ -768,12 +917,14 @@ export type InboxItemSelectScalar = {
   createdAt?: boolean
   readAt?: boolean
   archivedAt?: boolean
+  dueDate?: boolean
 }
 
-export type InboxItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "recipientAccountId" | "kind" | "issueId" | "actorAccountId" | "commentId" | "createdAt" | "readAt" | "archivedAt", ExtArgs["result"]["inboxItem"]>
+export type InboxItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "recipientAccountId" | "kind" | "issueId" | "actorAccountId" | "commentId" | "createdAt" | "readAt" | "archivedAt" | "dueDate", ExtArgs["result"]["inboxItem"]>
 export type InboxItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   issue?: boolean | Prisma.IssueDefaultArgs<ExtArgs>
   comment?: boolean | Prisma.InboxItem$commentArgs<ExtArgs>
+  emailOutbox?: boolean | Prisma.InboxItem$emailOutboxArgs<ExtArgs>
 }
 export type InboxItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   issue?: boolean | Prisma.IssueDefaultArgs<ExtArgs>
@@ -789,6 +940,7 @@ export type $InboxItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
   objects: {
     issue: Prisma.$IssuePayload<ExtArgs>
     comment: Prisma.$IssueCommentPayload<ExtArgs> | null
+    emailOutbox: Prisma.$InboxEmailOutboxPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -804,6 +956,11 @@ export type $InboxItemPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     createdAt: Date
     readAt: Date | null
     archivedAt: Date | null
+    /**
+     * Termin zadania, którego dotyczy przypomnienie (`DUE_SOON`, `OVERDUE`, K-14); unikalny indeks częściowy
+     * `inbox_items_due_reminder_key` (tylko w migracji) daje jedno przypomnienie na zadanie, osobę, rodzaj i termin.
+     */
+    dueDate: Date | null
   }, ExtArgs["result"]["inboxItem"]>
   composites: {}
 }
@@ -1200,6 +1357,7 @@ export interface Prisma__InboxItemClient<T, Null = never, ExtArgs extends runtim
   readonly [Symbol.toStringTag]: "PrismaPromise"
   issue<T extends Prisma.IssueDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueDefaultArgs<ExtArgs>>): Prisma.Prisma__IssueClient<runtime.Types.Result.GetResult<Prisma.$IssuePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   comment<T extends Prisma.InboxItem$commentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.InboxItem$commentArgs<ExtArgs>>): Prisma.Prisma__IssueCommentClient<runtime.Types.Result.GetResult<Prisma.$IssueCommentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  emailOutbox<T extends Prisma.InboxItem$emailOutboxArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.InboxItem$emailOutboxArgs<ExtArgs>>): Prisma.Prisma__InboxEmailOutboxClient<runtime.Types.Result.GetResult<Prisma.$InboxEmailOutboxPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1239,6 +1397,7 @@ export interface InboxItemFieldRefs {
   readonly createdAt: Prisma.FieldRef<"InboxItem", 'DateTime'>
   readonly readAt: Prisma.FieldRef<"InboxItem", 'DateTime'>
   readonly archivedAt: Prisma.FieldRef<"InboxItem", 'DateTime'>
+  readonly dueDate: Prisma.FieldRef<"InboxItem", 'DateTime'>
 }
     
 
@@ -1656,6 +1815,25 @@ export type InboxItem$commentArgs<ExtArgs extends runtime.Types.Extensions.Inter
    */
   include?: Prisma.IssueCommentInclude<ExtArgs> | null
   where?: Prisma.IssueCommentWhereInput
+}
+
+/**
+ * InboxItem.emailOutbox
+ */
+export type InboxItem$emailOutboxArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InboxEmailOutbox
+   */
+  select?: Prisma.InboxEmailOutboxSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the InboxEmailOutbox
+   */
+  omit?: Prisma.InboxEmailOutboxOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.InboxEmailOutboxInclude<ExtArgs> | null
+  where?: Prisma.InboxEmailOutboxWhereInput
 }
 
 /**

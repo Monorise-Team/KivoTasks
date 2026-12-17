@@ -306,5 +306,9 @@ export function formatInboxKindText(kind: InboxItemKind, actorName: string | nul
       return "SLA przekroczone: minął termin zamknięcia zadania";
     case "TIMER_AUTO_STOPPED":
       return "Licznik czasu zatrzymany po 12 godzinach. Sprawdź zapisany czas";
+    case "DUE_SOON":
+      return "Zbliża się termin zadania";
+    case "OVERDUE":
+      return "Minął termin zadania, a zadanie jest otwarte";
   }
 }

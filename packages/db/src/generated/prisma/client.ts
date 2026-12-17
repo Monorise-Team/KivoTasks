@@ -125,6 +125,13 @@ export type IssueSubscriber = Prisma.IssueSubscriberModel
  */
 export type InboxItem = Prisma.InboxItemModel
 /**
+ * Model InboxEmailOutbox
+ * Kolejka e-maili o wpisach w skrzynce (K-14). Wiersz dodaje wyzwalacz `inbox_items_enqueue_email` w tej samej
+ * transakcji co wpis (rodzaje z kategorią e-mail w Core); serwer wysyła go przez `sendNotification` poza
+ * transakcją, z ponowieniami.
+ */
+export type InboxEmailOutbox = Prisma.InboxEmailOutboxModel
+/**
  * Model EmployeeAbsence
  * Zatwierdzona lub anulowana (tombstone) nieobecność pracownika z HiraHR (integracja K-05, ADR-0105).
  * Przechowuje wyłącznie identyfikator pracownika Core i daty włącznie (nigdy rodzaju nieobecności).

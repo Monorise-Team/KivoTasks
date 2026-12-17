@@ -413,6 +413,7 @@ export const ModelName = {
   IssueAttachment: 'IssueAttachment',
   IssueSubscriber: 'IssueSubscriber',
   InboxItem: 'InboxItem',
+  InboxEmailOutbox: 'InboxEmailOutbox',
   EmployeeAbsence: 'EmployeeAbsence',
   Project: 'Project',
   ProjectTeam: 'ProjectTeam',
@@ -460,7 +461,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "inboxEmailOutbox" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1645,6 +1646,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.InboxItemCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.InboxItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    InboxEmailOutbox: {
+      payload: Prisma.$InboxEmailOutboxPayload<ExtArgs>
+      fields: Prisma.InboxEmailOutboxFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InboxEmailOutboxFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InboxEmailOutboxFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>
+        }
+        findFirst: {
+          args: Prisma.InboxEmailOutboxFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InboxEmailOutboxFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>
+        }
+        findMany: {
+          args: Prisma.InboxEmailOutboxFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>[]
+        }
+        create: {
+          args: Prisma.InboxEmailOutboxCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>
+        }
+        createMany: {
+          args: Prisma.InboxEmailOutboxCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InboxEmailOutboxCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>[]
+        }
+        delete: {
+          args: Prisma.InboxEmailOutboxDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>
+        }
+        update: {
+          args: Prisma.InboxEmailOutboxUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>
+        }
+        deleteMany: {
+          args: Prisma.InboxEmailOutboxDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InboxEmailOutboxUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InboxEmailOutboxUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>[]
+        }
+        upsert: {
+          args: Prisma.InboxEmailOutboxUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InboxEmailOutboxPayload>
+        }
+        aggregate: {
+          args: Prisma.InboxEmailOutboxAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInboxEmailOutbox>
+        }
+        groupBy: {
+          args: Prisma.InboxEmailOutboxGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InboxEmailOutboxGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InboxEmailOutboxCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InboxEmailOutboxCountAggregateOutputType> | number
         }
       }
     }
@@ -4289,10 +4364,25 @@ export const InboxItemScalarFieldEnum = {
   commentId: 'commentId',
   createdAt: 'createdAt',
   readAt: 'readAt',
-  archivedAt: 'archivedAt'
+  archivedAt: 'archivedAt',
+  dueDate: 'dueDate'
 } as const
 
 export type InboxItemScalarFieldEnum = (typeof InboxItemScalarFieldEnum)[keyof typeof InboxItemScalarFieldEnum]
+
+
+export const InboxEmailOutboxScalarFieldEnum = {
+  inboxItemId: 'inboxItemId',
+  organizationId: 'organizationId',
+  state: 'state',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  sentAt: 'sentAt'
+} as const
+
+export type InboxEmailOutboxScalarFieldEnum = (typeof InboxEmailOutboxScalarFieldEnum)[keyof typeof InboxEmailOutboxScalarFieldEnum]
 
 
 export const EmployeeAbsenceScalarFieldEnum = {
@@ -4961,6 +5051,20 @@ export type ListEnumInboxItemKindFieldRefInput<$PrismaModel> = FieldRefInputType
 
 
 /**
+ * Reference to a field of type 'InboxEmailState'
+ */
+export type EnumInboxEmailStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InboxEmailState'>
+    
+
+
+/**
+ * Reference to a field of type 'InboxEmailState[]'
+ */
+export type ListEnumInboxEmailStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InboxEmailState[]'>
+    
+
+
+/**
  * Reference to a field of type 'ProjectStatus'
  */
 export type EnumProjectStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProjectStatus'>
@@ -5420,6 +5524,7 @@ export type GlobalOmitConfig = {
   issueAttachment?: Prisma.IssueAttachmentOmit
   issueSubscriber?: Prisma.IssueSubscriberOmit
   inboxItem?: Prisma.InboxItemOmit
+  inboxEmailOutbox?: Prisma.InboxEmailOutboxOmit
   employeeAbsence?: Prisma.EmployeeAbsenceOmit
   project?: Prisma.ProjectOmit
   projectTeam?: Prisma.ProjectTeamOmit

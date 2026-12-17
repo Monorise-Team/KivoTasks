@@ -159,6 +159,16 @@ Powiadomienia trafiają do `slack_outbox` w tej samej transakcji co zmiana zadan
 
 Wpisy i liczniki mają klucz obcy do zadania z `ON DELETE CASCADE`, ale zadania usuwamy miękko (`deleted_at`), więc usunięcie zadania i cofnięcie importu kasują wpisy i liczniki w serwisie i wysyłają nowe dzienne sumy. Zdarzenie `kivotasks.time_log.daily_total_changed` trafia do `outbox_events` w tej samej transakcji `withUser` co zmiana wpisów. Proces wysyłający działa w `withOutboxWorker(db, fn)`: czyści firmę i osobę, ustawia `app.outbox_worker = 'true'`, a polityki `outbox_worker_select` i `outbox_worker_update` (funkcja `public.is_outbox_worker()`) pozwalają mu tylko odczytać oczekujące zdarzenia wszystkich firm i zapisać wynik wysyłki. Innych tabel domenowych wtedy nie widzi.
 
+### E-maile o wpisach w skrzynce i przypomnienia o terminach (K-14, migracja `20261217120000_inbox_email_notifications`)
+
+| Tabela               | Schemat  | RLS | Przeznaczenie                                                                                                                                                                                                                                     |
+| -------------------- | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `inbox_email_outbox` | `public` | Tak | Kolejka e-maili do powiadomień Core: jeden wiersz na wpis w skrzynce (`inbox_item_id`, klucz obcy z `organization_id` i `ON DELETE CASCADE`), stan `PENDING`/`SENT`/`FAILED`, próby, termin następnej próby, kod błędu; CHECK `SENT` ⇔ `sent_at`. |
+
+Wiersz kolejki dodaje wyzwalacz `inbox_items_enqueue_email` (funkcja `public.enqueue_inbox_email()`, prawa wywołującego, więc pod RLS tej samej firmy) w tej samej transakcji co wpis w skrzynce, dla rodzajów z kategorią e-mail w Core: `ASSIGNED`, `MENTIONED`, `COMMENTED`, `SLA_WARNING`, `SLA_BREACHED`, `DUE_SOON` i `OVERDUE`. Dzięki temu żadna ścieżka zapisu wpisu nie gubi e-maila. Usunięcie wpisu (np. razem z komentarzem) usuwa niewysłany e-mail.
+
+Wpisy `DUE_SOON` i `OVERDUE` mają `inbox_items.due_date` (termin, którego dotyczy przypomnienie; CHECK: termin jest wtedy i tylko wtedy przy tych rodzajach). Unikalny indeks częściowy `inbox_items_due_reminder_key` (firma, zadanie, odbiorca, rodzaj, termin), zapisany tylko w migracji, daje jedno przypomnienie na termin: zmiana terminu daje nowe, a ponowny przebieg zadania w tle nie tworzy duplikatu.
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:

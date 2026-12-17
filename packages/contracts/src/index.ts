@@ -781,6 +781,8 @@ export const INBOX_ITEM_KINDS = [
   "SLA_WARNING",
   "SLA_BREACHED",
   "TIMER_AUTO_STOPPED",
+  "DUE_SOON",
+  "OVERDUE",
 ] as const;
 export const InboxItemKind = z.enum(INBOX_ITEM_KINDS);
 export type InboxItemKind = z.infer<typeof InboxItemKind>;
@@ -924,6 +926,8 @@ export const InboxItem = z.object({
   actorName: z.string().nullable(),
   commentId: z.string().nullable(),
   commentExcerpt: z.string().nullable(),
+  /** Termin zadania (`RRRR-MM-DD`), którego dotyczy przypomnienie `DUE_SOON` albo `OVERDUE` (K-14); inaczej `null`. */
+  dueDate: z.string().nullable(),
   createdAt: z.string(),
   readAt: z.string().nullable(),
   archivedAt: z.string().nullable(),

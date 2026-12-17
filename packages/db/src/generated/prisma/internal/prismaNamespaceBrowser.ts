@@ -67,6 +67,7 @@ export const ModelName = {
   IssueAttachment: 'IssueAttachment',
   IssueSubscriber: 'IssueSubscriber',
   InboxItem: 'InboxItem',
+  InboxEmailOutbox: 'InboxEmailOutbox',
   EmployeeAbsence: 'EmployeeAbsence',
   Project: 'Project',
   ProjectTeam: 'ProjectTeam',
@@ -351,10 +352,25 @@ export const InboxItemScalarFieldEnum = {
   commentId: 'commentId',
   createdAt: 'createdAt',
   readAt: 'readAt',
-  archivedAt: 'archivedAt'
+  archivedAt: 'archivedAt',
+  dueDate: 'dueDate'
 } as const
 
 export type InboxItemScalarFieldEnum = (typeof InboxItemScalarFieldEnum)[keyof typeof InboxItemScalarFieldEnum]
+
+
+export const InboxEmailOutboxScalarFieldEnum = {
+  inboxItemId: 'inboxItemId',
+  organizationId: 'organizationId',
+  state: 'state',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  sentAt: 'sentAt'
+} as const
+
+export type InboxEmailOutboxScalarFieldEnum = (typeof InboxEmailOutboxScalarFieldEnum)[keyof typeof InboxEmailOutboxScalarFieldEnum]
 
 
 export const EmployeeAbsenceScalarFieldEnum = {
