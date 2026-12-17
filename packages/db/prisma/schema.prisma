@@ -113,6 +113,19 @@ enum InboxItemKind {
   SLA_BREACHED
   /// Licznik czasu zatrzymany automatycznie po 12 godzinach (ADR-0115).
   TIMER_AUTO_STOPPED
+  /// Przypomnienie o terminie zadania w dzień roboczy przed terminem (K-14), wpis systemowy z `dueDate`.
+  DUE_SOON
+  /// Termin zadania minął, a zadanie jest otwarte (K-14), wpis systemowy z `dueDate`.
+  OVERDUE
+
+  @@schema("public")
+}
+
+/// Stan wysyłki e-maila o wpisie w skrzynce przez powiadomienia Core (K-14).
+enum InboxEmailState {
+  PENDING
+  SENT
+  FAILED
 
   @@schema("public")
 }
@@ -660,13 +673,38 @@ model InboxItem {
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   readAt             DateTime?     @map("read_at") @db.Timestamptz(3)
   archivedAt         DateTime?     @map("archived_at") @db.Timestamptz(3)
+  /// Termin zadania, którego dotyczy przypomnienie (`DUE_SOON`, `OVERDUE`, K-14); unikalny indeks częściowy
+  /// `inbox_items_due_reminder_key` (tylko w migracji) daje jedno przypomnienie na zadanie, osobę, rodzaj i termin.
+  dueDate            DateTime?     @map("due_date") @db.Date
   issue              Issue         @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
   comment            IssueComment? @relation(fields: [organizationId, issueId, commentId], references: [organizationId, issueId, id], onDelete: Cascade)
+  emailOutbox        InboxEmailOutbox?
 
+  @@unique([organizationId, id])
   @@index([organizationId, recipientAccountId, createdAt, id], map: "inbox_items_recipient_created_idx")
   @@index([organizationId, issueId])
   @@index([organizationId, commentId])
   @@map("inbox_items")
+  @@schema("public")
+}
+
+/// Kolejka e-maili o wpisach w skrzynce (K-14). Wiersz dodaje wyzwalacz `inbox_items_enqueue_email` w tej samej
+/// transakcji co wpis (rodzaje z kategorią e-mail w Core); serwer wysyła go przez `sendNotification` poza
+/// transakcją, z ponowieniami.
+model InboxEmailOutbox {
+  inboxItemId    String          @id @map("inbox_item_id") @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  state          InboxEmailState @default(PENDING)
+  attempts       Int             @default(0) @db.SmallInt
+  nextAttemptAt  DateTime        @default(now()) @map("next_attempt_at") @db.Timestamptz(3)
+  lastError      String?         @map("last_error")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  sentAt         DateTime?       @map("sent_at") @db.Timestamptz(3)
+  inboxItem      InboxItem       @relation(fields: [organizationId, inboxItemId], references: [organizationId, id], onDelete: Cascade)
+
+  @@unique([organizationId, inboxItemId])
+  @@index([organizationId, state, nextAttemptAt])
+  @@map("inbox_email_outbox")
   @@schema("public")
 }
 

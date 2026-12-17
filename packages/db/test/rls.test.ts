@@ -49,6 +49,7 @@ const DOMAIN_TABLES = [
   "issue_time_entries",
   "issue_timers",
   "outbox_events",
+  "inbox_email_outbox",
 ] as const;
 
 function expectForeignKeyError(error: unknown): void {
@@ -1837,6 +1838,194 @@ describe("RLS i ograniczenia czasu pracy na zadaniach oraz outboxu zdarzeń (K-0
     ).rejects.toThrow();
     await expect(
       withUser(db, ania, (tx) => tx.outboxEvent.create({ data: envelope(firmA, uuidv7(), resourceA, aniaEmployee) })),
+    ).rejects.toThrow();
+  });
+});
+
+describe("Kolejka e-maili o wpisach w skrzynce i przypomnienia o terminach (K-14)", () => {
+  const firmA = uuidv7();
+  const firmB = uuidv7();
+  const ania: Actor = { organizationId: firmA, accountId: uuidv7() };
+  const jan: Actor = { organizationId: firmA, accountId: uuidv7() };
+  const cyryl: Actor = { organizationId: firmB, accountId: uuidv7() };
+
+  let teamCounter = 0;
+
+  async function seedIssue(actor: Actor): Promise<string> {
+    teamCounter += 1;
+    const teamId = uuidv7();
+    const stateId = uuidv7();
+    const issueId = uuidv7();
+    await withUser(db, actor, async (tx) => {
+      await tx.team.create({
+        data: {
+          id: teamId,
+          organizationId: actor.organizationId,
+          key: `PW${String.fromCharCode(64 + teamCounter)}`,
+          name: "Powiadomienia",
+          nextIssueNumber: 2,
+        },
+      });
+      await tx.workflowState.create({
+        data: {
+          id: stateId,
+          organizationId: actor.organizationId,
+          teamId,
+          name: "W toku",
+          category: "STARTED",
+          color: "blue",
+          position: 0,
+        },
+      });
+      await tx.issue.create({
+        data: {
+          id: issueId,
+          organizationId: actor.organizationId,
+          teamId,
+          number: 1,
+          title: "Sprawdzić skaner",
+          stateId,
+          priority: 2,
+          creatorAccountId: actor.accountId,
+          sortOrder: 1000,
+        },
+      });
+    });
+    return issueId;
+  }
+
+  it("wyzwalacz dodaje do kolejki tylko wpisy z kategorią e-mail, a kolejka jest izolowana między firmami", async () => {
+    const issueA = await seedIssue(jan);
+    const issueB = await seedIssue(cyryl);
+    const mentioned = uuidv7();
+    const triage = uuidv7();
+    const slaWarning = uuidv7();
+    const timerStopped = uuidv7();
+    const assignedB = uuidv7();
+
+    await withUser(db, jan, async (tx) => {
+      await tx.inboxItem.createMany({
+        data: [
+          {
+            id: mentioned,
+            organizationId: firmA,
+            recipientAccountId: ania.accountId,
+            kind: "MENTIONED",
+            issueId: issueA,
+            actorAccountId: jan.accountId,
+          },
+          {
+            id: triage,
+            organizationId: firmA,
+            recipientAccountId: ania.accountId,
+            kind: "TRIAGE_ACCEPTED",
+            issueId: issueA,
+            actorAccountId: jan.accountId,
+          },
+          {
+            id: slaWarning,
+            organizationId: firmA,
+            recipientAccountId: ania.accountId,
+            kind: "SLA_WARNING",
+            issueId: issueA,
+          },
+          {
+            id: timerStopped,
+            organizationId: firmA,
+            recipientAccountId: ania.accountId,
+            kind: "TIMER_AUTO_STOPPED",
+            issueId: issueA,
+          },
+        ],
+      });
+    });
+    await withUser(db, cyryl, (tx) =>
+      tx.inboxItem.create({
+        data: {
+          id: assignedB,
+          organizationId: firmB,
+          recipientAccountId: uuidv7(),
+          kind: "ASSIGNED",
+          issueId: issueB,
+          actorAccountId: cyryl.accountId,
+        },
+      }),
+    );
+
+    const all = { inboxItemId: { in: [mentioned, triage, slaWarning, timerStopped, assignedB] } };
+    const firmARows = await withUser(db, ania, (tx) =>
+      tx.inboxEmailOutbox.findMany({
+        where: all,
+        select: { inboxItemId: true, state: true, attempts: true, sentAt: true },
+      }),
+    );
+    expect(firmARows.map((row) => row.inboxItemId).sort()).toEqual([mentioned, slaWarning].sort());
+    expect(firmARows.every((row) => row.state === "PENDING" && row.attempts === 0 && row.sentAt === null)).toBe(true);
+    expect(await withUser(db, cyryl, (tx) => tx.inboxEmailOutbox.count({ where: all }))).toBe(1);
+    expect(await db.inboxEmailOutbox.count({ where: all })).toBe(0);
+
+    // Inna firma nie zmieni cudzej kolejki ani nie doda do niej wiersza
+    expect(
+      await withUser(db, cyryl, (tx) =>
+        tx.inboxEmailOutbox.updateMany({ where: { inboxItemId: mentioned }, data: { attempts: 5 } }),
+      ),
+    ).toEqual({ count: 0 });
+    await expect(
+      withUser(db, cyryl, (tx) => tx.inboxEmailOutbox.create({ data: { inboxItemId: triage, organizationId: firmA } })),
+    ).rejects.toThrow();
+
+    // Stan SENT tylko z datą wysyłki; usunięcie wpisu usuwa wiersz kolejki
+    await expect(
+      withUser(db, ania, (tx) =>
+        tx.inboxEmailOutbox.update({ where: { inboxItemId: mentioned }, data: { state: "SENT" } }),
+      ),
+    ).rejects.toThrow();
+    await withUser(db, ania, (tx) => tx.inboxItem.delete({ where: { id: mentioned } }));
+    expect(await withUser(db, ania, (tx) => tx.inboxEmailOutbox.count({ where: all }))).toBe(1);
+  });
+
+  it("daje jedno przypomnienie na zadanie, osobę, rodzaj i termin, a termin tylko przy przypomnieniach", async () => {
+    const issueA = await seedIssue(jan);
+    const reminder = (kind: "DUE_SOON" | "OVERDUE", dueDate: string) => ({
+      id: uuidv7(),
+      organizationId: firmA,
+      recipientAccountId: ania.accountId,
+      kind,
+      issueId: issueA,
+      dueDate: new Date(dueDate),
+    });
+
+    const first = reminder("DUE_SOON", "2026-12-21");
+    await withUser(db, jan, (tx) => tx.inboxItem.create({ data: first }));
+    expect(await withUser(db, ania, (tx) => tx.inboxEmailOutbox.count({ where: { inboxItemId: first.id } }))).toBe(1);
+
+    await expect(
+      withUser(db, jan, (tx) => tx.inboxItem.create({ data: reminder("DUE_SOON", "2026-12-21") })),
+    ).rejects.toThrow();
+    await withUser(db, jan, async (tx) => {
+      await tx.inboxItem.create({ data: reminder("OVERDUE", "2026-12-21") });
+      await tx.inboxItem.create({ data: reminder("DUE_SOON", "2026-12-28") });
+    });
+
+    await expect(
+      withUser(db, jan, (tx) =>
+        tx.inboxItem.create({
+          data: { ...reminder("DUE_SOON", "2026-12-30"), kind: "MENTIONED", actorAccountId: jan.accountId },
+        }),
+      ),
+    ).rejects.toThrow();
+    await expect(
+      withUser(db, jan, (tx) =>
+        tx.inboxItem.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmA,
+            recipientAccountId: ania.accountId,
+            kind: "OVERDUE",
+            issueId: issueA,
+          },
+        }),
+      ),
     ).rejects.toThrow();
   });
 });

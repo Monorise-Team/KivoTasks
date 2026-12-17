@@ -98,10 +98,21 @@ export const InboxItemKind = {
   TRIAGE_DECLINED: 'TRIAGE_DECLINED',
   SLA_WARNING: 'SLA_WARNING',
   SLA_BREACHED: 'SLA_BREACHED',
-  TIMER_AUTO_STOPPED: 'TIMER_AUTO_STOPPED'
+  TIMER_AUTO_STOPPED: 'TIMER_AUTO_STOPPED',
+  DUE_SOON: 'DUE_SOON',
+  OVERDUE: 'OVERDUE'
 } as const
 
 export type InboxItemKind = (typeof InboxItemKind)[keyof typeof InboxItemKind]
+
+
+export const InboxEmailState = {
+  PENDING: 'PENDING',
+  SENT: 'SENT',
+  FAILED: 'FAILED'
+} as const
+
+export type InboxEmailState = (typeof InboxEmailState)[keyof typeof InboxEmailState]
 
 
 export const SlaDurationUnit = {

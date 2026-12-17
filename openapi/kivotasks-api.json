@@ -16215,6 +16215,12 @@
               "null"
             ]
           },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "string"
           },
@@ -16242,6 +16248,7 @@
           "actorName",
           "commentId",
           "commentExcerpt",
+          "dueDate",
           "createdAt",
           "readAt",
           "archivedAt"
@@ -16257,7 +16264,9 @@
           "TRIAGE_DECLINED",
           "SLA_WARNING",
           "SLA_BREACHED",
-          "TIMER_AUTO_STOPPED"
+          "TIMER_AUTO_STOPPED",
+          "DUE_SOON",
+          "OVERDUE"
         ]
       },
       "InboxItemList": {

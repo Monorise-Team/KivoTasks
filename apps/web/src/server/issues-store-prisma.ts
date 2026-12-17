@@ -1091,6 +1091,7 @@ interface RawInboxRow {
   commentId: string | null;
   commentBody: string | null;
   commentDeletedAt: Date | null;
+  dueDate: string | null;
   createdAt: Date;
   readAt: Date | null;
   archivedAt: Date | null;
@@ -1233,6 +1234,7 @@ async function hydrateInboxRows(tx: Tx, rows: readonly RawInboxRow[]): Promise<I
       actorName: null,
       commentId: row.commentId,
       commentExcerpt: excerpt,
+      dueDate: row.dueDate,
       createdAt: row.createdAt.toISOString(),
       readAt: row.readAt ? row.readAt.toISOString() : null,
       archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
@@ -3989,6 +3991,7 @@ export const prismaIssuesStore: IssuesStore = {
                ii."created_at" AS "createdAt",
                ii."read_at" AS "readAt",
                ii."archived_at" AS "archivedAt",
+               to_char(ii."due_date", 'YYYY-MM-DD') AS "dueDate",
                i."team_id"::text AS "issueTeamId",
                i."number" AS "issueNumber",
                i."title" AS "issueTitle",
@@ -4056,6 +4059,7 @@ export const prismaIssuesStore: IssuesStore = {
                ii."created_at" AS "createdAt",
                ii."read_at" AS "readAt",
                ii."archived_at" AS "archivedAt",
+               to_char(ii."due_date", 'YYYY-MM-DD') AS "dueDate",
                i."team_id"::text AS "issueTeamId",
                i."number" AS "issueNumber",
                i."title" AS "issueTitle",
