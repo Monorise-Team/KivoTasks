@@ -4,8 +4,18 @@ import { ISSUE_RELATION_LABELS, formatDueDate, formatPriorityLabel } from "./iss
 export const COMMENT_DELETED_LABEL = "Komentarz usunięty";
 export const UNKNOWN_PERSON_LABEL = "Nieznana osoba";
 
-/** Nadawca wpisów systemowych w skrzynce (SLA, etap 4e). */
+/** Nadawca wpisów systemowych w skrzynce (SLA, przypomnienia o terminach, licznik czasu). */
 export const SYSTEM_ACTOR_LABEL = "KivoTasks";
+
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+const inboxDueDateFormatter = new Intl.DateTimeFormat("pl-PL", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
 export const REACTION_EMOJI_LABELS: Record<CommentReactionEmoji, string> = {
   "👍": "Kciuk w górę",
@@ -310,5 +320,58 @@ export function formatInboxKindText(kind: InboxItemKind, actorName: string | nul
       return "Zbliża się termin zadania";
     case "OVERDUE":
       return "Minął termin zadania, a zadanie jest otwarte";
+  }
+}
+
+/**
+ * Formatuje datę terminu zadania (`RRRR-MM-DD`) w skrzynce powiadomień po polsku (np. „pon., 21 gru 2026”).
+ */
+export function formatInboxDueDate(dueDate: string): string {
+  if (!DATE_ONLY_PATTERN.test(dueDate)) return dueDate;
+  const parsed = new Date(`${dueDate}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(dueDate)) {
+    return dueDate;
+  }
+  return inboxDueDateFormatter.format(parsed);
+}
+
+/**
+ * Formatuje pełny wiersz opisu wpisu w skrzynce, dopisując sformatowany termin dla `DUE_SOON` i `OVERDUE`.
+ */
+export function formatInboxItemSummary(item: {
+  readonly kind: InboxItemKind;
+  readonly actorName: string | null;
+  readonly dueDate?: string | null;
+}): string {
+  const base = formatInboxKindText(item.kind, item.actorName);
+  if ((item.kind === "DUE_SOON" || item.kind === "OVERDUE") && item.dueDate) {
+    return `${base} · termin: ${formatInboxDueDate(item.dueDate)}`;
+  }
+  return base;
+}
+
+export type InboxKindIcon = "timer" | "timer-off" | "calendar-clock" | "calendar-x";
+
+/**
+ * Zwraca ikonę i klasę koloru dla wyróżnionych wpisów systemowych w skrzynce (`SLA_*`, `DUE_SOON`, `OVERDUE`,
+ * `TIMER_AUTO_STOPPED`).
+ */
+export function getInboxKindPresentation(kind: InboxItemKind): {
+  readonly icon: InboxKindIcon | null;
+  readonly toneClass: string;
+} {
+  switch (kind) {
+    case "SLA_WARNING":
+      return { icon: "timer", toneClass: "text-warning" };
+    case "SLA_BREACHED":
+      return { icon: "timer-off", toneClass: "text-danger" };
+    case "DUE_SOON":
+      return { icon: "calendar-clock", toneClass: "text-warning" };
+    case "OVERDUE":
+      return { icon: "calendar-x", toneClass: "text-danger" };
+    case "TIMER_AUTO_STOPPED":
+      return { icon: "timer-off", toneClass: "text-text-secondary" };
+    default:
+      return { icon: null, toneClass: "text-text-secondary" };
   }
 }

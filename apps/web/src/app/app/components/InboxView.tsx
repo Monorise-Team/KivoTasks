@@ -2,17 +2,48 @@
 
 import type { InboxFilter, InboxItem } from "@kivotasks/client";
 import { Avatar, Badge, Banner, Button, Card, EmptyState, Skeleton, cn, useToast } from "@monorise-team/ui";
-import { Archive, Check, CheckCheck, ExternalLink, Inbox, MailOpen, RefreshCw, Timer, TimerOff } from "lucide-react";
+import {
+  Archive,
+  CalendarClock,
+  CalendarX,
+  Check,
+  CheckCheck,
+  ExternalLink,
+  Inbox,
+  MailOpen,
+  RefreshCw,
+  Timer,
+  TimerOff,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { SYSTEM_ACTOR_LABEL, UNKNOWN_PERSON_LABEL, formatInboxKindText } from "../activity-ui";
+import {
+  SYSTEM_ACTOR_LABEL,
+  UNKNOWN_PERSON_LABEL,
+  formatInboxItemSummary,
+  getInboxKindPresentation,
+  type InboxKindIcon,
+} from "../activity-ui";
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatDateTime } from "../issue-ui";
 import { useKivoTasks } from "../KivoTasksContext";
 import { StateIcon } from "./IssueBadges";
 
 const INBOX_PAGE_LIMIT = 50;
+
+function renderInboxKindIcon(icon: InboxKindIcon) {
+  switch (icon) {
+    case "timer":
+      return <Timer className="size-3.5 shrink-0" aria-hidden />;
+    case "timer-off":
+      return <TimerOff className="size-3.5 shrink-0" aria-hidden />;
+    case "calendar-clock":
+      return <CalendarClock className="size-3.5 shrink-0" aria-hidden />;
+    case "calendar-x":
+      return <CalendarX className="size-3.5 shrink-0" aria-hidden />;
+  }
+}
 
 /**
  * Widok `/inbox`: lista powiadomień zalogowanej osoby (przypisania, wzmianki, nowe komentarze)
@@ -281,7 +312,8 @@ export function InboxView() {
             const isUnread = item.readAt === null;
             const actorLabel =
               item.actorAccountId === null ? SYSTEM_ACTOR_LABEL : (item.actorName ?? UNKNOWN_PERSON_LABEL);
-            const kindText = formatInboxKindText(item.kind, item.actorName);
+            const kindText = formatInboxItemSummary(item);
+            const kindPresentation = getInboxKindPresentation(item.kind);
             const busy = busyItemId === item.id;
             const issueHref = APP_PATHS.issueDetail(item.issue.identifier);
 
@@ -322,27 +354,15 @@ export function InboxView() {
                       </Link>
                     </div>
 
-                    {item.kind === "SLA_WARNING" || item.kind === "SLA_BREACHED" ? (
+                    {kindPresentation.icon !== null ? (
                       <p
-                        className={cn(
-                          "inline-flex items-center gap-1 text-xs font-medium",
-                          item.kind === "SLA_BREACHED" ? "text-danger" : "text-warning",
-                        )}
+                        className={cn("inline-flex items-center gap-1 text-xs font-medium", kindPresentation.toneClass)}
                       >
-                        {item.kind === "SLA_BREACHED" ? (
-                          <TimerOff className="size-3.5 shrink-0" aria-hidden />
-                        ) : (
-                          <Timer className="size-3.5 shrink-0" aria-hidden />
-                        )}
-                        {kindText}
-                      </p>
-                    ) : item.kind === "TIMER_AUTO_STOPPED" ? (
-                      <p className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary">
-                        <TimerOff className="size-3.5 shrink-0" aria-hidden />
+                        {renderInboxKindIcon(kindPresentation.icon)}
                         {kindText}
                       </p>
                     ) : (
-                      <p className="text-xs text-text-secondary">{kindText}</p>
+                      <p className={cn("text-xs", kindPresentation.toneClass)}>{kindText}</p>
                     )}
 
                     {item.commentExcerpt ? (

@@ -39,6 +39,7 @@ import {
   Keyboard,
   ListTodo,
   LogOut,
+  Mail,
   MessageSquare,
   Moon,
   Palette,
@@ -638,6 +639,13 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         onSelect: () => navigate(APP_PATHS.slack),
       },
       {
+        id: "go-notifications",
+        label: "Powiadomienia e-mail",
+        icon: <Mail size={16} aria-hidden />,
+        keywords: ["powiadomienia", "email", "e-mail", "mail", "ustawienia", "notifications", "terminy"],
+        onSelect: () => navigate(APP_PATHS.notifications),
+      },
+      {
         id: "go-appearance",
         label: "Wygląd",
         icon: <Palette size={16} aria-hidden />,
@@ -788,6 +796,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           <SidebarFooter
             runningTimer={runningTimer}
             onStopTimer={() => void handleStopTimer()}
+            activeNotifications={route.kind === "notifications"}
             activeAppearance={route.kind === "appearance"}
             activeIntegrations={route.kind === "integrations"}
             showIntegrations={canManageIntegrations}
@@ -1130,6 +1139,7 @@ function SidebarTeamsList({
 function SidebarFooter({
   runningTimer,
   onStopTimer,
+  activeNotifications,
   activeAppearance,
   activeIntegrations,
   showIntegrations,
@@ -1139,6 +1149,7 @@ function SidebarFooter({
 }: {
   runningTimer: RunningTimer | null;
   onStopTimer: () => void;
+  activeNotifications: boolean;
   activeAppearance: boolean;
   activeIntegrations: boolean;
   showIntegrations: boolean;
@@ -1166,6 +1177,13 @@ function SidebarFooter({
           onClick={onLinkClick(APP_PATHS.integrations)}
         />
       ) : null}
+      <SidebarLink
+        href={APP_PATHS.notifications}
+        icon={<Mail aria-hidden />}
+        label="Powiadomienia e-mail"
+        active={activeNotifications}
+        onClick={onLinkClick(APP_PATHS.notifications)}
+      />
       <SidebarLink
         href={APP_PATHS.appearance}
         icon={<Palette aria-hidden />}
