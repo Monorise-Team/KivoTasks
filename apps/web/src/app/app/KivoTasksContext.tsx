@@ -1,6 +1,14 @@
 "use client";
 
-import type { CompanyDayOff, KivoTasksClient, Me, SavedView, Team } from "@kivotasks/client";
+import type {
+  CompanyDayOff,
+  KivoTasksClient,
+  Me,
+  RunningTimer,
+  SavedView,
+  StoppedTimer,
+  Team,
+} from "@kivotasks/client";
 import { createContext, useContext, useEffect } from "react";
 import type { TeamCapabilityOverrides } from "./app-views";
 import { collectDueDateYears } from "./issue-ui";
@@ -27,6 +35,18 @@ export interface ActiveCycleCreateDefaults {
   readonly cycleId: string;
 }
 
+/** Zadanie otwarte na karcie, przy którym osoba może uruchomić licznik (akcja w ⌘K, K-09). */
+export interface TimerIssueTarget {
+  readonly issueId: string;
+  readonly identifier: string;
+}
+
+/** Wynik uruchomienia licznika: nowy licznik i identyfikator zadania, którego licznik zatrzymał się i zapisał. */
+export interface StartTimerResult {
+  readonly timer: RunningTimer;
+  readonly stoppedIdentifier: string | null;
+}
+
 export interface KivoTasksContextValue {
   readonly client: KivoTasksClient;
   readonly me: Me;
@@ -45,6 +65,11 @@ export interface KivoTasksContextValue {
   readonly projectsRevision: number;
   readonly initiativesRevision: number;
   readonly inboxUnreadCount: number;
+  /** Uruchomiony licznik czasu pracy osoby (jeden na osobę) albo `null` (K-09, ADR-0115). */
+  readonly runningTimer: RunningTimer | null;
+  /** Rośnie po każdej zmianie licznika, żeby sekcje czasu pracy pobrały wpisy ponownie. */
+  readonly timeRevision: number;
+  readonly timerIssue: TimerIssueTarget | null;
   readonly todayYmd: string;
   readonly companyDaysOffByDate: ReadonlyMap<string, CompanyDayOff>;
   readonly ensureCompanyDaysOff: (years: readonly number[]) => void;
@@ -74,6 +99,14 @@ export interface KivoTasksContextValue {
   readonly bumpInitiativesRevision: () => void;
   readonly refreshInboxUnreadCount: () => Promise<void>;
   readonly setInboxUnreadCount: (next: number | ((prev: number) => number)) => void;
+  readonly setTimerIssue: (
+    next: TimerIssueTarget | null | ((prev: TimerIssueTarget | null) => TimerIssueTarget | null),
+  ) => void;
+  readonly refreshTimer: () => Promise<void>;
+  readonly startTimer: (issueId: string) => Promise<StartTimerResult>;
+  /** Zatrzymuje licznik i zwraca zapisane wpisy; `null`, gdy licznik już nie działał. */
+  readonly stopTimer: () => Promise<StoppedTimer | null>;
+  readonly bumpTimeRevision: () => void;
   readonly refreshSession: () => Promise<void>;
   readonly signOut: () => Promise<void>;
 }

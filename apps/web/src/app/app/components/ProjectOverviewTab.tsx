@@ -67,6 +67,7 @@ import {
 import { MarkdownContent } from "./MarkdownContent";
 import { MarkdownField } from "./MarkdownField";
 import { ProgressHistoryChart } from "./ProgressHistoryChart";
+import { TimeTotal } from "./TimeTotal";
 
 export interface ProjectOverviewTabProps {
   readonly project: ProjectDetail;
@@ -592,6 +593,9 @@ export function ProjectOverviewTab({
               </p>
             ) : null}
           </div>
+
+          {/* Czas pracy (K-09): suma tylko dla zespołów projektu, bez gości */}
+          {project.viewerAccess === "TEAM" ? <TimeTotal kind="project" id={project.id} /> : null}
 
           {/* Status */}
           <div className="flex flex-col gap-1.5">

@@ -336,6 +336,11 @@ export function InboxView() {
                         )}
                         {kindText}
                       </p>
+                    ) : item.kind === "TIMER_AUTO_STOPPED" ? (
+                      <p className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary">
+                        <TimerOff className="size-3.5 shrink-0" aria-hidden />
+                        {kindText}
+                      </p>
                     ) : (
                       <p className="text-xs text-text-secondary">{kindText}</p>
                     )}

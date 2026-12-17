@@ -15,6 +15,7 @@ import {
 } from "../cycle-ui";
 import { useKivoTasks } from "../KivoTasksContext";
 import { ProgressHistoryChart } from "./ProgressHistoryChart";
+import { TimeTotal } from "./TimeTotal";
 import { ProjectProgressDisplay } from "./IssueBadges";
 import { CycleIssuesList } from "./IssueListView";
 import { CycleBoard } from "./TeamBoardView";
@@ -313,6 +314,7 @@ function CycleDetailSurface({
           <span>Przeniesione do następnego cyklu: {cycle.rolledOverCount}</span>
         ) : null}
         <ProjectProgressDisplay progress={cycle.progress} showCounts className="w-64" />
+        <TimeTotal kind="cycle" id={cycle.id} />
       </div>
 
       <nav aria-label={`Widoki cyklu ${name}`} className="flex items-center gap-1">
