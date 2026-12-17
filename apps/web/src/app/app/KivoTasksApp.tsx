@@ -6,7 +6,9 @@ import {
   type CompanyDayOff,
   type KivoTasksClient,
   type Me,
+  type RunningTimer,
   type SavedView,
+  type StoppedTimer,
   type Team,
 } from "@kivotasks/client";
 import { productThemes, ThemeProvider, ToastProvider, TooltipProvider } from "@monorise-team/ui";
@@ -35,6 +37,8 @@ import {
   type ActiveProjectCreateDefaults,
   type CreateIssueDefaults,
   type KivoTasksContextValue,
+  type StartTimerResult,
+  type TimerIssueTarget,
 } from "./KivoTasksContext";
 import { KivoTasksShell } from "./KivoTasksShell";
 import { LoadErrorView, LoadingView, NoAccessView, SignedOutView } from "./SignedOutView";
@@ -128,6 +132,13 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [projectsRevision, setProjectsRevision] = useState(0);
   const [initiativesRevision, setInitiativesRevision] = useState(0);
   const [inboxUnreadCount, setInboxUnreadCount] = useState(0);
+  const [timerState, setTimerState] = useState<{ readonly timer: RunningTimer | null; readonly revision: number }>({
+    timer: null,
+    revision: 0,
+  });
+  const runningTimer = timerState.timer;
+  const timeRevision = timerState.revision;
+  const [timerIssue, setTimerIssue] = useState<TimerIssueTarget | null>(null);
   const [todayYmd, setTodayYmd] = useState("");
   const [companyDaysOffByDate, setCompanyDaysOffByDate] = useState<Map<string, CompanyDayOff>>(() => new Map());
   // Po wyczyszczeniu pamięci kalendarza nowa tożsamość `ensureCompanyDaysOff` każe otwartym widokom pobrać lata ponownie
@@ -167,6 +178,55 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       // Odświeżanie licznika nieprzeczytanych w tle działa best-effort
     }
   }, [client]);
+
+  // Licznik czasu pracy (K-09): zmiana licznika (start, stop, samo zatrzymanie po 12 h) odświeża sekcje czasu pracy
+  const applyTimer = useCallback((next: RunningTimer | null) => {
+    setTimerState((prev) => {
+      const changed =
+        (prev.timer?.issueId ?? null) !== (next?.issueId ?? null) ||
+        (prev.timer?.startedAt ?? null) !== (next?.startedAt ?? null);
+      return { timer: next, revision: changed ? prev.revision + 1 : prev.revision };
+    });
+  }, []);
+
+  const bumpTimeRevision = useCallback(() => {
+    setTimerState((prev) => ({ ...prev, revision: prev.revision + 1 }));
+  }, []);
+
+  const refreshTimer = useCallback(async () => {
+    try {
+      applyTimer(await client.time.myTimer());
+    } catch {
+      // Licznik w pasku bocznym odświeża się w tle best-effort
+    }
+  }, [client, applyTimer]);
+
+  const startTimer = useCallback(
+    async (issueId: string): Promise<StartTimerResult> => {
+      const previous = runningTimer;
+      const timer = await client.time.startTimer(issueId);
+      applyTimer(timer);
+      const stoppedIdentifier =
+        previous && previous.issueId.toLowerCase() !== timer.issueId.toLowerCase() ? previous.identifier : null;
+      return { timer, stoppedIdentifier };
+    },
+    [client, applyTimer, runningTimer],
+  );
+
+  const stopTimer = useCallback(async (): Promise<StoppedTimer | null> => {
+    try {
+      const stopped = await client.time.stopTimer();
+      applyTimer(null);
+      bumpTimeRevision();
+      return stopped;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        applyTimer(null);
+        return null;
+      }
+      throw error;
+    }
+  }, [client, applyTimer, bumpTimeRevision]);
 
   const loadTeams = useCallback(async () => {
     setTeamsLoading(true);
@@ -229,6 +289,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
         void loadTeams();
         void loadSavedViews();
         void refreshInboxUnreadCount();
+        void refreshTimer();
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -239,7 +300,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setAuthError(formatApiError(error, "Nie udało się połączyć z serwerem KivoTasks."));
       setAuthState("error");
     }
-  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
+  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, refreshTimer, resetCompanyDaysOffCache]);
 
   const refreshSession = useCallback(async () => {
     setActionError(null);
@@ -251,7 +312,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setDeniedWriteTeamIds(new Set());
       setDeniedManageTeamIds(new Set());
       if (!resolveAccessDenialMessage(profile.capabilities)) {
-        await Promise.all([loadTeams(), loadSavedViews(), refreshInboxUnreadCount()]);
+        await Promise.all([loadTeams(), loadSavedViews(), refreshInboxUnreadCount(), refreshTimer()]);
       }
       setIssuesRevision((prev) => prev + 1);
       setProjectsRevision((prev) => prev + 1);
@@ -264,7 +325,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       }
       setActionError(formatApiError(error, "Nie udało się odświeżyć danych."));
     }
-  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, resetCompanyDaysOffCache]);
+  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, refreshTimer, resetCompanyDaysOffCache]);
 
   useEffect(() => {
     let cancelled = false;
@@ -279,6 +340,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
           void loadTeams();
           void loadSavedViews();
           void refreshInboxUnreadCount();
+          void refreshTimer();
         }
       },
       (error: unknown) => {
@@ -298,22 +360,25 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount]);
+  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, refreshTimer]);
 
   const hasAppAccess = Boolean(me && !resolveAccessDenialMessage(me.capabilities));
 
-  // Odpytywanie liczby nieprzeczytanych w skrzynce co 60 s oraz przy powrocie fokusu okna
+  // Odpytywanie liczby nieprzeczytanych w skrzynce i licznika czasu co 60 s oraz przy powrocie fokusu okna
   useEffect(() => {
     if (authState !== "signed-in" || !hasAppAccess) return;
     const timer = window.setInterval(() => {
       void refreshInboxUnreadCount();
+      void refreshTimer();
     }, 60_000);
     const handleFocus = () => {
       void refreshInboxUnreadCount();
+      void refreshTimer();
     };
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
         void refreshInboxUnreadCount();
+        void refreshTimer();
       }
     };
     window.addEventListener("focus", handleFocus);
@@ -323,7 +388,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [authState, hasAppAccess, refreshInboxUnreadCount]);
+  }, [authState, hasAppAccess, refreshInboxUnreadCount, refreshTimer]);
 
   const signOut = useCallback(async () => {
     setBusy(true);
@@ -335,12 +400,14 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setTeamsLoaded(false);
       setSavedViews([]);
       setInboxUnreadCount(0);
+      applyTimer(null);
+      setTimerIssue(null);
       setActionError(null);
       setAuthState("signed-out");
     } finally {
       setBusy(false);
     }
-  }, [client, resetCompanyDaysOffCache]);
+  }, [client, applyTimer, resetCompanyDaysOffCache]);
 
   const upsertTeam = useCallback((updated: Team) => {
     setTeams((prev) => {
@@ -443,6 +510,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       projectsRevision,
       initiativesRevision,
       inboxUnreadCount,
+      runningTimer,
+      timeRevision,
+      timerIssue,
       todayYmd,
       companyDaysOffByDate,
       ensureCompanyDaysOff,
@@ -472,6 +542,11 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       bumpInitiativesRevision,
       refreshInboxUnreadCount,
       setInboxUnreadCount,
+      setTimerIssue,
+      refreshTimer,
+      startTimer,
+      stopTimer,
+      bumpTimeRevision,
       refreshSession,
       signOut,
     };
@@ -493,6 +568,9 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     projectsRevision,
     initiativesRevision,
     inboxUnreadCount,
+    runningTimer,
+    timeRevision,
+    timerIssue,
     todayYmd,
     companyDaysOffByDate,
     ensureCompanyDaysOff,
@@ -511,6 +589,10 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     bumpProjectsRevision,
     bumpInitiativesRevision,
     refreshInboxUnreadCount,
+    refreshTimer,
+    startTimer,
+    stopTimer,
+    bumpTimeRevision,
     refreshSession,
     signOut,
   ]);

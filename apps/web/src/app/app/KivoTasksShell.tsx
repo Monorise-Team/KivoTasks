@@ -1,6 +1,6 @@
 "use client";
 
-import type { IssueTemplate, SavedView, Team } from "@kivotasks/client";
+import type { IssueTemplate, RunningTimer, SavedView, Team } from "@kivotasks/client";
 import {
   AppShell,
   Banner,
@@ -21,6 +21,7 @@ import {
   useHotkeys,
   useSidebar,
   useTheme,
+  useToast,
   type CommandPaletteGroup,
   type CommandPaletteItem,
 } from "@monorise-team/ui";
@@ -41,6 +42,7 @@ import {
   MessageSquare,
   Moon,
   Palette,
+  Play,
   Plug,
   Plus,
   RefreshCcw,
@@ -48,6 +50,7 @@ import {
   Search,
   Settings,
   Share2,
+  Square,
   Sun,
   Target,
   Users,
@@ -64,6 +67,7 @@ import {
   teamKeyFromRoute,
   type AppRouteMatch,
 } from "./app-views";
+import { ElapsedTime } from "./components/ElapsedTime";
 import { StateIcon } from "./components/IssueBadges";
 import { pickCurrentCycle } from "./cycle-ui";
 import { sortIssueTemplates } from "./issue-template-ui";
@@ -71,6 +75,7 @@ import { formatPriorityLabel, orderPaletteSearchResults } from "./issue-ui";
 import { useKivoTasks } from "./KivoTasksContext";
 import { SIDEBAR_PERSONAL_VIEWS_LIMIT } from "./saved-views-ui";
 import { buildShortcutHelpCategories } from "./shortcuts";
+import { formatMinutes } from "./time-ui";
 
 export interface KivoTasksShellProps {
   actionError: string | null;
@@ -106,7 +111,12 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     openCreateProject,
     refreshSession,
     signOut,
+    runningTimer,
+    timerIssue,
+    startTimer,
+    stopTimer,
   } = useKivoTasks();
+  const { toast } = useToast();
 
   const route = useMemo(() => parseAppRoute(pathname), [pathname]);
   const palette = useCommandPalette();
@@ -174,6 +184,41 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     },
     [navigate],
   );
+
+  // Licznik czasu pracy (K-09): zatrzymanie z paska bocznego i ⌘K, uruchomienie z ⌘K przy otwartym zadaniu
+  const handleStopTimer = useCallback(async () => {
+    const identifier = runningTimer?.identifier ?? null;
+    try {
+      const stopped = await stopTimer();
+      const minutes = stopped ? stopped.entries.reduce((sum, entry) => sum + entry.minutes, 0) : 0;
+      toast({
+        title:
+          stopped === null
+            ? "Licznik już nie działał"
+            : minutes > 0
+              ? `Zapisano ${formatMinutes(minutes)}${identifier ? ` przy ${identifier}` : ""}`
+              : "Licznik zatrzymany. Mniej niż minuta nie jest zapisywana",
+        tone: stopped && minutes > 0 ? "success" : "neutral",
+      });
+    } catch (error) {
+      toast({ title: formatApiError(error, "Nie udało się zatrzymać licznika."), tone: "danger" });
+    }
+  }, [runningTimer, stopTimer, toast]);
+
+  const handleStartTimer = useCallback(async () => {
+    if (!timerIssue) return;
+    try {
+      const { stoppedIdentifier } = await startTimer(timerIssue.issueId);
+      toast({
+        title: stoppedIdentifier
+          ? `Licznik przy ${timerIssue.identifier} uruchomiony. Czas przy ${stoppedIdentifier} zapisany`
+          : `Licznik przy ${timerIssue.identifier} uruchomiony`,
+        tone: "success",
+      });
+    } catch (error) {
+      toast({ title: formatApiError(error, "Nie udało się uruchomić licznika."), tone: "danger" });
+    }
+  }, [timerIssue, startTimer, toast]);
 
   const handleNewIssue = useCallback(() => {
     if (!canWrite || teams.length === 0) return;
@@ -422,6 +467,28 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
               keywords: ["nowy", "utworz", "dodaj", "projekt", "project"],
               disabled: teams.length === 0,
               onSelect: openCreateProject,
+            },
+          ]
+        : []),
+      ...(runningTimer
+        ? [
+            {
+              id: "action-stop-timer",
+              label: `Zatrzymaj licznik (${runningTimer.identifier})`,
+              icon: <Square size={16} aria-hidden />,
+              keywords: ["licznik", "zatrzymaj", "stop", "czas", "pracy", "timer"],
+              onSelect: () => void handleStopTimer(),
+            },
+          ]
+        : []),
+      ...(timerIssue && runningTimer?.issueId.toLowerCase() !== timerIssue.issueId.toLowerCase()
+        ? [
+            {
+              id: "action-start-timer",
+              label: `Uruchom licznik przy ${timerIssue.identifier}`,
+              icon: <Play size={16} aria-hidden />,
+              keywords: ["licznik", "uruchom", "start", "czas", "pracy", "timer"],
+              onSelect: () => void handleStartTimer(),
             },
           ]
         : []),
@@ -682,6 +749,10 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     busy,
     refreshSession,
     signOut,
+    runningTimer,
+    timerIssue,
+    handleStopTimer,
+    handleStartTimer,
     navigate,
     boardTeamKey,
     cyclesTeam,
@@ -715,6 +786,8 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         aria-label="Nawigacja KivoTasks"
         footer={
           <SidebarFooter
+            runningTimer={runningTimer}
+            onStopTimer={() => void handleStopTimer()}
             activeAppearance={route.kind === "appearance"}
             activeIntegrations={route.kind === "integrations"}
             showIntegrations={canManageIntegrations}
@@ -1055,6 +1128,8 @@ function SidebarTeamsList({
 }
 
 function SidebarFooter({
+  runningTimer,
+  onStopTimer,
   activeAppearance,
   activeIntegrations,
   showIntegrations,
@@ -1062,6 +1137,8 @@ function SidebarFooter({
   onLinkClick,
   onSignOut,
 }: {
+  runningTimer: RunningTimer | null;
+  onStopTimer: () => void;
   activeAppearance: boolean;
   activeIntegrations: boolean;
   showIntegrations: boolean;
@@ -1072,6 +1149,14 @@ function SidebarFooter({
   const { collapsed } = useSidebar();
   return (
     <div className={cn("flex w-full flex-col gap-1", collapsed && "items-center")}>
+      {runningTimer ? (
+        <RunningTimerIndicator
+          timer={runningTimer}
+          collapsed={collapsed}
+          onStop={onStopTimer}
+          onLinkClick={onLinkClick}
+        />
+      ) : null}
       {showIntegrations ? (
         <SidebarLink
           href={APP_PATHS.integrations}
@@ -1090,6 +1175,56 @@ function SidebarFooter({
       />
       <SidebarItem icon={<LogOut aria-hidden />} label="Wyloguj" onClick={onSignOut} disabled={busy} />
       <SidebarCollapseButton />
+    </div>
+  );
+}
+
+/** Uruchomiony licznik czasu pracy w stopce paska bocznego: zadanie, czas od startu i „Zatrzymaj” (K-09). */
+function RunningTimerIndicator({
+  timer,
+  collapsed,
+  onStop,
+  onLinkClick,
+}: {
+  timer: RunningTimer;
+  collapsed: boolean;
+  onStop: () => void;
+  onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const href = APP_PATHS.issueDetail(timer.identifier);
+  if (collapsed) {
+    return (
+      <SidebarItem icon={<Square aria-hidden />} label={`Zatrzymaj licznik (${timer.identifier})`} onClick={onStop} />
+    );
+  }
+  return (
+    <div
+      role="group"
+      aria-label={`Licznik czasu pracy przy ${timer.identifier}`}
+      className="mb-1 flex items-center gap-2 rounded-card border border-border-primary bg-bg-secondary/60 px-2.5 py-1.5"
+    >
+      <a
+        href={href}
+        onClick={onLinkClick(href)}
+        title={timer.title}
+        className="flex min-w-0 flex-1 flex-col rounded-sm hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <span className="truncate text-xs text-text-tertiary">
+          <span className="font-mono">{timer.identifier}</span> {timer.title}
+        </span>
+        <ElapsedTime startedAt={timer.startedAt} className="text-sm font-medium text-text-primary tabular-nums" />
+      </a>
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        iconOnly
+        aria-label={`Zatrzymaj licznik przy ${timer.identifier}`}
+        title="Zatrzymaj licznik"
+        onClick={onStop}
+      >
+        <Square aria-hidden />
+      </Button>
     </div>
   );
 }

@@ -96,6 +96,7 @@ import { isRequesterView } from "../triage-ui";
 import { IssueActivitySection } from "./IssueActivitySection";
 import { IssueAttachmentsSection } from "./IssueAttachmentsSection";
 import { IssuePullRequestsSection } from "./IssuePullRequestsSection";
+import { IssueTimeSection } from "./IssueTimeSection";
 import {
   ColorDot,
   CompanyDayOffBadge,
@@ -1149,6 +1150,14 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
               />
 
               <Separator />
+
+              {/* Czas pracy (K-09): bez gości projektu, sekcja chowa się sama bez dostępu do czasu zadania */}
+              {guestView ? null : (
+                <>
+                  <IssueTimeSection key={issue.id} issueId={issue.id} identifier={issue.identifier} />
+                  <Separator />
+                </>
+              )}
 
               {/* Podzadania */}
               <section aria-labelledby="sub-issues-heading" className="flex flex-col gap-3">
