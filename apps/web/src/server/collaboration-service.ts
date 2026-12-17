@@ -26,6 +26,7 @@ import {
   parseReactionEmojiParam,
 } from "./collaboration-helpers";
 import { listTeamMembersWithAccount, tryResolveOrganizationMemberNames, UNKNOWN_PERSON_NAME } from "./core-directory";
+import { requestInboxEmailDelivery } from "./inbox-email-job";
 import { getIssuesStore, type IssueLocation } from "./issues-store";
 import {
   canCommentOnIssue,
@@ -138,6 +139,8 @@ export async function createIssueComment(caller: Caller, issueId: string, rawInp
     body: input.body,
     mentionedAccountIds,
   });
+  // Wzmianki i komentarze w obserwowanych zadaniach trafiły do skrzynki i kolejki e-maili w transakcji zapisu (K-14)
+  requestInboxEmailDelivery(caller.organizationId);
 
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, new Set([created.authorAccountId]));
   return attachAuthorName(created, names, caller);
@@ -173,6 +176,7 @@ export async function updateIssueComment(
   if (!updated) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono komentarza");
   }
+  requestInboxEmailDelivery(caller.organizationId);
 
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, new Set([updated.authorAccountId]));
   return attachAuthorName(updated, names, caller);

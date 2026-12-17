@@ -71,7 +71,7 @@
     },
     {
       "name": "Inbox",
-      "description": "Skrzynka powiadomień zalogowanej osoby w KivoTasks."
+      "description": "Skrzynka powiadomień zalogowanej osoby w KivoTasks i jej ustawienia powiadomień e-mail (K-14)."
     },
     {
       "name": "Search",
@@ -6346,6 +6346,194 @@
           },
           "403": {
             "description": "Brak dostępu do produktu albo brak uprawnienia (PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notification-preferences": {
+      "get": {
+        "tags": [
+          "Inbox"
+        ],
+        "operationId": "listMyEmailNotificationPreferences",
+        "summary": "Ustawienia powiadomień e-mail KivoTasks",
+        "description": "Zwraca kategorie e-maili KivoTasks z katalogu MonoriseCore (przypisania, wzmianki, komentarze w obserwowanych zadaniach, terminy zadań i SLA) ze stanem zalogowanej osoby; domyślnie wszystkie są włączone. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks; te same ustawienia są w Portalu.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Kategorie powiadomień e-mail KivoTasks ze stanem osoby.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailNotificationPreferenceListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/notification-preferences/{category}": {
+      "put": {
+        "tags": [
+          "Inbox"
+        ],
+        "operationId": "updateMyEmailNotificationPreference",
+        "summary": "Włączenie albo wyłączenie powiadomień e-mail jednej kategorii",
+        "description": "Zmienia ustawienie jednej kategorii e-maili KivoTasks zalogowanej osoby w MonoriseCore. Wpisy w skrzynce zostają bez zmian. Kategoria innego produktu to `404`. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "description": "Kategoria powiadomień e-mail KivoTasks z katalogu MonoriseCore, np. `kivotasks.mentions`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "kivotasks.assignments",
+                "kivotasks.mentions",
+                "kivotasks.comments",
+                "kivotasks.deadlines",
+                "kivotasks.sla"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmailNotificationPreferenceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zaktualizowane ustawienie kategorii.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailNotificationPreferenceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PRODUCT_ACCESS_REQUIRED, PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nie znaleziono zasobu (NOT_FOUND).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Błędne dane wejściowe (VALIDATION_FAILED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -15202,6 +15390,92 @@
         },
         "additionalProperties": false
       },
+      "EmailNotificationPreference": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "kivotasks.assignments",
+              "kivotasks.mentions",
+              "kivotasks.comments",
+              "kivotasks.deadlines",
+              "kivotasks.sla"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "description",
+          "enabled",
+          "optional"
+        ]
+      },
+      "EmailNotificationPreferenceList": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmailNotificationPreference"
+            }
+          }
+        },
+        "required": [
+          "preferences"
+        ]
+      },
+      "EmailNotificationPreferenceListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EmailNotificationPreferenceList"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
+      "EmailNotificationPreferenceResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EmailNotificationPreference"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -21267,6 +21541,18 @@
         "required": [
           "name"
         ]
+      },
+      "UpdateEmailNotificationPreferenceInput": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "additionalProperties": false
       },
       "UpdateInboxItemInput": {
         "type": "object",

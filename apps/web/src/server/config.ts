@@ -53,6 +53,10 @@ export const DEFAULT_SLA_INTERVAL_MS = 300_000;
 
 /** Domyślny interwał zadania w tle kolejki wiadomości Slacka (etap 4h): 5 sekund. */
 export const DEFAULT_SLACK_OUTBOX_INTERVAL_MS = 5_000;
+/** Domyślny interwał pętli wysyłki e-maili o wpisach w skrzynce przez Core (K-14): 10 sekund. */
+export const DEFAULT_INBOX_EMAIL_INTERVAL_MS = 10_000;
+/** Domyślny interwał zadania w tle przypomnień o terminach zadań (K-14): 5 minut. */
+export const DEFAULT_DUE_REMINDERS_INTERVAL_MS = 300_000;
 /** Domyślny interwał zadania w tle liczników czasu pracy (5 min, K-09). */
 export const DEFAULT_TIMER_INTERVAL_MS = 300_000;
 
@@ -132,6 +136,17 @@ export const config = {
   /** Interwał zadania w tle kolejki wiadomości Slacka w ms (domyślnie 5000 = 5 s; 0 wyłącza). */
   get slackOutboxIntervalMs() {
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_SLACK_OUTBOX_INTERVAL_MS, DEFAULT_SLACK_OUTBOX_INTERVAL_MS);
+  },
+  /**
+   * Interwał pętli wysyłki e-maili o wpisach w skrzynce w ms (domyślnie 10000 = 10 s; 0 wyłącza pętlę i wysyłkę
+   * zaraz po zapisie, np. w testach).
+   */
+  get inboxEmailIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_INBOX_EMAIL_INTERVAL_MS, DEFAULT_INBOX_EMAIL_INTERVAL_MS);
+  },
+  /** Interwał zadania w tle przypomnień o terminach zadań w ms (domyślnie 300000 = 5 min; 0 wyłącza). */
+  get dueRemindersIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_DUE_REMINDERS_INTERVAL_MS, DEFAULT_DUE_REMINDERS_INTERVAL_MS);
   },
   /** Interwał zadania w tle liczników czasu pracy w ms (zatrzymanie po 12 h; domyślnie 300000 = 5 min; 0 wyłącza). */
   get timerIntervalMs() {

@@ -6,7 +6,6 @@ import {
   UpdateTeamTriageSettingsInput,
   type IntakeTeamsList,
   type IssueDetail,
-  type TeamMember,
   type TeamTriageSettings,
 } from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
@@ -14,7 +13,8 @@ import type { Caller } from "./auth";
 import { resolveValidMentions } from "./collaboration-service";
 import { assertAssigneeIsTeamMember } from "./issues-service";
 import { getIssuesStore } from "./issues-store";
-import { notifyIssueAssigned, resolveAssignmentActorName, shouldNotifyIssueAssignment } from "./notifications";
+import { requestInboxEmailDelivery } from "./inbox-email-job";
+import { shouldNotifyIssueAssignment } from "./notifications";
 import {
   assertPermissionScope,
   canCommentOnIssue,
@@ -85,13 +85,12 @@ export async function acceptTriageIssue(caller: Caller, issueId: string, rawInpu
 
   const input = AcceptTriageInput.parse(rawInput);
 
-  let teamMembers: TeamMember[] = [];
   if (
     input.assigneeAccountId !== undefined &&
     input.assigneeAccountId !== null &&
     input.assigneeAccountId !== existing.assigneeAccountId
   ) {
-    teamMembers = await assertAssigneeIsTeamMember(caller.organizationId, existing.teamId, input.assigneeAccountId);
+    await assertAssigneeIsTeamMember(caller.organizationId, existing.teamId, input.assigneeAccountId);
   }
 
   const readScope = readableIssueScope(snapshot);
@@ -109,13 +108,7 @@ export async function acceptTriageIssue(caller: Caller, issueId: string, rawInpu
       actorAccountId: caller.accountId,
     })
   ) {
-    await notifyIssueAssigned({
-      organizationId: caller.organizationId,
-      recipientAccountId: result.issue.assigneeAccountId,
-      issue: result.issue,
-      teamName: existing.teamName,
-      actorName: resolveAssignmentActorName(caller, teamMembers),
-    });
+    requestInboxEmailDelivery(caller.organizationId);
   }
 
   return {

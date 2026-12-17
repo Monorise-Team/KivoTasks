@@ -2,6 +2,7 @@ import "server-only";
 import { setTransactionOrganization, type PrismaClient } from "@kivotasks/db";
 import { config } from "./config";
 import { getDb } from "./db";
+import { requestInboxEmailDelivery } from "./inbox-email-job";
 import { runSlaMaintenance } from "./sla-store-prisma";
 
 export interface RunSlaJobOnceOptions {
@@ -60,6 +61,8 @@ export async function runSlaJobOnce(options: RunSlaJobOnceOptions = {}): Promise
       issuesWarned += result.warned;
       issuesBreached += result.breached;
       organizationsProcessed += 1;
+      // Ostrzeżenia i przekroczenia trafiły do skrzynki i kolejki e-maili (K-14)
+      if (result.warned + result.breached > 0) requestInboxEmailDelivery(organizationId);
     } catch (error) {
       console.error(`[kivotasks.sla] Błąd SLA firmy ${organizationId}:`, error);
       organizationsFailed += 1;

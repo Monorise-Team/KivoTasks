@@ -32,10 +32,7 @@ import {
   CORE_PERMISSIONS_READ_SCOPE,
   CORE_PERMISSIONS_REGISTER_SCOPE,
 } from "@/server/core-machine";
-import {
-  buildAssignmentNotificationIdempotencyKey,
-  KIVOTASKS_ASSIGNMENT_NOTIFICATION_CATEGORY,
-} from "@/server/notifications";
+import { runInboxEmailJobOnce } from "@/server/inbox-email-job";
 import { invalidatePermissionCache } from "@/server/permissions";
 import {
   createFakeCoreWithUnitsFetch,
@@ -989,8 +986,11 @@ describe("filtrowanie, sortowanie, stronicowanie kursorowe i ranking wyszukiwani
   });
 });
 
-describe("powiadomienia e-mail o przypisaniu zadania (Core notifications)", () => {
-  it("wysyła jedno powiadomienie po utworzeniu zadania z osobą przypisaną i po zmianie osoby przypisanej", async () => {
+describe("e-maile o przypisaniu zadania przez kolejkę skrzynki (K-14, Core notifications)", () => {
+  const INBOX_EMAIL_KEY = /^kivotasks:inbox-email:[0-9a-f-]{36}$/;
+  const deliverEmails = (now?: Date) => runInboxEmailJobOnce({ organizationIds: [acme.id], ...(now ? { now } : {}) });
+
+  it("wysyła jeden e-mail po utworzeniu zadania z osobą przypisaną i po zmianie osoby przypisanej", async () => {
     const created = await call(issuesRoute.POST, "/issues", {
       method: "POST",
       body: {
@@ -1001,24 +1001,23 @@ describe("powiadomienia e-mail o przypisaniu zadania (Core notifications)", () =
       token: annaToken,
     });
     expect(created.status).toBe(201);
+    // Żądanie nie czeka na Core: e-mail czeka w kolejce na wysyłkę
+    expect(capturedNotifications).toHaveLength(0);
+    expect(await deliverEmails()).toMatchObject({ sent: 1, rescheduled: 0, failed: 0 });
     expect(capturedNotifications).toHaveLength(1);
     expect(capturedNotifications[0]).toMatchObject({
       organizationId: acme.id,
-      idempotencyKey: buildAssignmentNotificationIdempotencyKey({
-        issueId: created.body.data.id,
-        assigneeAccountId: jan.accountId,
-        updatedAt: created.body.data.updatedAt,
-      }),
       body: {
         recipientAccountId: jan.accountId,
-        category: KIVOTASKS_ASSIGNMENT_NOTIFICATION_CATEGORY,
+        category: "kivotasks.assignments",
         title: "Nowe zadanie dla Ciebie: MAG-1",
         body: "Zadanie „Przegląd wózków widłowych” w zespole Magazyn. Przypisanie: Anna Nowak.",
         actionUrl: "http://kivotasks.localhost:3500/issue/MAG-1",
       },
     });
+    expect(capturedNotifications[0]?.idempotencyKey).toMatch(INBOX_EMAIL_KEY);
 
-    // Ponowne przypisanie do nowej osoby (Anna przez Ownera) wysyła jedno powiadomienie do Anny
+    // Ponowne przypisanie do nowej osoby (Anna przez Ownera) wysyła jeden e-mail do Anny
     const reassigned = await call(
       issueByIdRoute.PATCH,
       `/issues/${created.body.data.id}`,
@@ -1030,85 +1029,50 @@ describe("powiadomienia e-mail o przypisaniu zadania (Core notifications)", () =
       { issueId: created.body.data.id },
     );
     expect(reassigned.status).toBe(200);
+    expect(await deliverEmails()).toMatchObject({ sent: 1 });
     expect(capturedNotifications).toHaveLength(2);
     expect(capturedNotifications[1]).toMatchObject({
       organizationId: acme.id,
-      idempotencyKey: buildAssignmentNotificationIdempotencyKey({
-        issueId: reassigned.body.data.id,
-        assigneeAccountId: anna.accountId,
-        updatedAt: reassigned.body.data.updatedAt,
-      }),
       body: {
         recipientAccountId: anna.accountId,
-        category: KIVOTASKS_ASSIGNMENT_NOTIFICATION_CATEGORY,
-        title: "Nowe zadanie dla Ciebie: MAG-1",
+        category: "kivotasks.assignments",
         body: "Zadanie „Przegląd wózków widłowych” w zespole Magazyn. Przypisanie: Ola Właścicielka.",
-        actionUrl: "http://kivotasks.localhost:3500/issue/MAG-1",
       },
     });
     expect(capturedNotifications[1]?.idempotencyKey).not.toBe(capturedNotifications[0]?.idempotencyKey);
+
+    // Kolejny przebieg nie wysyła ponownie
+    expect(await deliverEmails()).toMatchObject({ sent: 0 });
+    expect(capturedNotifications).toHaveLength(2);
   });
 
-  it("nie wysyła powiadomienia przy przypisaniu sobie, braku zmiany osoby przypisanej, odpięciu ani błędzie zapisu", async () => {
-    // 1. Utworzenie zadania bez assignee
+  it("nie wysyła e-maila przy przypisaniu sobie, braku zmiany osoby przypisanej, odpięciu ani błędzie zapisu", async () => {
     const unassigned = await call(issuesRoute.POST, "/issues", {
       method: "POST",
       body: { teamId: unitMagazynId, title: "Zadanie bez przypisania" },
       token: annaToken,
     });
     expect(unassigned.status).toBe(201);
-    expect(capturedNotifications).toHaveLength(0);
 
-    // 2. Utworzenie zadania z przypisaniem sobie
     const selfCreated = await call(issuesRoute.POST, "/issues", {
       method: "POST",
       body: { teamId: unitMagazynId, title: "Moje własne zadanie", assigneeAccountId: anna.accountId },
       token: annaToken,
     });
     expect(selfCreated.status).toBe(201);
-    expect(capturedNotifications).toHaveLength(0);
 
-    // 3. Przypisanie sobie przez PATCH
-    const selfUpdated = await call(
-      issueByIdRoute.PATCH,
-      `/issues/${unassigned.body.data.id}`,
-      { method: "PATCH", body: { assigneeAccountId: anna.accountId }, token: annaToken },
-      { issueId: unassigned.body.data.id },
-    );
-    expect(selfUpdated.status).toBe(200);
-    expect(capturedNotifications).toHaveLength(0);
+    const patch = (body: Record<string, unknown>, token: string) =>
+      call(
+        issueByIdRoute.PATCH,
+        `/issues/${unassigned.body.data.id}`,
+        { method: "PATCH", body, token },
+        { issueId: unassigned.body.data.id },
+      );
+    expect((await patch({ assigneeAccountId: anna.accountId }, annaToken)).status).toBe(200);
+    expect((await patch({ assigneeAccountId: anna.accountId }, ownerToken)).status).toBe(200);
+    expect((await patch({ title: "Nowy tytuł" }, ownerToken)).status).toBe(200);
+    expect((await patch({ assigneeAccountId: null }, ownerToken)).status).toBe(200);
 
-    // 4. PATCH z tą samą osobą przypisaną (nawet przez kogoś innego)
-    const sameAssignee = await call(
-      issueByIdRoute.PATCH,
-      `/issues/${unassigned.body.data.id}`,
-      { method: "PATCH", body: { assigneeAccountId: anna.accountId }, token: ownerToken },
-      { issueId: unassigned.body.data.id },
-    );
-    expect(sameAssignee.status).toBe(200);
-    expect(capturedNotifications).toHaveLength(0);
-
-    // 5. PATCH bez pola assigneeAccountId (zmiana samego tytułu)
-    const titleOnly = await call(
-      issueByIdRoute.PATCH,
-      `/issues/${unassigned.body.data.id}`,
-      { method: "PATCH", body: { title: "Nowy tytuł" }, token: ownerToken },
-      { issueId: unassigned.body.data.id },
-    );
-    expect(titleOnly.status).toBe(200);
-    expect(capturedNotifications).toHaveLength(0);
-
-    // 6. Odpięcie osoby przypisanej (null)
-    const cleared = await call(
-      issueByIdRoute.PATCH,
-      `/issues/${unassigned.body.data.id}`,
-      { method: "PATCH", body: { assigneeAccountId: null }, token: ownerToken },
-      { issueId: unassigned.body.data.id },
-    );
-    expect(cleared.status).toBe(200);
-    expect(capturedNotifications).toHaveLength(0);
-
-    // 7. Błąd zapisu w bazie (nieistniejący status) mimo poprawnego assignee -> brak powiadomienia
     const failedDb = await call(issuesRoute.POST, "/issues", {
       method: "POST",
       body: {
@@ -1120,10 +1084,12 @@ describe("powiadomienia e-mail o przypisaniu zadania (Core notifications)", () =
       token: annaToken,
     });
     expect(failedDb.status).toBe(422);
+
+    expect(await deliverEmails()).toMatchObject({ sent: 0, rescheduled: 0, failed: 0 });
     expect(capturedNotifications).toHaveLength(0);
   });
 
-  it("pomija zdanie o osobie przypisującej, gdy nie ma jej imienia ani w sesji, ani w katalogu zespołu", async () => {
+  it("bierze imię osoby przypisującej z katalogu firmy także spoza zespołu", async () => {
     const outsideAdminRoleId = acme.addRole({
       name: "Admin firmy",
       product: "kivotasks",
@@ -1148,32 +1114,17 @@ describe("powiadomienia e-mail o przypisaniu zadania (Core notifications)", () =
       token: outsideToken,
     });
     expect(created.status).toBe(201);
+    await deliverEmails();
     expect(capturedNotifications).toHaveLength(1);
-    expect(capturedNotifications[0]?.body.body).toBe("Zadanie „Audyt regałów” w zespole Magazyn.");
-
-    // Gdy ta sama osoba spoza zespołu przypisuje przez sesję BFF, nazwa pochodzi z profilu sesji
-    const restoreSession = await setupSession(outsideAdmin);
-    try {
-      const reassigned = await call(
-        issueByIdRoute.PATCH,
-        `/issues/${created.body.data.id}`,
-        { method: "PATCH", body: { assigneeAccountId: anna.accountId } },
-        { issueId: created.body.data.id },
-      );
-      expect(reassigned.status).toBe(200);
-      expect(capturedNotifications).toHaveLength(2);
-      expect(capturedNotifications[1]?.body.body).toBe(
-        "Zadanie „Audyt regałów” w zespole Magazyn. Przypisanie: Karol Spoza.",
-      );
-    } finally {
-      restoreSession();
-    }
+    expect(capturedNotifications[0]?.body.body).toBe(
+      "Zadanie „Audyt regałów” w zespole Magazyn. Przypisanie: Karol Spoza.",
+    );
   });
 
-  it("nie przerywa utworzenia ani aktualizacji zadania, gdy Core zwróci 500 albo błąd sieci", async () => {
-    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("ponawia e-mail po chwilowym błędzie Core tym samym kluczem, a błąd trwały kończy wysyłkę", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    // 1. Core 500 przy tworzeniu zadania
+    // 1. Core 500: zadanie zapisane, e-mail czeka na ponowienie
     notificationFault = { status: 500 };
     const created = await call(issuesRoute.POST, "/issues", {
       method: "POST",
@@ -1181,12 +1132,17 @@ describe("powiadomienia e-mail o przypisaniu zadania (Core notifications)", () =
       token: annaToken,
     });
     expect(created.status).toBe(201);
+    expect(await deliverEmails()).toMatchObject({ sent: 0, rescheduled: 1, failed: 0 });
     expect(capturedNotifications).toHaveLength(1);
-    expect(warnSpy).toHaveBeenCalledTimes(1);
-    expect(String(warnSpy.mock.calls[0]?.[0])).not.toContain("Anna Nowak");
-    expect(String(warnSpy.mock.calls[0]?.[0])).not.toContain(CLIENT_SECRET);
 
-    // 2. Błąd sieci przy zmianie osoby przypisanej
+    // Przed upływem opóźnienia nie ma ponowienia, po nim wysyłka z tym samym kluczem
+    notificationFault = null;
+    expect(await deliverEmails()).toMatchObject({ sent: 0, rescheduled: 0 });
+    expect(await deliverEmails(new Date(Date.now() + 5 * 60_000))).toMatchObject({ sent: 1 });
+    expect(capturedNotifications).toHaveLength(2);
+    expect(capturedNotifications[1]?.idempotencyKey).toBe(capturedNotifications[0]?.idempotencyKey);
+
+    // 2. Błąd sieci przy zmianie osoby przypisanej: ponowienie
     notificationFault = { networkError: true };
     const updated = await call(
       issueByIdRoute.PATCH,
@@ -1195,8 +1151,13 @@ describe("powiadomienia e-mail o przypisaniu zadania (Core notifications)", () =
       { issueId: created.body.data.id },
     );
     expect(updated.status).toBe(200);
-    expect(capturedNotifications).toHaveLength(2);
-    expect(warnSpy).toHaveBeenCalledTimes(2);
-    expect(String(warnSpy.mock.calls[1]?.[0])).not.toContain("Ola Właścicielka");
+    expect(await deliverEmails()).toMatchObject({ rescheduled: 1 });
+
+    // 3. Błąd trwały (403) kończy wysyłkę bez dalszych ponowień
+    notificationFault = { status: 403 };
+    expect(await deliverEmails(new Date(Date.now() + 5 * 60_000))).toMatchObject({ failed: 1 });
+    notificationFault = null;
+    expect(await deliverEmails(new Date(Date.now() + 120 * 60_000))).toMatchObject({ sent: 0, failed: 0 });
+    expect(errorSpy).not.toHaveBeenCalled();
   });
 });

@@ -89,6 +89,8 @@ import * as teamTriageSettings from "@/app/api/v1/teams/[teamId]/triage-settings
 import * as cycleTimeTotal from "@/app/api/v1/cycles/[cycleId]/time-total/route";
 import * as issueTime from "@/app/api/v1/issues/[issueId]/time/route";
 import * as issueTimer from "@/app/api/v1/issues/[issueId]/timer/route";
+import * as meNotificationPreferences from "@/app/api/v1/me/notification-preferences/route";
+import * as meNotificationPreferenceByCategory from "@/app/api/v1/me/notification-preferences/[category]/route";
 import * as meTimer from "@/app/api/v1/me/timer/route";
 import * as projectTimeTotal from "@/app/api/v1/projects/[projectId]/time-total/route";
 import * as timeEntryById from "@/app/api/v1/time-entries/[entryId]/route";
@@ -270,6 +272,8 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "POST /api/v1/issues/{issueId}/time": adapt(issueTime.POST),
   "PATCH /api/v1/time-entries/{entryId}": adapt(timeEntryById.PATCH),
   "DELETE /api/v1/time-entries/{entryId}": adapt(timeEntryById.DELETE),
+  "GET /api/v1/me/notification-preferences": adapt(meNotificationPreferences.GET),
+  "PUT /api/v1/me/notification-preferences/{category}": adapt(meNotificationPreferenceByCategory.PUT),
   "GET /api/v1/me/timer": adapt(meTimer.GET),
   "DELETE /api/v1/me/timer": adapt(meTimer.DELETE),
   "POST /api/v1/issues/{issueId}/timer": adapt(issueTimer.POST),
@@ -586,6 +590,14 @@ await defineProductContractTests({
       skipPermissionCheck: true,
     },
     { method: "DELETE", path: `/api/v1/me/slack-links/${DUMMY_UUID_1}`, skipPermissionCheck: true },
+    // Ustawienia powiadomień e-mail wymagają wyłącznie dostępu do produktu (K-14)
+    { method: "GET", path: "/api/v1/me/notification-preferences", skipPermissionCheck: true },
+    {
+      method: "PUT",
+      path: "/api/v1/me/notification-preferences/kivotasks.mentions",
+      body: { enabled: false },
+      skipPermissionCheck: true,
+    },
   ],
   openApi: () => buildOpenApiDocument(),
   openApiOptions: {

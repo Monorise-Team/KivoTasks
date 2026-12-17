@@ -197,6 +197,16 @@ describe("klient API KivoTasks", () => {
     expect(await unreadClient.inbox.unreadCount()).toEqual({ unreadCount: 4 });
     expect(seen.url).toBe("/api/v1/inbox/unread-count");
 
+    const preferencesClient = createClient({
+      fetch: fakeFetch(200, { data: { preferences: [] }, meta: {}, error: null }, seen),
+    });
+    expect(await preferencesClient.emailNotifications.list()).toEqual({ preferences: [] });
+    expect(seen.url).toBe("/api/v1/me/notification-preferences");
+    await preferencesClient.emailNotifications.update("kivotasks.mentions", { enabled: false });
+    expect(seen.url).toBe("/api/v1/me/notification-preferences/kivotasks.mentions");
+    expect(seen.init?.method).toBe("PUT");
+    expect(seen.init?.body).toBe(JSON.stringify({ enabled: false }));
+
     const patchInboxClient = createClient({
       fetch: fakeFetch(200, { data: { id: "n-1", readAt: "2026-11-27T04:00:00.000Z" }, meta: {}, error: null }, seen),
     });
