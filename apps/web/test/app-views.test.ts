@@ -23,6 +23,7 @@ import {
   sanitizeReturnTo,
   shouldCheckSharedProjectsHomeRedirect,
   suggestTeamKey,
+  switchAccountHref,
   teamKeyFromRoute,
 } from "@/app/app/app-views";
 
@@ -190,6 +191,19 @@ describe("rozpoznawanie tras aplikacji i kluczy zespołów", () => {
     expect(sanitizeReturnTo("/issue/MAG-1")).toBe("/issue/MAG-1");
     expect(sanitizeReturnTo("/app/teams/MAG")).toBe("/teams/MAG");
     expect(sanitizeReturnTo("//evil.test/login")).toBe("/");
+  });
+
+  it("buduje adres przełączenia konta z zachowaniem trasy, oczyszczeniem ścieżki i usunięciem auth_error", () => {
+    expect(switchAccountHref("/teams/MAG/board", "?status=open&assignee=me")).toBe(
+      "/api/auth/sign-in?prompt=select_account&returnTo=%2Fteams%2FMAG%2Fboard%3Fstatus%3Dopen%26assignee%3Dme",
+    );
+    expect(switchAccountHref("//evil.test/login", "?a=1")).toBe("/api/auth/sign-in?prompt=select_account&returnTo=%2F");
+    expect(switchAccountHref("/teams/MAG/board", "?auth_error=denied&status=open")).toBe(
+      "/api/auth/sign-in?prompt=select_account&returnTo=%2Fteams%2FMAG%2Fboard%3Fstatus%3Dopen",
+    );
+    expect(switchAccountHref("/teams/MAG/board", "?auth_error=expired")).toBe(
+      "/api/auth/sign-in?prompt=select_account&returnTo=%2Fteams%2FMAG%2Fboard",
+    );
   });
 
   it("sprawdza przekierowanie ze strony startowej do Udostępnione mi tylko dla osoby bez zespołów", () => {
