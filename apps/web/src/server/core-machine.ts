@@ -105,9 +105,17 @@ function validateMachineTokenConfig(raw: MachineTokenConfig): MachineTokenConfig
   };
 }
 
+/**
+ * Limit czasu prośby o token maszynowy. Bez niego zawieszony serwer logowania (połączenie przyjęte, brak odpowiedzi)
+ * blokowałby na zawsze zadania w tle, które czekają na token (np. wysyłkę e-maili ze skrzynki i przypomnienia).
+ */
+export const MACHINE_TOKEN_TIMEOUT_MS = 10_000;
+
 export interface RequestMachineTokenOptions extends MachineTokenConfig {
   scope: string;
   fetch?: typeof globalThis.fetch;
+  /** Limit czasu prośby (domyślnie {@link MACHINE_TOKEN_TIMEOUT_MS}). */
+  timeoutMs?: number;
 }
 
 /**
@@ -135,6 +143,7 @@ export async function requestMachineToken(options: RequestMachineTokenOptions): 
         Accept: "application/json",
       },
       body: body.toString(),
+      signal: AbortSignal.timeout(options.timeoutMs ?? MACHINE_TOKEN_TIMEOUT_MS),
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

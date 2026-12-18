@@ -10,6 +10,9 @@ export const DEFAULT_ORGANIZATION_TIME_ZONE = "Europe/Warsaw";
 /** Czas ważności pamięci podręcznej strefy czasowej firmy (1 godzina). */
 export const DEFAULT_ORGANIZATION_TIME_ZONE_CACHE_TTL_MS = 60 * 60_000;
 
+/** Limit czasu pobrania danych firmy z Core, żeby zawieszony Core nie blokował tras ani zadań w tle (SLA, terminy). */
+export const ORGANIZATION_TIME_ZONE_REQUEST_TIMEOUT_MS = 10_000;
+
 export type OrganizationTimeZoneCoreClient = Pick<CoreClient, "getProductDirectoryOrganization">;
 
 export type OrganizationTimeZoneMode = "strict" | "lenient";
@@ -108,6 +111,7 @@ export function createOrganizationTimeZoneCache(
       const organization = await core.getProductDirectoryOrganization({
         path: { productKey: KIVOTASKS_PERMISSIONS.product },
         query: { organizationId: params.organizationId },
+        signal: AbortSignal.timeout(ORGANIZATION_TIME_ZONE_REQUEST_TIMEOUT_MS),
       });
       const resolved = normalizeIanaTimeZone(organization.timeZone);
       // Jeśli w trakcie żądania przyszło unieważnienie, nie zapisujemy potencjalnie nieaktualnej odpowiedzi.
