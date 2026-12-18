@@ -38,7 +38,8 @@ import {
   type ProjectMilestoneStoreFilter,
   type ProjectStoreFilter,
 } from "./issues-store";
-import { notifyIssueAssigned, resolveAssignmentActorName, shouldNotifyIssueAssignment } from "./notifications";
+import { requestInboxEmailDelivery } from "./inbox-email-job";
+import { shouldNotifyIssueAssignment } from "./notifications";
 import {
   canCommentOnIssue,
   canReadTeam,
@@ -259,9 +260,8 @@ export async function createIssueWithSnapshot(
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
   }
 
-  let teamMembers: TeamMember[] = [];
   if (input.assigneeAccountId) {
-    teamMembers = await assertAssigneeIsTeamMember(actor.organizationId, input.teamId, input.assigneeAccountId);
+    await assertAssigneeIsTeamMember(actor.organizationId, input.teamId, input.assigneeAccountId);
   }
 
   const created = await store.createIssue(actor, {
@@ -291,13 +291,8 @@ export async function createIssueWithSnapshot(
       actorAccountId: actor.accountId,
     })
   ) {
-    await notifyIssueAssigned({
-      organizationId: actor.organizationId,
-      recipientAccountId: created.assigneeAccountId,
-      issue: created,
-      teamName: team.name,
-      actorName: resolveAssignmentActorName({ accountId: actor.accountId, session: ctx.session ?? null }, teamMembers),
-    });
+    // Wpis ASSIGNED w skrzynce powstał w transakcji zapisu, a wyzwalacz dodał e-mail do kolejki (K-14)
+    requestInboxEmailDelivery(actor.organizationId);
   }
 
   return withViewerCanComment(created, snapshot);
@@ -353,13 +348,12 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
     ]);
   }
 
-  let teamMembers: TeamMember[] = [];
   if (
     input.assigneeAccountId !== undefined &&
     input.assigneeAccountId !== null &&
     input.assigneeAccountId !== existing.assigneeAccountId
   ) {
-    teamMembers = await assertAssigneeIsTeamMember(caller.organizationId, existing.teamId, input.assigneeAccountId);
+    await assertAssigneeIsTeamMember(caller.organizationId, existing.teamId, input.assigneeAccountId);
   }
 
   const readScope = readableIssueScope(snapshot);
@@ -397,13 +391,7 @@ export async function updateIssue(caller: Caller, issueId: string, rawInput: unk
       actorAccountId: caller.accountId,
     })
   ) {
-    await notifyIssueAssigned({
-      organizationId: caller.organizationId,
-      recipientAccountId: result.issue.assigneeAccountId,
-      issue: result.issue,
-      teamName: existing.teamName,
-      actorName: resolveAssignmentActorName(caller, teamMembers),
-    });
+    requestInboxEmailDelivery(caller.organizationId);
   }
 
   return withViewerCanComment(result.issue, snapshot);

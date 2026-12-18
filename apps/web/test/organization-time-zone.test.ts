@@ -61,6 +61,7 @@ describe("strefa czasowa firmy i helper todayInTimeZone", () => {
     expect(getProductDirectoryOrganization).toHaveBeenCalledWith({
       path: { productKey: KIVOTASKS_PERMISSIONS.product },
       query: { organizationId: ORG_ACME },
+      signal: expect.any(AbortSignal),
     });
 
     // Wewnątrz okna TTL (1 h - 1 ms) odpowiedź z pamięci podręcznej

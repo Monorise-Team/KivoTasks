@@ -1,82 +1,36 @@
 /**
- * Testy jednostkowe i integracyjne (z atrapą Core, bez PostgreSQL) powiadomień e-mail
- * o przypisaniu zadania (`apps/web/src/server/notifications.ts`).
+ * Testy jednostkowe (bez PostgreSQL) pomocników powiadomień i e-maili o wpisach w skrzynce (K-14):
+ * `notifications.ts`, `inbox-email-messages.ts`, opóźnienia i błędy `inbox-email-job.ts` oraz przypomnienia
+ * o terminach z `due-reminders-helpers.ts`.
  */
-import type { Session } from "@monorise-team/auth/next";
-import { createFakeCore, type FakeCore, type FakeOrganizationBuilder } from "@monorise-team/testing";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetMachineCoreTokenCache, setCoreRetryForTests } from "@/server/core";
+import { CoreApiError } from "@monorise-team/sdk";
+import { describe, expect, it } from "vitest";
+import { CoreMachineTokenError } from "@/server/core-machine";
 import {
-  CORE_DIRECTORY_READ_SCOPE,
-  CORE_EVENTS_READ_SCOPE,
-  CORE_EVENTS_PUBLISH_SCOPE,
-  CORE_NOTIFICATIONS_SEND_SCOPE,
-  CORE_PERMISSIONS_READ_SCOPE,
-  CORE_PERMISSIONS_REGISTER_SCOPE,
-} from "@/server/core-machine";
+  addBusinessDays,
+  computeDueReminders,
+  nextBusinessDay,
+  previousBusinessDay,
+  type DueReminderCandidate,
+} from "@/server/due-reminders-helpers";
+import { computeInboxEmailBackoffMs, describeInboxEmailError } from "@/server/inbox-email-job";
 import {
-  buildAssignmentNotificationIdempotencyKey,
-  buildAssignmentNotificationMessage,
-  buildIssueActionUrl,
-  KIVOTASKS_ASSIGNMENT_NOTIFICATION_CATEGORY,
-  notifyIssueAssigned,
-  resolveAssignmentActorName,
-  shouldNotifyIssueAssignment,
-} from "@/server/notifications";
-import {
-  createFakeCoreWithUnitsFetch,
-  type CapturedNotificationRequest,
-  type NotificationFault,
-} from "./helpers/fake-core-units";
+  buildInboxEmailIdempotencyKey,
+  buildInboxEmailMessage,
+  formatPolishDueDate,
+  INBOX_EMAIL_CATEGORY_BY_KIND,
+  isEmailInboxKind,
+  type InboxEmailMessageInput,
+} from "@/server/inbox-email-messages";
+import { buildIssueActionUrl, shouldNotifyIssueAssignment } from "@/server/notifications";
+import { weekendOnlySlaClock } from "@/server/sla-clock";
+import type { SlaClock } from "@/server/sla-helpers";
 
-const FAKE_CORE_URL = "http://core.notifications.test";
-const CLIENT_ID = "kivotasks-web";
-const CLIENT_SECRET = "sekret-klienta-tylko-do-testow";
-const FAST_RETRY = { attempts: 3, baseDelayMs: 1, maxDelayMs: 5 } as const;
-
-const ISSUE_ID = "019a0000-0000-7000-8000-000000000101";
 const ANNA_ID = "019a0000-0000-7000-8000-000000000201";
 const JAN_ID = "019a0000-0000-7000-8000-000000000202";
+const ISSUE_ID = "019a0000-0000-7000-8000-000000000101";
 
-describe("pomocniki powiadomień o przypisaniu zadania (notifications)", () => {
-  it("buduje neutralną płciowo treść po polsku z osobą przypisującą i bez niej", () => {
-    expect(
-      buildAssignmentNotificationMessage({
-        identifier: "MAG-3",
-        issueTitle: "Przegląd wózków widłowych",
-        teamName: "Magazyn Kraków",
-        actorName: "Anna Nowak",
-      }),
-    ).toEqual({
-      title: "Nowe zadanie dla Ciebie: MAG-3",
-      body: "Zadanie „Przegląd wózków widłowych” w zespole Magazyn Kraków. Przypisanie: Anna Nowak.",
-    });
-
-    expect(
-      buildAssignmentNotificationMessage({
-        identifier: "MAG-3",
-        issueTitle: "  Przegląd wózków widłowych  ",
-        teamName: "  Magazyn Kraków ",
-        actorName: null,
-      }),
-    ).toEqual({
-      title: "Nowe zadanie dla Ciebie: MAG-3",
-      body: "Zadanie „Przegląd wózków widłowych” w zespole Magazyn Kraków.",
-    });
-
-    expect(
-      buildAssignmentNotificationMessage({
-        identifier: "MAG-3",
-        issueTitle: "Inwentaryzacja",
-        teamName: "   ",
-        actorName: "   ",
-      }),
-    ).toEqual({
-      title: "Nowe zadanie dla Ciebie: MAG-3",
-      body: "Zadanie „Inwentaryzacja”.",
-    });
-  });
-
+describe("pomocniki powiadomień (notifications)", () => {
   it("buduje actionUrl na originie aplikacji KivoTasks i odrzuca niepoprawne adresy", () => {
     expect(buildIssueActionUrl("http://kivotasks.localhost:3500", "MAG-3")).toBe(
       "http://kivotasks.localhost:3500/issue/MAG-3",
@@ -89,275 +43,184 @@ describe("pomocniki powiadomień o przypisaniu zadania (notifications)", () => {
     expect(buildIssueActionUrl("http://kivotasks.localhost:3500", "   ")).toBeNull();
   });
 
-  it("generuje deterministyczny, drukowalny klucz Idempotency-Key do 255 znaków ASCII", () => {
-    const key1 = buildAssignmentNotificationIdempotencyKey({
-      issueId: ISSUE_ID,
-      assigneeAccountId: JAN_ID,
-      updatedAt: "2026-11-27T01:30:00.123Z",
-    });
-    const key2 = buildAssignmentNotificationIdempotencyKey({
-      issueId: ISSUE_ID,
-      assigneeAccountId: JAN_ID,
-      updatedAt: "2026-11-27T01:30:00.123Z",
-    });
-    const keyDifferentAssignee = buildAssignmentNotificationIdempotencyKey({
-      issueId: ISSUE_ID,
-      assigneeAccountId: ANNA_ID,
-      updatedAt: "2026-11-27T01:30:00.123Z",
-    });
-    const keyDifferentTimestamp = buildAssignmentNotificationIdempotencyKey({
-      issueId: ISSUE_ID,
-      assigneeAccountId: JAN_ID,
-      updatedAt: "2026-11-27T01:31:00.000Z",
-    });
-
-    expect(key1).toBe(key2);
-    expect(key1).not.toBe(keyDifferentAssignee);
-    expect(key1).not.toBe(keyDifferentTimestamp);
-    expect(key1.length).toBeGreaterThanOrEqual(1);
-    expect(key1.length).toBeLessThanOrEqual(255);
-    expect(/^[\x21-\x7E]+$/.test(key1)).toBe(true);
-  });
-
-  it("wysyła powiadomienie wyłącznie przy zmianie osoby przypisanej na inną niż sprawca", () => {
-    // Nowe przypisanie do innej osoby
-    expect(
+  it("powiadamia wyłącznie przy zmianie osoby przypisanej na inną niż sprawca", () => {
+    const decide = (previous: string | null, next: string | null, actor: string) =>
       shouldNotifyIssueAssignment({
-        previousAssigneeAccountId: null,
-        nextAssigneeAccountId: JAN_ID,
-        actorAccountId: ANNA_ID,
-      }),
-    ).toBe(true);
-
-    // Przepięcie z jednej osoby na inną
-    expect(
-      shouldNotifyIssueAssignment({
-        previousAssigneeAccountId: ANNA_ID,
-        nextAssigneeAccountId: JAN_ID,
-        actorAccountId: ANNA_ID,
-      }),
-    ).toBe(true);
-
-    // Przypisanie sobie przy utworzeniu lub aktualizacji -> brak
-    expect(
-      shouldNotifyIssueAssignment({
-        previousAssigneeAccountId: null,
-        nextAssigneeAccountId: ANNA_ID,
-        actorAccountId: ANNA_ID,
-      }),
-    ).toBe(false);
-    expect(
-      shouldNotifyIssueAssignment({
-        previousAssigneeAccountId: JAN_ID,
-        nextAssigneeAccountId: ANNA_ID,
-        actorAccountId: ANNA_ID,
-      }),
-    ).toBe(false);
-
-    // Ta sama osoba lub usunięcie przypisania -> brak
-    expect(
-      shouldNotifyIssueAssignment({
-        previousAssigneeAccountId: JAN_ID,
-        nextAssigneeAccountId: JAN_ID,
-        actorAccountId: ANNA_ID,
-      }),
-    ).toBe(false);
-    expect(
-      shouldNotifyIssueAssignment({
-        previousAssigneeAccountId: JAN_ID,
-        nextAssigneeAccountId: null,
-        actorAccountId: ANNA_ID,
-      }),
-    ).toBe(false);
-  });
-
-  it("odczytuje nazwę osoby przypisującej najpierw z sesji BFF, a potem z katalogu członków zespołu", () => {
-    const members = [{ accountId: ANNA_ID, employeeId: "emp-1", firstName: "Anna", lastName: "Nowak", absence: null }];
-    const session = { profile: { name: "Anna z Sesji", email: "anna@acme.test" } } as unknown as Session;
-
-    expect(resolveAssignmentActorName({ accountId: ANNA_ID, session }, members)).toBe("Anna z Sesji");
-    expect(resolveAssignmentActorName({ accountId: ANNA_ID, session: null }, members)).toBe("Anna Nowak");
-    expect(resolveAssignmentActorName({ accountId: JAN_ID, session: null }, members)).toBeNull();
+        previousAssigneeAccountId: previous,
+        nextAssigneeAccountId: next,
+        actorAccountId: actor,
+      });
+    expect(decide(null, JAN_ID, ANNA_ID)).toBe(true);
+    expect(decide(ANNA_ID, JAN_ID, ANNA_ID)).toBe(true);
+    expect(decide(null, ANNA_ID, ANNA_ID)).toBe(false);
+    expect(decide(JAN_ID, ANNA_ID, ANNA_ID)).toBe(false);
+    expect(decide(JAN_ID, JAN_ID, ANNA_ID)).toBe(false);
+    expect(decide(JAN_ID, null, ANNA_ID)).toBe(false);
   });
 });
 
-describe("wysyłka powiadomień o przypisaniu przez MonoriseCore (notifyIssueAssigned)", () => {
-  let fakeCore: FakeCore;
-  let acme: FakeOrganizationBuilder;
-  let captured: CapturedNotificationRequest[];
-  let faultQueue: NotificationFault[];
+describe("treści e-maili o wpisach w skrzynce (inbox-email-messages)", () => {
+  const base: Omit<InboxEmailMessageInput, "kind"> = {
+    identifier: "MAG-12",
+    issueTitle: "Sprawdzić skaner",
+    teamName: "Magazyn",
+    actorName: "Jan Kowalski",
+    commentExcerpt: null,
+    dueDate: null,
+  };
 
-  beforeAll(async () => {
-    fakeCore = await createFakeCore({
-      issuer: FAKE_CORE_URL,
-      coreApiUrl: FAKE_CORE_URL,
-      products: [
-        {
-          key: "kivotasks",
-          clientId: CLIENT_ID,
-          clientSecret: CLIENT_SECRET,
-          scopes: [
-            CORE_PERMISSIONS_REGISTER_SCOPE,
-            CORE_PERMISSIONS_READ_SCOPE,
-            CORE_DIRECTORY_READ_SCOPE,
-            CORE_EVENTS_READ_SCOPE,
-            CORE_NOTIFICATIONS_SEND_SCOPE,
-            CORE_EVENTS_PUBLISH_SCOPE,
-          ],
-        },
-      ],
+  it("przypisuje rodzajom wpisów osobne kategorie Core, a wpisy triage i licznika zostają tylko w skrzynce", () => {
+    expect(INBOX_EMAIL_CATEGORY_BY_KIND).toEqual({
+      ASSIGNED: "kivotasks.assignments",
+      MENTIONED: "kivotasks.mentions",
+      COMMENTED: "kivotasks.comments",
+      SLA_WARNING: "kivotasks.sla",
+      SLA_BREACHED: "kivotasks.sla",
+      DUE_SOON: "kivotasks.deadlines",
+      OVERDUE: "kivotasks.deadlines",
+    });
+    expect(isEmailInboxKind("MENTIONED")).toBe(true);
+    expect(isEmailInboxKind("TRIAGE_ACCEPTED")).toBe(false);
+    expect(isEmailInboxKind("TIMER_AUTO_STOPPED")).toBe(false);
+    expect(isEmailInboxKind("toString")).toBe(false);
+  });
+
+  it("buduje neutralne płciowo treści po polsku dla każdego rodzaju", () => {
+    expect(buildInboxEmailMessage({ ...base, kind: "ASSIGNED" })).toEqual({
+      title: "Nowe zadanie dla Ciebie: MAG-12",
+      body: "Zadanie „Sprawdzić skaner” w zespole Magazyn. Przypisanie: Jan Kowalski.",
+    });
+    expect(
+      buildInboxEmailMessage({ ...base, kind: "MENTIONED", commentExcerpt: "@Anna Nowak sprawdzisz baterię?" }),
+    ).toEqual({
+      title: "Jan Kowalski wspomina o Tobie w MAG-12",
+      body: "Komentarz w zadaniu „Sprawdzić skaner” w zespole Magazyn:\n\n„@Anna Nowak sprawdzisz baterię?”",
+    });
+    expect(buildInboxEmailMessage({ ...base, kind: "COMMENTED", commentExcerpt: "Gotowe" })).toEqual({
+      title: "Nowy komentarz w MAG-12",
+      body: "Jan Kowalski dodaje komentarz w obserwowanym zadaniu „Sprawdzić skaner” w zespole Magazyn:\n\n„Gotowe”",
+    });
+    expect(buildInboxEmailMessage({ ...base, kind: "SLA_WARNING", actorName: null })).toEqual({
+      title: "SLA: kończy się czas na MAG-12",
+      body: "Zadanie „Sprawdzić skaner” w zespole Magazyn zbliża się do terminu reakcji SLA.",
+    });
+    expect(buildInboxEmailMessage({ ...base, kind: "SLA_BREACHED", actorName: null }).title).toBe(
+      "SLA przekroczone: MAG-12",
+    );
+    expect(buildInboxEmailMessage({ ...base, kind: "DUE_SOON", actorName: null, dueDate: "2026-12-21" })).toEqual({
+      title: "Zbliża się termin MAG-12",
+      body: "Termin zadania „Sprawdzić skaner” w zespole Magazyn: poniedziałek, 21 grudnia 2026.",
+    });
+    expect(buildInboxEmailMessage({ ...base, kind: "OVERDUE", actorName: null, dueDate: "2026-12-21" })).toEqual({
+      title: "Minął termin MAG-12",
+      body: "Termin zadania „Sprawdzić skaner” w zespole Magazyn minął (poniedziałek, 21 grudnia 2026), a zadanie jest nadal otwarte.",
     });
   });
 
-  beforeEach(() => {
-    fakeCore.reset();
-    acme = fakeCore.organization({ name: "Acme", domain: "acme.test" });
-    acme.grantEntitlement("kivotasks");
-    captured = [];
-    faultQueue = [];
-
-    process.env.CORE_AUTH_URL = FAKE_CORE_URL;
-    process.env.CORE_API_URL = FAKE_CORE_URL;
-    process.env.KIVOTASKS_APP_URL = "http://kivotasks.localhost:3500";
-    resetMachineCoreTokenCache();
-    setCoreRetryForTests(FAST_RETRY);
-
-    vi.spyOn(globalThis, "fetch").mockImplementation(
-      createFakeCoreWithUnitsFetch(fakeCore, {
-        onNotification: (req) => captured.push(req),
-        getNotificationFault: () => faultQueue.shift() ?? null,
-      }),
-    );
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    setCoreRetryForTests();
-    resetMachineCoreTokenCache();
-  });
-
-  it("wysyła żądanie z tokenem maszynowym, Idempotency-Key i ponawia chwilowe 503 tym samym kluczem", async () => {
-    const warnings: string[] = [];
-    faultQueue.push({ status: 503 });
-
-    const issue = {
-      id: ISSUE_ID,
-      identifier: "MAG-3",
-      title: "Przegląd wózków widłowych",
-      updatedAt: "2026-11-27T01:30:00.123Z",
-    };
-
-    await notifyIssueAssigned(
-      {
-        organizationId: acme.id,
-        recipientAccountId: JAN_ID,
-        issue,
-        teamName: "Magazyn Kraków",
-        actorName: "Anna Nowak",
-      },
-      { warn: (message) => warnings.push(message) },
-    );
-
-    expect(warnings).toEqual([]);
-    expect(captured).toHaveLength(2);
-    const expectedKey = buildAssignmentNotificationIdempotencyKey({
-      issueId: ISSUE_ID,
-      assigneeAccountId: JAN_ID,
-      updatedAt: issue.updatedAt,
+  it("pomija osobę wykonującą, zespół i fragment komentarza, gdy ich nie ma", () => {
+    const anonymous = { ...base, actorName: null, teamName: null };
+    expect(buildInboxEmailMessage({ ...anonymous, kind: "ASSIGNED" }).body).toBe("Zadanie „Sprawdzić skaner”.");
+    expect(buildInboxEmailMessage({ ...anonymous, kind: "MENTIONED", commentExcerpt: "  " })).toEqual({
+      title: "Wzmianka o Tobie w MAG-12",
+      body: "Komentarz w zadaniu „Sprawdzić skaner”.",
     });
-    expect(captured[0]?.idempotencyKey).toBe(expectedKey);
-    expect(captured[1]?.idempotencyKey).toBe(expectedKey);
-    expect(captured[1]?.organizationId).toBe(acme.id);
-    expect(captured[1]?.body).toEqual({
-      recipientAccountId: JAN_ID,
-      category: KIVOTASKS_ASSIGNMENT_NOTIFICATION_CATEGORY,
-      title: "Nowe zadanie dla Ciebie: MAG-3",
-      body: "Zadanie „Przegląd wózków widłowych” w zespole Magazyn Kraków. Przypisanie: Anna Nowak.",
-      actionUrl: "http://kivotasks.localhost:3500/issue/MAG-3",
+    expect(buildInboxEmailMessage({ ...anonymous, kind: "COMMENTED" }).body).toBe(
+      "Nowy komentarz w obserwowanym zadaniu „Sprawdzić skaner”.",
+    );
+  });
+
+  it("formatuje termin po polsku i zostawia niepoprawną datę bez zmian", () => {
+    expect(formatPolishDueDate("2026-12-24")).toBe("czwartek, 24 grudnia 2026");
+    expect(formatPolishDueDate("24.12.2026")).toBe("24.12.2026");
+  });
+
+  it("daje jeden drukowalny klucz Idempotency-Key na wpis w skrzynce", () => {
+    const key = buildInboxEmailIdempotencyKey(ISSUE_ID);
+    expect(key).toBe(`kivotasks:inbox-email:${ISSUE_ID}`);
+    expect(key.length).toBeLessThanOrEqual(255);
+    expect(/^[\x21-\x7E]+$/.test(key)).toBe(true);
+  });
+});
+
+describe("ponawianie wysyłki e-maili (inbox-email-job)", () => {
+  it("wydłuża opóźnienie wykładniczo do najwyżej godziny", () => {
+    expect(computeInboxEmailBackoffMs(0)).toBe(30_000);
+    expect(computeInboxEmailBackoffMs(1)).toBe(60_000);
+    expect(computeInboxEmailBackoffMs(6)).toBe(32 * 60_000);
+    expect(computeInboxEmailBackoffMs(7)).toBe(60 * 60_000);
+    expect(computeInboxEmailBackoffMs(50)).toBe(60 * 60_000);
+  });
+
+  it("rozróżnia błędy chwilowe i trwałe bez danych osobowych w kodzie błędu", () => {
+    const coreError = (status: number) =>
+      new CoreApiError({ status, code: "INTERNAL_ERROR", message: "x", requestId: "r" });
+    expect(describeInboxEmailError(coreError(503))).toEqual({ code: "core_503", retryable: true });
+    expect(describeInboxEmailError(coreError(429))).toEqual({ code: "core_429", retryable: true });
+    expect(describeInboxEmailError(coreError(403))).toEqual({ code: "core_403", retryable: false });
+    expect(describeInboxEmailError(coreError(422))).toEqual({ code: "core_422", retryable: false });
+    expect(describeInboxEmailError(new DOMException("t", "TimeoutError"))).toEqual({
+      code: "timeout",
+      retryable: true,
     });
+    expect(describeInboxEmailError(new CoreMachineTokenError("brak tokenu"))).toEqual({
+      code: "machine_token",
+      retryable: true,
+    });
+    expect(describeInboxEmailError(new TypeError("fetch failed"))).toEqual({ code: "network", retryable: true });
+  });
+});
+
+describe("przypomnienia o terminach (due-reminders-helpers)", () => {
+  const warsaw = weekendOnlySlaClock("Europe/Warsaw");
+  // Wigilia w czwartek 24.12 jako dzień wolny firmy
+  const withChristmasEve: SlaClock = {
+    timeZone: "Europe/Warsaw",
+    isDayOff: (ymd) => ymd === "2026-12-24" || warsaw.isDayOff(ymd),
+  };
+  const candidate = (dueDate: string): DueReminderCandidate => ({
+    issueId: ISSUE_ID,
+    assigneeAccountId: JAN_ID,
+    dueDate,
+  });
+  // 8:59 i 9:00 czasu warszawskiego (UTC+1 w grudniu)
+  const at = (ymd: string, hhmm: string) => new Date(`${ymd}T${hhmm}:00+01:00`);
+
+  it("liczy dni robocze z weekendami i dniami wolnymi firmy", () => {
+    expect(previousBusinessDay("2026-12-21", warsaw)).toBe("2026-12-18");
+    expect(nextBusinessDay("2026-12-18", warsaw)).toBe("2026-12-21");
+    expect(previousBusinessDay("2026-12-25", withChristmasEve)).toBe("2026-12-23");
+    expect(nextBusinessDay("2026-12-23", withChristmasEve)).toBe("2026-12-25");
+    expect(addBusinessDays("2026-12-18", 3, warsaw)).toBe("2026-12-23");
   });
 
-  it("przy błędzie 500 albo błędzie sieci nie rzuca wyjątku i loguje ostrzeżenie bez danych osobowych i tokenów", async () => {
-    const warnings: string[] = [];
-    faultQueue.push({ status: 500 });
-
-    const issue = {
-      id: ISSUE_ID,
-      identifier: "MAG-7",
-      title: "Poufny tytuł zadania",
-      updatedAt: "2026-11-27T01:35:00.000Z",
-    };
-
-    await notifyIssueAssigned(
-      {
-        organizationId: acme.id,
-        recipientAccountId: JAN_ID,
-        issue,
-        teamName: "Magazyn Kraków",
-        actorName: "Anna Nowak",
-      },
-      { warn: (message) => warnings.push(message) },
-    );
-
-    // 500 nie jest ponawiane przez SDK
-    expect(captured).toHaveLength(1);
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain("MAG-7");
-    expect(warnings[0]).toContain("HTTP 500");
-    expect(warnings[0]).not.toContain("Anna Nowak");
-    expect(warnings[0]).not.toContain("Poufny tytuł zadania");
-    expect(warnings[0]).not.toContain(JAN_ID);
-    expect(warnings[0]).not.toContain(CLIENT_SECRET);
-    expect(warnings[0]).not.toContain("Bearer");
-
-    // Trwały błąd sieci (wyczerpuje 3 próby) też kończy się czysto bez wyjątku
-    faultQueue.push({ networkError: true }, { networkError: true }, { networkError: true });
-    await notifyIssueAssigned(
-      {
-        organizationId: acme.id,
-        recipientAccountId: JAN_ID,
-        issue,
-        teamName: "Magazyn Kraków",
-        actorName: "Anna Nowak",
-      },
-      { warn: (message) => warnings.push(message) },
-    );
-
-    expect(captured).toHaveLength(4);
-    expect(warnings).toHaveLength(2);
-    expect(warnings[1]).toContain("MAG-7");
-    expect(warnings[1]).not.toContain("Anna Nowak");
-    expect(warnings[1]).not.toContain(CLIENT_SECRET);
+  it("przypomina o zbliżającym się terminie od 9:00 ostatniego dnia roboczego przed terminem", () => {
+    const due = [candidate("2026-12-21")];
+    expect(computeDueReminders(due, { now: at("2026-12-18", "08:59"), clock: warsaw })).toEqual([]);
+    expect(computeDueReminders(due, { now: at("2026-12-18", "09:00"), clock: warsaw })).toEqual([
+      { issueId: ISSUE_ID, recipientAccountId: JAN_ID, kind: "DUE_SOON", dueDate: "2026-12-21" },
+    ]);
+    // Sobota i niedziela przed terminem: wciąż należne (baza odrzuca duplikat)
+    expect(computeDueReminders(due, { now: at("2026-12-20", "12:00"), clock: warsaw })).toHaveLength(1);
+    // W dniu terminu już nie
+    expect(computeDueReminders(due, { now: at("2026-12-21", "10:00"), clock: warsaw })).toEqual([]);
   });
 
-  it("przerywa wolne wywołanie po krótkim limicie czasu (timeoutMs) i nie rzuca wyjątku", async () => {
-    const warnings: string[] = [];
+  it("przypomina o minionym terminie od 9:00 pierwszego dnia roboczego po terminie, najwyżej 3 dni robocze", () => {
+    const due = [candidate("2026-12-23")];
+    // Czwartek 24.12 wolny: przypomnienie w piątek 25.12 (bez świąt w kalendarzu testowym)
+    expect(computeDueReminders(due, { now: at("2026-12-24", "12:00"), clock: withChristmasEve })).toEqual([]);
+    expect(computeDueReminders(due, { now: at("2026-12-25", "08:00"), clock: withChristmasEve })).toEqual([]);
+    expect(computeDueReminders(due, { now: at("2026-12-25", "09:00"), clock: withChristmasEve })).toEqual([
+      { issueId: ISSUE_ID, recipientAccountId: JAN_ID, kind: "OVERDUE", dueDate: "2026-12-23" },
+    ]);
+    // 25.12 + 3 dni robocze = środa 30.12; w czwartek 31.12 już bez przypomnienia
+    expect(computeDueReminders(due, { now: at("2026-12-30", "18:00"), clock: withChristmasEve })).toHaveLength(1);
+    expect(computeDueReminders(due, { now: at("2026-12-31", "09:00"), clock: withChristmasEve })).toEqual([]);
+  });
 
-    const hangingCore = {
-      sendNotification: ({ signal }: { signal?: AbortSignal }) =>
-        new Promise<never>((_resolve, reject) => {
-          signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
-        }),
-    };
-
-    await notifyIssueAssigned(
-      {
-        organizationId: acme.id,
-        recipientAccountId: JAN_ID,
-        issue: {
-          id: ISSUE_ID,
-          identifier: "MAG-9",
-          title: "Wolny Core",
-          updatedAt: "2026-11-27T01:40:00.000Z",
-        },
-        teamName: "Magazyn",
-        actorName: "Anna Nowak",
-      },
-      { core: hangingCore, timeoutMs: 25, warn: (message) => warnings.push(message) },
+  it("nie przypomina o terminach odległych", () => {
+    expect(computeDueReminders([candidate("2027-01-15")], { now: at("2026-12-18", "09:00"), clock: warsaw })).toEqual(
+      [],
     );
-
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain("MAG-9");
-    expect(warnings[0]).not.toContain("Anna Nowak");
   });
 });

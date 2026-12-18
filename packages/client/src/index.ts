@@ -10,6 +10,10 @@ import {
   type ApiErrorBody,
   type ApiResponse,
   type CommentReactionEmoji,
+  type EmailNotificationCategory,
+  type EmailNotificationPreference,
+  type EmailNotificationPreferenceList,
+  type UpdateEmailNotificationPreferenceInput,
   type CommentReactionsResult,
   type CompanyDaysOff,
   type CreateInitiativeInput,
@@ -468,6 +472,12 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<InboxItem>("PATCH", `/inbox/${encodeSegment(itemId)}`, input),
       markAllRead: () => request<InboxReadAllResult>("POST", "/inbox/read-all"),
     },
+    /** Ustawienia powiadomień e-mail KivoTasks zalogowanej osoby w MonoriseCore (K-14, tylko sesja przeglądarki). */
+    emailNotifications: {
+      list: () => request<EmailNotificationPreferenceList>("GET", "/me/notification-preferences"),
+      update: (category: EmailNotificationCategory, input: UpdateEmailNotificationPreferenceInput) =>
+        request<EmailNotificationPreference>("PUT", `/me/notification-preferences/${encodeSegment(category)}`, input),
+    },
     search: {
       issues: (q: string) => request<SearchIssuesResult>("GET", `/search?q=${encodeURIComponent(q)}`),
     },
@@ -728,6 +738,10 @@ export {
   type InboxListQuery,
   type InboxReadAllResult,
   type InboxUnreadCount,
+  type EmailNotificationCategory,
+  type EmailNotificationPreference,
+  type EmailNotificationPreferenceList,
+  type UpdateEmailNotificationPreferenceInput,
   type InitiativeDetail,
   type InitiativeListQuery,
   type InitiativeProject,

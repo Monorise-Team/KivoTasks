@@ -791,6 +791,45 @@ export const INBOX_FILTERS = ["unread", "all"] as const;
 export const InboxFilter = z.enum(INBOX_FILTERS);
 export type InboxFilter = z.infer<typeof InboxFilter>;
 
+// ── Powiadomienia e-mail (K-14) ─────────────────────────────────────────────
+
+/**
+ * Kategorie powiadomień e-mail KivoTasks w katalogu MonoriseCore (ADR-0048), w kolejności ekranu ustawień. Każdą
+ * osoba wyłącza osobno; domyślnie wszystkie są włączone. Te same ustawienia są w Portalu.
+ */
+export const KIVOTASKS_EMAIL_NOTIFICATION_CATEGORIES = [
+  "kivotasks.assignments",
+  "kivotasks.mentions",
+  "kivotasks.comments",
+  "kivotasks.deadlines",
+  "kivotasks.sla",
+] as const;
+export const EmailNotificationCategory = z.enum(KIVOTASKS_EMAIL_NOTIFICATION_CATEGORIES);
+export type EmailNotificationCategory = z.infer<typeof EmailNotificationCategory>;
+
+export const EmailNotificationPreference = z.object({
+  category: EmailNotificationCategory,
+  /** Nazwa kategorii z katalogu Core, np. „Wzmianki w KivoTasks”. */
+  name: z.string(),
+  description: z.string(),
+  enabled: z.boolean(),
+  /** `false` oznacza powiadomienie obowiązkowe, którego nie da się wyłączyć. */
+  optional: z.boolean(),
+});
+export type EmailNotificationPreference = z.infer<typeof EmailNotificationPreference>;
+
+export const EmailNotificationPreferenceList = z.object({
+  preferences: z.array(EmailNotificationPreference),
+});
+export type EmailNotificationPreferenceList = z.infer<typeof EmailNotificationPreferenceList>;
+
+export const UpdateEmailNotificationPreferenceInput = z
+  .object({
+    enabled: z.boolean(),
+  })
+  .strict();
+export type UpdateEmailNotificationPreferenceInput = z.input<typeof UpdateEmailNotificationPreferenceInput>;
+
 export const CommentReactionSummary = z.object({
   emoji: CommentReactionEmoji,
   count: z.number().int().min(1),

@@ -140,6 +140,10 @@ import {
   TimeTotal,
   UpdateTimeEntryInput,
   type ErrorCode,
+  EmailNotificationCategory,
+  EmailNotificationPreference,
+  EmailNotificationPreferenceList,
+  UpdateEmailNotificationPreferenceInput,
 } from "@kivotasks/contracts";
 import { z } from "zod";
 
@@ -200,7 +204,10 @@ export const TAGS: readonly TagDefinition[] = [
   },
   { name: "Comments", description: "Komentarze w zadaniach, wzmianki (@mentions) i reakcje emoji." },
   { name: "Attachments", description: "Załączniki plików w zadaniach oraz limit miejsca na pliki firmy." },
-  { name: "Inbox", description: "Skrzynka powiadomień zalogowanej osoby w KivoTasks." },
+  {
+    name: "Inbox",
+    description: "Skrzynka powiadomień zalogowanej osoby w KivoTasks i jej ustawienia powiadomień e-mail (K-14).",
+  },
   { name: "Search", description: "Szybkie wyszukiwanie zadań po identyfikatorze i treści." },
   { name: "Calendar", description: "Kalendarz dni wolnych firmy z MonoriseCore (święta ustawowe i dni wolne firmy)." },
   { name: "Views", description: "Zapisane widoki listy zadań (osobiste oraz udostępnione zespołowi)." },
@@ -313,6 +320,14 @@ const ISSUE_UUID_PARAM: ParameterDefinition = {
   required: true,
   description: "Identyfikator zadania (UUID).",
   schema: UuidSchema,
+};
+
+const NOTIFICATION_CATEGORY_PARAM: ParameterDefinition = {
+  name: "category",
+  in: "path",
+  required: true,
+  description: "Kategoria powiadomień e-mail KivoTasks z katalogu MonoriseCore, np. `kivotasks.mentions`.",
+  schema: EmailNotificationCategory,
 };
 
 const RELATION_ID_PARAM: ParameterDefinition = {
@@ -4280,6 +4295,58 @@ export const ROUTES = {
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  listMyEmailNotificationPreferences: {
+    method: "GET",
+    path: `${API_PREFIX}/me/notification-preferences`,
+    operationId: "listMyEmailNotificationPreferences",
+    tag: "Inbox",
+    summary: "Ustawienia powiadomień e-mail KivoTasks",
+    description:
+      "Zwraca kategorie e-maili KivoTasks z katalogu MonoriseCore (przypisania, wzmianki, komentarze w obserwowanych " +
+      "zadaniach, terminy zadań i SLA) ze stanem zalogowanej osoby; domyślnie wszystkie są włączone. Wymaga sesji " +
+      "przeglądarki (BFF) i dostępu do KivoTasks; te same ustawienia są w Portalu.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    dataSchemaName: "EmailNotificationPreferenceList",
+    dataSchema: EmailNotificationPreferenceList,
+    responseSchemaName: "EmailNotificationPreferenceListResponse",
+    responseDescription: "Kategorie powiadomień e-mail KivoTasks ze stanem osoby.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateMyEmailNotificationPreference: {
+    method: "PUT",
+    path: `${API_PREFIX}/me/notification-preferences/{category}`,
+    operationId: "updateMyEmailNotificationPreference",
+    tag: "Inbox",
+    summary: "Włączenie albo wyłączenie powiadomień e-mail jednej kategorii",
+    description:
+      "Zmienia ustawienie jednej kategorii e-maili KivoTasks zalogowanej osoby w MonoriseCore. Wpisy w skrzynce " +
+      "zostają bez zmian. Kategoria innego produktu to `404`. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [NOTIFICATION_CATEGORY_PARAM],
+    requestBodySchemaName: "UpdateEmailNotificationPreferenceInput",
+    requestBodySchema: UpdateEmailNotificationPreferenceInput,
+    dataSchemaName: "EmailNotificationPreference",
+    dataSchema: EmailNotificationPreference,
+    responseSchemaName: "EmailNotificationPreferenceResponse",
+    responseDescription: "Zaktualizowane ustawienie kategorii.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
       404: ["NOT_FOUND"],
       422: ["VALIDATION_FAILED"],
       500: ["INTERNAL_ERROR"],

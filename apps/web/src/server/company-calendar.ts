@@ -11,6 +11,9 @@ import { getMachineCoreClient } from "./core";
  */
 export const DEFAULT_COMPANY_CALENDAR_CACHE_TTL_MS = 60 * 60_000;
 
+/** Limit czasu pobrania kalendarza z Core, żeby zawieszony Core nie blokował tras ani zadań w tle (SLA, terminy). */
+export const COMPANY_CALENDAR_REQUEST_TIMEOUT_MS = 10_000;
+
 export type CompanyCalendarCoreClient = Pick<CoreClient, "getProductDirectoryCalendar">;
 
 export interface CompanyCalendarCacheFilter {
@@ -72,6 +75,7 @@ export function createCompanyCalendarCache(options: CreateCompanyCalendarCacheOp
     const calendar = await core.getProductDirectoryCalendar({
       path: { productKey: KIVOTASKS_PERMISSIONS.product },
       query: { organizationId: params.organizationId, year: params.year },
+      signal: AbortSignal.timeout(COMPANY_CALENDAR_REQUEST_TIMEOUT_MS),
     });
 
     const days: CompanyDayOff[] = [];

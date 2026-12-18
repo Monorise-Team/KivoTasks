@@ -123,6 +123,25 @@ describe("token maszynowy MonoriseCore (core-machine)", () => {
     expect(fakeFetch).toHaveBeenCalledTimes(2);
   });
 
+  it("przerywa zawieszoną prośbę o token po limicie czasu", async () => {
+    const hangingFetch: typeof fetch = vi.fn(
+      (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+        }),
+    );
+
+    const error = await requestMachineToken({
+      ...BASE_CONFIG,
+      scope: CORE_MACHINE_SCOPES,
+      fetch: hangingFetch,
+      timeoutMs: 20,
+    }).catch((err: unknown) => err);
+
+    expect(error).toBeInstanceOf(CoreMachineTokenError);
+    expect((error as CoreMachineTokenError).message).not.toContain(BASE_CONFIG.clientSecret);
+  });
+
   it("nigdy nie ujawnia sekretu klienta ani tokenu w komunikatach błędów", async () => {
     const fakeFetch: typeof fetch = vi.fn(async () =>
       jsonResponse({ error: "invalid_client", error_description: "Odrzucono" }, 401),

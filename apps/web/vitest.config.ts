@@ -18,6 +18,8 @@ export default defineConfig({
         "postgresql://kivo_tasks_app:kivo_tasks_app@localhost:5436/kivo_tasks_test",
       KIVOTASKS_SESSION_SECRET: "sekret-sesji-tylko-do-testow-ma-ponad-32-znaki",
       KIVOTASKS_OAUTH_CLIENT_SECRET: "sekret-klienta-tylko-do-testow",
+      // E-maile o wpisach w skrzynce wysyłają testy jawnie (runInboxEmailJobOnce), bez wysyłki w tle po zapisie
+      KIVOTASKS_INBOX_EMAIL_INTERVAL_MS: "0",
     },
   },
 });

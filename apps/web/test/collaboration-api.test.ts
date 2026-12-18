@@ -43,6 +43,7 @@ import {
 } from "@/server/core-machine";
 import { getDb } from "@/server/db";
 import { invalidatePermissionCache } from "@/server/permissions";
+import { runInboxEmailJobOnce } from "@/server/inbox-email-job";
 import { createFakeCoreWithUnitsFetch, type CapturedNotificationRequest } from "./helpers/fake-core-units";
 
 const API = "http://kivo.localhost:3500";
@@ -438,7 +439,7 @@ describe("@wzmianki, obserwujący i skrzynka powiadomień (fan-out oraz izolacja
     const annaUnreadAfterSelf = await call(inboxUnreadCountRoute.GET, "/inbox/unread-count", { token: annaToken });
     expect(annaUnreadAfterSelf.body.data.unreadCount).toBe(0);
 
-    // Anna przypisuje zadanie Janowi -> Jan zostaje obserwatorem i dostaje ASSIGNED (+ e-mail z etapu 1)
+    // Anna przypisuje zadanie Janowi -> Jan zostaje obserwatorem i dostaje ASSIGNED (+ e-mail przez kolejkę, K-14)
     const assignedToJan = await call(
       issueByIdRoute.PATCH,
       `/issues/${issueId}`,
@@ -446,7 +447,9 @@ describe("@wzmianki, obserwujący i skrzynka powiadomień (fan-out oraz izolacja
       { issueId },
     );
     expect(assignedToJan.status).toBe(200);
+    await runInboxEmailJobOnce({ organizationIds: [acme.id] });
     expect(capturedNotifications).toHaveLength(1);
+    expect(capturedNotifications[0]?.body.category).toBe("kivotasks.assignments");
 
     const janDetail = await call(issueByIdRoute.GET, `/issues/${issueId}`, { token: janToken }, { issueId });
     expect(janDetail.body.data.isSubscribed).toBe(true);
@@ -483,8 +486,22 @@ describe("@wzmianki, obserwujący i skrzynka powiadomień (fan-out oraz izolacja
     expect([...commentRes.body.data.mentionedAccountIds].sort()).toEqual(
       [jan.accountId, teamLead.accountId, anna.accountId].sort(),
     );
-    // Wzmianki nie wysyłają e-maila przez Core (nadal tylko 1 e-mail z przypisania)
-    expect(capturedNotifications).toHaveLength(1);
+    // Wzmianki i komentarz w obserwowanym zadaniu idą e-mailem przez kolejkę (K-14): Jan i Marek w kategorii
+    // wzmianek, gość w kategorii komentarzy; bez e-maila dla Anny i Ferdynanda
+    await runInboxEmailJobOnce({ organizationIds: [acme.id] });
+    expect(capturedNotifications).toHaveLength(4);
+    expect(
+      capturedNotifications
+        .slice(1)
+        .map((captured) => `${captured.body.recipientAccountId}:${captured.body.category}`)
+        .sort(),
+    ).toEqual(
+      [
+        `${jan.accountId}:kivotasks.mentions`,
+        `${teamLead.accountId}:kivotasks.mentions`,
+        `${gosc.accountId}:kivotasks.comments`,
+      ].sort(),
+    );
 
     // 1. Anna (sprawca) nadal ma 0 wpisów w skrzynce
     const annaInbox = await call(inboxRoute.GET, "/inbox?filter=all", { token: annaToken });
@@ -865,6 +882,7 @@ describe("historia zmian zadania (issue_events) i chronologiczny strumień aktyw
     ]);
     expect(assign1.status).toBe(200);
     expect(assign2.status).toBe(200);
+    await runInboxEmailJobOnce({ organizationIds: [acme.id] });
     expect(capturedNotifications).toHaveLength(1);
 
     const janInbox = await call(inboxRoute.GET, "/inbox?filter=all", { token: janToken });
