@@ -51,6 +51,7 @@ describe("pamięć podręczna kalendarza dni wolnych firmy (createCompanyCalenda
     expect(getProductDirectoryCalendar).toHaveBeenCalledWith({
       path: { productKey: KIVOTASKS_PERMISSIONS.product },
       query: { organizationId: ORG_ACME, year: 2026 },
+      signal: expect.any(AbortSignal),
     });
 
     // Wewnątrz okna TTL (1 h - 1 ms) odpowiedź pochodzi z pamięci podręcznej
