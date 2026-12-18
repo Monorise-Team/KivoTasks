@@ -27,6 +27,7 @@ import {
 } from "@monorise-team/ui";
 import {
   Archive,
+  ArrowLeftRight,
   Bookmark,
   ChartGantt,
   ChartLine,
@@ -65,6 +66,7 @@ import {
   canWriteIssues,
   formatApiError,
   parseAppRoute,
+  switchAccountHref,
   teamKeyFromRoute,
   type AppRouteMatch,
 } from "./app-views";
@@ -266,6 +268,10 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
   const handleToggleThemeMode = useCallback(() => {
     setAppearance({ mode: resolvedMode === "dark" ? "light" : "dark" });
   }, [resolvedMode, setAppearance]);
+
+  const handleSwitchAccount = useCallback(() => {
+    window.location.assign(switchAccountHref(window.location.pathname, window.location.search));
+  }, []);
 
   const handleSlashShortcut = useCallback(() => {
     const focused = onFocusSearch();
@@ -517,6 +523,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         onSelect: () => void refreshSession(),
       },
       {
+        id: "action-switch-account",
+        label: "Przełącz konto",
+        icon: <ArrowLeftRight size={16} aria-hidden />,
+        keywords: ["przelacz", "zmien", "konto", "inne konto", "switch", "account"],
+        disabled: busy,
+        onSelect: handleSwitchAccount,
+      },
+      {
         id: "action-sign-out",
         label: "Wyloguj",
         icon: <LogOut size={16} aria-hidden />,
@@ -756,6 +770,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     handleToggleThemeMode,
     busy,
     refreshSession,
+    handleSwitchAccount,
     signOut,
     runningTimer,
     timerIssue,
@@ -802,6 +817,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             showIntegrations={canManageIntegrations}
             busy={busy}
             onLinkClick={handleLinkClick}
+            onSwitchAccount={handleSwitchAccount}
             onSignOut={() => void signOut()}
           />
         }
@@ -1145,6 +1161,7 @@ function SidebarFooter({
   showIntegrations,
   busy,
   onLinkClick,
+  onSwitchAccount,
   onSignOut,
 }: {
   runningTimer: RunningTimer | null;
@@ -1155,6 +1172,7 @@ function SidebarFooter({
   showIntegrations: boolean;
   busy: boolean;
   onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
+  onSwitchAccount: () => void;
   onSignOut: () => void;
 }) {
   const { collapsed } = useSidebar();
@@ -1190,6 +1208,12 @@ function SidebarFooter({
         label="Wygląd"
         active={activeAppearance}
         onClick={onLinkClick(APP_PATHS.appearance)}
+      />
+      <SidebarItem
+        icon={<ArrowLeftRight aria-hidden />}
+        label="Przełącz konto"
+        onClick={onSwitchAccount}
+        disabled={busy}
       />
       <SidebarItem icon={<LogOut aria-hidden />} label="Wyloguj" onClick={onSignOut} disabled={busy} />
       <SidebarCollapseButton />

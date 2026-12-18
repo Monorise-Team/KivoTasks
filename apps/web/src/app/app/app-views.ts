@@ -380,6 +380,14 @@ export function sanitizeReturnTo(pathname: string, search = ""): string {
   return search ? `${normalized}${search.startsWith("?") ? search : `?${search}`}` : normalized;
 }
 
+/** Buduje adres przełączenia konta z powrotem na bieżący widok (bez parametru `auth_error`). */
+export function switchAccountHref(pathname: string, search = ""): string {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  params.delete("auth_error");
+  const returnTo = sanitizeReturnTo(pathname, params.toString());
+  return `/api/auth/sign-in?prompt=select_account&returnTo=${encodeURIComponent(returnTo)}`;
+}
+
 /**
  * Zamienia błąd klienta API na zrozumiały komunikat po polsku.
  * Komunikaty `409 CONFLICT` z serwera zawsze zwraca bez modyfikacji.
