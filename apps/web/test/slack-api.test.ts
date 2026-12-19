@@ -130,12 +130,14 @@ async function mockSessionFor(org: FakeOrganizationBuilder, employee: CreatedEmp
     sessionId: "sesja-slack-test",
     authzRevision: employee.account.authzRevision,
     methods: [],
+    mfa: false,
     clientId: CLIENT_ID,
     scopes: ["openid", "profile", "email", "offline_access"],
     expiresAt: new Date(Date.now() + 5 * 60_000),
   };
   const session: Session = {
     context,
+    mfa: false,
     profile: { email: employee.account.email, name: `${employee.firstName} ${employee.lastName}` },
     expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60_000),
     accessToken: async () => coreToken,
