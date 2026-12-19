@@ -11,7 +11,10 @@ export const KIVOTASKS_PERMISSIONS = definePermissions("kivotasks", {
   "issues.comment": "Komentowanie i reakcje w dostępnych zadaniach",
   "teams.manage": "Ustawienia zespołów: klucze, statusy i etykiety",
   "projects.manage": "Tworzenie i zarządzanie projektami",
-  "integrations.manage": "Połączenie firmy z GitHubem i innymi integracjami (tylko w zakresie całej firmy)",
+  "integrations.manage": {
+    description: "Połączenie firmy z GitHubem i innymi integracjami (tylko w zakresie całej firmy)",
+    mfa: true,
+  },
   "time.log": "Zapisywanie własnego czasu pracy przy zadaniach, które osoba może edytować",
   "time.read": "Podgląd wpisów czasu pracy innych osób w zespołach w zakresie uprawnienia",
 });

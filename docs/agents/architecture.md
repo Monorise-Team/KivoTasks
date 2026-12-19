@@ -39,7 +39,8 @@ KivoTasks jest produktem Monorise do zarządzania zadaniami i projektami w przeg
 ## Uprawnienia, role i kanał zdarzeń
 
 - **Deklaracja:** `packages/contracts/src/permissions.ts` (`definePermissions("kivotasks", ...)`):
-  - `kivotasks.issues.read`, `kivotasks.issues.write`, `kivotasks.teams.manage`, `kivotasks.projects.manage`.
+  - `kivotasks.issues.read|write|comment`, `kivotasks.teams.manage`, `kivotasks.projects.manage`, `kivotasks.integrations.manage`, `kivotasks.time.log|read`.
+  - `kivotasks.integrations.manage` ma w manifeście `mfa: true` (ADR-0117): Core wymaga drugiego składnika logowania od każdej osoby z rolą, która je zawiera, a bez niego kończy sesję przy odświeżeniu tokenu (`mfa_required`).
   - Gotowe role: `kivotasks.member` (Członek KivoTasks), `kivotasks.admin` (Administrator KivoTasks), `kivotasks.guest` (Gość).
 - **Rejestracja w Core:** `pnpm permissions:register` (`apps/web/scripts/register-permissions.mjs` i `src/server/core-registration.ts`, zakres `core:permissions.register`). Wysyła idempotentnie najpierw manifest uprawnień, potem szablony ról.
 - **Sprawdzanie po stronie serwera (`src/server/permissions.ts`):**

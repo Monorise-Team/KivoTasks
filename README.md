@@ -86,7 +86,7 @@ pnpm github:app   # zakłada prywatną aplikację GitHub z manifestu i zapisuje 
 pnpm github:relay # przekazuje webhooki z kanału smee.io pod POST http://kivo.localhost:3500/api/integrations/github/webhook
 ```
 
-Następnie na stronie „Integracje” (`/integrations`, wymaga `kivotasks.integrations.manage` w całej firmie) kliknij „Połącz z GitHubem” i wybierz organizację oraz repozytoria. Wymagane zmienne w `apps/web/.env.local` (nigdy nie wpisuj ich wartości do repozytorium): `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_CONNECT_STATE_SECRET` oraz lokalnie `GITHUB_WEBHOOK_PROXY_URL` dla przekaźnika.
+Następnie na stronie „Integracje” (`/integrations`, wymaga `kivotasks.integrations.manage` w całej firmie i drugiego składnika logowania, ADR-0117) kliknij „Połącz z GitHubem” i wybierz organizację oraz repozytoria. Wymagane zmienne w `apps/web/.env.local` (nigdy nie wpisuj ich wartości do repozytorium): `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_CONNECT_STATE_SECRET` oraz lokalnie `GITHUB_WEBHOOK_PROXY_URL` dla przekaźnika.
 
 Aplikacja Slack i Socket Mode lokalnie (etap 4h-2, ADR-0114), w darmowej testowej przestrzeni Slack bez danych klientów:
 
