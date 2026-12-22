@@ -20,6 +20,15 @@ import { getMachineCoreClient } from "./core";
 import { getDb } from "./db";
 import { invalidatePermissionCache } from "./permissions";
 import { isUuid } from "./issue-helpers";
+import {
+  anonymizeEmployeePersonListsInTx,
+  applyEmployeeCreatedInTx,
+  applyEmployeeUpdatedInTx,
+  applyEmploymentEndingInTx,
+  applyEmploymentStartingInTx,
+  applyUnitMemberAddedInTx,
+  scheduleLateAssignmentForEmployeeInTx,
+} from "./person-lists-store";
 import { applyUnitChangeInTx } from "./teams-sync";
 import { anonymizeEmployeeTimeNotesInTx } from "./time-store-prisma";
 
@@ -37,6 +46,7 @@ export interface EventFeedTx {
     create(args: { data: { consumer: string; eventId: string; processedAt: Date } }): Promise<unknown>;
   };
   $executeRaw: Tx["$executeRaw"];
+  $queryRaw: Tx["$queryRaw"];
 }
 
 /** Minimalny podzbiór klienta bazy danych potrzebny kanałowi zdarzeń Core (bez danych firmowych i bez RLS). */
@@ -110,17 +120,149 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
       "organization.unit.created": (event, { tx }) => applyUnitEvent(tx, event),
       "organization.unit.updated": (event, { tx }) => applyUnitEvent(tx, event),
       "organization.unit.archived": (event, { tx }) => applyUnitEvent(tx, event),
-      // Członkowie są sprawdzani w Core na żywo przy przypisywaniu; czyścimy tylko pamięć nazw katalogu
-      "organization.unit.member.added": async (event) => {
+      // Członkowie są sprawdzani w Core na żywo przy przypisywaniu; czyścimy pamięć nazw katalogu
+      // i obsługujemy regułę `TEAM_JOIN` oraz późne przypisanie list przyjęcia (K-07, ADR-0123).
+      "organization.unit.member.added": async (event, { tx }) => {
         if (event.organizationId) invalidateDirectoryNamesCache(event.organizationId);
+        if (
+          !event.organizationId ||
+          event.source !== "core" ||
+          event.resourceType !== "unit" ||
+          !isUuid(event.resourceId) ||
+          !isUuid(event.data.employeeId)
+        ) {
+          return;
+        }
+        const occurredAt = new Date(event.occurredAt);
+        if (Number.isNaN(occurredAt.getTime())) return;
+        await applyUnitMemberAddedInTx(tx, {
+          organizationId: event.organizationId,
+          unitId: event.resourceId,
+          employeeId: event.data.employeeId,
+          previousRole: event.data.previousRole,
+          occurredAt,
+        });
       },
       "organization.unit.member.removed": async (event) => {
         if (event.organizationId) invalidateDirectoryNamesCache(event.organizationId);
       },
-      // Anonimizacja pracownika w Core: notatki jego wpisów czasu pracy znikają, minuty zostają (K-09, ADR-0115)
+      "organization.employee.created": async (event, { tx }) => {
+        if (
+          !event.organizationId ||
+          event.source !== "core" ||
+          event.resourceType !== "employee" ||
+          !isUuid(event.resourceId)
+        ) {
+          return;
+        }
+        const occurredAt = new Date(event.occurredAt);
+        if (Number.isNaN(occurredAt.getTime())) return;
+        await applyEmployeeCreatedInTx(tx, {
+          organizationId: event.organizationId,
+          employeeId: event.resourceId,
+          status: event.data.status,
+          occurredAt,
+        });
+      },
+      "organization.employee.updated": async (event, { tx }) => {
+        if (
+          !event.organizationId ||
+          event.source !== "core" ||
+          event.resourceType !== "employee" ||
+          !isUuid(event.resourceId)
+        ) {
+          return;
+        }
+        const occurredAt = new Date(event.occurredAt);
+        if (Number.isNaN(occurredAt.getTime())) return;
+        await applyEmployeeUpdatedInTx(tx, {
+          organizationId: event.organizationId,
+          employeeId: event.resourceId,
+          status: event.data.status,
+          changed: event.data.changed,
+          occurredAt,
+        });
+      },
+      "organization.account.activated": async (event, { tx }) => {
+        if (
+          !event.organizationId ||
+          event.source !== "core" ||
+          event.resourceType !== "account" ||
+          !isUuid(event.data.employeeId)
+        ) {
+          return;
+        }
+        await scheduleLateAssignmentForEmployeeInTx(tx, {
+          organizationId: event.organizationId,
+          employeeId: event.data.employeeId,
+        });
+      },
+      "organization.app_access.granted": async (event, { tx }) => {
+        if (
+          !event.organizationId ||
+          event.source !== "core" ||
+          event.resourceType !== "account" ||
+          event.data.productKey !== KIVOTASKS_PERMISSIONS.product
+        ) {
+          return;
+        }
+        const maybeEmployeeId =
+          "employeeId" in event.data && typeof (event.data as { employeeId?: unknown }).employeeId === "string"
+            ? (event.data as { employeeId: string }).employeeId
+            : null;
+        if (!maybeEmployeeId || !isUuid(maybeEmployeeId)) return;
+        await scheduleLateAssignmentForEmployeeInTx(tx, {
+          organizationId: event.organizationId,
+          employeeId: maybeEmployeeId,
+        });
+      },
+      // Anonimizacja pracownika w Core: notatki wpisów czasu (K-09) i dane na listach przyjęć/odejść (K-07)
       "organization.employee.anonymized": async (event, { tx }) => {
         if (!event.organizationId || event.resourceType !== "employee" || !isUuid(event.resourceId)) return;
         await anonymizeEmployeeTimeNotesInTx(tx, event.organizationId, event.resourceId);
+        await anonymizeEmployeePersonListsInTx(tx, event.organizationId, event.resourceId);
+      },
+      "hirahr.employment.starting": async (event, { tx }) => {
+        if (
+          !event.organizationId ||
+          event.source !== "hirahr" ||
+          event.resourceType !== "employment" ||
+          !isUuid(event.resourceId)
+        ) {
+          return;
+        }
+        const occurredAt = new Date(event.occurredAt);
+        if (Number.isNaN(occurredAt.getTime())) return;
+        await applyEmploymentStartingInTx(tx, {
+          organizationId: event.organizationId,
+          resourceId: event.resourceId,
+          employeeId: event.data.employeeId,
+          startDate: event.data.startDate,
+          cancelled: event.data.cancelled,
+          occurredAt,
+          resourceVersion: event.resourceVersion,
+        });
+      },
+      "hirahr.employment.ending": async (event, { tx }) => {
+        if (
+          !event.organizationId ||
+          event.source !== "hirahr" ||
+          event.resourceType !== "employment" ||
+          !isUuid(event.resourceId)
+        ) {
+          return;
+        }
+        const occurredAt = new Date(event.occurredAt);
+        if (Number.isNaN(occurredAt.getTime())) return;
+        await applyEmploymentEndingInTx(tx, {
+          organizationId: event.organizationId,
+          resourceId: event.resourceId,
+          employeeId: event.data.employeeId,
+          lastDay: event.data.lastDay,
+          cancelled: event.data.cancelled,
+          occurredAt,
+          resourceVersion: event.resourceVersion,
+        });
       },
       "hirahr.absence.approved": async (event, { tx }) => {
         if (!event.organizationId || event.source !== "hirahr" || event.resourceType !== "absence") {
