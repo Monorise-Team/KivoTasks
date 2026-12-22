@@ -1,13 +1,8 @@
-import { Skeleton } from "@monorise-team/ui";
-import { Suspense } from "react";
-import { SlackLinksView } from "../SlackLinksView";
+import { redirect } from "next/navigation";
+import { APP_PATHS, buildRedirectWithSearchParams, type SearchParamsRecord } from "../app-views";
 
 export const dynamic = "force-dynamic";
 
-export default function SlackPage() {
-  return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-      <SlackLinksView />
-    </Suspense>
-  );
+export default async function SlackPage({ searchParams }: { searchParams: Promise<SearchParamsRecord> }) {
+  redirect(buildRedirectWithSearchParams(APP_PATHS.settingsSlack, await searchParams));
 }

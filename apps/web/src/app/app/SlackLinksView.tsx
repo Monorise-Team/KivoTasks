@@ -11,7 +11,7 @@ import { useKivoTasks } from "./KivoTasksContext";
 import { formatSlackLinkError, stripSearchParams } from "./slack-ui";
 
 /**
- * Osobista strona połączeń ze Slackiem (`/slack`): potwierdzenie linku z `?link=<token>` oraz lista własnych połączeń.
+ * Osobista strona połączeń ze Slackiem (`/settings/slack`): potwierdzenie linku z `?link=<token>` oraz lista własnych połączeń.
  */
 export function SlackLinksView() {
   const router = useRouter();
@@ -136,13 +136,6 @@ export function SlackLinksView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-text-primary">Połączenia ze Slackiem</h1>
-        <p className="text-sm text-text-secondary">
-          Powiązanie Twojego konta KivoTasks z kontami w przestrzeniach Slack firmy.
-        </p>
-      </div>
-
       {linkToken ? (
         <Card surface="middle" className="p-6">
           {!currentPreview ? (

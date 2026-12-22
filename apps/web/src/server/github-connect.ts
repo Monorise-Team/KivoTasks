@@ -45,7 +45,7 @@ function redirectAndClearCookie(targetUrl: string): NextResponse {
 }
 
 function integrationsErrorUrl(appBase: string, reason: GithubConnectError): string {
-  return `${appBase}/integrations?github=error&reason=${reason}`;
+  return `${appBase}/settings/integrations?github=error&reason=${reason}`;
 }
 
 /**
@@ -183,5 +183,5 @@ export async function handleGithubConnectCallback(request: NextRequest): Promise
     return redirectAndClearCookie(integrationsErrorUrl(appBase, "UNAVAILABLE"));
   }
 
-  return redirectAndClearCookie(`${appBase}/integrations?github=connected`);
+  return redirectAndClearCookie(`${appBase}/settings/integrations?github=connected`);
 }

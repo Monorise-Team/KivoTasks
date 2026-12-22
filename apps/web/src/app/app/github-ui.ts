@@ -171,7 +171,7 @@ export interface GithubConnectReturnToast {
   readonly tone: "success" | "danger";
 }
 
-/** Zwraca powiadomienie po powrocie z GitHuba (`/integrations?github=connected|error&reason=…`). */
+/** Zwraca powiadomienie po powrocie z GitHuba (`/settings/integrations?github=connected|error&reason=…`). */
 export function resolveGithubConnectReturnToast(
   githubParam: string | null,
   reasonParam: string | null,

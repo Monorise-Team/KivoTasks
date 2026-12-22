@@ -55,11 +55,16 @@ describe("pomocniki powrotu ze Slacka (resolveSlackConnectReturnToast)", () => {
   });
 
   it("czyści wskazane parametry z adresu URL i zostawia pozostałe", () => {
-    expect(stripSearchParams("/integrations", "slack=connected", ["slack", "reason"])).toBe("/integrations");
+    expect(stripSearchParams("/settings/integrations", "slack=connected", ["slack", "reason"])).toBe(
+      "/settings/integrations",
+    );
     expect(
-      stripSearchParams("/integrations", new URLSearchParams("slack=error&reason=TAKEN&view=all"), ["slack", "reason"]),
-    ).toBe("/integrations?view=all");
-    expect(stripSearchParams("/slack", "link=tok123&foo=bar", ["link"])).toBe("/slack?foo=bar");
+      stripSearchParams("/settings/integrations", new URLSearchParams("slack=error&reason=TAKEN&view=all"), [
+        "slack",
+        "reason",
+      ]),
+    ).toBe("/settings/integrations?view=all");
+    expect(stripSearchParams("/settings/slack", "link=tok123&foo=bar", ["link"])).toBe("/settings/slack?foo=bar");
   });
 });
 

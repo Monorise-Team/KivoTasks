@@ -139,10 +139,10 @@ export function sanitizeSlackMessageUrl(url: string | null | undefined): string 
   }
 }
 
-/** Buduje adres przycisku „Połącz konto” (`<app origin>/slack?link=<token>`). */
+/** Buduje adres przycisku „Połącz konto” (`<app origin>/settings/slack?link=<token>`). */
 export function buildSlackAccountLinkUrl(appUrl: string, token: string): string {
   const origin = new URL(appUrl.trim()).origin;
-  return `${origin}/slack?link=${encodeURIComponent(token)}`;
+  return `${origin}/settings/slack?link=${encodeURIComponent(token)}`;
 }
 
 /** Rozpoznaje adres zadania KivoTasks na originie `appUrl` (`<origin>/issue/<KEY-number>`). */
