@@ -223,10 +223,10 @@ describe("template subtask formatting helpers", () => {
 
     expect(formatTemplateSubtaskAssigneePreview(makeSubtask({ assigneeKind: "NONE" }), members)).toBeNull();
     expect(formatTemplateSubtaskAssigneePreview(makeSubtask({ assigneeKind: "PERSON" }), members)).toBe(
-      "Osoba z listy",
+      "Nieprzypisane",
     );
     expect(formatTemplateSubtaskAssigneePreview(makeSubtask({ assigneeKind: "PERSON_MANAGER" }), members)).toBe(
-      "Kierownik działu",
+      "Nieprzypisane",
     );
     expect(
       formatTemplateSubtaskAssigneePreview(

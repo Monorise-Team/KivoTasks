@@ -274,14 +274,16 @@ export function selectValueToSubtaskAssignee(value: string): {
   return { assigneeKind: "NONE", assigneeAccountId: null };
 }
 
-/** Formatuje podpis osoby przypisanej do podzadania w podglądzie formularza nowego zadania. */
+/**
+ * Formatuje podpis osoby przypisanej do podzadania w podglądzie formularza nowego zadania.
+ * Osoba z listy i kierownik działu są znane tylko w automatycznych listach, więc tutaj podzadanie zostaje bez osoby.
+ */
 export function formatTemplateSubtaskAssigneePreview(
   subtask: Pick<IssueTemplateSubtask, "assigneeKind" | "assigneeAccountId">,
   members: readonly Pick<TeamMember, "accountId" | "firstName" | "lastName">[],
 ): string | null {
   if (subtask.assigneeKind === "NONE") return null;
-  if (subtask.assigneeKind === "PERSON") return "Osoba z listy";
-  if (subtask.assigneeKind === "PERSON_MANAGER") return "Kierownik działu";
+  if (subtask.assigneeKind === "PERSON" || subtask.assigneeKind === "PERSON_MANAGER") return "Nieprzypisane";
   if (subtask.assigneeAccountId) {
     const member = members.find((item) => item.accountId === subtask.assigneeAccountId);
     return member ? formatMemberName(member) : "Osoba spoza zespołu";
