@@ -152,6 +152,36 @@ enum TemplateSubtaskAssignee {
   @@schema("public")
 }
 
+/// Rodzaj reguły i listy zadań przy przyjęciu albo odejściu osoby (etap 5a, K-07, ADR-0123).
+enum PersonListKind {
+  /// Nowa osoba w firmie.
+  COMPANY_JOIN
+  /// Osoba dołącza do działu powiązanego z tym zespołem.
+  TEAM_JOIN
+  /// Osoba kończy pracę w firmie.
+  COMPANY_LEAVE
+
+  @@schema("public")
+}
+
+/// Źródło zdarzenia, które uruchomiło listę przyjęć albo odejść (etap 5a, K-07, ADR-0123).
+enum PersonListSource {
+  CORE
+  HIRAHR
+
+  @@schema("public")
+}
+
+/// Stan listy zadań przy przyjęciu albo odejściu osoby (etap 5a, K-07, ADR-0123).
+enum PersonListStatus {
+  PENDING
+  CREATED
+  CANCELLED
+  FAILED
+
+  @@schema("public")
+}
+
 /// Układ zapisanego widoku (etap 3d-1): lista albo tablica. Tablica wymaga zespołu, bo kolumny to statusy zespołu
 /// (CHECK w migracji).
 /// Źródło importu zadań (etap 4f): zwykły plik CSV albo eksport CSV z Jiry (rozpoznany po kolumnach).
@@ -372,6 +402,8 @@ model Team {
   githubAutomations  TeamGithubAutomation[]
   slackChannel       TeamSlackChannel?
   slackOutbox        SlackOutboxMessage[]
+  personListRules    PersonListRule[]
+  personLists        PersonList[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, key])
@@ -498,6 +530,8 @@ model Issue {
   slackOutbox        SlackOutboxMessage[]
   timeEntries        IssueTimeEntry[]
   timers             IssueTimer[]
+  personLists        PersonList[]
+  personListItems    PersonListItem[]
 
   @@unique([organizationId, id])
   @@unique([organizationId, teamId, id])
@@ -962,6 +996,7 @@ model IssueTemplate {
   project            Project?             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
   labels             IssueTemplateLabel[]
   subtasks           IssueTemplateSubtask[]
+  personListRules    PersonListRule[]
 
   @@unique([organizationId, teamId, id])
   @@index([organizationId, teamId, sortOrder])
@@ -1467,5 +1502,111 @@ model OutboxEvent {
   @@unique([organizationId, resourceType, resourceId, resourceVersion], map: "outbox_events_resource_version_key")
   @@index([nextAttemptAt, occurredAt, id], map: "outbox_events_pending_idx")
   @@map("outbox_events")
+  @@schema("public")
+}
+
+/// Reguła zespołu wybierająca szablon zadania dla przyjęć i odejść (etap 5a-1, K-07, ADR-0123).
+/// Brak wiersza dla `(team_id, kind)` oznacza wyłączoną regułę. Klucz obcy do szablonu ma `ON DELETE NO ACTION`,
+/// więc używanego szablonu nie można usunąć przed zmianą albo wyłączeniem reguły.
+model PersonListRule {
+  organizationId     String         @map("organization_id") @db.Uuid
+  teamId             String         @map("team_id") @db.Uuid
+  kind               PersonListKind
+  templateId         String         @map("template_id") @db.Uuid
+  /// Konto Monorise osoby, która ostatnio ustawiła regułę (wyłącznie z sesji albo tokenu).
+  updatedByAccountId String         @map("updated_by_account_id") @db.Uuid
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  team               Team           @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  template           IssueTemplate  @relation(fields: [organizationId, teamId, templateId], references: [organizationId, teamId, id], onDelete: NoAction)
+
+  @@id([teamId, kind])
+  @@index([organizationId, teamId])
+  @@index([organizationId, teamId, templateId])
+  @@map("person_list_rules")
+  @@schema("public")
+}
+
+/// Minimalna kopia zatrudnień ogłaszanych przez HiraHR (etap 5a-1, K-07, ADR-0123), wypełniana w kolejnym etapie.
+/// Przechowuje wyłącznie identyfikatory i daty (bez rodzaju umowy, powodu odejścia ani innych danych kadrowych).
+model PersonEmployment {
+  organizationId String    @map("organization_id") @db.Uuid
+  /// Identyfikator zatrudnienia w HiraHR (`resourceId` zdarzenia).
+  resourceId     String    @map("resource_id") @db.Uuid
+  /// Identyfikator pracownika w MonoriseCore.
+  employeeId     String    @map("employee_id") @db.Uuid
+  startDate      DateTime? @map("start_date") @db.Date
+  /// Ostatni dzień pracy; `NULL` oznacza nieogłoszony albo wycofany koniec zatrudnienia.
+  lastDay        DateTime? @map("last_day") @db.Date
+  startVersion   Int       @default(0) @map("start_version")
+  endVersion     Int       @default(0) @map("end_version")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([organizationId, resourceId])
+  @@index([organizationId, employeeId])
+  @@map("person_employments")
+  @@schema("public")
+}
+
+/// Automatyczna lista zadań przyjęcia albo odejścia osoby (etap 5a-1, K-07, ADR-0123), wypełniana w kolejnym etapie.
+/// Pole `templateId` celowo nie ma klucza obcego: to migawka szablonu z chwili utworzenia reguły.
+/// Częściowe indeksy `person_lists_active_employment_key` (unikalny) i `person_lists_org_sync_at_idx` znajdują się
+/// wyłącznie w migracji SQL, ponieważ Prisma nie obsługuje indeksów z warunkiem `WHERE`.
+model PersonList {
+  id                   String           @id @db.Uuid
+  organizationId       String           @map("organization_id") @db.Uuid
+  teamId               String           @map("team_id") @db.Uuid
+  kind                 PersonListKind
+  employeeId           String           @map("employee_id") @db.Uuid
+  /// Migawka identyfikatora szablonu z reguły; brak klucza obcego, więc późniejsze usunięcie szablonu zostawia historię.
+  templateId           String?          @map("template_id") @db.Uuid
+  /// Konto Monorise osoby, która ustawiła regułę w chwili utworzenia listy.
+  creatorAccountId     String           @map("creator_account_id") @db.Uuid
+  source               PersonListSource
+  employmentResourceId String?          @map("employment_resource_id") @db.Uuid
+  occurredAt           DateTime         @map("occurred_at") @db.Timestamptz(3)
+  referenceDate        DateTime?        @map("reference_date") @db.Date
+  status               PersonListStatus @default(PENDING)
+  cancelRequestedAt    DateTime?        @map("cancel_requested_at") @db.Timestamptz(3)
+  /// Zadanie nadrzędne listy; `ON DELETE CASCADE` jak w `issue_timers` (zadania usuwamy miękko).
+  issueId              String?          @map("issue_id") @db.Uuid
+  plannedTitle         String?          @map("planned_title")
+  appliedReferenceDate DateTime?        @map("applied_reference_date") @db.Date
+  /// Termin kolejnej pracy zadania w tle; `NULL` oznacza brak pracy do wykonania.
+  syncAt               DateTime?        @map("sync_at") @db.Timestamptz(3)
+  attempts             Int              @default(0)
+  lastError            String?          @map("last_error") @db.VarChar(200)
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  team                 Team             @relation(fields: [organizationId, teamId], references: [organizationId, id], onDelete: Cascade)
+  issue                Issue?           @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+  items                PersonListItem[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId, employeeId, kind])
+  @@index([organizationId, issueId])
+  @@map("person_lists")
+  @@schema("public")
+}
+
+/// Pozycja listy przyjęć albo odejść (zadanie nadrzędne albo podzadanie) wraz z ostatnim planem terminu i osoby
+/// (etap 5a-1, K-07, ADR-0123), wypełniana w kolejnym etapie.
+model PersonListItem {
+  organizationId           String                  @map("organization_id") @db.Uuid
+  listId                   String                  @map("list_id") @db.Uuid
+  issueId                  String                  @map("issue_id") @db.Uuid
+  isParent                 Boolean                 @default(false) @map("is_parent")
+  assigneeKind             TemplateSubtaskAssignee @map("assignee_kind")
+  dueOffsetDays            Int?                    @map("due_offset_days")
+  plannedDueDate           DateTime?               @map("planned_due_date") @db.Date
+  plannedAssigneeAccountId String?                 @map("planned_assignee_account_id") @db.Uuid
+  list                     PersonList              @relation(fields: [organizationId, listId], references: [organizationId, id], onDelete: Cascade)
+  issue                    Issue                   @relation(fields: [organizationId, issueId], references: [organizationId, id], onDelete: Cascade)
+
+  @@id([listId, issueId])
+  @@index([organizationId, listId])
+  @@index([organizationId, issueId])
+  @@map("person_list_items")
   @@schema("public")
 }

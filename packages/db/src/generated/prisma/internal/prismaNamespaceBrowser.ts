@@ -100,7 +100,11 @@ export const ModelName = {
   SlackEventDelivery: 'SlackEventDelivery',
   IssueTimeEntry: 'IssueTimeEntry',
   IssueTimer: 'IssueTimer',
-  OutboxEvent: 'OutboxEvent'
+  OutboxEvent: 'OutboxEvent',
+  PersonListRule: 'PersonListRule',
+  PersonEmployment: 'PersonEmployment',
+  PersonList: 'PersonList',
+  PersonListItem: 'PersonListItem'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -866,6 +870,75 @@ export const OutboxEventScalarFieldEnum = {
 } as const
 
 export type OutboxEventScalarFieldEnum = (typeof OutboxEventScalarFieldEnum)[keyof typeof OutboxEventScalarFieldEnum]
+
+
+export const PersonListRuleScalarFieldEnum = {
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  kind: 'kind',
+  templateId: 'templateId',
+  updatedByAccountId: 'updatedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PersonListRuleScalarFieldEnum = (typeof PersonListRuleScalarFieldEnum)[keyof typeof PersonListRuleScalarFieldEnum]
+
+
+export const PersonEmploymentScalarFieldEnum = {
+  organizationId: 'organizationId',
+  resourceId: 'resourceId',
+  employeeId: 'employeeId',
+  startDate: 'startDate',
+  lastDay: 'lastDay',
+  startVersion: 'startVersion',
+  endVersion: 'endVersion',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PersonEmploymentScalarFieldEnum = (typeof PersonEmploymentScalarFieldEnum)[keyof typeof PersonEmploymentScalarFieldEnum]
+
+
+export const PersonListScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  kind: 'kind',
+  employeeId: 'employeeId',
+  templateId: 'templateId',
+  creatorAccountId: 'creatorAccountId',
+  source: 'source',
+  employmentResourceId: 'employmentResourceId',
+  occurredAt: 'occurredAt',
+  referenceDate: 'referenceDate',
+  status: 'status',
+  cancelRequestedAt: 'cancelRequestedAt',
+  issueId: 'issueId',
+  plannedTitle: 'plannedTitle',
+  appliedReferenceDate: 'appliedReferenceDate',
+  syncAt: 'syncAt',
+  attempts: 'attempts',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PersonListScalarFieldEnum = (typeof PersonListScalarFieldEnum)[keyof typeof PersonListScalarFieldEnum]
+
+
+export const PersonListItemScalarFieldEnum = {
+  organizationId: 'organizationId',
+  listId: 'listId',
+  issueId: 'issueId',
+  isParent: 'isParent',
+  assigneeKind: 'assigneeKind',
+  dueOffsetDays: 'dueOffsetDays',
+  plannedDueDate: 'plannedDueDate',
+  plannedAssigneeAccountId: 'plannedAssigneeAccountId'
+} as const
+
+export type PersonListItemScalarFieldEnum = (typeof PersonListItemScalarFieldEnum)[keyof typeof PersonListItemScalarFieldEnum]
 
 
 export const SortOrder = {

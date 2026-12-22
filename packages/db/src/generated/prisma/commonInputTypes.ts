@@ -881,6 +881,57 @@ export type EnumTimeEntrySourceWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel>
 }
 
+export type EnumPersonListKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListKind | Prisma.EnumPersonListKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListKindFilter<$PrismaModel> | $Enums.PersonListKind
+}
+
+export type EnumPersonListKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListKind | Prisma.EnumPersonListKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListKindWithAggregatesFilter<$PrismaModel> | $Enums.PersonListKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonListKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonListKindFilter<$PrismaModel>
+}
+
+export type EnumPersonListSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListSource | Prisma.EnumPersonListSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListSourceFilter<$PrismaModel> | $Enums.PersonListSource
+}
+
+export type EnumPersonListStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListStatus | Prisma.EnumPersonListStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListStatusFilter<$PrismaModel> | $Enums.PersonListStatus
+}
+
+export type EnumPersonListSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListSource | Prisma.EnumPersonListSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListSourceWithAggregatesFilter<$PrismaModel> | $Enums.PersonListSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonListSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonListSourceFilter<$PrismaModel>
+}
+
+export type EnumPersonListStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListStatus | Prisma.EnumPersonListStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListStatusWithAggregatesFilter<$PrismaModel> | $Enums.PersonListStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonListStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonListStatusFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1690,6 +1741,57 @@ export type NestedEnumTimeEntrySourceWithAggregatesFilter<$PrismaModel = never> 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel>
   _max?: Prisma.NestedEnumTimeEntrySourceFilter<$PrismaModel>
+}
+
+export type NestedEnumPersonListKindFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListKind | Prisma.EnumPersonListKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListKindFilter<$PrismaModel> | $Enums.PersonListKind
+}
+
+export type NestedEnumPersonListKindWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListKind | Prisma.EnumPersonListKindFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListKind[] | Prisma.ListEnumPersonListKindFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListKindWithAggregatesFilter<$PrismaModel> | $Enums.PersonListKind
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonListKindFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonListKindFilter<$PrismaModel>
+}
+
+export type NestedEnumPersonListSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListSource | Prisma.EnumPersonListSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListSourceFilter<$PrismaModel> | $Enums.PersonListSource
+}
+
+export type NestedEnumPersonListStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListStatus | Prisma.EnumPersonListStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListStatusFilter<$PrismaModel> | $Enums.PersonListStatus
+}
+
+export type NestedEnumPersonListSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListSource | Prisma.EnumPersonListSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListSource[] | Prisma.ListEnumPersonListSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListSourceWithAggregatesFilter<$PrismaModel> | $Enums.PersonListSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonListSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonListSourceFilter<$PrismaModel>
+}
+
+export type NestedEnumPersonListStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PersonListStatus | Prisma.EnumPersonListStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PersonListStatus[] | Prisma.ListEnumPersonListStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPersonListStatusWithAggregatesFilter<$PrismaModel> | $Enums.PersonListStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPersonListStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPersonListStatusFilter<$PrismaModel>
 }
 
 

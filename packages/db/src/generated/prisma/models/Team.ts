@@ -352,6 +352,8 @@ export type TeamWhereInput = {
   githubAutomations?: Prisma.TeamGithubAutomationListRelationFilter
   slackChannel?: Prisma.XOR<Prisma.TeamSlackChannelNullableScalarRelationFilter, Prisma.TeamSlackChannelWhereInput> | null
   slackOutbox?: Prisma.SlackOutboxMessageListRelationFilter
+  personListRules?: Prisma.PersonListRuleListRelationFilter
+  personLists?: Prisma.PersonListListRelationFilter
 }
 
 export type TeamOrderByWithRelationInput = {
@@ -384,6 +386,8 @@ export type TeamOrderByWithRelationInput = {
   githubAutomations?: Prisma.TeamGithubAutomationOrderByRelationAggregateInput
   slackChannel?: Prisma.TeamSlackChannelOrderByWithRelationInput
   slackOutbox?: Prisma.SlackOutboxMessageOrderByRelationAggregateInput
+  personListRules?: Prisma.PersonListRuleOrderByRelationAggregateInput
+  personLists?: Prisma.PersonListOrderByRelationAggregateInput
 }
 
 export type TeamWhereUniqueInput = Prisma.AtLeast<{
@@ -421,6 +425,8 @@ export type TeamWhereUniqueInput = Prisma.AtLeast<{
   githubAutomations?: Prisma.TeamGithubAutomationListRelationFilter
   slackChannel?: Prisma.XOR<Prisma.TeamSlackChannelNullableScalarRelationFilter, Prisma.TeamSlackChannelWhereInput> | null
   slackOutbox?: Prisma.SlackOutboxMessageListRelationFilter
+  personListRules?: Prisma.PersonListRuleListRelationFilter
+  personLists?: Prisma.PersonListListRelationFilter
 }, "id" | "organizationId_id" | "organizationId_key">
 
 export type TeamOrderByWithAggregationInput = {
@@ -501,6 +507,8 @@ export type TeamCreateInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateInput = {
@@ -533,6 +541,8 @@ export type TeamUncheckedCreateInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUpdateInput = {
@@ -565,6 +575,8 @@ export type TeamUpdateInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateInput = {
@@ -597,6 +609,8 @@ export type TeamUncheckedUpdateInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateManyInput = {
@@ -957,6 +971,34 @@ export type TeamUpdateOneWithoutSlackOutboxNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutSlackOutboxInput, Prisma.TeamUpdateWithoutSlackOutboxInput>, Prisma.TeamUncheckedUpdateWithoutSlackOutboxInput>
 }
 
+export type TeamCreateNestedOneWithoutPersonListRulesInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutPersonListRulesInput, Prisma.TeamUncheckedCreateWithoutPersonListRulesInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutPersonListRulesInput
+  connect?: Prisma.TeamWhereUniqueInput
+}
+
+export type TeamUpdateOneRequiredWithoutPersonListRulesNestedInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutPersonListRulesInput, Prisma.TeamUncheckedCreateWithoutPersonListRulesInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutPersonListRulesInput
+  upsert?: Prisma.TeamUpsertWithoutPersonListRulesInput
+  connect?: Prisma.TeamWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutPersonListRulesInput, Prisma.TeamUpdateWithoutPersonListRulesInput>, Prisma.TeamUncheckedUpdateWithoutPersonListRulesInput>
+}
+
+export type TeamCreateNestedOneWithoutPersonListsInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutPersonListsInput, Prisma.TeamUncheckedCreateWithoutPersonListsInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutPersonListsInput
+  connect?: Prisma.TeamWhereUniqueInput
+}
+
+export type TeamUpdateOneRequiredWithoutPersonListsNestedInput = {
+  create?: Prisma.XOR<Prisma.TeamCreateWithoutPersonListsInput, Prisma.TeamUncheckedCreateWithoutPersonListsInput>
+  connectOrCreate?: Prisma.TeamCreateOrConnectWithoutPersonListsInput
+  upsert?: Prisma.TeamUpsertWithoutPersonListsInput
+  connect?: Prisma.TeamWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TeamUpdateToOneWithWhereWithoutPersonListsInput, Prisma.TeamUpdateWithoutPersonListsInput>, Prisma.TeamUncheckedUpdateWithoutPersonListsInput>
+}
+
 export type TeamCreateWithoutWorkflowStatesInput = {
   id: string
   organizationId: string
@@ -986,6 +1028,8 @@ export type TeamCreateWithoutWorkflowStatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
@@ -1017,6 +1061,8 @@ export type TeamUncheckedCreateWithoutWorkflowStatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutWorkflowStatesInput = {
@@ -1064,6 +1110,8 @@ export type TeamUpdateWithoutWorkflowStatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
@@ -1095,6 +1143,8 @@ export type TeamUncheckedUpdateWithoutWorkflowStatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutLabelsInput = {
@@ -1126,6 +1176,8 @@ export type TeamCreateWithoutLabelsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutLabelsInput = {
@@ -1157,6 +1209,8 @@ export type TeamUncheckedCreateWithoutLabelsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutLabelsInput = {
@@ -1204,6 +1258,8 @@ export type TeamUpdateWithoutLabelsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutLabelsInput = {
@@ -1235,6 +1291,8 @@ export type TeamUncheckedUpdateWithoutLabelsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutIssuesInput = {
@@ -1266,6 +1324,8 @@ export type TeamCreateWithoutIssuesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutIssuesInput = {
@@ -1297,6 +1357,8 @@ export type TeamUncheckedCreateWithoutIssuesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutIssuesInput = {
@@ -1344,6 +1406,8 @@ export type TeamUpdateWithoutIssuesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutIssuesInput = {
@@ -1375,6 +1439,8 @@ export type TeamUncheckedUpdateWithoutIssuesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutProjectTeamsInput = {
@@ -1406,6 +1472,8 @@ export type TeamCreateWithoutProjectTeamsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutProjectTeamsInput = {
@@ -1437,6 +1505,8 @@ export type TeamUncheckedCreateWithoutProjectTeamsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutProjectTeamsInput = {
@@ -1484,6 +1554,8 @@ export type TeamUpdateWithoutProjectTeamsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
@@ -1515,6 +1587,8 @@ export type TeamUncheckedUpdateWithoutProjectTeamsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutCyclesInput = {
@@ -1546,6 +1620,8 @@ export type TeamCreateWithoutCyclesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutCyclesInput = {
@@ -1577,6 +1653,8 @@ export type TeamUncheckedCreateWithoutCyclesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutCyclesInput = {
@@ -1624,6 +1702,8 @@ export type TeamUpdateWithoutCyclesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutCyclesInput = {
@@ -1655,6 +1735,8 @@ export type TeamUncheckedUpdateWithoutCyclesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutSavedViewsInput = {
@@ -1686,6 +1768,8 @@ export type TeamCreateWithoutSavedViewsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutSavedViewsInput = {
@@ -1717,6 +1801,8 @@ export type TeamUncheckedCreateWithoutSavedViewsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutSavedViewsInput = {
@@ -1764,6 +1850,8 @@ export type TeamUpdateWithoutSavedViewsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutSavedViewsInput = {
@@ -1795,6 +1883,8 @@ export type TeamUncheckedUpdateWithoutSavedViewsInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutIssueTemplatesInput = {
@@ -1826,6 +1916,8 @@ export type TeamCreateWithoutIssueTemplatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutIssueTemplatesInput = {
@@ -1857,6 +1949,8 @@ export type TeamUncheckedCreateWithoutIssueTemplatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutIssueTemplatesInput = {
@@ -1904,6 +1998,8 @@ export type TeamUpdateWithoutIssueTemplatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutIssueTemplatesInput = {
@@ -1935,6 +2031,8 @@ export type TeamUncheckedUpdateWithoutIssueTemplatesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutSlaRulesInput = {
@@ -1966,6 +2064,8 @@ export type TeamCreateWithoutSlaRulesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutSlaRulesInput = {
@@ -1997,6 +2097,8 @@ export type TeamUncheckedCreateWithoutSlaRulesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutSlaRulesInput = {
@@ -2044,6 +2146,8 @@ export type TeamUpdateWithoutSlaRulesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutSlaRulesInput = {
@@ -2075,6 +2179,8 @@ export type TeamUncheckedUpdateWithoutSlaRulesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutImportBatchesInput = {
@@ -2106,6 +2212,8 @@ export type TeamCreateWithoutImportBatchesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutImportBatchesInput = {
@@ -2137,6 +2245,8 @@ export type TeamUncheckedCreateWithoutImportBatchesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutImportBatchesInput = {
@@ -2184,6 +2294,8 @@ export type TeamUpdateWithoutImportBatchesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutImportBatchesInput = {
@@ -2215,6 +2327,8 @@ export type TeamUncheckedUpdateWithoutImportBatchesInput = {
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutGithubAutomationsInput = {
@@ -2246,6 +2360,8 @@ export type TeamCreateWithoutGithubAutomationsInput = {
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutGithubAutomationsInput = {
@@ -2277,6 +2393,8 @@ export type TeamUncheckedCreateWithoutGithubAutomationsInput = {
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutGithubAutomationsInput = {
@@ -2324,6 +2442,8 @@ export type TeamUpdateWithoutGithubAutomationsInput = {
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutGithubAutomationsInput = {
@@ -2355,6 +2475,8 @@ export type TeamUncheckedUpdateWithoutGithubAutomationsInput = {
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutSlackChannelInput = {
@@ -2386,6 +2508,8 @@ export type TeamCreateWithoutSlackChannelInput = {
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutSlackChannelInput = {
@@ -2417,6 +2541,8 @@ export type TeamUncheckedCreateWithoutSlackChannelInput = {
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutSlackChannelInput = {
@@ -2464,6 +2590,8 @@ export type TeamUpdateWithoutSlackChannelInput = {
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutSlackChannelInput = {
@@ -2495,6 +2623,8 @@ export type TeamUncheckedUpdateWithoutSlackChannelInput = {
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamCreateWithoutSlackOutboxInput = {
@@ -2526,6 +2656,8 @@ export type TeamCreateWithoutSlackOutboxInput = {
   importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
   githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
 }
 
 export type TeamUncheckedCreateWithoutSlackOutboxInput = {
@@ -2557,6 +2689,8 @@ export type TeamUncheckedCreateWithoutSlackOutboxInput = {
   importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
 }
 
 export type TeamCreateOrConnectWithoutSlackOutboxInput = {
@@ -2604,6 +2738,8 @@ export type TeamUpdateWithoutSlackOutboxInput = {
   importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
   githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
 }
 
 export type TeamUncheckedUpdateWithoutSlackOutboxInput = {
@@ -2635,6 +2771,304 @@ export type TeamUncheckedUpdateWithoutSlackOutboxInput = {
   importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
   githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
   slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamCreateWithoutPersonListRulesInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
+  workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
+  savedViews?: Prisma.SavedViewCreateNestedManyWithoutTeamInput
+  issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
+  slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
+  importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
+  slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListCreateNestedManyWithoutTeamInput
+}
+
+export type TeamUncheckedCreateWithoutPersonListRulesInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
+  workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
+  savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutTeamInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
+  slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
+  importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
+  slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personLists?: Prisma.PersonListUncheckedCreateNestedManyWithoutTeamInput
+}
+
+export type TeamCreateOrConnectWithoutPersonListRulesInput = {
+  where: Prisma.TeamWhereUniqueInput
+  create: Prisma.XOR<Prisma.TeamCreateWithoutPersonListRulesInput, Prisma.TeamUncheckedCreateWithoutPersonListRulesInput>
+}
+
+export type TeamUpsertWithoutPersonListRulesInput = {
+  update: Prisma.XOR<Prisma.TeamUpdateWithoutPersonListRulesInput, Prisma.TeamUncheckedUpdateWithoutPersonListRulesInput>
+  create: Prisma.XOR<Prisma.TeamCreateWithoutPersonListRulesInput, Prisma.TeamUncheckedCreateWithoutPersonListRulesInput>
+  where?: Prisma.TeamWhereInput
+}
+
+export type TeamUpdateToOneWithWhereWithoutPersonListRulesInput = {
+  where?: Prisma.TeamWhereInput
+  data: Prisma.XOR<Prisma.TeamUpdateWithoutPersonListRulesInput, Prisma.TeamUncheckedUpdateWithoutPersonListRulesInput>
+}
+
+export type TeamUpdateWithoutPersonListRulesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
+  savedViews?: Prisma.SavedViewUpdateManyWithoutTeamNestedInput
+  issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
+  slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
+  importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
+  slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamUncheckedUpdateWithoutPersonListRulesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
+  savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutTeamNestedInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
+  slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
+  importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
+  slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personLists?: Prisma.PersonListUncheckedUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamCreateWithoutPersonListsInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
+  workflowStates?: Prisma.WorkflowStateCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleCreateNestedManyWithoutTeamInput
+  savedViews?: Prisma.SavedViewCreateNestedManyWithoutTeamInput
+  issueTemplates?: Prisma.IssueTemplateCreateNestedManyWithoutTeamInput
+  slaRules?: Prisma.TeamSlaRuleCreateNestedManyWithoutTeamInput
+  importBatches?: Prisma.ImportBatchCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationCreateNestedManyWithoutTeamInput
+  slackChannel?: Prisma.TeamSlackChannelCreateNestedOneWithoutTeamInput
+  slackOutbox?: Prisma.SlackOutboxMessageCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTeamInput
+}
+
+export type TeamUncheckedCreateWithoutPersonListsInput = {
+  id: string
+  organizationId: string
+  key: string
+  name: string
+  nextIssueNumber?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  archivedAt?: Date | string | null
+  coreVersion?: number
+  cyclesEnabled?: boolean
+  cycleDurationWeeks?: number
+  cycleStartWeekday?: number
+  cycleUpcomingCount?: number
+  nextCycleNumber?: number
+  triageEnabled?: boolean
+  autoArchiveMonths?: number
+  autoCloseMonths?: number | null
+  workflowStates?: Prisma.WorkflowStateUncheckedCreateNestedManyWithoutTeamInput
+  labels?: Prisma.LabelUncheckedCreateNestedManyWithoutTeamInput
+  issues?: Prisma.IssueUncheckedCreateNestedManyWithoutTeamInput
+  projectTeams?: Prisma.ProjectTeamUncheckedCreateNestedManyWithoutTeamInput
+  cycles?: Prisma.CycleUncheckedCreateNestedManyWithoutTeamInput
+  savedViews?: Prisma.SavedViewUncheckedCreateNestedManyWithoutTeamInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedCreateNestedManyWithoutTeamInput
+  slaRules?: Prisma.TeamSlaRuleUncheckedCreateNestedManyWithoutTeamInput
+  importBatches?: Prisma.ImportBatchUncheckedCreateNestedManyWithoutTeamInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedCreateNestedManyWithoutTeamInput
+  slackChannel?: Prisma.TeamSlackChannelUncheckedCreateNestedOneWithoutTeamInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedCreateNestedManyWithoutTeamInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTeamInput
+}
+
+export type TeamCreateOrConnectWithoutPersonListsInput = {
+  where: Prisma.TeamWhereUniqueInput
+  create: Prisma.XOR<Prisma.TeamCreateWithoutPersonListsInput, Prisma.TeamUncheckedCreateWithoutPersonListsInput>
+}
+
+export type TeamUpsertWithoutPersonListsInput = {
+  update: Prisma.XOR<Prisma.TeamUpdateWithoutPersonListsInput, Prisma.TeamUncheckedUpdateWithoutPersonListsInput>
+  create: Prisma.XOR<Prisma.TeamCreateWithoutPersonListsInput, Prisma.TeamUncheckedCreateWithoutPersonListsInput>
+  where?: Prisma.TeamWhereInput
+}
+
+export type TeamUpdateToOneWithWhereWithoutPersonListsInput = {
+  where?: Prisma.TeamWhereInput
+  data: Prisma.XOR<Prisma.TeamUpdateWithoutPersonListsInput, Prisma.TeamUncheckedUpdateWithoutPersonListsInput>
+}
+
+export type TeamUpdateWithoutPersonListsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  workflowStates?: Prisma.WorkflowStateUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUpdateManyWithoutTeamNestedInput
+  savedViews?: Prisma.SavedViewUpdateManyWithoutTeamNestedInput
+  issueTemplates?: Prisma.IssueTemplateUpdateManyWithoutTeamNestedInput
+  slaRules?: Prisma.TeamSlaRuleUpdateManyWithoutTeamNestedInput
+  importBatches?: Prisma.ImportBatchUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUpdateManyWithoutTeamNestedInput
+  slackChannel?: Prisma.TeamSlackChannelUpdateOneWithoutTeamNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTeamNestedInput
+}
+
+export type TeamUncheckedUpdateWithoutPersonListsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  key?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  nextIssueNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  coreVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  cyclesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  cycleDurationWeeks?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleStartWeekday?: Prisma.IntFieldUpdateOperationsInput | number
+  cycleUpcomingCount?: Prisma.IntFieldUpdateOperationsInput | number
+  nextCycleNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  triageEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  autoArchiveMonths?: Prisma.IntFieldUpdateOperationsInput | number
+  autoCloseMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  workflowStates?: Prisma.WorkflowStateUncheckedUpdateManyWithoutTeamNestedInput
+  labels?: Prisma.LabelUncheckedUpdateManyWithoutTeamNestedInput
+  issues?: Prisma.IssueUncheckedUpdateManyWithoutTeamNestedInput
+  projectTeams?: Prisma.ProjectTeamUncheckedUpdateManyWithoutTeamNestedInput
+  cycles?: Prisma.CycleUncheckedUpdateManyWithoutTeamNestedInput
+  savedViews?: Prisma.SavedViewUncheckedUpdateManyWithoutTeamNestedInput
+  issueTemplates?: Prisma.IssueTemplateUncheckedUpdateManyWithoutTeamNestedInput
+  slaRules?: Prisma.TeamSlaRuleUncheckedUpdateManyWithoutTeamNestedInput
+  importBatches?: Prisma.ImportBatchUncheckedUpdateManyWithoutTeamNestedInput
+  githubAutomations?: Prisma.TeamGithubAutomationUncheckedUpdateManyWithoutTeamNestedInput
+  slackChannel?: Prisma.TeamSlackChannelUncheckedUpdateOneWithoutTeamNestedInput
+  slackOutbox?: Prisma.SlackOutboxMessageUncheckedUpdateManyWithoutTeamNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTeamNestedInput
 }
 
 
@@ -2654,6 +3088,8 @@ export type TeamCountOutputType = {
   importBatches: number
   githubAutomations: number
   slackOutbox: number
+  personListRules: number
+  personLists: number
 }
 
 export type TeamCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2668,6 +3104,8 @@ export type TeamCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   importBatches?: boolean | TeamCountOutputTypeCountImportBatchesArgs
   githubAutomations?: boolean | TeamCountOutputTypeCountGithubAutomationsArgs
   slackOutbox?: boolean | TeamCountOutputTypeCountSlackOutboxArgs
+  personListRules?: boolean | TeamCountOutputTypeCountPersonListRulesArgs
+  personLists?: boolean | TeamCountOutputTypeCountPersonListsArgs
 }
 
 /**
@@ -2757,6 +3195,20 @@ export type TeamCountOutputTypeCountSlackOutboxArgs<ExtArgs extends runtime.Type
   where?: Prisma.SlackOutboxMessageWhereInput
 }
 
+/**
+ * TeamCountOutputType without action
+ */
+export type TeamCountOutputTypeCountPersonListRulesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PersonListRuleWhereInput
+}
+
+/**
+ * TeamCountOutputType without action
+ */
+export type TeamCountOutputTypeCountPersonListsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PersonListWhereInput
+}
+
 
 export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2788,6 +3240,8 @@ export type TeamSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   githubAutomations?: boolean | Prisma.Team$githubAutomationsArgs<ExtArgs>
   slackChannel?: boolean | Prisma.Team$slackChannelArgs<ExtArgs>
   slackOutbox?: boolean | Prisma.Team$slackOutboxArgs<ExtArgs>
+  personListRules?: boolean | Prisma.Team$personListRulesArgs<ExtArgs>
+  personLists?: boolean | Prisma.Team$personListsArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["team"]>
 
@@ -2865,6 +3319,8 @@ export type TeamInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   githubAutomations?: boolean | Prisma.Team$githubAutomationsArgs<ExtArgs>
   slackChannel?: boolean | Prisma.Team$slackChannelArgs<ExtArgs>
   slackOutbox?: boolean | Prisma.Team$slackOutboxArgs<ExtArgs>
+  personListRules?: boolean | Prisma.Team$personListRulesArgs<ExtArgs>
+  personLists?: boolean | Prisma.Team$personListsArgs<ExtArgs>
   _count?: boolean | Prisma.TeamCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TeamIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2885,6 +3341,8 @@ export type $TeamPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     githubAutomations: Prisma.$TeamGithubAutomationPayload<ExtArgs>[]
     slackChannel: Prisma.$TeamSlackChannelPayload<ExtArgs> | null
     slackOutbox: Prisma.$SlackOutboxMessagePayload<ExtArgs>[]
+    personListRules: Prisma.$PersonListRulePayload<ExtArgs>[]
+    personLists: Prisma.$PersonListPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     /**
@@ -3349,6 +3807,8 @@ export interface Prisma__TeamClient<T, Null = never, ExtArgs extends runtime.Typ
   githubAutomations<T extends Prisma.Team$githubAutomationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$githubAutomationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TeamGithubAutomationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   slackChannel<T extends Prisma.Team$slackChannelArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$slackChannelArgs<ExtArgs>>): Prisma.Prisma__TeamSlackChannelClient<runtime.Types.Result.GetResult<Prisma.$TeamSlackChannelPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   slackOutbox<T extends Prisma.Team$slackOutboxArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$slackOutboxArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SlackOutboxMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  personListRules<T extends Prisma.Team$personListRulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$personListRulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PersonListRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  personLists<T extends Prisma.Team$personListsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Team$personListsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PersonListPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4068,6 +4528,54 @@ export type Team$slackOutboxArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.SlackOutboxMessageScalarFieldEnum | Prisma.SlackOutboxMessageScalarFieldEnum[]
+}
+
+/**
+ * Team.personListRules
+ */
+export type Team$personListRulesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PersonListRule
+   */
+  select?: Prisma.PersonListRuleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PersonListRule
+   */
+  omit?: Prisma.PersonListRuleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PersonListRuleInclude<ExtArgs> | null
+  where?: Prisma.PersonListRuleWhereInput
+  orderBy?: Prisma.PersonListRuleOrderByWithRelationInput | Prisma.PersonListRuleOrderByWithRelationInput[]
+  cursor?: Prisma.PersonListRuleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PersonListRuleScalarFieldEnum | Prisma.PersonListRuleScalarFieldEnum[]
+}
+
+/**
+ * Team.personLists
+ */
+export type Team$personListsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PersonList
+   */
+  select?: Prisma.PersonListSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PersonList
+   */
+  omit?: Prisma.PersonListOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PersonListInclude<ExtArgs> | null
+  where?: Prisma.PersonListWhereInput
+  orderBy?: Prisma.PersonListOrderByWithRelationInput | Prisma.PersonListOrderByWithRelationInput[]
+  cursor?: Prisma.PersonListWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PersonListScalarFieldEnum | Prisma.PersonListScalarFieldEnum[]
 }
 
 /**

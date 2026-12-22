@@ -318,6 +318,7 @@ export type IssueTemplateWhereInput = {
   project?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null
   labels?: Prisma.IssueTemplateLabelListRelationFilter
   subtasks?: Prisma.IssueTemplateSubtaskListRelationFilter
+  personListRules?: Prisma.PersonListRuleListRelationFilter
 }
 
 export type IssueTemplateOrderByWithRelationInput = {
@@ -342,6 +343,7 @@ export type IssueTemplateOrderByWithRelationInput = {
   project?: Prisma.ProjectOrderByWithRelationInput
   labels?: Prisma.IssueTemplateLabelOrderByRelationAggregateInput
   subtasks?: Prisma.IssueTemplateSubtaskOrderByRelationAggregateInput
+  personListRules?: Prisma.PersonListRuleOrderByRelationAggregateInput
 }
 
 export type IssueTemplateWhereUniqueInput = Prisma.AtLeast<{
@@ -370,6 +372,7 @@ export type IssueTemplateWhereUniqueInput = Prisma.AtLeast<{
   project?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null
   labels?: Prisma.IssueTemplateLabelListRelationFilter
   subtasks?: Prisma.IssueTemplateSubtaskListRelationFilter
+  personListRules?: Prisma.PersonListRuleListRelationFilter
 }, "id" | "organizationId_teamId_id">
 
 export type IssueTemplateOrderByWithAggregationInput = {
@@ -436,6 +439,7 @@ export type IssueTemplateCreateInput = {
   project?: Prisma.ProjectCreateNestedOneWithoutIssueTemplatesInput
   labels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateUncheckedCreateInput = {
@@ -457,6 +461,7 @@ export type IssueTemplateUncheckedCreateInput = {
   updatedAt?: Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateUpdateInput = {
@@ -477,6 +482,7 @@ export type IssueTemplateUpdateInput = {
   project?: Prisma.ProjectUpdateOneWithoutIssueTemplatesNestedInput
   labels?: Prisma.IssueTemplateLabelUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateInput = {
@@ -498,6 +504,7 @@ export type IssueTemplateUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateCreateManyInput = {
@@ -797,6 +804,20 @@ export type IssueTemplateUpdateOneRequiredWithoutSubtasksNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.IssueTemplateUpdateToOneWithWhereWithoutSubtasksInput, Prisma.IssueTemplateUpdateWithoutSubtasksInput>, Prisma.IssueTemplateUncheckedUpdateWithoutSubtasksInput>
 }
 
+export type IssueTemplateCreateNestedOneWithoutPersonListRulesInput = {
+  create?: Prisma.XOR<Prisma.IssueTemplateCreateWithoutPersonListRulesInput, Prisma.IssueTemplateUncheckedCreateWithoutPersonListRulesInput>
+  connectOrCreate?: Prisma.IssueTemplateCreateOrConnectWithoutPersonListRulesInput
+  connect?: Prisma.IssueTemplateWhereUniqueInput
+}
+
+export type IssueTemplateUpdateOneRequiredWithoutPersonListRulesNestedInput = {
+  create?: Prisma.XOR<Prisma.IssueTemplateCreateWithoutPersonListRulesInput, Prisma.IssueTemplateUncheckedCreateWithoutPersonListRulesInput>
+  connectOrCreate?: Prisma.IssueTemplateCreateOrConnectWithoutPersonListRulesInput
+  upsert?: Prisma.IssueTemplateUpsertWithoutPersonListRulesInput
+  connect?: Prisma.IssueTemplateWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.IssueTemplateUpdateToOneWithWhereWithoutPersonListRulesInput, Prisma.IssueTemplateUpdateWithoutPersonListRulesInput>, Prisma.IssueTemplateUncheckedUpdateWithoutPersonListRulesInput>
+}
+
 export type IssueTemplateCreateWithoutTeamInput = {
   id: string
   name: string
@@ -814,6 +835,7 @@ export type IssueTemplateCreateWithoutTeamInput = {
   project?: Prisma.ProjectCreateNestedOneWithoutIssueTemplatesInput
   labels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateUncheckedCreateWithoutTeamInput = {
@@ -833,6 +855,7 @@ export type IssueTemplateUncheckedCreateWithoutTeamInput = {
   updatedAt?: Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateCreateOrConnectWithoutTeamInput = {
@@ -900,6 +923,7 @@ export type IssueTemplateCreateWithoutStateInput = {
   project?: Prisma.ProjectCreateNestedOneWithoutIssueTemplatesInput
   labels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateUncheckedCreateWithoutStateInput = {
@@ -918,6 +942,7 @@ export type IssueTemplateUncheckedCreateWithoutStateInput = {
   updatedAt?: Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateCreateOrConnectWithoutStateInput = {
@@ -963,6 +988,7 @@ export type IssueTemplateCreateWithoutProjectInput = {
   state?: Prisma.WorkflowStateCreateNestedOneWithoutIssueTemplatesInput
   labels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateUncheckedCreateWithoutProjectInput = {
@@ -982,6 +1008,7 @@ export type IssueTemplateUncheckedCreateWithoutProjectInput = {
   updatedAt?: Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutTemplateInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateCreateOrConnectWithoutProjectInput = {
@@ -1027,6 +1054,7 @@ export type IssueTemplateCreateWithoutLabelsInput = {
   state?: Prisma.WorkflowStateCreateNestedOneWithoutIssueTemplatesInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssueTemplatesInput
   subtasks?: Prisma.IssueTemplateSubtaskCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateUncheckedCreateWithoutLabelsInput = {
@@ -1047,6 +1075,7 @@ export type IssueTemplateUncheckedCreateWithoutLabelsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateCreateOrConnectWithoutLabelsInput = {
@@ -1082,6 +1111,7 @@ export type IssueTemplateUpdateWithoutLabelsInput = {
   state?: Prisma.WorkflowStateUpdateOneWithoutIssueTemplatesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssueTemplatesNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateWithoutLabelsInput = {
@@ -1102,6 +1132,7 @@ export type IssueTemplateUncheckedUpdateWithoutLabelsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateCreateWithoutSubtasksInput = {
@@ -1121,6 +1152,7 @@ export type IssueTemplateCreateWithoutSubtasksInput = {
   state?: Prisma.WorkflowStateCreateNestedOneWithoutIssueTemplatesInput
   project?: Prisma.ProjectCreateNestedOneWithoutIssueTemplatesInput
   labels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateUncheckedCreateWithoutSubtasksInput = {
@@ -1141,6 +1173,7 @@ export type IssueTemplateUncheckedCreateWithoutSubtasksInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutTemplateInput
+  personListRules?: Prisma.PersonListRuleUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type IssueTemplateCreateOrConnectWithoutSubtasksInput = {
@@ -1176,6 +1209,7 @@ export type IssueTemplateUpdateWithoutSubtasksInput = {
   state?: Prisma.WorkflowStateUpdateOneWithoutIssueTemplatesNestedInput
   project?: Prisma.ProjectUpdateOneWithoutIssueTemplatesNestedInput
   labels?: Prisma.IssueTemplateLabelUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateWithoutSubtasksInput = {
@@ -1196,6 +1230,105 @@ export type IssueTemplateUncheckedUpdateWithoutSubtasksInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTemplateNestedInput
+}
+
+export type IssueTemplateCreateWithoutPersonListRulesInput = {
+  id: string
+  name: string
+  description?: string | null
+  title?: string
+  issueDescription?: string | null
+  priority?: number
+  estimate?: number | null
+  assigneeAccountId?: string | null
+  sortOrder?: number
+  createdByAccountId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  team: Prisma.TeamCreateNestedOneWithoutIssueTemplatesInput
+  state?: Prisma.WorkflowStateCreateNestedOneWithoutIssueTemplatesInput
+  project?: Prisma.ProjectCreateNestedOneWithoutIssueTemplatesInput
+  labels?: Prisma.IssueTemplateLabelCreateNestedManyWithoutTemplateInput
+  subtasks?: Prisma.IssueTemplateSubtaskCreateNestedManyWithoutTemplateInput
+}
+
+export type IssueTemplateUncheckedCreateWithoutPersonListRulesInput = {
+  id: string
+  organizationId: string
+  teamId: string
+  name: string
+  description?: string | null
+  title?: string
+  issueDescription?: string | null
+  stateId?: string | null
+  priority?: number
+  estimate?: number | null
+  assigneeAccountId?: string | null
+  projectId?: string | null
+  sortOrder?: number
+  createdByAccountId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  labels?: Prisma.IssueTemplateLabelUncheckedCreateNestedManyWithoutTemplateInput
+  subtasks?: Prisma.IssueTemplateSubtaskUncheckedCreateNestedManyWithoutTemplateInput
+}
+
+export type IssueTemplateCreateOrConnectWithoutPersonListRulesInput = {
+  where: Prisma.IssueTemplateWhereUniqueInput
+  create: Prisma.XOR<Prisma.IssueTemplateCreateWithoutPersonListRulesInput, Prisma.IssueTemplateUncheckedCreateWithoutPersonListRulesInput>
+}
+
+export type IssueTemplateUpsertWithoutPersonListRulesInput = {
+  update: Prisma.XOR<Prisma.IssueTemplateUpdateWithoutPersonListRulesInput, Prisma.IssueTemplateUncheckedUpdateWithoutPersonListRulesInput>
+  create: Prisma.XOR<Prisma.IssueTemplateCreateWithoutPersonListRulesInput, Prisma.IssueTemplateUncheckedCreateWithoutPersonListRulesInput>
+  where?: Prisma.IssueTemplateWhereInput
+}
+
+export type IssueTemplateUpdateToOneWithWhereWithoutPersonListRulesInput = {
+  where?: Prisma.IssueTemplateWhereInput
+  data: Prisma.XOR<Prisma.IssueTemplateUpdateWithoutPersonListRulesInput, Prisma.IssueTemplateUncheckedUpdateWithoutPersonListRulesInput>
+}
+
+export type IssueTemplateUpdateWithoutPersonListRulesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  issueDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priority?: Prisma.IntFieldUpdateOperationsInput | number
+  estimate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  assigneeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  createdByAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  team?: Prisma.TeamUpdateOneRequiredWithoutIssueTemplatesNestedInput
+  state?: Prisma.WorkflowStateUpdateOneWithoutIssueTemplatesNestedInput
+  project?: Prisma.ProjectUpdateOneWithoutIssueTemplatesNestedInput
+  labels?: Prisma.IssueTemplateLabelUpdateManyWithoutTemplateNestedInput
+  subtasks?: Prisma.IssueTemplateSubtaskUpdateManyWithoutTemplateNestedInput
+}
+
+export type IssueTemplateUncheckedUpdateWithoutPersonListRulesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  teamId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  issueDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  stateId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  priority?: Prisma.IntFieldUpdateOperationsInput | number
+  estimate?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  assigneeAccountId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.FloatFieldUpdateOperationsInput | number
+  createdByAccountId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  labels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutTemplateNestedInput
+  subtasks?: Prisma.IssueTemplateSubtaskUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateCreateManyTeamInput = {
@@ -1232,6 +1365,7 @@ export type IssueTemplateUpdateWithoutTeamInput = {
   project?: Prisma.ProjectUpdateOneWithoutIssueTemplatesNestedInput
   labels?: Prisma.IssueTemplateLabelUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateWithoutTeamInput = {
@@ -1251,6 +1385,7 @@ export type IssueTemplateUncheckedUpdateWithoutTeamInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateManyWithoutTeamInput = {
@@ -1303,6 +1438,7 @@ export type IssueTemplateUpdateWithoutStateInput = {
   project?: Prisma.ProjectUpdateOneWithoutIssueTemplatesNestedInput
   labels?: Prisma.IssueTemplateLabelUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateWithoutStateInput = {
@@ -1321,6 +1457,7 @@ export type IssueTemplateUncheckedUpdateWithoutStateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateManyWithoutStateInput = {
@@ -1373,6 +1510,7 @@ export type IssueTemplateUpdateWithoutProjectInput = {
   state?: Prisma.WorkflowStateUpdateOneWithoutIssueTemplatesNestedInput
   labels?: Prisma.IssueTemplateLabelUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateWithoutProjectInput = {
@@ -1392,6 +1530,7 @@ export type IssueTemplateUncheckedUpdateWithoutProjectInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   labels?: Prisma.IssueTemplateLabelUncheckedUpdateManyWithoutTemplateNestedInput
   subtasks?: Prisma.IssueTemplateSubtaskUncheckedUpdateManyWithoutTemplateNestedInput
+  personListRules?: Prisma.PersonListRuleUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type IssueTemplateUncheckedUpdateManyWithoutProjectInput = {
@@ -1419,11 +1558,13 @@ export type IssueTemplateUncheckedUpdateManyWithoutProjectInput = {
 export type IssueTemplateCountOutputType = {
   labels: number
   subtasks: number
+  personListRules: number
 }
 
 export type IssueTemplateCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   labels?: boolean | IssueTemplateCountOutputTypeCountLabelsArgs
   subtasks?: boolean | IssueTemplateCountOutputTypeCountSubtasksArgs
+  personListRules?: boolean | IssueTemplateCountOutputTypeCountPersonListRulesArgs
 }
 
 /**
@@ -1450,6 +1591,13 @@ export type IssueTemplateCountOutputTypeCountSubtasksArgs<ExtArgs extends runtim
   where?: Prisma.IssueTemplateSubtaskWhereInput
 }
 
+/**
+ * IssueTemplateCountOutputType without action
+ */
+export type IssueTemplateCountOutputTypeCountPersonListRulesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PersonListRuleWhereInput
+}
+
 
 export type IssueTemplateSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1473,6 +1621,7 @@ export type IssueTemplateSelect<ExtArgs extends runtime.Types.Extensions.Interna
   project?: boolean | Prisma.IssueTemplate$projectArgs<ExtArgs>
   labels?: boolean | Prisma.IssueTemplate$labelsArgs<ExtArgs>
   subtasks?: boolean | Prisma.IssueTemplate$subtasksArgs<ExtArgs>
+  personListRules?: boolean | Prisma.IssueTemplate$personListRulesArgs<ExtArgs>
   _count?: boolean | Prisma.IssueTemplateCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["issueTemplate"]>
 
@@ -1546,6 +1695,7 @@ export type IssueTemplateInclude<ExtArgs extends runtime.Types.Extensions.Intern
   project?: boolean | Prisma.IssueTemplate$projectArgs<ExtArgs>
   labels?: boolean | Prisma.IssueTemplate$labelsArgs<ExtArgs>
   subtasks?: boolean | Prisma.IssueTemplate$subtasksArgs<ExtArgs>
+  personListRules?: boolean | Prisma.IssueTemplate$personListRulesArgs<ExtArgs>
   _count?: boolean | Prisma.IssueTemplateCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type IssueTemplateIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1567,6 +1717,7 @@ export type $IssueTemplatePayload<ExtArgs extends runtime.Types.Extensions.Inter
     project: Prisma.$ProjectPayload<ExtArgs> | null
     labels: Prisma.$IssueTemplateLabelPayload<ExtArgs>[]
     subtasks: Prisma.$IssueTemplateSubtaskPayload<ExtArgs>[]
+    personListRules: Prisma.$PersonListRulePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2008,6 +2159,7 @@ export interface Prisma__IssueTemplateClient<T, Null = never, ExtArgs extends ru
   project<T extends Prisma.IssueTemplate$projectArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueTemplate$projectArgs<ExtArgs>>): Prisma.Prisma__ProjectClient<runtime.Types.Result.GetResult<Prisma.$ProjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   labels<T extends Prisma.IssueTemplate$labelsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueTemplate$labelsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueTemplateLabelPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   subtasks<T extends Prisma.IssueTemplate$subtasksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueTemplate$subtasksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IssueTemplateSubtaskPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  personListRules<T extends Prisma.IssueTemplate$personListRulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IssueTemplate$personListRulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PersonListRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2537,6 +2689,30 @@ export type IssueTemplate$subtasksArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.IssueTemplateSubtaskScalarFieldEnum | Prisma.IssueTemplateSubtaskScalarFieldEnum[]
+}
+
+/**
+ * IssueTemplate.personListRules
+ */
+export type IssueTemplate$personListRulesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PersonListRule
+   */
+  select?: Prisma.PersonListRuleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PersonListRule
+   */
+  omit?: Prisma.PersonListRuleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PersonListRuleInclude<ExtArgs> | null
+  where?: Prisma.PersonListRuleWhereInput
+  orderBy?: Prisma.PersonListRuleOrderByWithRelationInput | Prisma.PersonListRuleOrderByWithRelationInput[]
+  cursor?: Prisma.PersonListRuleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PersonListRuleScalarFieldEnum | Prisma.PersonListRuleScalarFieldEnum[]
 }
 
 /**
