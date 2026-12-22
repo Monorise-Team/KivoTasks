@@ -62,6 +62,9 @@ export const DEFAULT_TIMER_INTERVAL_MS = 300_000;
 /** Domyślny interwał zadania w tle list przyjęć i odejść (30 s, K-07, ADR-0123). */
 export const DEFAULT_PERSON_LISTS_INTERVAL_MS = 30_000;
 
+/** Co ile domyślnie sprawdzać zlecenia usunięcia danych osób (15 sekund). */
+export const DEFAULT_PERSON_REMOVALS_INTERVAL_MS = 15_000;
+
 /** Domyślny maksymalny rozmiar pojedynczego załącznika: 25 MB. */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
 
@@ -157,6 +160,13 @@ export const config = {
   /** Interwał zadania w tle list przyjęć i odejść w ms (domyślnie 30000 = 30 s; 0 wyłącza). */
   get personListsIntervalMs() {
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_PERSON_LISTS_INTERVAL_MS, DEFAULT_PERSON_LISTS_INTERVAL_MS);
+  },
+  /** Co ile sprawdzać zlecenia usunięcia danych osób w ms (K-26, ADR-0120; domyślnie 15000 = 15 s; 0 wyłącza). */
+  get personRemovalsIntervalMs() {
+    return parseEventFeedIntervalMs(
+      process.env.KIVOTASKS_PERSON_REMOVALS_INTERVAL_MS,
+      DEFAULT_PERSON_REMOVALS_INTERVAL_MS,
+    );
   },
   /** Interwał ponawiania wysyłki outboxu zdarzeń do Core w ms (0 wyłącza; domyślnie 5000 w development, 0 poza nim). */
   get outboxIntervalMs() {

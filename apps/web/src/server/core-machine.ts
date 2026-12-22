@@ -18,6 +18,8 @@ export const CORE_EVENTS_PUBLISH_SCOPE = "core:events.publish";
 export const CORE_RESOURCE_ROLES_WRITE_SCOPE = "core:resource_roles.write";
 /** Raport zużycia miejsca na pliki (ADR-0121); poza domyślnym tokenem maszynowym. */
 export const CORE_USAGE_REPORT_SCOPE = "core:usage.report";
+/** Potwierdzanie usunięcia danych osoby (ADR-0120); poza domyślnym tokenem maszynowym. */
+export const CORE_DATA_REQUESTS_WRITE_SCOPE = "core:data_requests.write";
 export const CORE_MACHINE_SCOPES = `${CORE_PERMISSIONS_READ_SCOPE} ${CORE_DIRECTORY_READ_SCOPE} ${CORE_EVENTS_READ_SCOPE} ${CORE_NOTIFICATIONS_SEND_SCOPE} ${CORE_EVENTS_PUBLISH_SCOPE}`;
 
 export const DEFAULT_TOKEN_REFRESH_MARGIN_MS = 30_000;

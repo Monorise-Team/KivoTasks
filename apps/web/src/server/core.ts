@@ -6,43 +6,49 @@ import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { config } from "./config";
 import {
+  CORE_DATA_REQUESTS_WRITE_SCOPE,
   CORE_MACHINE_SCOPES,
   CORE_RESOURCE_ROLES_WRITE_SCOPE,
   CORE_USAGE_REPORT_SCOPE,
   createMachineTokenProvider,
 } from "./core-machine";
 
+const getMachineConfig = () => ({
+  coreAuthUrl: config.coreAuthUrl,
+  coreApiUrl: config.coreApiUrl,
+  clientId: config.oauthClientId,
+  clientSecret: config.oauthClientSecret,
+});
 const machineTokenProvider = createMachineTokenProvider({
-  getConfig: () => ({
-    coreAuthUrl: config.coreAuthUrl,
-    coreApiUrl: config.coreApiUrl,
-    clientId: config.oauthClientId,
-    clientSecret: config.oauthClientSecret,
-  }),
+  getConfig: getMachineConfig,
   scope: CORE_MACHINE_SCOPES,
 });
 
 /** Osobny token z samym `core:resource_roles.write` do ról gości w projektach (ADR-0109), żeby nie zmieniać głównego tokenu. */
 const resourceRolesTokenProvider = createMachineTokenProvider({
-  getConfig: () => ({
-    coreAuthUrl: config.coreAuthUrl,
-    coreApiUrl: config.coreApiUrl,
-    clientId: config.oauthClientId,
-    clientSecret: config.oauthClientSecret,
-  }),
+  getConfig: getMachineConfig,
   scope: CORE_RESOURCE_ROLES_WRITE_SCOPE,
 });
 
 /** Osobny token z samym `core:usage.report` do raportów zużycia miejsca (ADR-0121), jak przy rolach gości. */
 const usageTokenProvider = createMachineTokenProvider({
-  getConfig: () => ({
-    coreAuthUrl: config.coreAuthUrl,
-    coreApiUrl: config.coreApiUrl,
-    clientId: config.oauthClientId,
-    clientSecret: config.oauthClientSecret,
-  }),
+  getConfig: getMachineConfig,
   scope: CORE_USAGE_REPORT_SCOPE,
 });
+
+/** Osobny token z samym `core:data_requests.write` do potwierdzania usunięcia danych osób (ADR-0120). */
+const dataRequestsTokenProvider = createMachineTokenProvider({
+  getConfig: getMachineConfig,
+  scope: CORE_DATA_REQUESTS_WRITE_SCOPE,
+});
+
+/** Klient Core do potwierdzania usunięcia danych osób (`completeProductDataRequest`); ponawia `createPersonRemovals`. */
+export function getDataRequestsCoreClient(): CoreClient {
+  return createCoreClient({
+    baseUrl: config.coreApiUrl,
+    getAccessToken: () => dataRequestsTokenProvider.getAccessToken(),
+  });
+}
 
 /** Klient Core do raportów zużycia miejsca na pliki (`reportProductUsage`, ADR-0121). */
 export function getUsageCoreClient(): CoreClient {
@@ -111,6 +117,7 @@ export function resetMachineCoreTokenCache(): void {
   machineTokenProvider.clear();
   resourceRolesTokenProvider.clear();
   usageTokenProvider.clear();
+  dataRequestsTokenProvider.clear();
 }
 
 /**

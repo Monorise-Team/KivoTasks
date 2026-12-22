@@ -278,6 +278,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await cleanupOrg(acme.id, ola.accountId);
+  // Zlecenie z testu nie może czekać w bazie na pętlę innego testu
+  await getDb().personRemoval.updateMany({ where: { organizationId: acme.id }, data: { confirmedAt: new Date() } });
   setTimeNowForTests(null);
   setOrganizationTimeZoneCoreForTests(null);
   vi.restoreAllMocks();
@@ -577,7 +579,7 @@ describe("czas pracy na zadaniach (K-09, ADR-0115)", () => {
         resourceId: anna.employeeId,
         resourceVersion: 99,
         occurredAt: new Date(),
-        data: {},
+        data: { requestId: uuidv7(), accountId: anna.accountId },
       }),
     );
     const poller = createCoreEventPoller({ db: getDb(), cursorId: FEED_CURSOR_ID });

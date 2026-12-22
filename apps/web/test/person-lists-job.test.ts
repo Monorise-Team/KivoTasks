@@ -189,6 +189,11 @@ async function cleanupOrg(actor: Actor) {
     await tx.team.deleteMany({});
   });
   await db.teamOrganization.deleteMany({ where: { organizationId: actor.organizationId } });
+  // Zlecenie z testu nie może czekać w bazie na pętlę innego testu
+  await db.personRemoval.updateMany({
+    where: { organizationId: actor.organizationId },
+    data: { confirmedAt: new Date() },
+  });
 }
 
 beforeAll(async () => {
@@ -937,7 +942,7 @@ describe("integracja K-07: automatyczne listy przyjęć i odejść", () => {
       resourceId: jan.employeeId,
       resourceVersion: 5,
       occurredAt: new Date(),
-      data: {},
+      data: { requestId: uuidv7(), accountId: null },
     });
     await poll();
 

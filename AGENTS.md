@@ -92,3 +92,4 @@ Zadania i projekty Monorise wyłącznie w przeglądarce, wzorowane na Linear (AD
 - [Architektura, logowanie, uprawnienia i polecenia](docs/agents/architecture.md)
 - [Baza danych, migracje i RLS](docs/agents/database.md)
 - [API, OpenAPI i zestawy testów](docs/agents/api.md)
+- [Usunięcie danych osoby (K-26, ADR-0120)](docs/agents/person-removals.md): każda nowa tabela z danymi osoby musi się w nim znaleźć

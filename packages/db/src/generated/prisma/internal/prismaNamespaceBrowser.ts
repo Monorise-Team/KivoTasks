@@ -104,7 +104,8 @@ export const ModelName = {
   PersonListRule: 'PersonListRule',
   PersonEmployment: 'PersonEmployment',
   PersonList: 'PersonList',
-  PersonListItem: 'PersonListItem'
+  PersonListItem: 'PersonListItem',
+  PersonRemoval: 'PersonRemoval'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -939,6 +940,17 @@ export const PersonListItemScalarFieldEnum = {
 } as const
 
 export type PersonListItemScalarFieldEnum = (typeof PersonListItemScalarFieldEnum)[keyof typeof PersonListItemScalarFieldEnum]
+
+
+export const PersonRemovalScalarFieldEnum = {
+  requestId: 'requestId',
+  organizationId: 'organizationId',
+  employeeId: 'employeeId',
+  confirmedAt: 'confirmedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PersonRemovalScalarFieldEnum = (typeof PersonRemovalScalarFieldEnum)[keyof typeof PersonRemovalScalarFieldEnum]
 
 
 export const SortOrder = {
