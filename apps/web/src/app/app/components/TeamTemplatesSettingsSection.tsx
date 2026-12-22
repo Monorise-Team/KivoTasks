@@ -25,14 +25,25 @@ import {
   useToast,
 } from "@monorise-team/ui";
 import { FileText, Pencil, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { formatApiError } from "../app-views";
-import { parseEstimateInput, sortIssueTemplates } from "../issue-template-ui";
+import {
+  formatSubtaskCount,
+  mapApiSubtaskErrors,
+  parseEstimateInput,
+  sortIssueTemplates,
+  templateSubtasksToFormRows,
+  validateAndBuildTemplateSubtasks,
+  type TemplateSubtaskFieldName,
+  type TemplateSubtaskFormRow,
+  type TemplateSubtaskRowErrors,
+} from "../issue-template-ui";
 import { LINEAR_PRIORITY_OPTIONS, formatMemberOptionLabel, formatPriorityLabel, getColorTokenStyle } from "../issue-ui";
 import { useKivoTasks } from "../KivoTasksContext";
 import { filterAssignableProjectsForTeam } from "../project-ui";
 import { ColorDot, LabelPill, PriorityIcon, ProjectBadge, StateIcon } from "./IssueBadges";
 import { MarkdownField } from "./MarkdownField";
+import { TemplateSubtasksEditor, type TemplateSubtasksFocusRequest } from "./TemplateSubtasksEditor";
 
 interface TemplateFormState {
   readonly name: string;
@@ -45,6 +56,7 @@ interface TemplateFormState {
   readonly assigneeAccountId: string;
   readonly projectId: string;
   readonly labelIds: string[];
+  readonly subtasks: TemplateSubtaskFormRow[];
 }
 
 function emptyTemplateForm(): TemplateFormState {
@@ -59,6 +71,7 @@ function emptyTemplateForm(): TemplateFormState {
     assigneeAccountId: "",
     projectId: "",
     labelIds: [],
+    subtasks: [],
   };
 }
 
@@ -74,6 +87,7 @@ function templateToFormState(template: IssueTemplate): TemplateFormState {
     assigneeAccountId: template.assigneeAccountId ?? "",
     projectId: template.project?.id ?? "",
     labelIds: template.labels.map((label) => label.id),
+    subtasks: templateSubtasksToFormRows(template.subtasks),
   };
 }
 
@@ -110,7 +124,13 @@ export function TeamTemplatesSettingsSection({
   const [formError, setFormError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
+  const [subtaskErrorsByKey, setSubtaskErrorsByKey] = useState<Record<string, TemplateSubtaskRowErrors>>({});
+  const [subtaskFocusRequest, setSubtaskFocusRequest] = useState<TemplateSubtasksFocusRequest | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const estimateInputRef = useRef<HTMLInputElement>(null);
+  const focusSeqRef = useRef(0);
 
   const [deleteTarget, setDeleteTarget] = useState<IssueTemplate | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -184,6 +204,8 @@ export function TeamTemplatesSettingsSection({
     setFormError(null);
     setNameError(null);
     setEstimateError(null);
+    setSubtaskErrorsByKey({});
+    setSubtaskFocusRequest(null);
     setDialogOpen(true);
   };
 
@@ -193,7 +215,47 @@ export function TeamTemplatesSettingsSection({
     setFormError(null);
     setNameError(null);
     setEstimateError(null);
+    setSubtaskErrorsByKey({});
+    setSubtaskFocusRequest(null);
     setDialogOpen(true);
+  };
+
+  const requestSubtaskFocus = (clientKey: string, field: TemplateSubtaskFieldName) => {
+    focusSeqRef.current += 1;
+    setSubtaskFocusRequest({ clientKey, field, seq: focusSeqRef.current });
+  };
+
+  const handleSubtasksChange = (nextSubtasks: TemplateSubtaskFormRow[]) => {
+    setForm((prev) => ({ ...prev, subtasks: nextSubtasks }));
+    setSubtaskErrorsByKey((prev) => {
+      const existingKeys = new Set(nextSubtasks.map((row) => row.clientKey));
+      let changed = false;
+      const next: Record<string, TemplateSubtaskRowErrors> = {};
+      for (const [key, value] of Object.entries(prev)) {
+        if (existingKeys.has(key)) {
+          next[key] = value;
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  };
+
+  const clearSubtaskRowError = (clientKey: string, field: TemplateSubtaskFieldName) => {
+    setSubtaskErrorsByKey((prev) => {
+      const currentRowErrors = prev[clientKey];
+      if (!currentRowErrors || !currentRowErrors[field]) return prev;
+      const rest = { ...currentRowErrors };
+      delete rest[field];
+      const next = { ...prev };
+      if (Object.keys(rest).length === 0) {
+        delete next[clientKey];
+      } else {
+        next[clientKey] = rest;
+      }
+      return next;
+    });
   };
 
   const toggleLabel = (labelId: string) => {
@@ -208,19 +270,35 @@ export function TeamTemplatesSettingsSection({
   const handleSave = async (event: FormEvent) => {
     event.preventDefault();
     const trimmedName = form.name.trim();
-    if (!trimmedName || trimmedName.length > 80) {
-      setNameError("Nazwa szablonu musi mieć od 1 do 80 znaków.");
-      return;
-    }
-
+    const nameInvalid = !trimmedName || trimmedName.length > 80;
     const parsedEstimate = parseEstimateInput(form.estimate);
+    const validatedSubtasks = validateAndBuildTemplateSubtasks(form.subtasks);
+
+    setNameError(nameInvalid ? "Nazwa szablonu musi mieć od 1 do 80 znaków." : null);
+    setEstimateError(parsedEstimate.valid ? null : parsedEstimate.error);
+    setSubtaskErrorsByKey(validatedSubtasks.valid ? {} : validatedSubtasks.errorsByKey);
+
+    if (nameInvalid) {
+      nameInputRef.current?.focus();
+      return;
+    }
     if (!parsedEstimate.valid) {
-      setEstimateError(parsedEstimate.error);
+      estimateInputRef.current?.focus();
+      return;
+    }
+    if (!validatedSubtasks.valid) {
+      if (validatedSubtasks.errorsByKey[validatedSubtasks.firstError.clientKey]?.description) {
+        setForm((prev) => ({
+          ...prev,
+          subtasks: prev.subtasks.map((row) =>
+            validatedSubtasks.errorsByKey[row.clientKey]?.description ? { ...row, showDescription: true } : row,
+          ),
+        }));
+      }
+      requestSubtaskFocus(validatedSubtasks.firstError.clientKey, validatedSubtasks.firstError.field);
       return;
     }
 
-    setNameError(null);
-    setEstimateError(null);
     setFormError(null);
     setSaving(true);
 
@@ -241,6 +319,7 @@ export function TeamTemplatesSettingsSection({
           assigneeAccountId: form.assigneeAccountId || null,
           projectId: form.projectId || null,
           labelIds: validLabelIds,
+          subtasks: validatedSubtasks.subtasks,
         });
         setLoaded((prev) =>
           prev?.teamId === team.id
@@ -264,6 +343,7 @@ export function TeamTemplatesSettingsSection({
           assigneeAccountId: form.assigneeAccountId || null,
           projectId: form.projectId || null,
           labelIds: validLabelIds,
+          subtasks: validatedSubtasks.subtasks,
         });
         setLoaded((prev) =>
           prev?.teamId === team.id
@@ -278,6 +358,24 @@ export function TeamTemplatesSettingsSection({
       }
     } catch (error) {
       handlePermissionError(error);
+      if (error instanceof ApiError && error.status === 422) {
+        const mapped = mapApiSubtaskErrors(error.details, form.subtasks);
+        if (mapped.firstError) {
+          setSubtaskErrorsByKey(mapped.errorsByKey);
+          const hasDescError = Object.values(mapped.errorsByKey).some((rowErr) => Boolean(rowErr.description));
+          if (hasDescError) {
+            setForm((prev) => ({
+              ...prev,
+              subtasks: prev.subtasks.map((row) =>
+                mapped.errorsByKey[row.clientKey]?.description ? { ...row, showDescription: true } : row,
+              ),
+            }));
+          }
+          requestSubtaskFocus(mapped.firstError.clientKey, mapped.firstError.field);
+          setFormError(mapped.unmatchedMessages.length > 0 ? mapped.unmatchedMessages.join(". ") : null);
+          return;
+        }
+      }
       setFormError(
         formatApiError(error, editingTemplate ? "Nie udało się zapisać szablonu." : "Nie udało się utworzyć szablonu."),
       );
@@ -380,7 +478,8 @@ export function TeamTemplatesSettingsSection({
                   template.priority > 0 ||
                   template.estimate !== null ||
                   template.project ||
-                  template.labels.length > 0 ? (
+                  template.labels.length > 0 ||
+                  template.subtasks.length > 0 ? (
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       {template.state ? (
                         <span className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
@@ -394,6 +493,9 @@ export function TeamTemplatesSettingsSection({
                       {template.labels.map((label) => (
                         <LabelPill key={label.id} label={label} />
                       ))}
+                      {template.subtasks.length > 0 ? (
+                        <Badge tone="neutral">{formatSubtaskCount(template.subtasks.length)}</Badge>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
@@ -431,12 +533,13 @@ export function TeamTemplatesSettingsSection({
         }}
         title={editingTemplate ? "Edytuj szablon" : "Dodaj szablon"}
         description="Ustaw domyślne pola zadania wypełniane po wybraniu tego szablonu."
-        className="max-w-xl"
+        className="max-w-2xl"
       >
-        <form onSubmit={(event) => void handleSave(event)} className="flex flex-col gap-4">
+        <form onSubmit={(event) => void handleSave(event)} noValidate className="flex flex-col gap-4">
           {formError ? <Banner tone="danger" message={formError} onDismiss={() => setFormError(null)} /> : null}
 
           <TextField
+            ref={nameInputRef}
             label="Nazwa szablonu"
             placeholder="Np. Zgłoszenie awarii wózka"
             value={form.name}
@@ -509,6 +612,7 @@ export function TeamTemplatesSettingsSection({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField
+              ref={estimateInputRef}
               label="Szacunek"
               type="number"
               min={0}
@@ -582,6 +686,16 @@ export function TeamTemplatesSettingsSection({
               </div>
             </div>
           ) : null}
+
+          <TemplateSubtasksEditor
+            subtasks={form.subtasks}
+            members={members}
+            errorsByKey={subtaskErrorsByKey}
+            focusRequest={subtaskFocusRequest}
+            disabled={saving}
+            onChange={handleSubtasksChange}
+            onClearRowError={clearSubtaskRowError}
+          />
 
           <div className="flex justify-end gap-2 border-t border-border-secondary pt-3">
             <Button type="button" variant="secondary" disabled={saving} onClick={() => setDialogOpen(false)}>

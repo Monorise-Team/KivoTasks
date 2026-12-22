@@ -19,8 +19,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { APP_PATHS, formatApiError } from "../app-views";
 import { formatCycleOptionLabel } from "../cycle-ui";
 import {
+  CREATE_ISSUE_SUBTASKS_DUE_DATE_HINT,
+  CREATE_ISSUE_SUBTASKS_OUTSIDER_HINT,
+  PREVIEW_SUBTASKS_LIMIT,
   applyIssueTemplate,
+  formatCreatedIssueToastTitle,
+  formatRemainingSubtasksLabel,
   formatSkippedTemplateFieldsNote,
+  formatSubtaskDueOffsetText,
+  formatTemplateSubtaskAssigneePreview,
+  getCreateIssueSubtasksHints,
   parseEstimateInput,
   sortIssueTemplates,
 } from "../issue-template-ui";
@@ -143,6 +151,7 @@ function CreateIssueForm({
     readonly templates: readonly IssueTemplate[];
   } | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState(defaults.templateId ?? "");
+  const [createTemplateSubtasks, setCreateTemplateSubtasks] = useState(true);
   const [templateNotice, setTemplateNotice] = useState<string | null>(null);
   const appliedDefaultTemplateRef = useRef(false);
   const [intakeTeams, setIntakeTeams] = useState<readonly IntakeTeam[]>([]);
@@ -234,6 +243,7 @@ function CreateIssueForm({
               projects: filterAssignableProjectsForTeam(loadedProjects, teamId),
             });
             setSelectedTemplateId(matched.id);
+            setCreateTemplateSubtasks(true);
             setTitle(applied.values.title);
             setDescription(applied.values.description);
             setStateId(applied.values.stateId);
@@ -302,6 +312,21 @@ function CreateIssueForm({
     () => (templatesState?.teamId === teamId ? templatesState.templates : []),
     [templatesState, teamId],
   );
+  const selectedTemplate = useMemo(
+    () => (selectedTemplateId ? (teamTemplates.find((item) => item.id === selectedTemplateId) ?? null) : null),
+    [teamTemplates, selectedTemplateId],
+  );
+  const selectedTemplateSubtasks = useMemo(() => selectedTemplate?.subtasks ?? [], [selectedTemplate]);
+  const memberAccountIds = useMemo(() => new Set(members.map((member) => member.accountId)), [members]);
+  const subtasksHints = useMemo(
+    () => getCreateIssueSubtasksHints(selectedTemplateSubtasks, { dueDate, memberAccountIds }),
+    [selectedTemplateSubtasks, dueDate, memberAccountIds],
+  );
+  const previewSubtasks = useMemo(
+    () => selectedTemplateSubtasks.slice(0, PREVIEW_SUBTASKS_LIMIT),
+    [selectedTemplateSubtasks],
+  );
+  const remainingSubtasksCount = Math.max(0, selectedTemplateSubtasks.length - PREVIEW_SUBTASKS_LIMIT);
 
   const applyTemplate = useCallback(
     (template: IssueTemplate) => {
@@ -388,6 +413,7 @@ function CreateIssueForm({
     setSelectedLabelIds([]);
     setCycleId("");
     setSelectedTemplateId("");
+    setCreateTemplateSubtasks(true);
     setTemplateNotice(null);
     appliedDefaultTemplateRef.current = true;
     if (projectId) {
@@ -402,6 +428,7 @@ function CreateIssueForm({
 
   const handleTemplateChange = (nextTemplateId: string) => {
     setSelectedTemplateId(nextTemplateId);
+    setCreateTemplateSubtasks(true);
     setSubmitError(null);
     if (!nextTemplateId) {
       setTemplateNotice(null);
@@ -497,6 +524,9 @@ function CreateIssueForm({
         projectId: projectId || null,
         projectMilestoneId: projectId && projectMilestoneId ? projectMilestoneId : null,
         ...(cyclesEnabled && cycleId ? { cycleId } : {}),
+        ...(selectedTemplate && selectedTemplate.subtasks.length > 0 && createTemplateSubtasks
+          ? { subtasksTemplateId: selectedTemplate.id }
+          : {}),
       });
 
       bumpIssuesRevision();
@@ -504,16 +534,17 @@ function CreateIssueForm({
       onCreated?.(created);
       onOpenChange(false);
 
+      const toastTitle = formatCreatedIssueToastTitle(created.identifier, created.children.length);
       if (openAfterCreate) {
         toast({
-          title: `Utworzono zadanie ${created.identifier}`,
+          title: toastTitle,
           description: created.title,
           tone: "success",
         });
         router.push(APP_PATHS.issueDetail(created.identifier));
       } else {
         toast({
-          title: `Utworzono zadanie ${created.identifier}`,
+          title: toastTitle,
           description: created.title,
           tone: "success",
           action: {
@@ -595,24 +626,79 @@ function CreateIssueForm({
       ) : null}
 
       {!isIntake && teamTemplates.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <Select
-            label="Szablon"
-            value={selectedTemplateId}
-            disabled={submitting || metaLoading}
-            onChange={(event) => handleTemplateChange(event.target.value)}
-          >
-            <option value="">Bez szablonu</option>
-            {teamTemplates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {template.name}
-              </option>
-            ))}
-          </Select>
-          {templateNotice ? (
-            <p className="text-xs text-warning" role="status">
-              {templateNotice}
-            </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1">
+            <Select
+              label="Szablon"
+              value={selectedTemplateId}
+              disabled={submitting || metaLoading}
+              onChange={(event) => handleTemplateChange(event.target.value)}
+            >
+              <option value="">Bez szablonu</option>
+              {teamTemplates.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.name}
+                </option>
+              ))}
+            </Select>
+            {templateNotice ? (
+              <p className="text-xs text-warning" role="status">
+                {templateNotice}
+              </p>
+            ) : null}
+          </div>
+
+          {selectedTemplate && selectedTemplateSubtasks.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <Checkbox
+                label={`Utwórz podzadania (${selectedTemplateSubtasks.length})`}
+                checked={createTemplateSubtasks}
+                disabled={submitting || metaLoading}
+                onCheckedChange={(checked) => setCreateTemplateSubtasks(checked === true)}
+              />
+
+              {createTemplateSubtasks ? (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-1 rounded-row border border-border-primary bg-bg-secondary/60 px-3 py-2">
+                    <ul className="flex flex-col gap-1.5">
+                      {previewSubtasks.map((subtask) => {
+                        const assigneeText = formatTemplateSubtaskAssigneePreview(subtask, members);
+                        const dueText = formatSubtaskDueOffsetText(subtask.dueOffsetDays);
+                        return (
+                          <li
+                            key={subtask.id}
+                            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs"
+                          >
+                            <span className="min-w-0 font-medium text-text-primary">{subtask.title}</span>
+                            {assigneeText || dueText ? (
+                              <span className="shrink-0 text-text-secondary">
+                                {assigneeText && dueText ? `${assigneeText} · ${dueText}` : (assigneeText ?? dueText)}
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {remainingSubtasksCount > 0 ? (
+                      <p className="pt-0.5 text-xs text-text-secondary">
+                        {formatRemainingSubtasksLabel(remainingSubtasksCount)}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  {subtasksHints.needsDueDate ? (
+                    <p className="text-xs text-text-secondary" role="status">
+                      {CREATE_ISSUE_SUBTASKS_DUE_DATE_HINT}
+                    </p>
+                  ) : null}
+                  {subtasksHints.hasOutOfTeamAssignee ? (
+                    <p className="text-xs text-warning" role="status">
+                      {CREATE_ISSUE_SUBTASKS_OUTSIDER_HINT}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}
