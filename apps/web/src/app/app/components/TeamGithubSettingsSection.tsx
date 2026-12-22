@@ -147,7 +147,7 @@ export function TeamGithubSettingsSection({
       {submitError ? <Banner tone="danger" message={submitError} onDismiss={() => setSubmitError(null)} /> : null}
 
       <form onSubmit={(event) => void handleSubmit(event)} className="flex max-w-2xl flex-col gap-4">
-        <div className="flex flex-col divide-y divide-border-subtle">
+        <div className="flex flex-col divide-y divide-border-secondary">
           {drafts.map((draft) => {
             const eventLabel = GITHUB_AUTOMATION_EVENT_LABELS[draft.event];
             const savedRule = savedByEvent.get(draft.event);
