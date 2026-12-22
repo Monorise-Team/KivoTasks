@@ -70,6 +70,8 @@ import * as projectProgress from "@/app/api/v1/projects/[projectId]/progress/rou
 import * as storage from "@/app/api/v1/storage/route";
 import * as teamById from "@/app/api/v1/teams/[teamId]/route";
 import * as teamArchiveSettings from "@/app/api/v1/teams/[teamId]/archive-settings/route";
+import * as teamPersonListRules from "@/app/api/v1/teams/[teamId]/person-list-rules/route";
+import * as teamPersonListRuleByKind from "@/app/api/v1/teams/[teamId]/person-list-rules/[kind]/route";
 import * as teamSlaSettings from "@/app/api/v1/teams/[teamId]/sla-settings/route";
 import * as teamCycleSettings from "@/app/api/v1/teams/[teamId]/cycle-settings/route";
 import * as teamCycles from "@/app/api/v1/teams/[teamId]/cycles/route";
@@ -236,6 +238,8 @@ const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "PUT /api/v1/teams/{teamId}/archive-settings": adapt(teamArchiveSettings.PUT),
   "GET /api/v1/teams/{teamId}/sla-settings": adapt(teamSlaSettings.GET),
   "PUT /api/v1/teams/{teamId}/sla-settings": adapt(teamSlaSettings.PUT),
+  "GET /api/v1/teams/{teamId}/person-list-rules": adapt(teamPersonListRules.GET),
+  "PUT /api/v1/teams/{teamId}/person-list-rules/{kind}": adapt(teamPersonListRuleByKind.PUT),
   "GET /api/v1/initiatives": adapt(initiatives.GET),
   "POST /api/v1/initiatives": adapt(initiatives.POST),
   "GET /api/v1/initiatives/{initiativeId}": adapt(initiativeById.GET),
@@ -522,6 +526,12 @@ await defineProductContractTests({
       body: { name: "Zmieniony szablon" },
     },
     { method: "DELETE", path: `/api/v1/teams/${DUMMY_UUID_1}/templates/${DUMMY_UUID_2}` },
+    { method: "GET", path: `/api/v1/teams/${DUMMY_UUID_1}/person-list-rules` },
+    {
+      method: "PUT",
+      path: `/api/v1/teams/${DUMMY_UUID_1}/person-list-rules/TEAM_JOIN`,
+      body: { templateId: DUMMY_UUID_2 },
+    },
     { method: "GET", path: "/api/v1/initiatives" },
     { method: "POST", path: "/api/v1/initiatives", body: { name: "Otwarcie oddziału" } },
     { method: "GET", path: `/api/v1/initiatives/${DUMMY_UUID_1}` },

@@ -72,6 +72,8 @@ import {
   ParentFilter,
   PeopleSearchLimit,
   PeopleSearchResult,
+  PersonListKind,
+  PersonListRule,
   ProjectDetail,
   ProjectFilter,
   ProjectGuest,
@@ -103,6 +105,7 @@ import {
   TeamCycleSettings,
   TeamGithubAutomation,
   TeamMembersList,
+  TeamPersonListRules,
   TeamsList,
   TeamSlackSettings,
   TeamTriageSettings,
@@ -113,6 +116,7 @@ import {
   UpdateIssueInput,
   UpdateIssueTemplateInput,
   UpdateLabelInput,
+  UpdatePersonListRuleInput,
   UpdateProjectInput,
   UpdateProjectMilestoneInput,
   UpdateProjectUpdateInput,
@@ -448,6 +452,14 @@ const TEMPLATE_ID_PARAM: ParameterDefinition = {
   required: true,
   description: "Identyfikator szablonu zadania (UUID).",
   schema: UuidSchema,
+};
+
+const PERSON_LIST_KIND_PARAM: ParameterDefinition = {
+  name: "kind",
+  in: "path",
+  required: true,
+  description: "Rodzaj reguły przyjęć i odejść (`COMPANY_JOIN`, `TEAM_JOIN`, `COMPANY_LEAVE`).",
+  schema: PersonListKind,
 };
 
 const IMPORT_ID_PARAM: ParameterDefinition = {
@@ -3109,12 +3121,76 @@ export const ROUTES = {
     operationId: "deleteIssueTemplate",
     tag: "Templates",
     summary: "Usunięcie szablonu zadania zespołu",
-    description: "Trwale usuwa szablon zadania z zespołu (`204`, wymaga `kivotasks.teams.manage`).",
+    description:
+      "Trwale usuwa szablon zadania z zespołu (`204`, wymaga `kivotasks.teams.manage`). " +
+      "Szablon używany w regule przyjęć i odejść zwraca `409 CONFLICT`.",
     auth: "user",
     successStatus: 204,
     envelope: false,
     parameters: [TEAM_ID_PARAM, TEMPLATE_ID_PARAM],
     responseDescription: "Szablon został trwale usunięty.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      409: ["CONFLICT"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+
+  // ── Reguły list przyjęć i odejść (etap 5a-1, K-07, ADR-0123) ───────────────
+
+  getTeamPersonListRules: {
+    method: "GET",
+    path: `${API_PREFIX}/teams/{teamId}/person-list-rules`,
+    operationId: "getTeamPersonListRules",
+    tag: "Teams",
+    summary: "Reguły przyjęć i odejść zespołu",
+    description:
+      "Zwraca wszystkie trzy reguły automatycznych list zadań w stałej kolejności " +
+      "(`COMPANY_JOIN`, `TEAM_JOIN`, `COMPANY_LEAVE`) wraz z liczbą podzadań szablonu i flagą `canManage`. " +
+      "Wymaga dostępu do odczytu zespołu.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM],
+    dataSchemaName: "TeamPersonListRules",
+    dataSchema: TeamPersonListRules,
+    responseSchemaName: "TeamPersonListRulesResponse",
+    responseDescription: "Reguły przyjęć i odejść zespołu.",
+    errors: {
+      401: ["UNAUTHENTICATED"],
+      403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
+      404: ["NOT_FOUND"],
+      422: ["VALIDATION_FAILED"],
+      500: ["INTERNAL_ERROR"],
+      503: ["INTERNAL_ERROR"],
+    },
+  },
+  updateTeamPersonListRule: {
+    method: "PUT",
+    path: `${API_PREFIX}/teams/{teamId}/person-list-rules/{kind}`,
+    operationId: "updateTeamPersonListRule",
+    tag: "Teams",
+    summary: "Ustawienie albo wyłączenie reguły przyjęć i odejść zespołu",
+    description:
+      "Przypisuje szablon tego zespołu do wskazanej reguły albo wyłącza ją (`templateId: null`). " +
+      "`TEAM_JOIN` wymaga `kivotasks.teams.manage` na zespole; `COMPANY_JOIN` i `COMPANY_LEAVE` wymagają " +
+      "`kivotasks.teams.manage` w zakresie całej firmy (`ORGANIZATION`). Szablon z innego zespołu zwraca `422`.",
+    auth: "user",
+    successStatus: 200,
+    envelope: true,
+    parameters: [TEAM_ID_PARAM, PERSON_LIST_KIND_PARAM],
+    requestBodySchemaName: "UpdatePersonListRuleInput",
+    requestBodySchema: UpdatePersonListRuleInput,
+    requestBodyRequired: true,
+    requestBodyDescription: "Wybrany szablon zespołu albo `null`, aby wyłączyć regułę.",
+    dataSchemaName: "PersonListRule",
+    dataSchema: PersonListRule,
+    responseSchemaName: "PersonListRuleResponse",
+    responseDescription: "Zaktualizowana reguła przyjęć i odejść zespołu.",
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],

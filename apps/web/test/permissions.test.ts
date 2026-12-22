@@ -22,6 +22,7 @@ import {
   assertPermission,
   assertPermissionScope,
   canCommentOnIssue,
+  canManagePersonListRule,
   canReadTeam,
   canReadTeamIssues,
   getPermissionSnapshot,
@@ -489,5 +490,55 @@ describe("uprawnienia KivoTasks z migawki MonoriseCore i pamięć podręczna", (
       manageInitiatives: false,
       manageIntegrations: false,
     });
+  });
+
+  it("canManagePersonListRule: TEAM_JOIN dla zespołu, COMPANY_JOIN i COMPANY_LEAVE tylko dla ORGANIZATION", async () => {
+    const owner = acme.addEmployee({ firstName: "Ola", lastName: "Właściciel", isOwner: true });
+    const orgManager = acme.addEmployee({ firstName: "Piotr", lastName: "Org", products: ["kivotasks"] });
+    acme.assignRole({ accountId: orgManager.accountId, roleId: adminRoleId, scope: { type: "ORGANIZATION" } });
+
+    const teamManager = acme.addEmployee({ firstName: "Marek", lastName: "Lider", products: ["kivotasks"] });
+    acme.assignRole({
+      accountId: teamManager.accountId,
+      roleId: adminRoleId,
+      scope: { type: "UNIT", unitId: unitMagazynId },
+    });
+
+    const member = acme.addEmployee({ firstName: "Anna", lastName: "Członek", products: ["kivotasks"] });
+    acme.assignRole({
+      accountId: member.accountId,
+      roleId: memberRoleId,
+      scope: { type: "UNIT", unitId: unitMagazynId },
+    });
+
+    const guest = acme.addEmployee({ firstName: "Gosia", lastName: "Gość", products: ["kivotasks"] });
+    acme.assignRole({
+      accountId: guest.accountId,
+      roleId: guestRoleId,
+      scope: { type: "RESOURCE", resourceId: "project:019a0000-0000-7000-8000-000000000099" },
+    });
+
+    const ownerSnap = await getPermissionSnapshot(makeCaller(acme.id, owner.accountId, owner.employeeId));
+    const orgSnap = await getPermissionSnapshot(makeCaller(acme.id, orgManager.accountId, orgManager.employeeId));
+    const teamSnap = await getPermissionSnapshot(makeCaller(acme.id, teamManager.accountId, teamManager.employeeId));
+    const memberSnap = await getPermissionSnapshot(makeCaller(acme.id, member.accountId, member.employeeId));
+    const guestSnap = await getPermissionSnapshot(makeCaller(acme.id, guest.accountId, guest.employeeId));
+
+    for (const snap of [ownerSnap, orgSnap]) {
+      expect(canManagePersonListRule(snap, unitMagazynId, "COMPANY_JOIN")).toBe(true);
+      expect(canManagePersonListRule(snap, unitMagazynId, "TEAM_JOIN")).toBe(true);
+      expect(canManagePersonListRule(snap, unitMagazynId, "COMPANY_LEAVE")).toBe(true);
+    }
+
+    expect(canManagePersonListRule(teamSnap, unitMagazynId, "COMPANY_JOIN")).toBe(false);
+    expect(canManagePersonListRule(teamSnap, unitMagazynId, "TEAM_JOIN")).toBe(true);
+    expect(canManagePersonListRule(teamSnap, unitMagazynId, "COMPANY_LEAVE")).toBe(false);
+    expect(canManagePersonListRule(teamSnap, unitKrakowId, "TEAM_JOIN")).toBe(false);
+
+    for (const snap of [memberSnap, guestSnap]) {
+      expect(canManagePersonListRule(snap, unitMagazynId, "COMPANY_JOIN")).toBe(false);
+      expect(canManagePersonListRule(snap, unitMagazynId, "TEAM_JOIN")).toBe(false);
+      expect(canManagePersonListRule(snap, unitMagazynId, "COMPANY_LEAVE")).toBe(false);
+    }
   });
 });

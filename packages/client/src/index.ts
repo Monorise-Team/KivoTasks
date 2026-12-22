@@ -132,6 +132,10 @@ import {
   type IssueTemplate,
   type IssueTemplatesList,
   type UpdateIssueTemplateInput,
+  type PersonListKind,
+  type PersonListRule,
+  type TeamPersonListRules,
+  type UpdatePersonListRuleInput,
 } from "@kivotasks/contracts";
 
 export class ApiError extends Error {
@@ -365,6 +369,15 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
         request<TeamSlaSettings>("GET", `/teams/${encodeSegment(teamId)}/sla-settings`),
       updateSlaSettings: (teamId: string, input: UpdateTeamSlaSettingsInput) =>
         request<TeamSlaSettings>("PUT", `/teams/${encodeSegment(teamId)}/sla-settings`, input),
+      /** Reguły automatycznych list przyjęć i odejść zespołu (etap 5a-1, K-07, ADR-0123). */
+      getPersonListRules: (teamId: string) =>
+        request<TeamPersonListRules>("GET", `/teams/${encodeSegment(teamId)}/person-list-rules`),
+      updatePersonListRule: (teamId: string, kind: PersonListKind, input: UpdatePersonListRuleInput) =>
+        request<PersonListRule>(
+          "PUT",
+          `/teams/${encodeSegment(teamId)}/person-list-rules/${encodeSegment(kind)}`,
+          input,
+        ),
     },
     states: {
       list: (teamId: string) => request<WorkflowStatesList>("GET", `/teams/${encodeSegment(teamId)}/states`),
@@ -678,6 +691,7 @@ export {
   ISSUE_VIEWER_ACCESS,
   MAX_INITIATIVE_PROJECTS,
   MAX_PEOPLE_SEARCH_LIMIT,
+  PERSON_LIST_KINDS,
   PROJECT_HEALTHS,
   MAX_SAVED_VIEWS_PER_OWNER,
   MAX_SAVED_VIEWS_PER_TEAM,
@@ -813,8 +827,13 @@ export {
   type IssueTemplateSubtask,
   type IssueTemplateSubtaskInput,
   type IssueTemplatesList,
+  type PersonListKind,
+  type PersonListRule,
+  type PersonListRuleTemplate,
+  type TeamPersonListRules,
   type TemplateSubtaskAssigneeKind,
   type UpdateIssueTemplateInput,
+  type UpdatePersonListRuleInput,
   type CreateSavedViewInput,
   type SavedView,
   type SavedViewFilters,

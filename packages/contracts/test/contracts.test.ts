@@ -40,6 +40,8 @@ import {
   KIVOTASKS_ROLE_TEMPLATES,
   Me,
   MemberAbsence,
+  PERSON_LIST_KINDS,
+  PersonListKind,
   PROJECT_HEALTHS,
   PROJECT_STATUSES,
   ProjectListQuery,
@@ -50,6 +52,7 @@ import {
   TeamMember,
   UpdateInboxItemInput,
   UpdateIssueCommentInput,
+  UpdatePersonListRuleInput,
   UpdateProjectInput,
   UpdateProjectMilestoneInput,
   UpdateProjectUpdateInput,
@@ -639,5 +642,23 @@ describe("schematy triage (etap 3c-3, ADR-0108)", () => {
     expect(DeclineTriageInput.parse({ comment: "  Już naprawione  " })).toEqual({ comment: "Już naprawione" });
     expect(() => DeclineTriageInput.parse({ reason: "DUPLICATE" })).toThrow();
     expect(IssueListQuery.parse({ triage: "true", requester: "me" })).toMatchObject({ triage: true, requester: "me" });
+  });
+});
+
+describe("schematy reguł przyjęć i odejść (etap 5a-1, K-07, ADR-0123)", () => {
+  it("zachowuje kolejność rodzajów i odrzuca nieznaną wartość", () => {
+    expect(PERSON_LIST_KINDS).toEqual(["COMPANY_JOIN", "TEAM_JOIN", "COMPANY_LEAVE"]);
+    expect(PersonListKind.parse("TEAM_JOIN")).toBe("TEAM_JOIN");
+    expect(() => PersonListKind.parse("UNKNOWN")).toThrow();
+  });
+
+  it("przyjmuje tylko templateId (UUID albo null), normalizuje UUID i działa w trybie strict", () => {
+    expect(UpdatePersonListRuleInput.parse({ templateId: SAMPLE_UUID.toUpperCase() })).toEqual({
+      templateId: SAMPLE_UUID,
+    });
+    expect(UpdatePersonListRuleInput.parse({ templateId: null })).toEqual({ templateId: null });
+    expect(() => UpdatePersonListRuleInput.parse({})).toThrow();
+    expect(() => UpdatePersonListRuleInput.parse({ templateId: "nie-uuid" })).toThrow();
+    expect(() => UpdatePersonListRuleInput.parse({ templateId: null, updatedByAccountId: SAMPLE_UUID })).toThrow();
   });
 });

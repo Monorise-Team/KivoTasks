@@ -40,6 +40,10 @@ async function cleanupTenant(actor: Actor): Promise<void> {
     await tx.projectMilestone.deleteMany({});
     await tx.projectMember.deleteMany({});
     await tx.projectTeam.deleteMany({});
+    await tx.personListItem.deleteMany({});
+    await tx.personList.deleteMany({});
+    await tx.personEmployment.deleteMany({});
+    await tx.personListRule.deleteMany({});
     await tx.issueTemplate.deleteMany({});
     await tx.project.deleteMany({});
     await tx.savedView.deleteMany({});
@@ -320,6 +324,53 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
               assigneeKind: "NONE",
             },
           });
+          await tx.personListRule.create({
+            data: {
+              organizationId: actor.organizationId,
+              teamId: team.id,
+              kind: "COMPANY_JOIN",
+              templateId,
+              updatedByAccountId: actor.accountId,
+            },
+          });
+          const employmentId = uuidv7();
+          const personEmployeeId = uuidv7();
+          await tx.personEmployment.create({
+            data: {
+              organizationId: actor.organizationId,
+              resourceId: employmentId,
+              employeeId: personEmployeeId,
+              startDate: new Date("2027-01-05"),
+              startVersion: 1,
+            },
+          });
+          const listId = uuidv7();
+          await tx.personList.create({
+            data: {
+              id: listId,
+              organizationId: actor.organizationId,
+              teamId: team.id,
+              kind: "COMPANY_JOIN",
+              employeeId: personEmployeeId,
+              templateId,
+              creatorAccountId: actor.accountId,
+              source: "HIRAHR",
+              employmentResourceId: employmentId,
+              occurredAt: new Date("2026-12-22T09:00:00.000Z"),
+              referenceDate: new Date("2027-01-05"),
+              issueId: issue1.id,
+            },
+          });
+          await tx.personListItem.create({
+            data: {
+              organizationId: actor.organizationId,
+              listId,
+              issueId: issue1.id,
+              isParent: true,
+              assigneeKind: "PERSON",
+              dueOffsetDays: 0,
+            },
+          });
         });
       },
       readAsTenant: async (tenantId) => {
@@ -370,6 +421,10 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.issueTimer.findMany({ select: { accountId: true, organizationId: true } })),
           ...(await tx.outboxEvent.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.issueTemplateSubtask.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.personListRule.findMany({ select: { teamId: true, kind: true, organizationId: true } })),
+          ...(await tx.personEmployment.findMany({ select: { resourceId: true, organizationId: true } })),
+          ...(await tx.personList.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.personListItem.findMany({ select: { listId: true, issueId: true, organizationId: true } })),
         ]);
         return allRows;
       },
