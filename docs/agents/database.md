@@ -192,9 +192,16 @@ Definiuje typy wyliczeniowe `PersonListKind` (`COMPANY_JOIN`, `TEAM_JOIN`, `COMP
 | `person_lists`       | `public` | Tak | Lista przyjęć albo odejść (`template_id` bez klucza obcego jako migawka, `creator_account_id`, `source`, `employment_resource_id`, `occurred_at`, `reference_date`, `status`, `cancel_requested_at`, `issue_id` z `ON DELETE CASCADE`, `planned_title`, `applied_reference_date`, pola pracy w tle `sync_at`, `attempts`, `last_error`). |
 | `person_list_items`  | `public` | Tak | Pozycje listy (`PRIMARY KEY (list_id, issue_id)`, `is_parent`, `assignee_kind`, `due_offset_days` `-60..60`, `planned_due_date`, `planned_assignee_account_id`). Złożone FK do `person_lists` i `issues`, oba z `ON DELETE CASCADE`.                                                                                                     |
 
-Częściowe indeksy na `person_lists` (wyłącznie w migracji SQL): unikalny `person_lists_active_employment_key` na `(team_id, kind, employee_id, employment_resource_id)` dla wierszy aktywnych (`status <> 'CANCELLED' AND cancel_requested_at IS NULL AND employment_resource_id IS NOT NULL`) oraz `person_lists_org_sync_at_idx` na `(organization_id, sync_at)` dla `sync_at IS NOT NULL`. Tabele `person_employments`, `person_lists` i `person_list_items` są wypełniane w kolejnym etapie.
+Częściowe indeksy na `person_lists` (wyłącznie w migracji SQL): unikalny `person_lists_active_employment_key` na `(team_id, kind, employee_id, employment_resource_id)` dla wierszy aktywnych (`status <> 'CANCELLED' AND cancel_requested_at IS NULL AND employment_resource_id IS NOT NULL`) oraz `person_lists_org_sync_at_idx` na `(organization_id, sync_at)` dla `sync_at IS NOT NULL`. Tabele `person_employments`, `person_lists` i `person_list_items` wypełniają handlery kanału zdarzeń (`apps/web/src/server/person-lists-store.ts`, etap 5a-2, bez HTTP w transakcji) oraz zadanie w tle (`apps/web/src/server/person-lists-job.ts`).
 
 W `setTeamPersonListRule` i `deleteIssueTemplate` obowiązuje wspólna kolejność blokad `teams (FOR SHARE)` → `issue_templates` (`FOR SHARE` w zapisie reguły, `FOR UPDATE` przy usuwaniu szablonu), więc równoległe usunięcie szablonu i ustawienie reguły nie mogą się minąć ani zakleszczyć; błąd klucza obcego (`23503` / `P2003`) również mapowany jest na `409 CONFLICT`.
+
+Kolejność blokad dla automatycznych list przyjęć i odejść (etap 5a-2):
+
+- Tworzenie listy (`processPendingList`): `person_lists (FOR UPDATE)` → zwykłe `SELECT` na `teams` i `person_list_rules` (bez `FOR SHARE`, żeby uniknąć zakleszczenia z `UPDATE teams` i usuwaniem szablonu) → kolejność `createIssueInTx` (`workflow_states` → `labels` → `issue_hierarchy` → `project_issues` → `projects` → `kivotasks:cycles` → `cycles` → `teams` → `issues`).
+- Aktualizacja daty i późne przypisanie (`processCreatedListSync`): `person_lists (FOR UPDATE)` → `issues (ORDER BY id ASC, FOR UPDATE OF i)`.
+- Anulowanie listy (`processCreatedListCancellation`): `person_lists (FOR UPDATE)` → `kivotasks.timer` (posortowane `accountId`) → `workflow_states (FOR SHARE)` → `issues (ORDER BY id ASC, FOR UPDATE OF i)` → `kivotasks.time_day` (wewnątrz `stopTimerInTx`).
+- Anonimizacja osoby (`anonymizeEmployeePersonListsInTx`): `person_lists (ORDER BY id ASC, FOR UPDATE)` → `issues (ORDER BY id ASC, FOR UPDATE)`.
 
 ## Funkcje pomocnicze RLS i `withUser`
 

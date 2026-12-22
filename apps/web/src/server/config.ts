@@ -59,6 +59,8 @@ export const DEFAULT_INBOX_EMAIL_INTERVAL_MS = 10_000;
 export const DEFAULT_DUE_REMINDERS_INTERVAL_MS = 300_000;
 /** Domyślny interwał zadania w tle liczników czasu pracy (5 min, K-09). */
 export const DEFAULT_TIMER_INTERVAL_MS = 300_000;
+/** Domyślny interwał zadania w tle list przyjęć i odejść (30 s, K-07, ADR-0123). */
+export const DEFAULT_PERSON_LISTS_INTERVAL_MS = 30_000;
 
 /** Domyślny maksymalny rozmiar pojedynczego załącznika: 25 MB. */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
@@ -151,6 +153,10 @@ export const config = {
   /** Interwał zadania w tle liczników czasu pracy w ms (zatrzymanie po 12 h; domyślnie 300000 = 5 min; 0 wyłącza). */
   get timerIntervalMs() {
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_TIMER_INTERVAL_MS, DEFAULT_TIMER_INTERVAL_MS);
+  },
+  /** Interwał zadania w tle list przyjęć i odejść w ms (domyślnie 30000 = 30 s; 0 wyłącza). */
+  get personListsIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_PERSON_LISTS_INTERVAL_MS, DEFAULT_PERSON_LISTS_INTERVAL_MS);
   },
   /** Interwał ponawiania wysyłki outboxu zdarzeń do Core w ms (0 wyłącza; domyślnie 5000 w development, 0 poza nim). */
   get outboxIntervalMs() {

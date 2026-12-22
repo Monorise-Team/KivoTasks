@@ -11,7 +11,7 @@ import { withUser, type Actor, type Tx } from "@kivotasks/db";
 import { getDb } from "./db";
 import { insertInboxItems } from "./issues-store-prisma";
 import { resolveSlaClock } from "./sla-clock";
-import { planIssueSla, type IssueSlaFields, type SlaRuleDuration } from "./sla-helpers";
+import { planIssueSla, type IssueSlaFields, type SlaClock, type SlaRuleDuration } from "./sla-helpers";
 import { enqueueSlackSlaBreaches } from "./slack-outbox-store";
 
 /** Najwyżej tyle zadań firmy na jeden przebieg zadania w tle SLA (reszta w kolejnym przebiegu). */
@@ -42,6 +42,8 @@ export interface ResolveIssueSlaInput {
   /** Priorytet po zmianie. */
   readonly priority: number;
   readonly now: Date;
+  /** Wcześniej pobrany zegar firmy (żeby zadanie w tle nie robiło HTTP wewnątrz transakcji). */
+  readonly clock?: SlaClock;
 }
 
 /**
@@ -52,6 +54,7 @@ export interface ResolveIssueSlaInput {
 export async function resolveIssueSla(tx: Tx, input: ResolveIssueSlaInput): Promise<IssueSlaFields | null> {
   const needsRule = (input.startNow || input.priorityChanged) && input.category !== "TRIAGE";
   const rule = needsRule ? await readTeamSlaRule(tx, input.teamId, input.priority) : null;
+  const preloadedClock = input.clock;
   return planIssueSla({
     current: input.current,
     category: input.category,
@@ -60,7 +63,9 @@ export async function resolveIssueSla(tx: Tx, input: ResolveIssueSlaInput): Prom
     priorityChanged: input.priorityChanged,
     rule,
     now: input.now,
-    clock: (startedAt) => resolveSlaClock(input.organizationId, startedAt),
+    clock: preloadedClock
+      ? async () => preloadedClock
+      : (startedAt) => resolveSlaClock(input.organizationId, startedAt),
   });
 }
 

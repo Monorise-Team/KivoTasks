@@ -84,7 +84,7 @@ import type {
 } from "./issues-store";
 import { PERMISSION_DENIED_MESSAGE, type IssueReadScope, type TeamFilterScope } from "./permissions";
 import { lockTeamCycles } from "./cycles-store-prisma";
-import { NO_ISSUE_SLA, serializeIssueSla } from "./sla-helpers";
+import { NO_ISSUE_SLA, serializeIssueSla, type SlaClock } from "./sla-helpers";
 import { resolveIssueSla } from "./sla-store-prisma";
 import { lockProjectIssues } from "./projects-store-prisma";
 import {
@@ -969,7 +969,7 @@ export async function insertIssueEvents(tx: Tx, events: readonly PendingIssueEve
   await enqueueSlackIssueNotifications(tx, events);
 }
 
-async function ensureIssueSubscribers(
+export async function ensureIssueSubscribers(
   tx: Tx,
   params: { organizationId: string; issueId: string; accountIds: readonly string[]; createdAt: Date },
 ): Promise<void> {
@@ -1253,8 +1253,12 @@ export interface InsertPlannedSubtasksParams {
   readonly firstNumber: number;
   readonly defaultState: LockedState;
   readonly creatorAccountId: string;
-  /** Osoba wykonująca w historii i skrzynce; `null` dla zadań w tle (kolejny etap ADR-0123). */
+  /** Osoba wykonująca w historii i skrzynce; `null` dla zadań w tle (ADR-0123). */
   readonly actorAccountId: string | null;
+  /** Czy zapisać twórcę jako obserwującego; listy automatyczne przekazują `false` (tylko osoby przypisane). */
+  readonly subscribeCreator?: boolean;
+  /** Dodatkowe pola dokładane do `after` każdego wpisu `CREATED` (np. `personList`). */
+  readonly createdEventExtra?: Record<string, unknown>;
   readonly subtasks: readonly PlannedSubtask[];
   readonly now: Date;
 }
@@ -1268,7 +1272,7 @@ export interface InsertedPlannedSubtask {
 /**
  * Zapisuje w bieżącej transakcji zaplanowane podzadania wraz z historią `CREATED`, obserwującymi i wpisami
  * `ASSIGNED` w skrzynce (bez SLA i bez etykiet). Wykorzystywane przy ręcznym tworzeniu zadania z szablonu
- * oraz w kolejnym etapie przez automatyczne listy przyjęć i odejść (`actorAccountId: null`).
+ * oraz przez automatyczne listy przyjęć i odejść (`actorAccountId: null`, `subscribeCreator: false`).
  */
 export async function insertPlannedSubtasks(
   tx: Tx,
@@ -1276,6 +1280,7 @@ export async function insertPlannedSubtasks(
 ): Promise<InsertedPlannedSubtask[]> {
   if (params.subtasks.length === 0) return [];
 
+  const subscribeCreator = params.subscribeCreator ?? true;
   const timestamps = computeStateTimestamps(
     params.defaultState.category,
     { startedAt: null, completedAt: null, canceledAt: null },
@@ -1325,6 +1330,7 @@ export async function insertPlannedSubtasks(
       stateName: params.defaultState.name,
       priority: 0,
       assigneeAccountId: row.assigneeAccountId,
+      ...(params.createdEventExtra ?? {}),
     },
     createdAt: params.now,
   }));
@@ -1342,13 +1348,15 @@ export async function insertPlannedSubtasks(
   }[] = [];
 
   for (const row of issueRows) {
-    subscribers.push({
-      issueId: row.id,
-      accountId: params.creatorAccountId,
-      organizationId: params.organizationId,
-      createdAt: params.now,
-    });
-    if (row.assigneeAccountId && row.assigneeAccountId !== params.creatorAccountId) {
+    if (subscribeCreator) {
+      subscribers.push({
+        issueId: row.id,
+        accountId: params.creatorAccountId,
+        organizationId: params.organizationId,
+        createdAt: params.now,
+      });
+    }
+    if (row.assigneeAccountId && (!subscribeCreator || row.assigneeAccountId !== params.creatorAccountId)) {
       subscribers.push({
         issueId: row.id,
         accountId: row.assigneeAccountId,
@@ -1375,7 +1383,9 @@ export async function insertPlannedSubtasks(
     }
   }
 
-  await tx.issueSubscriber.createMany({ data: subscribers, skipDuplicates: true });
+  if (subscribers.length > 0) {
+    await tx.issueSubscriber.createMany({ data: subscribers, skipDuplicates: true });
+  }
   if (inboxItems.length > 0) {
     await insertInboxItems(tx, inboxItems);
   }
@@ -1385,6 +1395,301 @@ export async function insertPlannedSubtasks(
     number: row.number,
     assigneeAccountId: row.assigneeAccountId,
   }));
+}
+
+export interface CreateIssueInTxParams extends CreateIssueStoreInput {
+  readonly organizationId: string;
+  /** Konto wykonujące operację w historii i skrzynce (`null` dla zadań w tle). */
+  readonly actorAccountId: string | null;
+  /** Czy dodać `creatorAccountId` do obserwujących (domyślnie `true`; listy automatyczne przekazują `false`). */
+  readonly subscribeCreator?: boolean;
+  /** Dodatkowe pola dokładane do `after` wpisu `CREATED` (np. `personList`). */
+  readonly createdEventExtra?: Record<string, unknown>;
+  readonly now?: Date;
+  /** Wcześniej pobrany zegar firmy dla SLA (unikamy HTTP w transakcji zadania w tle). */
+  readonly slaClock?: SlaClock;
+  /** Gdy `true` (listy automatyczne z szablonu), pomija nieaktywne statusy/etykiety/projekty zamiast zwracać 422. */
+  readonly skipUnavailableTemplateRefs?: boolean;
+}
+
+export interface CreatedIssueInTxResult {
+  readonly id: string;
+  readonly number: number;
+  readonly teamKey: string;
+  readonly assigneeAccountId: string | null;
+  readonly subtasks: readonly InsertedPlannedSubtask[];
+}
+
+/**
+ * Tworzy zadanie wraz z opcjonalnymi podzadaniami w istniejącej transakcji z ustawioną firmą (RLS).
+ * Wspólna ścieżka dla `prismaIssuesStore.createIssue` oraz zadania w tle list przyjęć i odejść (ADR-0123).
+ * Kolejność blokad: `workflow_states` → `labels` → `issue_hierarchy` → `project_issues` → `projects`
+ * → `kivotasks:cycles` → `cycles` → `teams (UPDATE next_issue_number)` → `issues (INSERT)`.
+ */
+export async function createIssueInTx(tx: Tx, params: CreateIssueInTxParams): Promise<CreatedIssueInTxResult> {
+  const subtasks = params.subtasks ?? [];
+  const subscribeCreator = params.subscribeCreator ?? true;
+  const skipUnavailable = params.skipUnavailableTemplateRefs ?? false;
+
+  // 1. Rozwiąż status (podany lub domyślny BACKLOG -> UNSTARTED) i zablokuj go przed archiwizacją
+  let state: LockedState | null = null;
+  let subtaskDefaultState: LockedState | null = null;
+  if (params.stateId) {
+    const candidate = await lockActiveState(tx, params.teamId, params.stateId, "SHARE");
+    if (candidate && (!skipUnavailable || candidate.category !== "TRIAGE")) {
+      state = candidate;
+    } else if (!skipUnavailable) {
+      throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+        { field: "stateId", message: "Wybrany status nie należy do tego zespołu" },
+      ]);
+    }
+  }
+  if (!state) {
+    state = await lockDefaultState(tx, params.teamId);
+    if (!state) {
+      throw new ApiFailure(409, "CONFLICT", "Zespół nie ma domyślnego statusu dla nowych zadań");
+    }
+    subtaskDefaultState = state;
+  } else if (subtasks.length > 0) {
+    subtaskDefaultState = await lockDefaultState(tx, params.teamId);
+    if (!subtaskDefaultState) {
+      throw new ApiFailure(409, "CONFLICT", "Zespół nie ma domyślnego statusu dla nowych zadań");
+    }
+  }
+
+  // 2. Sprawdź etykiety (muszą należeć do tego samego zespołu) i zablokuj je przed archiwizacją
+  const uniqueLabelIds = [...new Set(params.labelIds)];
+  const lockedLabels = await lockActiveLabels(tx, params.teamId, uniqueLabelIds);
+  if (!skipUnavailable && lockedLabels.length !== uniqueLabelIds.length) {
+    throw LABELS_OUTSIDE_TEAM;
+  }
+  const labelIdsToAttach = skipUnavailable ? lockedLabels.map((label) => label.id) : uniqueLabelIds;
+
+  // 3. Blokada hierarchii zespołu przed blokadami projektu i cykli
+  if (params.parentId !== null || subtasks.length > 0) {
+    await lockTeamIssueHierarchy(tx, params.teamId);
+  }
+  if (params.parentId !== null) {
+    const parent = await tx.issue.findFirst({
+      where: { id: params.parentId, teamId: params.teamId, deletedAt: null },
+      select: { id: true, archivedAt: true },
+    });
+    if (!parent) {
+      throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+        { field: "parentId", message: "Zadanie nadrzędne musi istnieć w tym samym zespole" },
+      ]);
+    }
+    if (parent.archivedAt !== null) {
+      throw new ApiFailure(409, "CONFLICT", ARCHIVED_PARENT_MESSAGE);
+    }
+  }
+
+  // 3b. Sprawdź projekt i kamień milowy pod współdzieloną blokadą projektu
+  let effectiveProjectId = params.projectId ?? null;
+  let effectiveMilestoneId = params.projectMilestoneId ?? null;
+  if (effectiveProjectId !== null) {
+    await lockProjectIssues(tx, effectiveProjectId, "SHARE");
+    if (skipUnavailable) {
+      try {
+        await validateIssueProjectAndMilestone(tx, {
+          teamId: params.teamId,
+          projectId: effectiveProjectId,
+          milestoneId: effectiveMilestoneId,
+          readableTeamIds: params.readScope?.teams ?? "ALL",
+        });
+      } catch (error) {
+        if (error instanceof ApiFailure && error.status === 422) {
+          effectiveProjectId = null;
+          effectiveMilestoneId = null;
+        } else {
+          throw error;
+        }
+      }
+    } else {
+      await validateIssueProjectAndMilestone(tx, {
+        teamId: params.teamId,
+        projectId: effectiveProjectId,
+        milestoneId: effectiveMilestoneId,
+        readableTeamIds: params.readScope?.teams ?? "ALL",
+      });
+    }
+  } else if (!skipUnavailable) {
+    await validateIssueProjectAndMilestone(tx, {
+      teamId: params.teamId,
+      projectId: null,
+      milestoneId: effectiveMilestoneId,
+      readableTeamIds: params.readScope?.teams ?? "ALL",
+    });
+  } else {
+    effectiveMilestoneId = null;
+  }
+
+  // 3c. Sprawdź cykl pod współdzieloną blokadą cykli zespołu i FOR SHARE wiersza cyklu
+  const requestedCycleId = params.cycleId ?? null;
+  if (requestedCycleId !== null) {
+    await lockTeamCycles(tx, params.teamId, "SHARE");
+    await validateIssueCycle(tx, { teamId: params.teamId, cycleId: requestedCycleId });
+  }
+
+  // 4. Atomowe przydzielenie kolejnych numerów (rodzic + podzadania) jednym UPDATE w tej samej transakcji
+  const issueCount = 1 + subtasks.length;
+  const allocated = await tx.$queryRaw<{ number: number; key: string }[]>`
+    UPDATE "public"."teams"
+    SET "next_issue_number" = "next_issue_number" + ${issueCount},
+        "updated_at" = CURRENT_TIMESTAMP
+    WHERE "id" = ${params.teamId}::uuid
+      AND "archived_at" IS NULL
+    RETURNING ("next_issue_number" - ${issueCount}) AS "number", "key"
+  `;
+  if (allocated.length === 0) {
+    throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
+  }
+  const number = allocated[0]!.number;
+  const teamKey = allocated[0]!.key;
+
+  const now = params.now ?? new Date();
+  const timestamps = computeStateTimestamps(
+    state.category,
+    { startedAt: null, completedAt: null, canceledAt: null },
+    now,
+  );
+  const id = uuidv7(now.getTime());
+  // SLA (etap 4e) startuje przy utworzeniu, jeśli priorytet ma regułę zespołu, a status nie jest zamknięty
+  const sla = await resolveIssueSla(tx, {
+    organizationId: params.organizationId,
+    teamId: params.teamId,
+    current: NO_ISSUE_SLA,
+    category: state.category,
+    closedAt: timestamps.completedAt ?? timestamps.canceledAt,
+    startNow: true,
+    priorityChanged: false,
+    priority: params.priority,
+    now,
+    ...(params.slaClock ? { clock: params.slaClock } : {}),
+  });
+
+  await tx.issue.create({
+    data: {
+      id,
+      organizationId: params.organizationId,
+      teamId: params.teamId,
+      number,
+      title: params.title,
+      description: params.description,
+      stateId: state.id,
+      priority: params.priority,
+      ...(sla ?? {}),
+      assigneeAccountId: params.assigneeAccountId,
+      creatorAccountId: params.creatorAccountId,
+      dueDate: params.dueDate ? parseDateOnly(params.dueDate) : null,
+      estimate: params.estimate,
+      parentId: params.parentId,
+      projectId: effectiveProjectId,
+      projectMilestoneId: effectiveMilestoneId,
+      cycleId: requestedCycleId,
+      slackMessageUrl: params.slackMessageUrl ?? null,
+      sortOrder: number * 1000,
+      startedAt: timestamps.startedAt,
+      completedAt: timestamps.completedAt,
+      canceledAt: timestamps.canceledAt,
+    },
+  });
+
+  if (labelIdsToAttach.length > 0) {
+    await tx.issueLabel.createMany({
+      data: labelIdsToAttach.map((labelId) => ({
+        issueId: id,
+        labelId,
+        organizationId: params.organizationId,
+        teamId: params.teamId,
+      })),
+    });
+  }
+
+  // 5. Historia, automatyczni obserwujący oraz powiadomienie o przypisaniu w tej samej transakcji
+  await insertIssueEvents(tx, [
+    {
+      organizationId: params.organizationId,
+      teamId: params.teamId,
+      issueId: id,
+      actorAccountId: params.actorAccountId,
+      type: "CREATED",
+      before: null,
+      after: {
+        identifier: formatIssueIdentifier(teamKey, number),
+        title: params.title,
+        stateId: state.id,
+        stateName: state.name,
+        priority: params.priority,
+        assigneeAccountId: params.assigneeAccountId,
+        ...(params.createdEventExtra ?? {}),
+      },
+      createdAt: now,
+    },
+  ]);
+
+  const initialSubscribers = subscribeCreator
+    ? params.assigneeAccountId
+      ? [params.creatorAccountId, params.assigneeAccountId]
+      : [params.creatorAccountId]
+    : params.assigneeAccountId
+      ? [params.assigneeAccountId]
+      : [];
+  if (initialSubscribers.length > 0) {
+    await ensureIssueSubscribers(tx, {
+      organizationId: params.organizationId,
+      issueId: id,
+      accountIds: initialSubscribers,
+      createdAt: now,
+    });
+  }
+
+  const assignedRecipients = computeAssignmentInboxRecipients({
+    previousAssigneeAccountId: null,
+    nextAssigneeAccountId: params.assigneeAccountId,
+    actorAccountId: params.actorAccountId,
+  });
+  if (assignedRecipients.length > 0) {
+    await insertInboxItems(
+      tx,
+      assignedRecipients.map((recipientAccountId) => ({
+        organizationId: params.organizationId,
+        recipientAccountId,
+        kind: "ASSIGNED",
+        issueId: id,
+        actorAccountId: params.actorAccountId,
+        commentId: null,
+        createdAt: now,
+      })),
+    );
+  }
+
+  const insertedSubtasks =
+    subtasks.length > 0
+      ? await insertPlannedSubtasks(tx, {
+          organizationId: params.organizationId,
+          teamId: params.teamId,
+          teamKey,
+          parentId: id,
+          projectId: effectiveProjectId,
+          firstNumber: number + 1,
+          defaultState: subtaskDefaultState!,
+          creatorAccountId: params.creatorAccountId,
+          actorAccountId: params.actorAccountId,
+          subscribeCreator,
+          ...(params.createdEventExtra ? { createdEventExtra: params.createdEventExtra } : {}),
+          subtasks,
+          now,
+        })
+      : [];
+
+  return {
+    id,
+    number,
+    teamKey,
+    assigneeAccountId: params.assigneeAccountId,
+    subtasks: insertedSubtasks,
+  };
 }
 
 const LABELS_OUTSIDE_TEAM = new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
@@ -2925,220 +3230,13 @@ export const prismaIssuesStore: IssuesStore = {
 
   async createIssue(actor, input: CreateIssueStoreInput) {
     return withUser(getDb(), actor, async (tx) => {
-      const subtasks = input.subtasks ?? [];
-
-      // 1. Rozwiąż status (podany lub domyślny BACKLOG -> UNSTARTED) i zablokuj go przed archiwizacją
-      let state: LockedState | null;
-      let subtaskDefaultState: LockedState | null = null;
-      if (input.stateId) {
-        state = await lockActiveState(tx, input.teamId, input.stateId, "SHARE");
-        if (!state) {
-          throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-            { field: "stateId", message: "Wybrany status nie należy do tego zespołu" },
-          ]);
-        }
-        if (subtasks.length > 0) {
-          subtaskDefaultState = await lockDefaultState(tx, input.teamId);
-          if (!subtaskDefaultState) {
-            throw new ApiFailure(409, "CONFLICT", "Zespół nie ma domyślnego statusu dla nowych zadań");
-          }
-        }
-      } else {
-        state = await lockDefaultState(tx, input.teamId);
-        if (!state) {
-          throw new ApiFailure(409, "CONFLICT", "Zespół nie ma domyślnego statusu dla nowych zadań");
-        }
-        subtaskDefaultState = state;
-      }
-
-      // 2. Sprawdź etykiety (muszą należeć do tego samego zespołu) i zablokuj je przed archiwizacją
-      const uniqueLabelIds = [...new Set(input.labelIds)];
-      const lockedLabels = await lockActiveLabels(tx, input.teamId, uniqueLabelIds);
-      if (lockedLabels.length !== uniqueLabelIds.length) {
-        throw LABELS_OUTSIDE_TEAM;
-      }
-
-      // 3. Blokada hierarchii zespołu przed blokadami projektu i cykli (kolejność: issue_hierarchy -> project_issues
-      // -> kivotasks:cycles -> teams/issues): wymagana przy podzadaniu rodzica albo przy tworzeniu podzadań z szablonu.
-      if (input.parentId !== null || subtasks.length > 0) {
-        await lockTeamIssueHierarchy(tx, input.teamId);
-      }
-      if (input.parentId !== null) {
-        const parent = await tx.issue.findFirst({
-          where: { id: input.parentId, teamId: input.teamId, deletedAt: null },
-          select: { id: true, archivedAt: true },
-        });
-        if (!parent) {
-          throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
-            { field: "parentId", message: "Zadanie nadrzędne musi istnieć w tym samym zespole" },
-          ]);
-        }
-        if (parent.archivedAt !== null) {
-          throw new ApiFailure(409, "CONFLICT", ARCHIVED_PARENT_MESSAGE);
-        }
-      }
-
-      // 3b. Sprawdź projekt i kamień milowy pod współdzieloną blokadą projektu
-      const requestedProjectId = input.projectId ?? null;
-      const requestedMilestoneId = input.projectMilestoneId ?? null;
-      if (requestedProjectId !== null) {
-        await lockProjectIssues(tx, requestedProjectId, "SHARE");
-      }
-      await validateIssueProjectAndMilestone(tx, {
-        teamId: input.teamId,
-        projectId: requestedProjectId,
-        milestoneId: requestedMilestoneId,
-        readableTeamIds: input.readScope?.teams ?? "ALL",
-      });
-
-      // 3c. Sprawdź cykl pod współdzieloną blokadą cykli zespołu i FOR SHARE wiersza cyklu
-      const requestedCycleId = input.cycleId ?? null;
-      if (requestedCycleId !== null) {
-        await lockTeamCycles(tx, input.teamId, "SHARE");
-        await validateIssueCycle(tx, { teamId: input.teamId, cycleId: requestedCycleId });
-      }
-
-      // 4. Atomowe przydzielenie kolejnych numerów (rodzic + podzadania) jednym UPDATE w tej samej transakcji
-      const issueCount = 1 + subtasks.length;
-      const allocated = await tx.$queryRaw<{ number: number; key: string }[]>`
-        UPDATE "public"."teams"
-        SET "next_issue_number" = "next_issue_number" + ${issueCount},
-            "updated_at" = CURRENT_TIMESTAMP
-        WHERE "id" = ${input.teamId}::uuid
-          AND "archived_at" IS NULL
-        RETURNING ("next_issue_number" - ${issueCount}) AS "number", "key"
-      `;
-      if (allocated.length === 0) {
-        throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
-      }
-      const number = allocated[0]!.number;
-      const teamKey = allocated[0]!.key;
-
-      const now = new Date();
-      const timestamps = computeStateTimestamps(
-        state.category,
-        { startedAt: null, completedAt: null, canceledAt: null },
-        now,
-      );
-      const id = uuidv7(now.getTime());
-      // SLA (etap 4e) startuje przy utworzeniu, jeśli priorytet ma regułę zespołu, a status nie jest zamknięty
-      const sla = await resolveIssueSla(tx, {
+      const created = await createIssueInTx(tx, {
+        ...input,
         organizationId: actor.organizationId,
-        teamId: input.teamId,
-        current: NO_ISSUE_SLA,
-        category: state.category,
-        closedAt: timestamps.completedAt ?? timestamps.canceledAt,
-        startNow: true,
-        priorityChanged: false,
-        priority: input.priority,
-        now,
-      });
-
-      await tx.issue.create({
-        data: {
-          id,
-          organizationId: actor.organizationId,
-          teamId: input.teamId,
-          number,
-          title: input.title,
-          description: input.description,
-          stateId: state.id,
-          priority: input.priority,
-          ...(sla ?? {}),
-          assigneeAccountId: input.assigneeAccountId,
-          creatorAccountId: input.creatorAccountId,
-          dueDate: input.dueDate ? parseDateOnly(input.dueDate) : null,
-          estimate: input.estimate,
-          parentId: input.parentId,
-          projectId: requestedProjectId,
-          projectMilestoneId: requestedMilestoneId,
-          cycleId: requestedCycleId,
-          slackMessageUrl: input.slackMessageUrl ?? null,
-          sortOrder: number * 1000,
-          startedAt: timestamps.startedAt,
-          completedAt: timestamps.completedAt,
-          canceledAt: timestamps.canceledAt,
-        },
-      });
-
-      if (uniqueLabelIds.length > 0) {
-        await tx.issueLabel.createMany({
-          data: uniqueLabelIds.map((labelId) => ({
-            issueId: id,
-            labelId,
-            organizationId: actor.organizationId,
-            teamId: input.teamId,
-          })),
-        });
-      }
-
-      // 5. Historia, automatyczni obserwujący oraz powiadomienie o przypisaniu w tej samej transakcji
-      await insertIssueEvents(tx, [
-        {
-          organizationId: actor.organizationId,
-          teamId: input.teamId,
-          issueId: id,
-          actorAccountId: actor.accountId,
-          type: "CREATED",
-          before: null,
-          after: {
-            identifier: formatIssueIdentifier(teamKey, number),
-            title: input.title,
-            stateId: state.id,
-            stateName: state.name,
-            priority: input.priority,
-            assigneeAccountId: input.assigneeAccountId,
-          },
-          createdAt: now,
-        },
-      ]);
-
-      await ensureIssueSubscribers(tx, {
-        organizationId: actor.organizationId,
-        issueId: id,
-        accountIds: input.assigneeAccountId
-          ? [input.creatorAccountId, input.assigneeAccountId]
-          : [input.creatorAccountId],
-        createdAt: now,
-      });
-
-      const assignedRecipients = computeAssignmentInboxRecipients({
-        previousAssigneeAccountId: null,
-        nextAssigneeAccountId: input.assigneeAccountId,
         actorAccountId: actor.accountId,
       });
-      if (assignedRecipients.length > 0) {
-        await insertInboxItems(
-          tx,
-          assignedRecipients.map((recipientAccountId) => ({
-            organizationId: actor.organizationId,
-            recipientAccountId,
-            kind: "ASSIGNED",
-            issueId: id,
-            actorAccountId: actor.accountId,
-            commentId: null,
-            createdAt: now,
-          })),
-        );
-      }
 
-      if (subtasks.length > 0) {
-        await insertPlannedSubtasks(tx, {
-          organizationId: actor.organizationId,
-          teamId: input.teamId,
-          teamKey,
-          parentId: id,
-          projectId: requestedProjectId,
-          firstNumber: number + 1,
-          defaultState: subtaskDefaultState!,
-          creatorAccountId: input.creatorAccountId,
-          actorAccountId: actor.accountId,
-          subtasks,
-          now,
-        });
-      }
-
-      const detail = await hydrateIssueDetail(tx, id, input.readScope ?? ALL_TEAMS_READ_SCOPE, actor.accountId);
+      const detail = await hydrateIssueDetail(tx, created.id, input.readScope ?? ALL_TEAMS_READ_SCOPE, actor.accountId);
       if (!detail) {
         throw new ApiFailure(500, "INTERNAL_ERROR", "Nie udało się odczytać utworzonego zadania");
       }
