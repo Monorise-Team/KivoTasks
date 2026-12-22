@@ -3,11 +3,21 @@ import {
   ISSUE_TEMPLATES_PER_TEAM_LIMIT,
   type ColorToken,
   type IssueTemplate,
+  type IssueTemplateSubtask,
+  type TemplateSubtaskAssigneeKind,
   type WorkflowStateCategory,
 } from "@kivotasks/contracts";
 import { Prisma, uuidv7, withUser, type Actor, type Tx } from "@kivotasks/db";
 import { ApiFailure } from "./api";
 import { getDb } from "./db";
+
+export interface TemplateSubtaskStoreInput {
+  readonly title: string;
+  readonly description: string | null;
+  readonly assigneeKind: TemplateSubtaskAssigneeKind;
+  readonly assigneeAccountId: string | null;
+  readonly dueOffsetDays: number | null;
+}
 
 export interface CreateIssueTemplateStoreInput {
   readonly teamId: string;
@@ -21,6 +31,7 @@ export interface CreateIssueTemplateStoreInput {
   readonly assigneeAccountId: string | null;
   readonly projectId: string | null;
   readonly labelIds: readonly string[];
+  readonly subtasks: readonly TemplateSubtaskStoreInput[];
   readonly sortOrder?: number;
 }
 
@@ -35,6 +46,7 @@ export interface UpdateIssueTemplateStoreInput {
   readonly assigneeAccountId?: string | null;
   readonly projectId?: string | null;
   readonly labelIds?: readonly string[];
+  readonly subtasks?: readonly TemplateSubtaskStoreInput[];
   readonly sortOrder?: number;
 }
 
@@ -63,6 +75,9 @@ const TEMPLATE_INCLUDE = {
     include: { label: { select: { id: true, name: true, color: true } } },
     orderBy: { label: { name: "asc" as const } },
   },
+  subtasks: {
+    orderBy: { position: "asc" as const },
+  },
 } as const;
 
 type HydratedTemplateRow = Prisma.IssueTemplateGetPayload<{ include: typeof TEMPLATE_INCLUDE }>;
@@ -72,6 +87,24 @@ const DUPLICATE_TEMPLATE_NAME_MESSAGE = "Szablon o tej nazwie już istnieje w ze
 
 function templateLimitMessage(teamKey: string): string {
   return `Zespół ${teamKey} ma już ${ISSUE_TEMPLATES_PER_TEAM_LIMIT} szablonów.`;
+}
+
+function serializeTemplateSubtask(row: {
+  id: string;
+  title: string;
+  description: string | null;
+  assigneeKind: TemplateSubtaskAssigneeKind;
+  assigneeAccountId: string | null;
+  dueOffsetDays: number | null;
+}): IssueTemplateSubtask {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    assigneeKind: row.assigneeKind,
+    assigneeAccountId: row.assigneeAccountId,
+    dueOffsetDays: row.dueOffsetDays,
+  };
 }
 
 function serializeIssueTemplate(row: HydratedTemplateRow): IssueTemplate {
@@ -113,6 +146,7 @@ function serializeIssueTemplate(row: HydratedTemplateRow): IssueTemplate {
       name: item.label.name,
       color: item.label.color as ColorToken,
     })),
+    subtasks: row.subtasks.map(serializeTemplateSubtask),
     sortOrder: row.sortOrder,
     createdByAccountId: row.createdByAccountId,
     createdAt: row.createdAt.toISOString(),
@@ -253,6 +287,27 @@ export const prismaIssueTemplatesStore = {
     return row ? serializeIssueTemplate(row) : null;
   },
 
+  /**
+   * Pobiera wyłącznie podzadania szablonu tego zespołu w kolejności `position`.
+   * Zwraca `null`, gdy szablon nie istnieje w tym zespole.
+   */
+  async findIssueTemplateSubtasks(
+    actor: Actor,
+    teamId: string,
+    templateId: string,
+  ): Promise<IssueTemplateSubtask[] | null> {
+    const row = await withUser(getDb(), actor, (tx) =>
+      tx.issueTemplate.findFirst({
+        where: { id: templateId, teamId },
+        select: {
+          id: true,
+          subtasks: { orderBy: { position: "asc" } },
+        },
+      }),
+    );
+    return row ? row.subtasks.map(serializeTemplateSubtask) : null;
+  },
+
   async createIssueTemplate(actor: Actor, input: CreateIssueTemplateStoreInput): Promise<IssueTemplate> {
     try {
       return await withUser(getDb(), actor, async (tx) => {
@@ -325,6 +380,23 @@ export const prismaIssueTemplatesStore = {
               teamId: team.id,
             })),
             skipDuplicates: true,
+          });
+        }
+
+        if (input.subtasks.length > 0) {
+          await tx.issueTemplateSubtask.createMany({
+            data: input.subtasks.map((subtask, position) => ({
+              id: uuidv7(now.getTime()),
+              organizationId: actor.organizationId,
+              teamId: team.id,
+              templateId: id,
+              position,
+              title: subtask.title,
+              description: subtask.description,
+              assigneeKind: subtask.assigneeKind,
+              assigneeAccountId: subtask.assigneeAccountId,
+              dueOffsetDays: subtask.dueOffsetDays,
+            })),
           });
         }
 
@@ -410,6 +482,27 @@ export const prismaIssueTemplatesStore = {
                 teamId,
               })),
               skipDuplicates: true,
+            });
+          }
+        }
+
+        if (input.subtasks !== undefined) {
+          const now = new Date();
+          await tx.issueTemplateSubtask.deleteMany({ where: { templateId } });
+          if (input.subtasks.length > 0) {
+            await tx.issueTemplateSubtask.createMany({
+              data: input.subtasks.map((subtask, position) => ({
+                id: uuidv7(now.getTime()),
+                organizationId: actor.organizationId,
+                teamId,
+                templateId,
+                position,
+                title: subtask.title,
+                description: subtask.description,
+                assigneeKind: subtask.assigneeKind,
+                assigneeAccountId: subtask.assigneeAccountId,
+                dueOffsetDays: subtask.dueOffsetDays,
+              })),
             });
           }
         }

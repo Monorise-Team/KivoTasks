@@ -80,6 +80,7 @@ export const ModelName = {
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
   IssueTemplateLabel: 'IssueTemplateLabel',
+  IssueTemplateSubtask: 'IssueTemplateSubtask',
   TeamSlaRule: 'TeamSlaRule',
   Initiative: 'Initiative',
   InitiativeProject: 'InitiativeProject',
@@ -546,6 +547,22 @@ export const IssueTemplateLabelScalarFieldEnum = {
 } as const
 
 export type IssueTemplateLabelScalarFieldEnum = (typeof IssueTemplateLabelScalarFieldEnum)[keyof typeof IssueTemplateLabelScalarFieldEnum]
+
+
+export const IssueTemplateSubtaskScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  templateId: 'templateId',
+  position: 'position',
+  title: 'title',
+  description: 'description',
+  assigneeKind: 'assigneeKind',
+  assigneeAccountId: 'assigneeAccountId',
+  dueOffsetDays: 'dueOffsetDays'
+} as const
+
+export type IssueTemplateSubtaskScalarFieldEnum = (typeof IssueTemplateSubtaskScalarFieldEnum)[keyof typeof IssueTemplateSubtaskScalarFieldEnum]
 
 
 export const TeamSlaRuleScalarFieldEnum = {

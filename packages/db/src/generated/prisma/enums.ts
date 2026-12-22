@@ -123,6 +123,16 @@ export const SlaDurationUnit = {
 export type SlaDurationUnit = (typeof SlaDurationUnit)[keyof typeof SlaDurationUnit]
 
 
+export const TemplateSubtaskAssignee = {
+  NONE: 'NONE',
+  ACCOUNT: 'ACCOUNT',
+  PERSON: 'PERSON',
+  PERSON_MANAGER: 'PERSON_MANAGER'
+} as const
+
+export type TemplateSubtaskAssignee = (typeof TemplateSubtaskAssignee)[keyof typeof TemplateSubtaskAssignee]
+
+
 export const ImportSource = {
   CSV: 'CSV',
   JIRA: 'JIRA'

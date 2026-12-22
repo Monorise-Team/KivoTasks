@@ -139,6 +139,19 @@ enum SlaDurationUnit {
   @@schema("public")
 }
 
+/// Kto dostaje podzadanie utworzone z szablonu (etap 4a, ADR-0123, K-07).
+/// `PERSON` to osoba, której dotyczy lista (nowy albo odchodzący pracownik); `PERSON_MANAGER` to kierownik działu,
+/// do którego trafia osoba. Obie wartości są rozwiązywane tylko przy listach automatycznych (kolejny etap),
+/// a przy ręcznym użyciu szablonu oznaczają brak przypisania.
+enum TemplateSubtaskAssignee {
+  NONE
+  ACCOUNT
+  PERSON
+  PERSON_MANAGER
+
+  @@schema("public")
+}
+
 /// Układ zapisanego widoku (etap 3d-1): lista albo tablica. Tablica wymaga zespołu, bo kolumny to statusy zespołu
 /// (CHECK w migracji).
 /// Źródło importu zadań (etap 4f): zwykły plik CSV albo eksport CSV z Jiry (rozpoznany po kolumnach).
@@ -948,6 +961,7 @@ model IssueTemplate {
   state              WorkflowState?       @relation(fields: [organizationId, teamId, stateId], references: [organizationId, teamId, id], onDelete: Restrict)
   project            Project?             @relation(fields: [organizationId, projectId], references: [organizationId, id], onDelete: Restrict)
   labels             IssueTemplateLabel[]
+  subtasks           IssueTemplateSubtask[]
 
   @@unique([organizationId, teamId, id])
   @@index([organizationId, teamId, sortOrder])
@@ -968,6 +982,33 @@ model IssueTemplateLabel {
   @@id([templateId, labelId])
   @@index([organizationId, teamId, labelId])
   @@map("issue_template_labels")
+  @@schema("public")
+}
+
+/// Podzadanie szablonu zadania (etap 4a, ADR-0123, K-07). Kolejność w szablonie wyznacza `position` (od 0).
+/// `PERSON` to osoba, której dotyczy lista (nowy albo odchodzący pracownik), a `PERSON_MANAGER` to kierownik działu,
+/// do którego osoba trafia; przy ręcznym użyciu szablonu obie wartości oznaczają brak przypisania.
+/// `dueOffsetDays` liczy dni robocze firmy od daty odniesienia: `-3` = 3 dni robocze przed, `0` = dokładnie ta data
+/// (nawet jeśli wypada w dzień wolny), `5` = 5 dni roboczych po, `NULL` = brak terminu.
+model IssueTemplateSubtask {
+  id                String                  @id @db.Uuid
+  organizationId    String                  @map("organization_id") @db.Uuid
+  teamId            String                  @map("team_id") @db.Uuid
+  templateId        String                  @map("template_id") @db.Uuid
+  /// Pozycja w szablonie liczona od 0 (0..49, CHECK w migracji).
+  position          Int                     @db.SmallInt
+  title             String
+  description       String?
+  assigneeKind      TemplateSubtaskAssignee @default(NONE) @map("assignee_kind")
+  /// Konto Monorise osoby przypisanej; wymagane przy `ACCOUNT` i puste przy pozostałych rodzajach (CHECK w migracji).
+  assigneeAccountId String?                 @map("assignee_account_id") @db.Uuid
+  /// Przesunięcie terminu w dniach roboczych firmy względem daty odniesienia (-60..60 albo NULL).
+  dueOffsetDays     Int?                    @map("due_offset_days") @db.SmallInt
+  template          IssueTemplate           @relation(fields: [organizationId, teamId, templateId], references: [organizationId, teamId, id], onDelete: Cascade)
+
+  @@unique([templateId, position])
+  @@index([organizationId, teamId, templateId])
+  @@map("issue_template_subtasks")
   @@schema("public")
 }
 

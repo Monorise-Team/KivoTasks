@@ -50,6 +50,7 @@ const DOMAIN_TABLES = [
   "issue_timers",
   "outbox_events",
   "inbox_email_outbox",
+  "issue_template_subtasks",
 ] as const;
 
 function expectForeignKeyError(error: unknown): void {
@@ -2027,5 +2028,193 @@ describe("Kolejka e-maili o wpisach w skrzynce i przypomnienia o terminach (K-14
         }),
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe("Podzadania szablonów zadań (etap 4a, K-07)", () => {
+  const firmA = uuidv7();
+  const firmB = uuidv7();
+  const ania: Actor = { organizationId: firmA, accountId: uuidv7() };
+  const cyryl: Actor = { organizationId: firmB, accountId: uuidv7() };
+
+  afterAll(async () => {
+    for (const actor of [ania, cyryl]) {
+      await withUser(db, actor, async (tx) => {
+        await tx.issueTemplateSubtask.deleteMany({});
+        await tx.issueTemplate.deleteMany({});
+        await tx.team.deleteMany({});
+      });
+    }
+  });
+
+  it("izoluje podzadania szablonów między firmami, pilnuje złożonych FK, CHECK i kaskadowego usuwania", async () => {
+    const teamA1 = uuidv7();
+    const teamA2 = uuidv7();
+    const teamB = uuidv7();
+    const templateA1 = uuidv7();
+    const templateA2 = uuidv7();
+    const templateB = uuidv7();
+    const subtaskA = uuidv7();
+    const subtaskB = uuidv7();
+
+    await withUser(db, ania, async (tx) => {
+      await tx.team.create({ data: { id: teamA1, organizationId: firmA, key: "TPL", name: "IT" } });
+      await tx.team.create({ data: { id: teamA2, organizationId: firmA, key: "HRX", name: "Kadry" } });
+      await tx.issueTemplate.create({
+        data: {
+          id: templateA1,
+          organizationId: firmA,
+          teamId: teamA1,
+          name: "Wdrożenie",
+          createdByAccountId: ania.accountId,
+        },
+      });
+      await tx.issueTemplate.create({
+        data: {
+          id: templateA2,
+          organizationId: firmA,
+          teamId: teamA2,
+          name: "Odejście",
+          createdByAccountId: ania.accountId,
+        },
+      });
+      await tx.issueTemplateSubtask.create({
+        data: {
+          id: subtaskA,
+          organizationId: firmA,
+          teamId: teamA1,
+          templateId: templateA1,
+          position: 0,
+          title: "Przygotuj laptop",
+          description: "Zainstalować system",
+          assigneeKind: "ACCOUNT",
+          assigneeAccountId: ania.accountId,
+          dueOffsetDays: -3,
+        },
+      });
+    });
+
+    await withUser(db, cyryl, async (tx) => {
+      await tx.team.create({ data: { id: teamB, organizationId: firmB, key: "GLB", name: "Globex" } });
+      await tx.issueTemplate.create({
+        data: {
+          id: templateB,
+          organizationId: firmB,
+          teamId: teamB,
+          name: "Wdrożenie B",
+          createdByAccountId: cyryl.accountId,
+        },
+      });
+      await tx.issueTemplateSubtask.create({
+        data: {
+          id: subtaskB,
+          organizationId: firmB,
+          teamId: teamB,
+          templateId: templateB,
+          position: 0,
+          title: "Karta dostępu",
+          assigneeKind: "PERSON",
+          dueOffsetDays: 0,
+        },
+      });
+    });
+
+    // Izolacja RLS między firmami i brak dostępu bez withUser
+    const scope = { id: { in: [subtaskA, subtaskB] } };
+    expect(await withUser(db, ania, (tx) => tx.issueTemplateSubtask.count({ where: scope }))).toBe(1);
+    expect(await withUser(db, cyryl, (tx) => tx.issueTemplateSubtask.count({ where: scope }))).toBe(1);
+    expect(await db.issueTemplateSubtask.count({ where: scope })).toBe(0);
+
+    // Zapis z cudzym organization_id odrzucony przez WITH CHECK
+    await expect(
+      withUser(db, cyryl, (tx) =>
+        tx.issueTemplateSubtask.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmA,
+            teamId: teamA1,
+            templateId: templateA1,
+            position: 1,
+            title: "Obce podzadanie",
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+
+    // Złożony klucz obcy blokuje odwołanie do szablonu z innej firmy i z innego zespołu
+    expectForeignKeyError(
+      await withUser(db, cyryl, (tx) =>
+        tx.issueTemplateSubtask.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmB,
+            teamId: teamB,
+            templateId: templateA1,
+            position: 1,
+            title: "Obcy szablon",
+          },
+        }),
+      ).catch((e) => e),
+    );
+    expectForeignKeyError(
+      await withUser(db, ania, (tx) =>
+        tx.issueTemplateSubtask.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmA,
+            teamId: teamA2,
+            templateId: templateA1,
+            position: 1,
+            title: "Zły zespół",
+          },
+        }),
+      ).catch((e) => e),
+    );
+
+    // Unikalna pozycja w szablonie
+    await expect(
+      withUser(db, ania, (tx) =>
+        tx.issueTemplateSubtask.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmA,
+            teamId: teamA1,
+            templateId: templateA1,
+            position: 0,
+            title: "Duplikat pozycji",
+          },
+        }),
+      ),
+    ).rejects.toThrow();
+
+    // Ograniczenia CHECK: pozycja, długość tytułu i opisu, spójność osoby przypisanej, zakres przesunięcia
+    const base = {
+      organizationId: firmA,
+      teamId: teamA1,
+      templateId: templateA1,
+      title: "Poprawne",
+    };
+    const invalidRows = [
+      { ...base, position: -1 },
+      { ...base, position: 50 },
+      { ...base, position: 1, title: "" },
+      { ...base, position: 1, title: "x".repeat(256) },
+      { ...base, position: 1, description: "x".repeat(10_001) },
+      { ...base, position: 1, assigneeKind: "ACCOUNT" as const, assigneeAccountId: null },
+      { ...base, position: 1, assigneeKind: "NONE" as const, assigneeAccountId: ania.accountId },
+      { ...base, position: 1, assigneeKind: "PERSON" as const, assigneeAccountId: ania.accountId },
+      { ...base, position: 1, assigneeKind: "PERSON_MANAGER" as const, assigneeAccountId: ania.accountId },
+      { ...base, position: 1, dueOffsetDays: -61 },
+      { ...base, position: 1, dueOffsetDays: 61 },
+    ];
+    for (const data of invalidRows) {
+      await expect(
+        withUser(db, ania, (tx) => tx.issueTemplateSubtask.create({ data: { id: uuidv7(), ...data } })),
+      ).rejects.toThrow();
+    }
+
+    // Usunięcie szablonu kaskadowo usuwa jego podzadania
+    await withUser(db, ania, (tx) => tx.issueTemplate.delete({ where: { id: templateA1 } }));
+    expect(await withUser(db, ania, (tx) => tx.issueTemplateSubtask.count({ where: { id: subtaskA } }))).toBe(0);
   });
 });

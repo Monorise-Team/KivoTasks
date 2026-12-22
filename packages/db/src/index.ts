@@ -9,6 +9,7 @@ export {
   PrismaClient,
   ProjectHealth,
   ProjectStatus,
+  TemplateSubtaskAssignee,
   TimeEntrySource,
   WorkflowStateCategory,
 } from "./generated/prisma/client.js";

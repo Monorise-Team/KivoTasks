@@ -71,16 +71,16 @@ export function filterValidMentionAccountIds(
 
 /**
  * Rozstrzyga odbiorców wpisu `ASSIGNED` w skrzynce powiadomień:
- * trafia wyłącznie do nowej osoby przypisanej i nigdy do sprawcy zmiany.
+ * trafia wyłącznie do nowej osoby przypisanej i nigdy do sprawcy zmiany (`actorAccountId: null` dla zadań w tle).
  */
 export function computeAssignmentInboxRecipients(params: {
   previousAssigneeAccountId: string | null;
   nextAssigneeAccountId: string | null;
-  actorAccountId: string;
+  actorAccountId: string | null;
 }): string[] {
   if (!params.nextAssigneeAccountId) return [];
   if (params.nextAssigneeAccountId === params.previousAssigneeAccountId) return [];
-  if (params.nextAssigneeAccountId === params.actorAccountId) return [];
+  if (params.actorAccountId !== null && params.nextAssigneeAccountId === params.actorAccountId) return [];
   return [params.nextAssigneeAccountId];
 }
 

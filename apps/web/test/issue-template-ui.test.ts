@@ -30,6 +30,7 @@ function makeTemplate(overrides: Partial<IssueTemplate> = {}): IssueTemplate {
       { id: "lbl-awaria", name: "Awaria", color: "red" },
       { id: "lbl-wozek", name: "Wózek", color: "yellow" },
     ],
+    subtasks: [],
     sortOrder: 0,
     createdByAccountId: "acc-lead",
     createdAt: "2026-01-01T10:00:00.000Z",

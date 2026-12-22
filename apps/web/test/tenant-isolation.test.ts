@@ -40,6 +40,7 @@ async function cleanupTenant(actor: Actor): Promise<void> {
     await tx.projectMilestone.deleteMany({});
     await tx.projectMember.deleteMany({});
     await tx.projectTeam.deleteMany({});
+    await tx.issueTemplate.deleteMany({});
     await tx.project.deleteMany({});
     await tx.savedView.deleteMany({});
     await tx.label.deleteMany({});
@@ -298,6 +299,27 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
               occurredAt: new Date("2026-12-16T09:00:00.000Z"),
             },
           });
+          const templateId = uuidv7();
+          await tx.issueTemplate.create({
+            data: {
+              id: templateId,
+              organizationId: actor.organizationId,
+              teamId: team.id,
+              name: "Wdrożenie firmy A",
+              createdByAccountId: actor.accountId,
+            },
+          });
+          await tx.issueTemplateSubtask.create({
+            data: {
+              id: uuidv7(),
+              organizationId: actor.organizationId,
+              teamId: team.id,
+              templateId,
+              position: 0,
+              title: "Przygotuj stanowisko",
+              assigneeKind: "NONE",
+            },
+          });
         });
       },
       readAsTenant: async (tenantId) => {
@@ -347,6 +369,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           ...(await tx.issueTimeEntry.findMany({ select: { id: true, organizationId: true } })),
           ...(await tx.issueTimer.findMany({ select: { accountId: true, organizationId: true } })),
           ...(await tx.outboxEvent.findMany({ select: { id: true, organizationId: true } })),
+          ...(await tx.issueTemplateSubtask.findMany({ select: { id: true, organizationId: true } })),
         ]);
         return allRows;
       },

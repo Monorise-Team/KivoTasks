@@ -1074,9 +1074,11 @@ export const ROUTES = {
     summary: "Utworzenie zadania lub zgłoszenia do triage",
     description:
       "Tworzy zadanie w zespole z atomowo przydzielonym numerem (`KEY-number`). Wymaga `kivotasks.issues.write` dla zespołu " +
-      "(zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Gdy osoba ma `issues.write` w innym zespole, " +
-      "a zespół docelowy ma włączony triage, tworzy zgłoszenie w statusie `TRIAGE` (tylko `teamId`, `title`, `description`, `priority`, " +
-      "limit 30 zgłoszeń na godzinę, widok zgłaszającego).",
+      "(zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Opcjonalne `subtasksTemplateId` tworzy " +
+      "w tej samej transakcji podzadania z wybranego szablonu tego samego zespołu z kolejnymi numerami i terminami " +
+      "liczonymi w dniach roboczych firmy względem `dueDate` zadania (same pola zadania pochodzą z żądania). " +
+      "Gdy osoba ma `issues.write` w innym zespole, a zespół docelowy ma włączony triage, tworzy zgłoszenie w statusie " +
+      "`TRIAGE` (tylko `teamId`, `title`, `description`, `priority`, limit 30 zgłoszeń na godzinę, widok zgłaszającego).",
     auth: "user",
     successStatus: 201,
     envelope: true,
@@ -2992,8 +2994,8 @@ export const ROUTES = {
     tag: "Templates",
     summary: "Szablony zadań zespołu",
     description:
-      "Zwraca szablony zadań zespołu posortowane według `sortOrder`, a następnie `name`. " +
-      "Zarchiwizowany status, etykiety i projekt oraz projekt bez tego zespołu są pomijane w odpowiedzi.",
+      "Zwraca szablony zadań zespołu wraz z listą podzadań (`subtasks`) posortowaną po pozycji, a same szablony " +
+      "według `sortOrder` i `name`. Zarchiwizowany status, etykiety i projekt oraz projekt bez tego zespołu są pomijane w odpowiedzi.",
     auth: "user",
     successStatus: 200,
     envelope: true,
@@ -3018,8 +3020,9 @@ export const ROUTES = {
     tag: "Templates",
     summary: "Utworzenie szablonu zadania zespołu",
     description:
-      "Tworzy szablon zadania w zespole (`kivotasks.teams.manage`). Nazwa jest unikalna w zespole bez rozróżniania " +
-      "wielkości liter (`409 CONFLICT`), a limit wynosi 50 szablonów na zespół (`409 CONFLICT`).",
+      "Tworzy szablon zadania w zespole (`kivotasks.teams.manage`) wraz z opcjonalną listą podzadań (`subtasks`, " +
+      "maks. 50; każda osoba z `assigneeKind: ACCOUNT` musi należeć do zespołu). Nazwa jest unikalna w zespole bez " +
+      "rozróżniania wielkości liter (`409 CONFLICT`), a limit wynosi 50 szablonów na zespół (`409 CONFLICT`).",
     auth: "user",
     successStatus: 201,
     envelope: true,
@@ -3049,7 +3052,8 @@ export const ROUTES = {
     tag: "Templates",
     summary: "Szczegóły szablonu zadania zespołu",
     description:
-      "Zwraca szczegóły pojedynczego szablonu zadania zespołu. Szablon spoza zespołu zwraca `404 NOT_FOUND`.",
+      "Zwraca szczegóły pojedynczego szablonu zadania zespołu wraz z jego podzadaniami (`subtasks`) w kolejności pozycji. " +
+      "Szablon spoza zespołu zwraca `404 NOT_FOUND`.",
     auth: "user",
     successStatus: 200,
     envelope: true,
@@ -3074,8 +3078,9 @@ export const ROUTES = {
     tag: "Templates",
     summary: "Edycja szablonu zadania zespołu",
     description:
-      "Aktualizuje wybrane pola szablonu zadania (`kivotasks.teams.manage`). Pole `labelIds` zastępuje całą listę " +
-      "etykiet, a `null` czyści pole opcjonalne.",
+      "Aktualizuje wybrane pola szablonu zadania (`kivotasks.teams.manage`). Pola `labelIds` oraz `subtasks` zastępują " +
+      "całe listy, a `null` czyści pole opcjonalne. Konta `ACCOUNT` już zapisane w podzadaniach tego szablonu nie są " +
+      "ponownie weryfikowane w zespole, więc szablon można edytować po odejściu osoby.",
     auth: "user",
     successStatus: 200,
     envelope: true,

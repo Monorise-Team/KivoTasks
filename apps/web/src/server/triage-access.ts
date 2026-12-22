@@ -57,6 +57,7 @@ const DISALLOWED_TRIAGE_REQUEST_FIELDS = [
   "projectId",
   "projectMilestoneId",
   "cycleId",
+  "subtasksTemplateId",
 ] as const satisfies readonly (keyof CreateIssueInput)[];
 
 export const TRIAGE_DISALLOWED_FIELD_MESSAGE = "Zgłoszenie do innego zespołu może mieć tylko tytuł, opis i priorytet";

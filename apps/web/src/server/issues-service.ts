@@ -39,7 +39,10 @@ import {
   type ProjectStoreFilter,
 } from "./issues-store";
 import { requestInboxEmailDelivery } from "./inbox-email-job";
+import { prismaIssueTemplatesStore } from "./issue-templates-store-prisma";
 import { shouldNotifyIssueAssignment } from "./notifications";
+import { resolveTemplateClock } from "./sla-clock";
+import { planTemplateSubtasks, type PlannedSubtask } from "./template-subtasks-helpers";
 import {
   canCommentOnIssue,
   canReadTeam,
@@ -260,8 +263,42 @@ export async function createIssueWithSnapshot(
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
   }
 
+  let teamMembers: TeamMember[] | undefined;
   if (input.assigneeAccountId) {
-    await assertAssigneeIsTeamMember(actor.organizationId, input.teamId, input.assigneeAccountId);
+    teamMembers = await assertAssigneeIsTeamMember(actor.organizationId, input.teamId, input.assigneeAccountId);
+  }
+
+  let plannedSubtasks: PlannedSubtask[] = [];
+  if (input.subtasksTemplateId) {
+    const templateSubtasks = await prismaIssueTemplatesStore.findIssueTemplateSubtasks(
+      actor,
+      input.teamId,
+      input.subtasksTemplateId,
+    );
+    if (templateSubtasks === null) {
+      throw new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
+        { field: "subtasksTemplateId", message: "Nie ma takiego szablonu w tym zespole" },
+      ]);
+    }
+    if (templateSubtasks.length > 0) {
+      const needsMembers = templateSubtasks.some((subtask) => subtask.assigneeKind === "ACCOUNT");
+      if (needsMembers && teamMembers === undefined) {
+        teamMembers = await listTeamMembersWithAccount(actor.organizationId, input.teamId);
+      }
+      const assignableAccountIds = new Set((teamMembers ?? []).map((member) => member.accountId));
+      const referenceDate = input.dueDate ?? null;
+      const needsClock =
+        referenceDate !== null &&
+        templateSubtasks.some((subtask) => subtask.dueOffsetDays !== null && subtask.dueOffsetDays !== 0);
+      const clock = needsClock ? await resolveTemplateClock(actor.organizationId, referenceDate) : null;
+      plannedSubtasks = planTemplateSubtasks(templateSubtasks, {
+        referenceDate,
+        clock,
+        assignableAccountIds,
+        personAccountId: null,
+        personManagerAccountId: null,
+      });
+    }
   }
 
   const created = await store.createIssue(actor, {
@@ -280,17 +317,27 @@ export async function createIssueWithSnapshot(
     projectMilestoneId: input.projectMilestoneId ?? null,
     cycleId: input.cycleId ?? null,
     slackMessageUrl: options.slackMessageUrl ?? null,
+    ...(plannedSubtasks.length > 0 ? { subtasks: plannedSubtasks } : {}),
     readScope: readableIssueScope(snapshot),
   });
 
-  if (
-    created.assigneeAccountId &&
+  const parentNotified =
+    created.assigneeAccountId !== null &&
     shouldNotifyIssueAssignment({
       previousAssigneeAccountId: null,
       nextAssigneeAccountId: created.assigneeAccountId,
       actorAccountId: actor.accountId,
-    })
-  ) {
+    });
+  const subtaskNotified = plannedSubtasks.some(
+    (subtask) =>
+      subtask.assigneeAccountId !== null &&
+      shouldNotifyIssueAssignment({
+        previousAssigneeAccountId: null,
+        nextAssigneeAccountId: subtask.assigneeAccountId,
+        actorAccountId: actor.accountId,
+      }),
+  );
+  if (parentNotified || subtaskNotified) {
     // Wpis ASSIGNED w skrzynce powstał w transakcji zapisu, a wyzwalacz dodał e-mail do kolejki (K-14)
     requestInboxEmailDelivery(actor.organizationId);
   }
