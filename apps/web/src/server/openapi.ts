@@ -80,6 +80,8 @@ import {
   IssueSort,
   IssueStateSummary,
   IssueTemplate,
+  IssueTemplateSubtask,
+  IssueTemplateSubtaskInput,
   IssueViewerAccess,
   Label,
   Me,
@@ -108,6 +110,7 @@ import {
   TeamGithubAutomationRule,
   TeamMember,
   TeamSlackChannel,
+  TemplateSubtaskAssigneeKind,
   WorkflowState,
   WorkflowStateCategory,
 } from "@kivotasks/contracts";
@@ -311,6 +314,9 @@ function buildSchemaRegistry(routes: readonly RouteDefinition[]) {
   register("SavedViewScope", SavedViewScope);
   register("SavedViewFilters", SavedViewFilters);
   register("SavedView", SavedView);
+  register("TemplateSubtaskAssigneeKind", TemplateSubtaskAssigneeKind);
+  register("IssueTemplateSubtask", IssueTemplateSubtask);
+  register("IssueTemplateSubtaskInput", IssueTemplateSubtaskInput);
   register("IssueTemplate", IssueTemplate);
   register("IssueArchivedFilter", IssueArchivedFilter);
   register("TeamArchiveMonths", TeamArchiveMonths);

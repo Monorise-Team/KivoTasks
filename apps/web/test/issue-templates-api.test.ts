@@ -15,6 +15,7 @@ import { KIVOTASKS_PERMISSIONS } from "@kivotasks/contracts";
 import { withUser } from "@kivotasks/db";
 import { NextRequest } from "next/server";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import * as issuesRoute from "@/app/api/v1/issues/route";
 import * as projectsRoute from "@/app/api/v1/projects/route";
 import * as teamLabelsRoute from "@/app/api/v1/teams/[teamId]/labels/route";
 import * as teamLabelByIdRoute from "@/app/api/v1/teams/[teamId]/labels/[labelId]/route";
@@ -35,6 +36,7 @@ import {
 } from "@/server/core-machine";
 import { getDb } from "@/server/db";
 import { invalidatePermissionCache } from "@/server/permissions";
+import { setSlaClockProviderForTests } from "@/server/sla-clock";
 import { createFakeCoreWithUnitsFetch } from "./helpers/fake-core-units";
 
 const API = "http://kivo.localhost:3500";
@@ -117,6 +119,12 @@ async function setupSession(employee: CreatedEmployeeWithAccount) {
 
 async function cleanupOrg(organizationId: string, accountId: string) {
   await withUser(getDb(), { organizationId, accountId }, async (tx) => {
+    await tx.inboxItem.deleteMany({});
+    await tx.issueEvent.deleteMany({});
+    await tx.issueSubscriber.deleteMany({});
+    await tx.issue.updateMany({ where: { parentId: { not: null } }, data: { parentId: null } });
+    await tx.issue.deleteMany({});
+    await tx.issueTemplateSubtask.deleteMany({});
     await tx.issueTemplateLabel.deleteMany({});
     await tx.issueTemplate.deleteMany({});
     await tx.projectMember.deleteMany({});
@@ -221,6 +229,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  setSlaClockProviderForTests(null);
   await cleanupOrg(acme.id, ola.accountId);
   vi.restoreAllMocks();
   setCoreRetryForTests();
@@ -525,5 +534,281 @@ describe("Szablony zadań zespołu API (etap 4a-1, KivoTasks#72)", () => {
     );
     expect(afterArchive.status).toBe(200);
     expect(afterArchive.body.data.labels).toEqual([]);
+  });
+
+  it("zapisuje, odczytuje w kolejności i zastępuje podzadania oraz waliduje przypisane konta", async () => {
+    const finOnly = acme.addEmployee({
+      firstName: "Karol",
+      lastName: "Finansowy",
+      products: ["kivotasks"],
+      unitIds: [unitFinId],
+    });
+
+    const invalidAccount = await call(
+      teamTemplatesRoute.POST,
+      `/teams/${unitMagId}/templates`,
+      {
+        method: "POST",
+        token: liderMagToken,
+        body: {
+          name: "Zły przypisany w podzadaniu",
+          subtasks: [
+            { title: "OK", assigneeKind: "NONE" },
+            { title: "Obcy", assigneeKind: "ACCOUNT", assigneeAccountId: finOnly.accountId },
+          ],
+        },
+      },
+      { teamId: unitMagId },
+    );
+    expect(invalidAccount.status).toBe(422);
+    expect(invalidAccount.body.error.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: "subtasks.1.assigneeAccountId" })]),
+    );
+
+    const missingAccount = await call(
+      teamTemplatesRoute.POST,
+      `/teams/${unitMagId}/templates`,
+      {
+        method: "POST",
+        token: liderMagToken,
+        body: {
+          name: "Brak konta",
+          subtasks: [{ title: "Bez konta", assigneeKind: "ACCOUNT" }],
+        },
+      },
+      { teamId: unitMagId },
+    );
+    expect(missingAccount.status).toBe(422);
+
+    const forbiddenAccount = await call(
+      teamTemplatesRoute.POST,
+      `/teams/${unitMagId}/templates`,
+      {
+        method: "POST",
+        token: liderMagToken,
+        body: {
+          name: "Niedozwolone konto",
+          subtasks: [{ title: "Osoba", assigneeKind: "PERSON", assigneeAccountId: anna.accountId }],
+        },
+      },
+      { teamId: unitMagId },
+    );
+    expect(forbiddenAccount.status).toBe(422);
+
+    const created = await call(
+      teamTemplatesRoute.POST,
+      `/teams/${unitMagId}/templates`,
+      {
+        method: "POST",
+        token: liderMagToken,
+        body: {
+          name: "Wdrożenie pracownika",
+          subtasks: [
+            {
+              title: "Przygotuj laptop",
+              description: "System i dostęp VPN",
+              assigneeKind: "ACCOUNT",
+              assigneeAccountId: anna.accountId,
+              dueOffsetDays: -3,
+            },
+            { title: "Przeczytaj regulamin", assigneeKind: "PERSON", dueOffsetDays: 0 },
+            { title: "Spotkanie zespołu", assigneeKind: "PERSON_MANAGER", dueOffsetDays: 2 },
+          ],
+        },
+      },
+      { teamId: unitMagId },
+    );
+    expect(created.status).toBe(201);
+    const templateId = created.body.data.id as string;
+    expect(created.body.data.subtasks.map((s: { title: string }) => s.title)).toEqual([
+      "Przygotuj laptop",
+      "Przeczytaj regulamin",
+      "Spotkanie zespołu",
+    ]);
+
+    const replaced = await call(
+      teamTemplateByIdRoute.PATCH,
+      `/teams/${unitMagId}/templates/${templateId}`,
+      {
+        method: "PATCH",
+        token: liderMagToken,
+        body: {
+          subtasks: [
+            { title: "Najpierw BHP", assigneeKind: "NONE", dueOffsetDays: -1 },
+            { title: "Potem laptop", assigneeKind: "ACCOUNT", assigneeAccountId: anna.accountId, dueOffsetDays: 0 },
+          ],
+        },
+      },
+      { teamId: unitMagId, templateId },
+    );
+    expect(replaced.status).toBe(200);
+    expect(replaced.body.data.subtasks.map((s: { title: string }) => s.title)).toEqual([
+      "Najpierw BHP",
+      "Potem laptop",
+    ]);
+
+    // Gdy osoba z zapisanego podzadania opuści zespół, szablon nadal można edytować bez jej ponownej weryfikacji.
+    // Wstawiamy bezpośrednio przez DB konto spoza zespołu, aby sprawdzić ścieżkę bez ponownej weryfikacji.
+    await withUser(getDb(), { organizationId: acme.id, accountId: liderMag.accountId }, async (tx) => {
+      await tx.issueTemplateSubtask.create({
+        data: {
+          id: "019a0000-0000-7000-8000-000000000999",
+          organizationId: acme.id,
+          teamId: unitMagId,
+          templateId,
+          position: 2,
+          title: "Były członek",
+          assigneeKind: "ACCOUNT",
+          assigneeAccountId: finOnly.accountId,
+        },
+      });
+    });
+
+    const editedWithFormerMember = await call(
+      teamTemplateByIdRoute.PATCH,
+      `/teams/${unitMagId}/templates/${templateId}`,
+      {
+        method: "PATCH",
+        token: liderMagToken,
+        body: {
+          name: "Wdrożenie pracownika v2",
+          subtasks: [
+            { title: "Najpierw BHP", assigneeKind: "NONE", dueOffsetDays: -1 },
+            {
+              title: "Były członek z nowym opisem",
+              assigneeKind: "ACCOUNT",
+              assigneeAccountId: finOnly.accountId,
+              dueOffsetDays: 1,
+            },
+          ],
+        },
+      },
+      { teamId: unitMagId, templateId },
+    );
+    expect(editedWithFormerMember.status).toBe(200);
+    expect(editedWithFormerMember.body.data.subtasks).toHaveLength(2);
+  });
+
+  it("tworzy zadanie razem z podzadaniami z szablonu, kolejnymi numerami, terminami i wpisem w skrzynce", async () => {
+    setSlaClockProviderForTests(async () => ({
+      timeZone: "Europe/Warsaw",
+      isDayOff: (dateYmd) => dateYmd === "2027-01-01",
+    }));
+
+    const templateRes = await call(
+      teamTemplatesRoute.POST,
+      `/teams/${unitMagId}/templates`,
+      {
+        method: "POST",
+        token: liderMagToken,
+        body: {
+          name: "Lista wdrożenia",
+          subtasks: [
+            {
+              title: "Wydaj sprzęt",
+              description: "Laptop i karta",
+              assigneeKind: "ACCOUNT",
+              assigneeAccountId: anna.accountId,
+              dueOffsetDays: -3,
+            },
+            { title: "Regulamin", assigneeKind: "PERSON", dueOffsetDays: 0 },
+            { title: "Wprowadzenie", assigneeKind: "PERSON_MANAGER", dueOffsetDays: null },
+          ],
+        },
+      },
+      { teamId: unitMagId },
+    );
+    expect(templateRes.status).toBe(201);
+    const templateId = templateRes.body.data.id as string;
+
+    const withDueDate = await call(issuesRoute.POST, "/issues", {
+      method: "POST",
+      token: liderMagToken,
+      body: {
+        teamId: unitMagId,
+        title: "Wdrożenie: Jan Kowalski",
+        dueDate: "2027-01-04",
+        subtasksTemplateId: templateId,
+      },
+    });
+    expect(withDueDate.status).toBe(201);
+    expect(withDueDate.body.data.number).toBe(1);
+    expect(withDueDate.body.data.children.map((c: { number: number; title: string }) => [c.number, c.title])).toEqual([
+      [2, "Wydaj sprzęt"],
+      [3, "Regulamin"],
+      [4, "Wprowadzenie"],
+    ]);
+
+    const firstChildId = withDueDate.body.data.children[0].id as string;
+    const secondChildId = withDueDate.body.data.children[1].id as string;
+    const thirdChildId = withDueDate.body.data.children[2].id as string;
+
+    const dbChecks = await withUser(getDb(), { organizationId: acme.id, accountId: liderMag.accountId }, async (tx) => {
+      const children = await tx.issue.findMany({
+        where: { id: { in: [firstChildId, secondChildId, thirdChildId] } },
+        orderBy: { number: "asc" },
+      });
+      const inbox = await tx.inboxItem.findMany({ where: { issueId: firstChildId, kind: "ASSIGNED" } });
+      const events = await tx.issueEvent.findMany({
+        where: { issueId: { in: [firstChildId, secondChildId, thirdChildId] }, type: "CREATED" },
+      });
+      return { children, inbox, events };
+    });
+
+    expect(dbChecks.children[0]?.dueDate?.toISOString().slice(0, 10)).toBe("2026-12-29");
+    expect(dbChecks.children[0]?.assigneeAccountId).toBe(anna.accountId.toLowerCase());
+    expect(dbChecks.children[1]?.dueDate?.toISOString().slice(0, 10)).toBe("2027-01-04");
+    expect(dbChecks.children[1]?.assigneeAccountId).toBeNull();
+    expect(dbChecks.children[2]?.dueDate).toBeNull();
+    expect(dbChecks.children[2]?.assigneeAccountId).toBeNull();
+    expect(dbChecks.inbox).toHaveLength(1);
+    expect(dbChecks.inbox[0]?.recipientAccountId).toBe(anna.accountId.toLowerCase());
+    expect(dbChecks.events).toHaveLength(3);
+
+    // Bez dueDate podzadania nie dostają terminów
+    const withoutDueDate = await call(issuesRoute.POST, "/issues", {
+      method: "POST",
+      token: liderMagToken,
+      body: {
+        teamId: unitMagId,
+        title: "Bez daty startu",
+        subtasksTemplateId: templateId,
+      },
+    });
+    expect(withoutDueDate.status).toBe(201);
+    const childIdsNoDue = withoutDueDate.body.data.children.map((c: { id: string }) => c.id);
+    const noDueRows = await withUser(getDb(), { organizationId: acme.id, accountId: liderMag.accountId }, (tx) =>
+      tx.issue.findMany({ where: { id: { in: childIdsNoDue } } }),
+    );
+    expect(noDueRows.every((row) => row.dueDate === null)).toBe(true);
+
+    // Szablon z innego zespołu -> 422 i nic nie powstaje
+    const finTemplate = await call(
+      teamTemplatesRoute.POST,
+      `/teams/${unitFinId}/templates`,
+      { method: "POST", token: olaToken, body: { name: "Szablon FIN podzadania" } },
+      { teamId: unitFinId },
+    );
+    expect(finTemplate.status).toBe(201);
+    const beforeCount = await withUser(getDb(), { organizationId: acme.id, accountId: ola.accountId }, (tx) =>
+      tx.issue.count({ where: { teamId: unitMagId } }),
+    );
+    const wrongTeam = await call(issuesRoute.POST, "/issues", {
+      method: "POST",
+      token: liderMagToken,
+      body: {
+        teamId: unitMagId,
+        title: "Nie powinno powstać",
+        subtasksTemplateId: finTemplate.body.data.id,
+      },
+    });
+    expect(wrongTeam.status).toBe(422);
+    expect(wrongTeam.body.error.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: "subtasksTemplateId" })]),
+    );
+    const afterCount = await withUser(getDb(), { organizationId: acme.id, accountId: ola.accountId }, (tx) =>
+      tx.issue.count({ where: { teamId: unitMagId } }),
+    );
+    expect(afterCount).toBe(beforeCount);
   });
 });

@@ -97,6 +97,7 @@ import {
 } from "./triage-access";
 import { enqueueSlackIssueNotifications } from "./slack-outbox-store";
 import { purgeIssuesTimeInTx } from "./time-store-prisma";
+import type { PlannedSubtask } from "./template-subtasks-helpers";
 
 const ALL_TEAMS_READ_SCOPE: IssueReadScope = { teams: "ALL", guestProjectIds: [] };
 
@@ -563,7 +564,7 @@ async function lockActiveState(
 }
 
 /** Domyślny status nowego zadania: pierwszy Backlog, a bez niego pierwszy „Do zrobienia” (FOR SHARE). */
-async function lockDefaultState(tx: Tx, teamId: string): Promise<LockedState | null> {
+export async function lockDefaultState(tx: Tx, teamId: string): Promise<LockedState | null> {
   // Gdy wybrany wiersz zarchiwizowano w trakcie czekania na blokadę, zapytanie zwraca pusto: próbujemy raz jeszcze
   for (let attempt = 0; attempt < 2; attempt++) {
     const rows = await tx.$queryRaw<LockedState[]>`
@@ -1240,6 +1241,150 @@ async function hydrateInboxRows(tx: Tx, rows: readonly RawInboxRow[]): Promise<I
       archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
     };
   });
+}
+
+export interface InsertPlannedSubtasksParams {
+  readonly organizationId: string;
+  readonly teamId: string;
+  readonly teamKey: string;
+  readonly parentId: string;
+  readonly projectId: string | null;
+  /** Pierwszy numer przydzielony podzadaniom (kolejne idą co 1). */
+  readonly firstNumber: number;
+  readonly defaultState: LockedState;
+  readonly creatorAccountId: string;
+  /** Osoba wykonująca w historii i skrzynce; `null` dla zadań w tle (kolejny etap ADR-0123). */
+  readonly actorAccountId: string | null;
+  readonly subtasks: readonly PlannedSubtask[];
+  readonly now: Date;
+}
+
+export interface InsertedPlannedSubtask {
+  readonly id: string;
+  readonly number: number;
+  readonly assigneeAccountId: string | null;
+}
+
+/**
+ * Zapisuje w bieżącej transakcji zaplanowane podzadania wraz z historią `CREATED`, obserwującymi i wpisami
+ * `ASSIGNED` w skrzynce (bez SLA i bez etykiet). Wykorzystywane przy ręcznym tworzeniu zadania z szablonu
+ * oraz w kolejnym etapie przez automatyczne listy przyjęć i odejść (`actorAccountId: null`).
+ */
+export async function insertPlannedSubtasks(
+  tx: Tx,
+  params: InsertPlannedSubtasksParams,
+): Promise<InsertedPlannedSubtask[]> {
+  if (params.subtasks.length === 0) return [];
+
+  const timestamps = computeStateTimestamps(
+    params.defaultState.category,
+    { startedAt: null, completedAt: null, canceledAt: null },
+    params.now,
+  );
+
+  const issueRows = params.subtasks.map((subtask, index) => {
+    const number = params.firstNumber + index;
+    return {
+      id: uuidv7(params.now.getTime()),
+      organizationId: params.organizationId,
+      teamId: params.teamId,
+      number,
+      title: subtask.title,
+      description: subtask.description,
+      stateId: params.defaultState.id,
+      priority: 0,
+      assigneeAccountId: subtask.assigneeAccountId,
+      creatorAccountId: params.creatorAccountId,
+      dueDate: subtask.dueDate ? parseDateOnly(subtask.dueDate) : null,
+      estimate: null,
+      parentId: params.parentId,
+      projectId: params.projectId,
+      projectMilestoneId: null,
+      cycleId: null,
+      slackMessageUrl: null,
+      sortOrder: number * 1000,
+      startedAt: timestamps.startedAt,
+      completedAt: timestamps.completedAt,
+      canceledAt: timestamps.canceledAt,
+    };
+  });
+
+  await tx.issue.createMany({ data: issueRows });
+
+  const events: PendingIssueEventRow[] = issueRows.map((row) => ({
+    organizationId: params.organizationId,
+    teamId: params.teamId,
+    issueId: row.id,
+    actorAccountId: params.actorAccountId,
+    type: "CREATED",
+    before: null,
+    after: {
+      identifier: formatIssueIdentifier(params.teamKey, row.number),
+      title: row.title,
+      stateId: params.defaultState.id,
+      stateName: params.defaultState.name,
+      priority: 0,
+      assigneeAccountId: row.assigneeAccountId,
+    },
+    createdAt: params.now,
+  }));
+  await insertIssueEvents(tx, events);
+
+  const subscribers: { issueId: string; accountId: string; organizationId: string; createdAt: Date }[] = [];
+  const inboxItems: {
+    organizationId: string;
+    recipientAccountId: string;
+    kind: InboxItemKind;
+    issueId: string;
+    actorAccountId: string | null;
+    commentId: string | null;
+    createdAt: Date;
+  }[] = [];
+
+  for (const row of issueRows) {
+    subscribers.push({
+      issueId: row.id,
+      accountId: params.creatorAccountId,
+      organizationId: params.organizationId,
+      createdAt: params.now,
+    });
+    if (row.assigneeAccountId && row.assigneeAccountId !== params.creatorAccountId) {
+      subscribers.push({
+        issueId: row.id,
+        accountId: row.assigneeAccountId,
+        organizationId: params.organizationId,
+        createdAt: params.now,
+      });
+    }
+
+    const recipients = computeAssignmentInboxRecipients({
+      previousAssigneeAccountId: null,
+      nextAssigneeAccountId: row.assigneeAccountId,
+      actorAccountId: params.actorAccountId,
+    });
+    for (const recipientAccountId of recipients) {
+      inboxItems.push({
+        organizationId: params.organizationId,
+        recipientAccountId,
+        kind: "ASSIGNED",
+        issueId: row.id,
+        actorAccountId: params.actorAccountId,
+        commentId: null,
+        createdAt: params.now,
+      });
+    }
+  }
+
+  await tx.issueSubscriber.createMany({ data: subscribers, skipDuplicates: true });
+  if (inboxItems.length > 0) {
+    await insertInboxItems(tx, inboxItems);
+  }
+
+  return issueRows.map((row) => ({
+    id: row.id,
+    number: row.number,
+    assigneeAccountId: row.assigneeAccountId,
+  }));
 }
 
 const LABELS_OUTSIDE_TEAM = new ApiFailure(422, "VALIDATION_FAILED", "Niepoprawne dane", [
@@ -2780,8 +2925,11 @@ export const prismaIssuesStore: IssuesStore = {
 
   async createIssue(actor, input: CreateIssueStoreInput) {
     return withUser(getDb(), actor, async (tx) => {
+      const subtasks = input.subtasks ?? [];
+
       // 1. Rozwiąż status (podany lub domyślny BACKLOG -> UNSTARTED) i zablokuj go przed archiwizacją
       let state: LockedState | null;
+      let subtaskDefaultState: LockedState | null = null;
       if (input.stateId) {
         state = await lockActiveState(tx, input.teamId, input.stateId, "SHARE");
         if (!state) {
@@ -2789,11 +2937,18 @@ export const prismaIssuesStore: IssuesStore = {
             { field: "stateId", message: "Wybrany status nie należy do tego zespołu" },
           ]);
         }
+        if (subtasks.length > 0) {
+          subtaskDefaultState = await lockDefaultState(tx, input.teamId);
+          if (!subtaskDefaultState) {
+            throw new ApiFailure(409, "CONFLICT", "Zespół nie ma domyślnego statusu dla nowych zadań");
+          }
+        }
       } else {
         state = await lockDefaultState(tx, input.teamId);
         if (!state) {
           throw new ApiFailure(409, "CONFLICT", "Zespół nie ma domyślnego statusu dla nowych zadań");
         }
+        subtaskDefaultState = state;
       }
 
       // 2. Sprawdź etykiety (muszą należeć do tego samego zespołu) i zablokuj je przed archiwizacją
@@ -2803,10 +2958,12 @@ export const prismaIssuesStore: IssuesStore = {
         throw LABELS_OUTSIDE_TEAM;
       }
 
-      // 3. Sprawdź zadanie nadrzędne (ten sam zespół, nieusunięte) pod blokadą hierarchii zespołu,
-      // żeby równoległe usunięcie rodzica nie zostawiło nowego podzadania przy usuniętym zadaniu
-      if (input.parentId !== null) {
+      // 3. Blokada hierarchii zespołu przed blokadami projektu i cykli (kolejność: issue_hierarchy -> project_issues
+      // -> kivotasks:cycles -> teams/issues): wymagana przy podzadaniu rodzica albo przy tworzeniu podzadań z szablonu.
+      if (input.parentId !== null || subtasks.length > 0) {
         await lockTeamIssueHierarchy(tx, input.teamId);
+      }
+      if (input.parentId !== null) {
         const parent = await tx.issue.findFirst({
           where: { id: input.parentId, teamId: input.teamId, deletedAt: null },
           select: { id: true, archivedAt: true },
@@ -2841,14 +2998,15 @@ export const prismaIssuesStore: IssuesStore = {
         await validateIssueCycle(tx, { teamId: input.teamId, cycleId: requestedCycleId });
       }
 
-      // 4. Atomowe przydzielenie numeru w tej samej transakcji
+      // 4. Atomowe przydzielenie kolejnych numerów (rodzic + podzadania) jednym UPDATE w tej samej transakcji
+      const issueCount = 1 + subtasks.length;
       const allocated = await tx.$queryRaw<{ number: number; key: string }[]>`
         UPDATE "public"."teams"
-        SET "next_issue_number" = "next_issue_number" + 1,
+        SET "next_issue_number" = "next_issue_number" + ${issueCount},
             "updated_at" = CURRENT_TIMESTAMP
         WHERE "id" = ${input.teamId}::uuid
           AND "archived_at" IS NULL
-        RETURNING ("next_issue_number" - 1) AS "number", "key"
+        RETURNING ("next_issue_number" - ${issueCount}) AS "number", "key"
       `;
       if (allocated.length === 0) {
         throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zespołu");
@@ -2962,6 +3120,22 @@ export const prismaIssuesStore: IssuesStore = {
             createdAt: now,
           })),
         );
+      }
+
+      if (subtasks.length > 0) {
+        await insertPlannedSubtasks(tx, {
+          organizationId: actor.organizationId,
+          teamId: input.teamId,
+          teamKey,
+          parentId: id,
+          projectId: requestedProjectId,
+          firstNumber: number + 1,
+          defaultState: subtaskDefaultState!,
+          creatorAccountId: input.creatorAccountId,
+          actorAccountId: actor.accountId,
+          subtasks,
+          now,
+        });
       }
 
       const detail = await hydrateIssueDetail(tx, id, input.readScope ?? ALL_TEAMS_READ_SCOPE, actor.accountId);

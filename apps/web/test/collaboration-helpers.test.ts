@@ -835,10 +835,15 @@ describe("triage: dostęp zgłaszającego, redakcja TRIAGE_DECLINED i walidacja 
         title: "Zgłoszenie",
         labelIds: [],
         cycleId: null,
+        subtasksTemplateId: "019a0000-0000-7000-8000-000000000020",
       }),
     ).toEqual([
       { field: "labelIds", message: "Zgłoszenie do innego zespołu może mieć tylko tytuł, opis i priorytet" },
       { field: "cycleId", message: "Zgłoszenie do innego zespołu może mieć tylko tytuł, opis i priorytet" },
+      {
+        field: "subtasksTemplateId",
+        message: "Zgłoszenie do innego zespołu może mieć tylko tytuł, opis i priorytet",
+      },
     ]);
   });
 });

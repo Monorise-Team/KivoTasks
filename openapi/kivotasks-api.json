@@ -3308,7 +3308,7 @@
         ],
         "operationId": "createIssue",
         "summary": "Utworzenie zadania lub zgłoszenia do triage",
-        "description": "Tworzy zadanie w zespole z atomowo przydzielonym numerem (`KEY-number`). Wymaga `kivotasks.issues.write` dla zespołu (zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Gdy osoba ma `issues.write` w innym zespole, a zespół docelowy ma włączony triage, tworzy zgłoszenie w statusie `TRIAGE` (tylko `teamId`, `title`, `description`, `priority`, limit 30 zgłoszeń na godzinę, widok zgłaszającego).",
+        "description": "Tworzy zadanie w zespole z atomowo przydzielonym numerem (`KEY-number`). Wymaga `kivotasks.issues.write` dla zespołu (zespoły spoza zasięgu odczytu zwracają `404 NOT_FOUND` przed `403`). Opcjonalne `subtasksTemplateId` tworzy w tej samej transakcji podzadania z wybranego szablonu tego samego zespołu z kolejnymi numerami i terminami liczonymi w dniach roboczych firmy względem `dueDate` zadania (same pola zadania pochodzą z żądania). Gdy osoba ma `issues.write` w innym zespole, a zespół docelowy ma włączony triage, tworzy zgłoszenie w statusie `TRIAGE` (tylko `teamId`, `title`, `description`, `priority`, limit 30 zgłoszeń na godzinę, widok zgłaszającego).",
         "security": [
           {
             "bearerAuth": []
@@ -12655,7 +12655,7 @@
         ],
         "operationId": "listIssueTemplates",
         "summary": "Szablony zadań zespołu",
-        "description": "Zwraca szablony zadań zespołu posortowane według `sortOrder`, a następnie `name`. Zarchiwizowany status, etykiety i projekt oraz projekt bez tego zespołu są pomijane w odpowiedzi.",
+        "description": "Zwraca szablony zadań zespołu wraz z listą podzadań (`subtasks`) posortowaną po pozycji, a same szablony według `sortOrder` i `name`. Zarchiwizowany status, etykiety i projekt oraz projekt bez tego zespołu są pomijane w odpowiedzi.",
         "security": [
           {
             "bearerAuth": []
@@ -12756,7 +12756,7 @@
         ],
         "operationId": "createIssueTemplate",
         "summary": "Utworzenie szablonu zadania zespołu",
-        "description": "Tworzy szablon zadania w zespole (`kivotasks.teams.manage`). Nazwa jest unikalna w zespole bez rozróżniania wielkości liter (`409 CONFLICT`), a limit wynosi 50 szablonów na zespół (`409 CONFLICT`).",
+        "description": "Tworzy szablon zadania w zespole (`kivotasks.teams.manage`) wraz z opcjonalną listą podzadań (`subtasks`, maks. 50; każda osoba z `assigneeKind: ACCOUNT` musi należeć do zespołu). Nazwa jest unikalna w zespole bez rozróżniania wielkości liter (`409 CONFLICT`), a limit wynosi 50 szablonów na zespół (`409 CONFLICT`).",
         "security": [
           {
             "bearerAuth": []
@@ -12880,7 +12880,7 @@
         ],
         "operationId": "getIssueTemplate",
         "summary": "Szczegóły szablonu zadania zespołu",
-        "description": "Zwraca szczegóły pojedynczego szablonu zadania zespołu. Szablon spoza zespołu zwraca `404 NOT_FOUND`.",
+        "description": "Zwraca szczegóły pojedynczego szablonu zadania zespołu wraz z jego podzadaniami (`subtasks`) w kolejności pozycji. Szablon spoza zespołu zwraca `404 NOT_FOUND`.",
         "security": [
           {
             "bearerAuth": []
@@ -12992,7 +12992,7 @@
         ],
         "operationId": "updateIssueTemplate",
         "summary": "Edycja szablonu zadania zespołu",
-        "description": "Aktualizuje wybrane pola szablonu zadania (`kivotasks.teams.manage`). Pole `labelIds` zastępuje całą listę etykiet, a `null` czyści pole opcjonalne.",
+        "description": "Aktualizuje wybrane pola szablonu zadania (`kivotasks.teams.manage`). Pola `labelIds` oraz `subtasks` zastępują całe listy, a `null` czyści pole opcjonalne. Konta `ACCOUNT` już zapisane w podzadaniach tego szablonu nie są ponownie weryfikowane w zespole, więc szablon można edytować po odejściu osoby.",
         "security": [
           {
             "bearerAuth": []
@@ -14832,6 +14832,18 @@
                 "type": "null"
               }
             ]
+          },
+          "subtasksTemplateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -14950,6 +14962,13 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "subtasks": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueTemplateSubtaskInput"
             }
           },
           "sortOrder": {
@@ -18804,6 +18823,12 @@
               "$ref": "#/components/schemas/IssueLabelSummary"
             }
           },
+          "subtasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueTemplateSubtask"
+            }
+          },
           "sortOrder": {
             "type": "number"
           },
@@ -18831,6 +18856,7 @@
           "assigneeAccountId",
           "project",
           "labels",
+          "subtasks",
           "sortOrder",
           "createdByAccountId",
           "createdAt",
@@ -18854,6 +18880,104 @@
           "data",
           "meta",
           "error"
+        ]
+      },
+      "IssueTemplateSubtask": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assigneeKind": {
+            "$ref": "#/components/schemas/TemplateSubtaskAssigneeKind"
+          },
+          "assigneeAccountId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dueOffsetDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "assigneeKind",
+          "assigneeAccountId",
+          "dueOffsetDays"
+        ]
+      },
+      "IssueTemplateSubtaskInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assigneeKind": {
+            "default": "NONE",
+            "$ref": "#/components/schemas/TemplateSubtaskAssigneeKind"
+          },
+          "assigneeAccountId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dueOffsetDays": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -60,
+                "maximum": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "title"
         ]
       },
       "IssueTemplatesList": {
@@ -21509,6 +21633,15 @@
           "error"
         ]
       },
+      "TemplateSubtaskAssigneeKind": {
+        "type": "string",
+        "enum": [
+          "NONE",
+          "ACCOUNT",
+          "PERSON",
+          "PERSON_MANAGER"
+        ]
+      },
       "TimeTotal": {
         "type": "object",
         "properties": {
@@ -21871,6 +22004,13 @@
               "type": "string",
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "subtasks": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueTemplateSubtaskInput"
             }
           },
           "sortOrder": {

@@ -33,6 +33,7 @@ import type { ActivityCursorPayload, TimeIdCursorPayload } from "./collaboration
 import type { IssueCursorPayload, IssueListOrder } from "./issue-helpers";
 import { prismaIssuesStore } from "./issues-store-prisma";
 import type { IssueReadScope, TeamFilterScope } from "./permissions";
+import type { PlannedSubtask } from "./template-subtasks-helpers";
 
 export interface CreateIssueStoreInput {
   teamId: string;
@@ -50,6 +51,8 @@ export interface CreateIssueStoreInput {
   projectMilestoneId?: string | null;
   cycleId?: string | null;
   slackMessageUrl?: string | null;
+  /** Podzadania z szablonu tworzone w tej samej transakcji co zadanie nadrzędne (etap 4a, ADR-0123). */
+  subtasks?: readonly PlannedSubtask[];
   readScope?: IssueReadScope;
 }
 
