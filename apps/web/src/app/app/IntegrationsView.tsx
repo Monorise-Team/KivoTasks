@@ -31,7 +31,7 @@ const SLACK_SECTION_DESCRIPTION =
   "Powiadomienia o zadaniach na kanałach zespołów, tworzenie zadań z wiadomości Slacka oraz podgląd linków do zadań.";
 
 /**
- * Strona „Integracje” dla całej firmy (`/integrations`): łączenie z GitHubem i Slackiem, lista połączeń i odłączanie.
+ * Strona „Integracje” dla całej firmy (`/settings/integrations`): łączenie z GitHubem i Slackiem, lista połączeń i odłączanie.
  * Dostępna wyłącznie przy uprawnieniu `kivotasks.integrations.manage`.
  */
 export function IntegrationsView() {
@@ -155,13 +155,6 @@ export function IntegrationsView() {
   if (!canManageIntegrations) {
     return (
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold text-text-primary">Integracje</h1>
-          <p className="text-sm text-text-secondary">
-            Połączenia KivoTasks z zewnętrznymi narzędziami dla całej firmy.
-          </p>
-        </div>
-
         <Banner
           tone="warning"
           message="Nie masz uprawnień do zarządzania integracjami firmy. Wymagane jest uprawnienie zarządzania integracjami w zakresie całej firmy."
@@ -305,11 +298,6 @@ export function IntegrationsView() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold text-text-primary">Integracje</h1>
-        <p className="text-sm text-text-secondary">Połączenia KivoTasks z zewnętrznymi narzędziami dla całej firmy.</p>
-      </div>
-
       <Card surface="middle" className="p-6">
         <SettingSection title="GitHub" description={GITHUB_SECTION_DESCRIPTION}>
           {githubActionError ? (

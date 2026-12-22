@@ -541,7 +541,7 @@ describe("API integracji ze Slackiem, OAuth i kolejka wysyłki", () => {
     );
     restoreOla();
     expect(callbackRes.status).toBe(303);
-    expect(callbackRes.headers.get("location")).toBe(`${APP_URL}/integrations?slack=connected`);
+    expect(callbackRes.headers.get("location")).toBe(`${APP_URL}/settings/integrations?slack=connected`);
 
     // Druga firma próbuje podłączyć tę samą przestrzeń -> TAKEN
     const startBeta = await call(slackConnectRoute.POST, "/integrations/slack/connect", {
@@ -563,7 +563,7 @@ describe("API integracji ze Slackiem, OAuth i kolejka wysyłki", () => {
     );
     restoreMarek();
     expect(takenRes.status).toBe(303);
-    expect(takenRes.headers.get("location")).toBe(`${APP_URL}/integrations?slack=error&reason=TAKEN`);
+    expect(takenRes.headers.get("location")).toBe(`${APP_URL}/settings/integrations?slack=error&reason=TAKEN`);
   });
 
   it("zadanie kolejki wysyła powiadomienia, wstrzymuje kanał przy is_ext_shared oraz stosuje backoff i FAILED po 8 próbach", async () => {

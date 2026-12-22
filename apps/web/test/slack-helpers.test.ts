@@ -87,8 +87,8 @@ describe("pomocniki Block Kit, adresów i stanu OAuth Slacka", () => {
     expect(
       buildSlackMessagePermalink({ teamDomain: "acme", channelId: "C0MAGAZYN", messageTs: "1734250000.123456" }),
     ).toBe("https://acme.slack.com/archives/C0MAGAZYN/p1734250000123456");
-    expect(buildSlackAccountLinkUrl(APP_URL, "tok.123")).toBe(`${APP_URL}/slack?link=tok.123`);
-    expect(buildSlackLinkAccountBlocks(`${APP_URL}/slack?link=tok.123`)).toHaveLength(2);
+    expect(buildSlackAccountLinkUrl(APP_URL, "tok.123")).toBe(`${APP_URL}/settings/slack?link=tok.123`);
+    expect(buildSlackLinkAccountBlocks(`${APP_URL}/settings/slack?link=tok.123`)).toHaveLength(2);
     expect(encodeSlackModalMetadata({ channelId: "C0MAGAZYN", permalink: "http://evil.test/x" })).toBe(
       '{"c":"C0MAGAZYN"}',
     );

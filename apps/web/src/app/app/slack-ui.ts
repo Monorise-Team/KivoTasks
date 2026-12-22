@@ -40,7 +40,7 @@ export interface SlackConnectReturnToast {
   readonly tone: "success" | "danger";
 }
 
-/** Zwraca powiadomienie po powrocie ze Slacka (`/integrations?slack=connected|error&reason=…`). */
+/** Zwraca powiadomienie po powrocie ze Slacka (`/settings/integrations?slack=connected|error&reason=…`). */
 export function resolveSlackConnectReturnToast(
   slackParam: string | null,
   reasonParam: string | null,

@@ -6651,7 +6651,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Podpisany token z parametru `link` strony `/slack`.",
+          "description": "Podpisany token z parametru `link` strony `/settings/slack`.",
           "content": {
             "application/json": {
               "schema": {
@@ -6762,7 +6762,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Podpisany token z parametru `link` strony `/slack`.",
+          "description": "Podpisany token z parametru `link` strony `/settings/slack`.",
           "content": {
             "application/json": {
               "schema": {

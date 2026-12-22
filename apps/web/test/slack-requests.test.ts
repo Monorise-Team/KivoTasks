@@ -319,7 +319,7 @@ describe("Publiczne trasy Slacka (events, commands, interactions)", () => {
     expect(json.response_type).toBe("ephemeral");
     expect(json.text).toContain("Link jest ważny 10 minut.");
     expect(JSON.stringify(json.blocks)).toContain("Połącz konto");
-    expect(JSON.stringify(json.blocks)).toContain(`${APP_URL}/slack?link=`);
+    expect(JSON.stringify(json.blocks)).toContain(`${APP_URL}/settings/slack?link=`);
   });
 
   it("view_submission połączonej osoby tworzy zadanie z autorem, slackMessageUrl, potwierdzeniem i THREAD_REPLY", async () => {

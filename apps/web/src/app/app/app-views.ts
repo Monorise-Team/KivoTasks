@@ -9,6 +9,10 @@ export const VIEW_HASHES: Record<AppView, string> = {
   appearance: "#wyglad",
 };
 
+export type SettingsSectionId = "appearance" | "notifications" | "slack" | "integrations";
+
+export const DEFAULT_SETTINGS_SECTION: SettingsSectionId = "appearance";
+
 export const APP_PATHS = {
   root: "/",
   inbox: "/inbox",
@@ -20,10 +24,11 @@ export const APP_PATHS = {
   initiatives: "/initiatives",
   views: "/views",
   teams: "/teams",
-  integrations: "/integrations",
-  slack: "/slack",
-  notifications: "/notifications",
-  appearance: "/appearance",
+  settings: "/settings",
+  settingsAppearance: "/settings/appearance",
+  settingsNotifications: "/settings/notifications",
+  settingsSlack: "/settings/slack",
+  settingsIntegrations: "/settings/integrations",
   viewDetail: (viewId: string) => `/views/${encodeURIComponent(viewId)}`,
   initiativeDetail: (initiativeId: string) => `/initiatives/${encodeURIComponent(initiativeId)}`,
   projectDetail: (projectId: string) => `/projects/${encodeURIComponent(projectId)}`,
@@ -42,6 +47,89 @@ export const APP_PATHS = {
     `/teams/${encodeURIComponent(key.toUpperCase())}/cycles/${encodeURIComponent(cycleId)}/board`,
   issueDetail: (identifier: string) => `/issue/${encodeURIComponent(identifier.toUpperCase())}`,
 } as const;
+
+export interface SettingsSectionMeta {
+  readonly id: SettingsSectionId;
+  readonly label: string;
+  readonly description: string;
+  readonly path: string;
+  readonly requiresManageIntegrations?: boolean;
+}
+
+export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
+  {
+    id: "appearance",
+    label: "Wygląd",
+    description: "Tylko dla Ciebie, w tej przeglądarce. Zmiany działają od razu.",
+    path: APP_PATHS.settingsAppearance,
+  },
+  {
+    id: "notifications",
+    label: "Powiadomienia",
+    description:
+      "Tylko dla Ciebie. Wybierz, o czym KivoTasks ma informować e-mailem. Wpisy w skrzynce pojawiają się zawsze. Te same ustawienia są w Portalu Monorise.",
+    path: APP_PATHS.settingsNotifications,
+  },
+  {
+    id: "slack",
+    label: "Slack",
+    description: "Tylko dla Ciebie. Powiązanie Twojego konta KivoTasks z kontami w przestrzeniach Slack firmy.",
+    path: APP_PATHS.settingsSlack,
+  },
+  {
+    id: "integrations",
+    label: "Integracje",
+    description: "Dla całej firmy. Połączenia KivoTasks z zewnętrznymi narzędziami.",
+    path: APP_PATHS.settingsIntegrations,
+    requiresManageIntegrations: true,
+  },
+];
+
+export type SearchParamsRecord = Record<string, string | string[] | undefined>;
+
+/** Zwraca ścieżkę URL dla sekcji ustawień. */
+export function settingsSectionPath(section: SettingsSectionId): string {
+  return (SETTINGS_SECTIONS.find((item) => item.id === section) ?? SETTINGS_SECTIONS[0]!).path;
+}
+
+/** Rozpoznaje identyfikator sekcji ustawień z segmentu URL albo zwraca `null`. */
+export function parseSettingsSection(segment: string | null | undefined): SettingsSectionId | null {
+  const trimmed = segment?.trim() ?? "";
+  if (trimmed === "appearance" || trimmed === "notifications" || trimmed === "slack" || trimmed === "integrations") {
+    return trimmed;
+  }
+  return null;
+}
+
+/**
+ * Zwraca widoczne sekcje ustawień. Sekcja `integrations` jest ukryta bez uprawnienia,
+ * chyba że jest akurat otwarta (`activeSection`), aby nie podświetlać błędnie sekcji „Wygląd”.
+ */
+export function visibleSettingsSections(
+  canManageIntegrations: boolean,
+  activeSection?: SettingsSectionId,
+): readonly SettingsSectionMeta[] {
+  return SETTINGS_SECTIONS.filter(
+    (section) => !section.requiresManageIntegrations || canManageIntegrations || section.id === activeSection,
+  );
+}
+
+/** Buduje ścieżkę przekierowania z dokładnym zachowaniem parametrów zapytania (w tym powtórzonych kluczy i kodowania). */
+export function buildRedirectWithSearchParams(targetPath: string, searchParams?: SearchParamsRecord): string {
+  if (!searchParams) return targetPath;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        params.append(key, item);
+      }
+    } else if (value !== undefined) {
+      params.append(key, value);
+    }
+  }
+  const query = params.toString();
+  return query ? `${targetPath}?${query}` : targetPath;
+}
 
 export type AppRouteMatch =
   | { kind: "inbox" }
@@ -67,10 +155,7 @@ export type AppRouteMatch =
   | { kind: "cycle-detail"; teamKey: string; cycleId: string }
   | { kind: "cycle-board"; teamKey: string; cycleId: string }
   | { kind: "issue-detail"; identifier: string }
-  | { kind: "integrations" }
-  | { kind: "slack" }
-  | { kind: "notifications" }
-  | { kind: "appearance" }
+  | { kind: "settings"; section: SettingsSectionId }
   | { kind: "unknown" };
 
 export const DEFAULT_NO_ACCESS_MESSAGE = "KivoTasks nie jest włączony dla Twojego konta. Poproś Ownera firmy o dostęp.";
@@ -121,7 +206,7 @@ export function parseViewFromHash(hash: string): AppView {
 export function legacyHashToPath(hash: string): string | null {
   const normalized = hash.trim().toLowerCase();
   if (normalized === VIEW_HASHES.teams) return APP_PATHS.teams;
-  if (normalized === VIEW_HASHES.appearance) return APP_PATHS.appearance;
+  if (normalized === VIEW_HASHES.appearance) return APP_PATHS.settingsAppearance;
   if (normalized === VIEW_HASHES["my-issues"]) return APP_PATHS.myIssues;
   return null;
 }
@@ -169,20 +254,15 @@ export function parseAppRoute(pathname: string): AppRouteMatch {
   if (normalized === "/teams") {
     return { kind: "teams" };
   }
-  if (normalized === "/integrations") {
-    return { kind: "integrations" };
-  }
-  if (normalized === "/slack") {
-    return { kind: "slack" };
-  }
-  if (normalized === "/notifications") {
-    return { kind: "notifications" };
-  }
-  if (normalized === "/appearance") {
-    return { kind: "appearance" };
-  }
 
   const segments = normalized.split("/").filter(Boolean);
+  if (segments[0] === "settings") {
+    if (segments.length === 2) {
+      const section = parseSettingsSection(safeDecodeSegment(segments[1]!)) ?? DEFAULT_SETTINGS_SECTION;
+      return { kind: "settings", section };
+    }
+    return { kind: "settings", section: DEFAULT_SETTINGS_SECTION };
+  }
   if (segments[0] === "initiatives" && segments[1] && segments.length === 2) {
     return { kind: "initiative-detail", initiativeId: safeDecodeSegment(segments[1]) };
   }

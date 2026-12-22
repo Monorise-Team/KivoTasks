@@ -35,7 +35,7 @@ function redirectAndClearCookie(targetUrl: string): NextResponse {
 }
 
 function integrationsErrorUrl(appBase: string, reason: SlackConnectErrorReason): string {
-  return `${appBase}/integrations?slack=error&reason=${reason}`;
+  return `${appBase}/settings/integrations?slack=error&reason=${reason}`;
 }
 
 /**
@@ -160,5 +160,5 @@ export async function handleSlackConnectCallback(request: NextRequest): Promise<
     return redirectAndClearCookie(integrationsErrorUrl(appBase, "FAILED"));
   }
 
-  return redirectAndClearCookie(`${appBase}/integrations?slack=connected`);
+  return redirectAndClearCookie(`${appBase}/settings/integrations?slack=connected`);
 }

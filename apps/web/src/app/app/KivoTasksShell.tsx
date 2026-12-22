@@ -71,7 +71,9 @@ import {
   parseAppRoute,
   switchAccountHref,
   teamKeyFromRoute,
+  visibleSettingsSections,
   type AppRouteMatch,
+  type SettingsSectionId,
 } from "./app-views";
 import { ElapsedTime } from "./components/ElapsedTime";
 import { StateIcon } from "./components/IssueBadges";
@@ -92,7 +94,7 @@ export interface KivoTasksShellProps {
 
 /**
  * Szkielet zalogowanej aplikacji KivoTasks: pasek boczny z zespołami, paleta poleceń `⌘K` z wyszukiwaniem
- * zadań `/api/v1/search`, globalne skróty (`c`, `/`, `g i`, `g t`, `g b`, `g c`, `g w`, `?`) i karta treści.
+ * zadań `/api/v1/search`, globalne skróty (`c`, `/`, `g i`, `g t`, `g b`, `g c`, `g o`, `g w`, `?`) i karta treści.
  */
 export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearch, children }: KivoTasksShellProps) {
   const router = useRouter();
@@ -333,8 +335,12 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         handler: () => void goToCurrentCycle(),
       },
       {
+        shortcut: "g o",
+        handler: () => navigate(APP_PATHS.settings),
+      },
+      {
         shortcut: "g w",
-        handler: () => navigate(APP_PATHS.appearance),
+        handler: () => navigate(APP_PATHS.settingsAppearance),
       },
     ],
     [canWrite, teams.length, handleNewIssue, handleSlashShortcut, navigate, boardTeamKey, cyclesTeam, goToCurrentCycle],
@@ -637,39 +643,47 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             },
           ]
         : []),
-      ...(canManageIntegrations
-        ? [
-            {
-              id: "go-integrations",
-              label: "Integracje",
-              icon: <Plug size={16} aria-hidden />,
-              keywords: ["integracje", "github", "slack", "pull request", "repozytoria", "ustawienia"],
-              onSelect: () => navigate(APP_PATHS.integrations),
-            },
-          ]
-        : []),
       {
-        id: "go-slack",
-        label: "Połączenia ze Slackiem",
-        icon: <MessageSquare size={16} aria-hidden />,
-        keywords: ["slack", "polaczenia", "połączenia", "konto", "integracje"],
-        onSelect: () => navigate(APP_PATHS.slack),
+        id: "go-settings",
+        label: "Ustawienia",
+        icon: <Settings size={16} aria-hidden />,
+        shortcut: "g o",
+        keywords: ["ustawienia", "opcje", "settings"],
+        onSelect: () => navigate(APP_PATHS.settings),
       },
-      {
-        id: "go-notifications",
-        label: "Powiadomienia e-mail",
-        icon: <Mail size={16} aria-hidden />,
-        keywords: ["powiadomienia", "email", "e-mail", "mail", "ustawienia", "notifications", "terminy"],
-        onSelect: () => navigate(APP_PATHS.notifications),
-      },
-      {
-        id: "go-appearance",
-        label: "Wygląd",
-        icon: <Palette size={16} aria-hidden />,
-        shortcut: "g w",
-        keywords: ["wyglad", "motyw", "tapeta", "ustawienia"],
-        onSelect: () => navigate(APP_PATHS.appearance),
-      },
+      ...visibleSettingsSections(canManageIntegrations).map((section): CommandPaletteItem => {
+        const meta: Record<
+          SettingsSectionId,
+          { readonly icon: ReactNode; readonly shortcut?: string; readonly keywords: string[] }
+        > = {
+          appearance: {
+            icon: <Palette size={16} aria-hidden />,
+            shortcut: "g w",
+            keywords: ["wyglad", "motyw", "tapeta", "ustawienia"],
+          },
+          notifications: {
+            icon: <Mail size={16} aria-hidden />,
+            keywords: ["powiadomienia", "email", "e-mail", "mail", "ustawienia", "notifications", "terminy"],
+          },
+          slack: {
+            icon: <MessageSquare size={16} aria-hidden />,
+            keywords: ["slack", "polaczenia", "połączenia", "konto", "integracje", "ustawienia"],
+          },
+          integrations: {
+            icon: <Plug size={16} aria-hidden />,
+            keywords: ["integracje", "github", "slack", "pull request", "repozytoria", "ustawienia"],
+          },
+        };
+        const sectionMeta = meta[section.id];
+        return {
+          id: `go-${section.id}`,
+          label: section.label,
+          icon: sectionMeta.icon,
+          ...(sectionMeta.shortcut ? { shortcut: sectionMeta.shortcut } : {}),
+          keywords: sectionMeta.keywords,
+          onSelect: () => navigate(section.path),
+        };
+      }),
     ];
 
     const teamItems: CommandPaletteItem[] = teams.flatMap((team) => {
@@ -814,10 +828,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           <SidebarFooter
             runningTimer={runningTimer}
             onStopTimer={() => void handleStopTimer()}
-            activeNotifications={route.kind === "notifications"}
-            activeAppearance={route.kind === "appearance"}
-            activeIntegrations={route.kind === "integrations"}
-            showIntegrations={canManageIntegrations}
+            activeSettings={route.kind === "settings"}
             busy={busy}
             onLinkClick={handleLinkClick}
             onSwitchAccount={handleSwitchAccount}
@@ -1187,10 +1198,7 @@ function SidebarTeamsList({
 function SidebarFooter({
   runningTimer,
   onStopTimer,
-  activeNotifications,
-  activeAppearance,
-  activeIntegrations,
-  showIntegrations,
+  activeSettings,
   busy,
   onLinkClick,
   onSwitchAccount,
@@ -1198,10 +1206,7 @@ function SidebarFooter({
 }: {
   runningTimer: RunningTimer | null;
   onStopTimer: () => void;
-  activeNotifications: boolean;
-  activeAppearance: boolean;
-  activeIntegrations: boolean;
-  showIntegrations: boolean;
+  activeSettings: boolean;
   busy: boolean;
   onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
   onSwitchAccount: () => void;
@@ -1218,28 +1223,12 @@ function SidebarFooter({
           onLinkClick={onLinkClick}
         />
       ) : null}
-      {showIntegrations ? (
-        <SidebarLink
-          href={APP_PATHS.integrations}
-          icon={<Plug aria-hidden />}
-          label="Integracje"
-          active={activeIntegrations}
-          onClick={onLinkClick(APP_PATHS.integrations)}
-        />
-      ) : null}
       <SidebarLink
-        href={APP_PATHS.notifications}
-        icon={<Mail aria-hidden />}
-        label="Powiadomienia e-mail"
-        active={activeNotifications}
-        onClick={onLinkClick(APP_PATHS.notifications)}
-      />
-      <SidebarLink
-        href={APP_PATHS.appearance}
-        icon={<Palette aria-hidden />}
-        label="Wygląd"
-        active={activeAppearance}
-        onClick={onLinkClick(APP_PATHS.appearance)}
+        href={APP_PATHS.settings}
+        icon={<Settings aria-hidden />}
+        label="Ustawienia"
+        active={activeSettings}
+        onClick={onLinkClick(APP_PATHS.settings)}
       />
       <SidebarItem
         icon={<ArrowLeftRight aria-hidden />}

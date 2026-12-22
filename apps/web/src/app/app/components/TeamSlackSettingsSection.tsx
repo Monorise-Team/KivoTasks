@@ -164,7 +164,7 @@ export function TeamSlackSettingsSection({ team, canManage }: { team: Team; canM
         <div className="flex max-w-2xl flex-col gap-3">
           <p className="text-sm text-text-secondary">
             Firma nie ma jeszcze połączonej przestrzeni Slack. Przejdź do strony{" "}
-            <Link href={APP_PATHS.integrations} className="font-medium text-accent-strong hover:underline">
+            <Link href={APP_PATHS.settingsIntegrations} className="font-medium text-accent-strong hover:underline">
               Integracje
             </Link>
             , aby połączyć Slacka.

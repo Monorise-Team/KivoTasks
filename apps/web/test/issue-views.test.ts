@@ -359,6 +359,7 @@ describe("obsługa skrótów klawiszowych (czysta mapa skrótów)", () => {
     expect(resolveShortcutAction("g p", baseContext)).toEqual({ type: "go-projects" });
     expect(resolveShortcutAction("g t", baseContext)).toEqual({ type: "go-teams" });
     expect(resolveShortcutAction("g b", baseContext)).toEqual({ type: "go-board", teamKey: "MAG" });
+    expect(resolveShortcutAction("g o", baseContext)).toEqual({ type: "go-settings" });
     expect(resolveShortcutAction("g w", baseContext)).toEqual({ type: "go-appearance" });
     expect(resolveShortcutAction("j", baseContext)).toEqual({ type: "list-next" });
     expect(resolveShortcutAction("k", baseContext)).toEqual({ type: "list-prev" });
@@ -397,6 +398,8 @@ describe("obsługa skrótów klawiszowych (czysta mapa skrótów)", () => {
     expect(allShortcuts).toContain("g i");
     expect(allShortcuts).toContain("g p");
     expect(allShortcuts).toContain("g t");
+    expect(allShortcuts).toContain("g o");
+    expect(allShortcuts).toContain("g w");
   });
 });
 

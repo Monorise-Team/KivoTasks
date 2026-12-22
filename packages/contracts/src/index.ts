@@ -2319,7 +2319,7 @@ export const StartGithubConnectResult = z.object({
 export type StartGithubConnectResult = z.infer<typeof StartGithubConnectResult>;
 
 /**
- * Powód nieudanego połączenia w parametrze `reason` po powrocie z GitHuba (`/integrations?github=error&reason=…`):
+ * Powód nieudanego połączenia w parametrze `reason` po powrocie z GitHuba (`/settings/integrations?github=error&reason=…`):
  * `STATE` — link wygasł albo nie pochodzi z tej sesji, `DENIED` — osoba anulowała w GitHubie,
  * `NO_ACCESS` — osoba nie ma dostępu do tej instalacji, `TAKEN` — instalacja należy do innej firmy,
  * `REQUESTED` — instalacja czeka na zgodę administratora organizacji GitHub, `NOT_CONFIGURED` — serwer bez ustawień aplikacji,
@@ -2454,7 +2454,7 @@ export const StartSlackConnectResult = z.object({
 export type StartSlackConnectResult = z.infer<typeof StartSlackConnectResult>;
 
 /**
- * Powód nieudanego połączenia w parametrze `reason` po powrocie ze Slacka (`/integrations?slack=error&reason=…`):
+ * Powód nieudanego połączenia w parametrze `reason` po powrocie ze Slacka (`/settings/integrations?slack=error&reason=…`):
  * `STATE` — link wygasł albo nie pochodzi z tej sesji, `DENIED` — osoba anulowała w Slacku,
  * `FORBIDDEN` — osoba straciła uprawnienie, `TAKEN` — przestrzeń jest połączona z inną firmą,
  * `FAILED` — Slack nie wymienił kodu albo zabrakło konfiguracji.

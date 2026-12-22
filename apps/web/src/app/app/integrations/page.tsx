@@ -1,13 +1,8 @@
-import { Skeleton } from "@monorise-team/ui";
-import { Suspense } from "react";
-import { IntegrationsView } from "../IntegrationsView";
+import { redirect } from "next/navigation";
+import { APP_PATHS, buildRedirectWithSearchParams, type SearchParamsRecord } from "../app-views";
 
 export const dynamic = "force-dynamic";
 
-export default function IntegrationsPage() {
-  return (
-    <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-      <IntegrationsView />
-    </Suspense>
-  );
+export default async function IntegrationsPage({ searchParams }: { searchParams: Promise<SearchParamsRecord> }) {
+  redirect(buildRedirectWithSearchParams(APP_PATHS.settingsIntegrations, await searchParams));
 }
