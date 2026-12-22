@@ -84,6 +84,8 @@ type HydratedTemplateRow = Prisma.IssueTemplateGetPayload<{ include: typeof TEMP
 
 const TEAM_NOT_FOUND_MESSAGE = "Nie znaleziono zespołu";
 const DUPLICATE_TEMPLATE_NAME_MESSAGE = "Szablon o tej nazwie już istnieje w zespole";
+const TEMPLATE_USED_BY_PERSON_LIST_RULE_MESSAGE =
+  "Szablon jest używany w regule przyjęć i odejść. Najpierw zmień regułę.";
 
 function templateLimitMessage(teamKey: string): string {
   return `Zespół ${teamKey} ma już ${ISSUE_TEMPLATES_PER_TEAM_LIMIT} szablonów.`;
@@ -156,6 +158,13 @@ function serializeIssueTemplate(row: HydratedTemplateRow): IssueTemplate {
 
 function isUniqueViolation(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+function isForeignKeyViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === "P2003" || (error.code === "P2010" && /23503|foreign key/i.test(error.message)))
+  );
 }
 
 async function lockActiveTeam(tx: Tx, teamId: string): Promise<{ id: string; key: string } | null> {
@@ -522,16 +531,42 @@ export const prismaIssueTemplatesStore = {
   },
 
   async deleteIssueTemplate(actor: Actor, teamId: string, templateId: string): Promise<boolean> {
-    return withUser(getDb(), actor, async (tx) => {
-      const team = await lockActiveTeam(tx, teamId);
-      if (!team) {
-        throw new ApiFailure(404, "NOT_FOUND", TEAM_NOT_FOUND_MESSAGE);
-      }
+    try {
+      return await withUser(getDb(), actor, async (tx) => {
+        const team = await lockActiveTeam(tx, teamId);
+        if (!team) {
+          throw new ApiFailure(404, "NOT_FOUND", TEAM_NOT_FOUND_MESSAGE);
+        }
 
-      const deleted = await tx.issueTemplate.deleteMany({
-        where: { id: templateId, teamId },
+        // Ta sama kolejność blokad co w `setTeamPersonListRule`: `teams FOR SHARE` → `issue_templates FOR UPDATE`,
+        // więc równoległe przypisanie szablonu do reguły przyjęć i odejść nie minie się z usuwaniem.
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id"::text AS "id"
+          FROM "public"."issue_templates"
+          WHERE "id" = ${templateId}::uuid
+            AND "team_id" = ${teamId}::uuid
+          FOR UPDATE
+        `;
+        if (locked.length === 0) {
+          return false;
+        }
+
+        const rule = await tx.personListRule.findFirst({
+          where: { teamId, templateId },
+          select: { kind: true },
+        });
+        if (rule) {
+          throw new ApiFailure(409, "CONFLICT", TEMPLATE_USED_BY_PERSON_LIST_RULE_MESSAGE);
+        }
+
+        await tx.issueTemplate.delete({ where: { id: templateId } });
+        return true;
       });
-      return deleted.count > 0;
-    });
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new ApiFailure(409, "CONFLICT", TEMPLATE_USED_BY_PERSON_LIST_RULE_MESSAGE);
+      }
+      throw error;
+    }
   },
 };

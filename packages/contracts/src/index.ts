@@ -2055,6 +2055,41 @@ export const UpdateIssueTemplateInput = z
   .refine((data) => Object.values(data).some((value) => value !== undefined), "Podaj co najmniej jedno pole do zmiany");
 export type UpdateIssueTemplateInput = z.input<typeof UpdateIssueTemplateInput>;
 
+// ── Reguły list przyjęć i odejść (etap 5a-1, K-07, ADR-0123) ──────────────────────────────────────
+
+/** Rodzaj reguły automatycznej listy zadań zespołu w stałej kolejności odpowiedzi API. */
+export const PERSON_LIST_KINDS = ["COMPANY_JOIN", "TEAM_JOIN", "COMPANY_LEAVE"] as const;
+export const PersonListKind = z.enum(PERSON_LIST_KINDS);
+export type PersonListKind = z.infer<typeof PersonListKind>;
+
+export const PersonListRuleTemplate = z.object({
+  id: z.string(),
+  name: z.string(),
+  subtaskCount: z.number().int().min(0),
+});
+export type PersonListRuleTemplate = z.infer<typeof PersonListRuleTemplate>;
+
+export const PersonListRule = z.object({
+  kind: PersonListKind,
+  template: PersonListRuleTemplate.nullable(),
+  updatedAt: z.string().nullable(),
+  canManage: z.boolean(),
+});
+export type PersonListRule = z.infer<typeof PersonListRule>;
+
+export const TeamPersonListRules = z.object({
+  rules: z.array(PersonListRule),
+});
+export type TeamPersonListRules = z.infer<typeof TeamPersonListRules>;
+
+export const UpdatePersonListRuleInput = z
+  .object({
+    /** Identyfikator szablonu tego zespołu; `null` wyłącza regułę. */
+    templateId: NormalizedUuid("Podaj poprawny identyfikator szablonu").nullable(),
+  })
+  .strict();
+export type UpdatePersonListRuleInput = z.input<typeof UpdatePersonListRuleInput>;
+
 // ── Statystyki etapu 4d: podział otwartych zadań, tempo tygodniowe, czas realizacji i przebieg w czasie ──
 
 /** Długość okresu statystyk w tygodniach (od poniedziałku, w strefie czasowej firmy). */

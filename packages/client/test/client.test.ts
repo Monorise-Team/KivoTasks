@@ -543,4 +543,42 @@ describe("klient API KivoTasks", () => {
     expect(seen.url).toBe("/api/v1/cycles/c-1");
     expect(seen.init?.method).toBe("PATCH");
   });
+
+  it("obsługuje odczyt i zmianę reguł list przyjęć i odejść zespołu", async () => {
+    const seen: { url?: string; init?: RequestInit } = {};
+    const rulesResponse = {
+      rules: [
+        { kind: "COMPANY_JOIN", template: null, updatedAt: null, canManage: false },
+        {
+          kind: "TEAM_JOIN",
+          template: { id: "tpl-1", name: "Wdrożenie MAG", subtaskCount: 3 },
+          updatedAt: "2026-12-22T10:00:00.000Z",
+          canManage: true,
+        },
+        { kind: "COMPANY_LEAVE", template: null, updatedAt: null, canManage: false },
+      ],
+    };
+    const getClient = createClient({
+      fetch: fakeFetch(200, { data: rulesResponse, meta: {}, error: null }, seen),
+    });
+    expect(await getClient.teams.getPersonListRules("team-1")).toEqual(rulesResponse);
+    expect(seen.url).toBe("/api/v1/teams/team-1/person-list-rules");
+    expect(seen.init?.method).toBe("GET");
+
+    const updatedRule = {
+      kind: "TEAM_JOIN",
+      template: null,
+      updatedAt: null,
+      canManage: true,
+    };
+    const putClient = createClient({
+      fetch: fakeFetch(200, { data: updatedRule, meta: {}, error: null }, seen),
+    });
+    expect(await putClient.teams.updatePersonListRule("team-1", "TEAM_JOIN", { templateId: null })).toEqual(
+      updatedRule,
+    );
+    expect(seen.url).toBe("/api/v1/teams/team-1/person-list-rules/TEAM_JOIN");
+    expect(seen.init?.method).toBe("PUT");
+    expect(JSON.parse(seen.init?.body as string)).toEqual({ templateId: null });
+  });
 });

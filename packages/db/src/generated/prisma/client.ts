@@ -323,3 +323,30 @@ export type IssueTimer = Prisma.IssueTimerModel
  * Koperta jest niezmienna (wyzwalacz w migracji), a rola aplikacji nie ma prawa DELETE.
  */
 export type OutboxEvent = Prisma.OutboxEventModel
+/**
+ * Model PersonListRule
+ * Reguła zespołu wybierająca szablon zadania dla przyjęć i odejść (etap 5a-1, K-07, ADR-0123).
+ * Brak wiersza dla `(team_id, kind)` oznacza wyłączoną regułę. Klucz obcy do szablonu ma `ON DELETE NO ACTION`,
+ * więc używanego szablonu nie można usunąć przed zmianą albo wyłączeniem reguły.
+ */
+export type PersonListRule = Prisma.PersonListRuleModel
+/**
+ * Model PersonEmployment
+ * Minimalna kopia zatrudnień ogłaszanych przez HiraHR (etap 5a-1, K-07, ADR-0123), wypełniana w kolejnym etapie.
+ * Przechowuje wyłącznie identyfikatory i daty (bez rodzaju umowy, powodu odejścia ani innych danych kadrowych).
+ */
+export type PersonEmployment = Prisma.PersonEmploymentModel
+/**
+ * Model PersonList
+ * Automatyczna lista zadań przyjęcia albo odejścia osoby (etap 5a-1, K-07, ADR-0123), wypełniana w kolejnym etapie.
+ * Pole `templateId` celowo nie ma klucza obcego: to migawka szablonu z chwili utworzenia reguły.
+ * Częściowe indeksy `person_lists_active_employment_key` (unikalny) i `person_lists_org_sync_at_idx` znajdują się
+ * wyłącznie w migracji SQL, ponieważ Prisma nie obsługuje indeksów z warunkiem `WHERE`.
+ */
+export type PersonList = Prisma.PersonListModel
+/**
+ * Model PersonListItem
+ * Pozycja listy przyjęć albo odejść (zadanie nadrzędne albo podzadanie) wraz z ostatnim planem terminu i osoby
+ * (etap 5a-1, K-07, ADR-0123), wypełniana w kolejnym etapie.
+ */
+export type PersonListItem = Prisma.PersonListItemModel

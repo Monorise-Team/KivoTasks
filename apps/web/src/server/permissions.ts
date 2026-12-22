@@ -12,6 +12,7 @@ import {
   type Capabilities,
   type IssueViewerAccess,
   type KivotasksPermissionKey,
+  type PersonListKind,
   type ProjectViewerAccess,
 } from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
@@ -328,6 +329,19 @@ export function canCommentOnIssue(
 /** Zwraca `true`, gdy osoba ma `teams.manage` na tym zespole. */
 export function canManageTeam(snapshot: PermissionSnapshot, teamId: string): boolean {
   return scopeCoversTeam(scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]), teamId);
+}
+
+/**
+ * Zwraca `true`, gdy osoba może zmieniać regułę przyjęć i odejść danego rodzaju (K-07, ADR-0123):
+ * `TEAM_JOIN` wymaga `teams.manage` obejmującego zespół; `COMPANY_JOIN` i `COMPANY_LEAVE` dotyczą całej firmy
+ * i wymagają `teams.manage` w zakresie `ORGANIZATION`.
+ */
+export function canManagePersonListRule(snapshot: PermissionSnapshot, teamId: string, kind: PersonListKind): boolean {
+  const scope = scopeOf(snapshot, KIVOTASKS_PERMISSIONS.keys["teams.manage"]);
+  if (kind === "TEAM_JOIN") {
+    return scopeCoversTeam(scope, teamId);
+  }
+  return scope.type === "ORGANIZATION";
 }
 
 /**

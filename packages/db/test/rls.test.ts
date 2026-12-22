@@ -51,6 +51,10 @@ const DOMAIN_TABLES = [
   "outbox_events",
   "inbox_email_outbox",
   "issue_template_subtasks",
+  "person_list_rules",
+  "person_employments",
+  "person_lists",
+  "person_list_items",
 ] as const;
 
 function expectForeignKeyError(error: unknown): void {
@@ -79,6 +83,11 @@ afterAll(async () => {
         },
         data: { parentId: null, projectId: null, projectMilestoneId: null },
       });
+      await tx.personListItem.deleteMany({});
+      await tx.personList.deleteMany({});
+      await tx.personEmployment.deleteMany({});
+      await tx.personListRule.deleteMany({});
+      await tx.issueTemplate.deleteMany({});
       await tx.issue.deleteMany({});
       await tx.projectUpdate.deleteMany({});
       await tx.projectMilestone.deleteMany({});
@@ -2216,5 +2225,354 @@ describe("Podzadania szablonów zadań (etap 4a, K-07)", () => {
     // Usunięcie szablonu kaskadowo usuwa jego podzadania
     await withUser(db, ania, (tx) => tx.issueTemplate.delete({ where: { id: templateA1 } }));
     expect(await withUser(db, ania, (tx) => tx.issueTemplateSubtask.count({ where: { id: subtaskA } }))).toBe(0);
+  });
+
+  it("izoluje tabele reguł i list przyjęć i odejść, wymusza FK oraz częściowy indeks unikalny", async () => {
+    const firmA = uuidv7();
+    const firmB = uuidv7();
+    const ania: Actor = { organizationId: firmA, accountId: uuidv7() };
+    const cyryl: Actor = { organizationId: firmB, accountId: uuidv7() };
+    const teamA1 = uuidv7();
+    const teamA2 = uuidv7();
+    const teamB = uuidv7();
+    const stateA = uuidv7();
+    const issueA = uuidv7();
+    const templateA1 = uuidv7();
+    const templateA2 = uuidv7();
+    const templateB = uuidv7();
+    const employeeA = uuidv7();
+    const employeeB = uuidv7();
+    const employmentA = uuidv7();
+    const employmentB = uuidv7();
+    const listA1 = uuidv7();
+    const listB = uuidv7();
+
+    await withUser(db, ania, async (tx) => {
+      await tx.team.create({ data: { id: teamA1, organizationId: firmA, key: "IT", name: "IT" } });
+      await tx.team.create({ data: { id: teamA2, organizationId: firmA, key: "HR", name: "Kadry" } });
+      await tx.workflowState.create({
+        data: {
+          id: stateA,
+          organizationId: firmA,
+          teamId: teamA1,
+          name: "Backlog",
+          category: "BACKLOG",
+          color: "gray",
+          position: 0,
+        },
+      });
+      await tx.issue.create({
+        data: {
+          id: issueA,
+          organizationId: firmA,
+          teamId: teamA1,
+          number: 1,
+          title: "Wdrożenie: Jan Kowalski",
+          stateId: stateA,
+          creatorAccountId: ania.accountId,
+        },
+      });
+      await tx.issueTemplate.create({
+        data: {
+          id: templateA1,
+          organizationId: firmA,
+          teamId: teamA1,
+          name: "Wdrożenie IT",
+          createdByAccountId: ania.accountId,
+        },
+      });
+      await tx.issueTemplate.create({
+        data: {
+          id: templateA2,
+          organizationId: firmA,
+          teamId: teamA2,
+          name: "Wdrożenie HR",
+          createdByAccountId: ania.accountId,
+        },
+      });
+      await tx.personListRule.create({
+        data: {
+          organizationId: firmA,
+          teamId: teamA1,
+          kind: "COMPANY_JOIN",
+          templateId: templateA1,
+          updatedByAccountId: ania.accountId,
+        },
+      });
+      await tx.personEmployment.create({
+        data: {
+          organizationId: firmA,
+          resourceId: employmentA,
+          employeeId: employeeA,
+          startDate: new Date("2027-01-05"),
+          startVersion: 1,
+        },
+      });
+      await tx.personList.create({
+        data: {
+          id: listA1,
+          organizationId: firmA,
+          teamId: teamA1,
+          kind: "COMPANY_JOIN",
+          employeeId: employeeA,
+          templateId: templateA1,
+          creatorAccountId: ania.accountId,
+          source: "HIRAHR",
+          employmentResourceId: employmentA,
+          occurredAt: new Date("2026-12-22T09:00:00.000Z"),
+          referenceDate: new Date("2027-01-05"),
+          status: "PENDING",
+          issueId: issueA,
+          syncAt: new Date("2026-12-22T09:05:00.000Z"),
+        },
+      });
+      await tx.personListItem.create({
+        data: {
+          organizationId: firmA,
+          listId: listA1,
+          issueId: issueA,
+          isParent: true,
+          assigneeKind: "PERSON",
+          dueOffsetDays: 0,
+          plannedDueDate: new Date("2027-01-05"),
+        },
+      });
+    });
+
+    await withUser(db, cyryl, async (tx) => {
+      await tx.team.create({ data: { id: teamB, organizationId: firmB, key: "GLB", name: "Globex" } });
+      await tx.issueTemplate.create({
+        data: {
+          id: templateB,
+          organizationId: firmB,
+          teamId: teamB,
+          name: "Wdrożenie B",
+          createdByAccountId: cyryl.accountId,
+        },
+      });
+      await tx.personListRule.create({
+        data: {
+          organizationId: firmB,
+          teamId: teamB,
+          kind: "COMPANY_JOIN",
+          templateId: templateB,
+          updatedByAccountId: cyryl.accountId,
+        },
+      });
+      await tx.personEmployment.create({
+        data: {
+          organizationId: firmB,
+          resourceId: employmentB,
+          employeeId: employeeB,
+          startDate: new Date("2027-02-01"),
+          startVersion: 1,
+        },
+      });
+      await tx.personList.create({
+        data: {
+          id: listB,
+          organizationId: firmB,
+          teamId: teamB,
+          kind: "COMPANY_JOIN",
+          employeeId: employeeB,
+          creatorAccountId: cyryl.accountId,
+          source: "CORE",
+          occurredAt: new Date("2026-12-22T09:00:00.000Z"),
+        },
+      });
+    });
+
+    try {
+      // Izolacja RLS między firmami i brak dostępu bez withUser
+      expect(
+        await withUser(db, ania, (tx) => tx.personListRule.count({ where: { teamId: { in: [teamA1, teamB] } } })),
+      ).toBe(1);
+      expect(
+        await withUser(db, cyryl, (tx) => tx.personListRule.count({ where: { teamId: { in: [teamA1, teamB] } } })),
+      ).toBe(1);
+      expect(await db.personListRule.count({ where: { teamId: { in: [teamA1, teamB] } } })).toBe(0);
+
+      expect(
+        await withUser(db, ania, (tx) =>
+          tx.personEmployment.count({ where: { resourceId: { in: [employmentA, employmentB] } } }),
+        ),
+      ).toBe(1);
+      expect(
+        await withUser(db, cyryl, (tx) =>
+          tx.personEmployment.count({ where: { resourceId: { in: [employmentA, employmentB] } } }),
+        ),
+      ).toBe(1);
+      expect(await db.personEmployment.count({ where: { resourceId: { in: [employmentA, employmentB] } } })).toBe(0);
+
+      expect(await withUser(db, ania, (tx) => tx.personList.count({ where: { id: { in: [listA1, listB] } } }))).toBe(1);
+      expect(await withUser(db, cyryl, (tx) => tx.personList.count({ where: { id: { in: [listA1, listB] } } }))).toBe(
+        1,
+      );
+      expect(await db.personList.count({ where: { id: { in: [listA1, listB] } } })).toBe(0);
+
+      expect(
+        await withUser(db, ania, (tx) => tx.personListItem.count({ where: { listId: { in: [listA1, listB] } } })),
+      ).toBe(1);
+      expect(
+        await withUser(db, cyryl, (tx) => tx.personListItem.count({ where: { listId: { in: [listA1, listB] } } })),
+      ).toBe(0);
+      expect(await db.personListItem.count({ where: { listId: { in: [listA1, listB] } } })).toBe(0);
+
+      // Zapis z cudzym organization_id odrzucony przez WITH CHECK
+      await expect(
+        withUser(db, cyryl, (tx) =>
+          tx.personListRule.create({
+            data: {
+              organizationId: firmA,
+              teamId: teamA2,
+              kind: "TEAM_JOIN",
+              templateId: templateA2,
+              updatedByAccountId: cyryl.accountId,
+            },
+          }),
+        ),
+      ).rejects.toThrow();
+
+      // Reguła nie może wskazać szablonu innego zespołu
+      expectForeignKeyError(
+        await withUser(db, ania, (tx) =>
+          tx.personListRule.create({
+            data: {
+              organizationId: firmA,
+              teamId: teamA1,
+              kind: "TEAM_JOIN",
+              templateId: templateA2,
+              updatedByAccountId: ania.accountId,
+            },
+          }),
+        ).catch((e) => e),
+      );
+
+      // ON DELETE NO ACTION blokuje usunięcie szablonu używanego przez regułę
+      expectForeignKeyError(
+        await withUser(db, ania, (tx) => tx.issueTemplate.delete({ where: { id: templateA1 } })).catch((e) => e),
+      );
+
+      // Częściowy indeks unikalny: druga aktywna lista dla tego samego zatrudnienia jest odrzucana
+      await expect(
+        withUser(db, ania, (tx) =>
+          tx.personList.create({
+            data: {
+              id: uuidv7(),
+              organizationId: firmA,
+              teamId: teamA1,
+              kind: "COMPANY_JOIN",
+              employeeId: employeeA,
+              creatorAccountId: ania.accountId,
+              source: "HIRAHR",
+              employmentResourceId: employmentA,
+              occurredAt: new Date("2026-12-22T09:10:00.000Z"),
+              status: "PENDING",
+            },
+          }),
+        ),
+      ).rejects.toThrow();
+
+      // Po oznaczeniu pierwszej listy jako CANCELLED można utworzyć drugą listę dla tego samego zatrudnienia
+      await withUser(db, ania, (tx) => tx.personList.update({ where: { id: listA1 }, data: { status: "CANCELLED" } }));
+      const listA2 = uuidv7();
+      await withUser(db, ania, (tx) =>
+        tx.personList.create({
+          data: {
+            id: listA2,
+            organizationId: firmA,
+            teamId: teamA1,
+            kind: "COMPANY_JOIN",
+            employeeId: employeeA,
+            creatorAccountId: ania.accountId,
+            source: "HIRAHR",
+            employmentResourceId: employmentA,
+            occurredAt: new Date("2026-12-22T09:15:00.000Z"),
+            status: "PENDING",
+          },
+        }),
+      );
+
+      // Po ustawieniu cancel_requested_at również można utworzyć kolejną aktywną listę
+      await withUser(db, ania, (tx) =>
+        tx.personList.update({
+          where: { id: listA2 },
+          data: { cancelRequestedAt: new Date("2026-12-22T09:20:00.000Z") },
+        }),
+      );
+      await withUser(db, ania, (tx) =>
+        tx.personList.create({
+          data: {
+            id: uuidv7(),
+            organizationId: firmA,
+            teamId: teamA1,
+            kind: "COMPANY_JOIN",
+            employeeId: employeeA,
+            creatorAccountId: ania.accountId,
+            source: "HIRAHR",
+            employmentResourceId: employmentA,
+            occurredAt: new Date("2026-12-22T09:25:00.000Z"),
+            status: "PENDING",
+          },
+        }),
+      );
+
+      // Ograniczenia CHECK
+      await expect(
+        withUser(db, ania, (tx) =>
+          tx.personEmployment.create({
+            data: { organizationId: firmA, resourceId: uuidv7(), employeeId: employeeA, startVersion: -1 },
+          }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        withUser(db, ania, (tx) =>
+          tx.personList.create({
+            data: {
+              id: uuidv7(),
+              organizationId: firmA,
+              teamId: teamA1,
+              kind: "COMPANY_LEAVE",
+              employeeId: employeeA,
+              creatorAccountId: ania.accountId,
+              source: "CORE",
+              occurredAt: new Date("2026-12-22T09:30:00.000Z"),
+              attempts: -1,
+            },
+          }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        withUser(db, ania, (tx) =>
+          tx.personListItem.create({
+            data: {
+              organizationId: firmA,
+              listId: listA2,
+              issueId: issueA,
+              assigneeKind: "NONE",
+              dueOffsetDays: 61,
+            },
+          }),
+        ),
+      ).rejects.toThrow();
+
+      // Usunięcie zadania kaskadowo usuwa person_list_items i powiązaną listę
+      await withUser(db, ania, (tx) => tx.issue.delete({ where: { id: issueA } }));
+      expect(await withUser(db, ania, (tx) => tx.personListItem.count({ where: { listId: listA1 } }))).toBe(0);
+      expect(await withUser(db, ania, (tx) => tx.personList.count({ where: { id: listA1 } }))).toBe(0);
+    } finally {
+      for (const actor of [ania, cyryl]) {
+        await withUser(db, actor, async (tx) => {
+          await tx.personListItem.deleteMany({});
+          await tx.personList.deleteMany({});
+          await tx.personEmployment.deleteMany({});
+          await tx.personListRule.deleteMany({});
+          await tx.issueTemplate.deleteMany({});
+          await tx.issue.deleteMany({});
+          await tx.workflowState.deleteMany({});
+          await tx.team.deleteMany({});
+        });
+      }
+    }
   });
 });

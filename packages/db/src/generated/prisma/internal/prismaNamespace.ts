@@ -446,7 +446,11 @@ export const ModelName = {
   SlackEventDelivery: 'SlackEventDelivery',
   IssueTimeEntry: 'IssueTimeEntry',
   IssueTimer: 'IssueTimer',
-  OutboxEvent: 'OutboxEvent'
+  OutboxEvent: 'OutboxEvent',
+  PersonListRule: 'PersonListRule',
+  PersonEmployment: 'PersonEmployment',
+  PersonList: 'PersonList',
+  PersonListItem: 'PersonListItem'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -462,7 +466,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "inboxEmailOutbox" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "issueTemplateSubtask" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "inboxEmailOutbox" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "issueTemplateSubtask" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent" | "personListRule" | "personEmployment" | "personList" | "personListItem"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4166,6 +4170,302 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PersonListRule: {
+      payload: Prisma.$PersonListRulePayload<ExtArgs>
+      fields: Prisma.PersonListRuleFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PersonListRuleFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PersonListRuleFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>
+        }
+        findFirst: {
+          args: Prisma.PersonListRuleFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PersonListRuleFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>
+        }
+        findMany: {
+          args: Prisma.PersonListRuleFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>[]
+        }
+        create: {
+          args: Prisma.PersonListRuleCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>
+        }
+        createMany: {
+          args: Prisma.PersonListRuleCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PersonListRuleCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>[]
+        }
+        delete: {
+          args: Prisma.PersonListRuleDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>
+        }
+        update: {
+          args: Prisma.PersonListRuleUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>
+        }
+        deleteMany: {
+          args: Prisma.PersonListRuleDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PersonListRuleUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PersonListRuleUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>[]
+        }
+        upsert: {
+          args: Prisma.PersonListRuleUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListRulePayload>
+        }
+        aggregate: {
+          args: Prisma.PersonListRuleAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePersonListRule>
+        }
+        groupBy: {
+          args: Prisma.PersonListRuleGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonListRuleGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PersonListRuleCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonListRuleCountAggregateOutputType> | number
+        }
+      }
+    }
+    PersonEmployment: {
+      payload: Prisma.$PersonEmploymentPayload<ExtArgs>
+      fields: Prisma.PersonEmploymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PersonEmploymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PersonEmploymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>
+        }
+        findFirst: {
+          args: Prisma.PersonEmploymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PersonEmploymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>
+        }
+        findMany: {
+          args: Prisma.PersonEmploymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>[]
+        }
+        create: {
+          args: Prisma.PersonEmploymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>
+        }
+        createMany: {
+          args: Prisma.PersonEmploymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PersonEmploymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>[]
+        }
+        delete: {
+          args: Prisma.PersonEmploymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>
+        }
+        update: {
+          args: Prisma.PersonEmploymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.PersonEmploymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PersonEmploymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PersonEmploymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.PersonEmploymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonEmploymentPayload>
+        }
+        aggregate: {
+          args: Prisma.PersonEmploymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePersonEmployment>
+        }
+        groupBy: {
+          args: Prisma.PersonEmploymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonEmploymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PersonEmploymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonEmploymentCountAggregateOutputType> | number
+        }
+      }
+    }
+    PersonList: {
+      payload: Prisma.$PersonListPayload<ExtArgs>
+      fields: Prisma.PersonListFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PersonListFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PersonListFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>
+        }
+        findFirst: {
+          args: Prisma.PersonListFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PersonListFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>
+        }
+        findMany: {
+          args: Prisma.PersonListFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>[]
+        }
+        create: {
+          args: Prisma.PersonListCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>
+        }
+        createMany: {
+          args: Prisma.PersonListCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PersonListCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>[]
+        }
+        delete: {
+          args: Prisma.PersonListDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>
+        }
+        update: {
+          args: Prisma.PersonListUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>
+        }
+        deleteMany: {
+          args: Prisma.PersonListDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PersonListUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PersonListUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>[]
+        }
+        upsert: {
+          args: Prisma.PersonListUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListPayload>
+        }
+        aggregate: {
+          args: Prisma.PersonListAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePersonList>
+        }
+        groupBy: {
+          args: Prisma.PersonListGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonListGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PersonListCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonListCountAggregateOutputType> | number
+        }
+      }
+    }
+    PersonListItem: {
+      payload: Prisma.$PersonListItemPayload<ExtArgs>
+      fields: Prisma.PersonListItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PersonListItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PersonListItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>
+        }
+        findFirst: {
+          args: Prisma.PersonListItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PersonListItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>
+        }
+        findMany: {
+          args: Prisma.PersonListItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>[]
+        }
+        create: {
+          args: Prisma.PersonListItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>
+        }
+        createMany: {
+          args: Prisma.PersonListItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PersonListItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>[]
+        }
+        delete: {
+          args: Prisma.PersonListItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>
+        }
+        update: {
+          args: Prisma.PersonListItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.PersonListItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PersonListItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PersonListItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.PersonListItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonListItemPayload>
+        }
+        aggregate: {
+          args: Prisma.PersonListItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePersonListItem>
+        }
+        groupBy: {
+          args: Prisma.PersonListItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonListItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PersonListItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonListItemCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -4954,6 +5254,75 @@ export const OutboxEventScalarFieldEnum = {
 export type OutboxEventScalarFieldEnum = (typeof OutboxEventScalarFieldEnum)[keyof typeof OutboxEventScalarFieldEnum]
 
 
+export const PersonListRuleScalarFieldEnum = {
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  kind: 'kind',
+  templateId: 'templateId',
+  updatedByAccountId: 'updatedByAccountId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PersonListRuleScalarFieldEnum = (typeof PersonListRuleScalarFieldEnum)[keyof typeof PersonListRuleScalarFieldEnum]
+
+
+export const PersonEmploymentScalarFieldEnum = {
+  organizationId: 'organizationId',
+  resourceId: 'resourceId',
+  employeeId: 'employeeId',
+  startDate: 'startDate',
+  lastDay: 'lastDay',
+  startVersion: 'startVersion',
+  endVersion: 'endVersion',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PersonEmploymentScalarFieldEnum = (typeof PersonEmploymentScalarFieldEnum)[keyof typeof PersonEmploymentScalarFieldEnum]
+
+
+export const PersonListScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  kind: 'kind',
+  employeeId: 'employeeId',
+  templateId: 'templateId',
+  creatorAccountId: 'creatorAccountId',
+  source: 'source',
+  employmentResourceId: 'employmentResourceId',
+  occurredAt: 'occurredAt',
+  referenceDate: 'referenceDate',
+  status: 'status',
+  cancelRequestedAt: 'cancelRequestedAt',
+  issueId: 'issueId',
+  plannedTitle: 'plannedTitle',
+  appliedReferenceDate: 'appliedReferenceDate',
+  syncAt: 'syncAt',
+  attempts: 'attempts',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PersonListScalarFieldEnum = (typeof PersonListScalarFieldEnum)[keyof typeof PersonListScalarFieldEnum]
+
+
+export const PersonListItemScalarFieldEnum = {
+  organizationId: 'organizationId',
+  listId: 'listId',
+  issueId: 'issueId',
+  isParent: 'isParent',
+  assigneeKind: 'assigneeKind',
+  dueOffsetDays: 'dueOffsetDays',
+  plannedDueDate: 'plannedDueDate',
+  plannedAssigneeAccountId: 'plannedAssigneeAccountId'
+} as const
+
+export type PersonListItemScalarFieldEnum = (typeof PersonListItemScalarFieldEnum)[keyof typeof PersonListItemScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -5462,6 +5831,48 @@ export type EnumTimeEntrySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$
 export type ListEnumTimeEntrySourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimeEntrySource[]'>
     
 
+
+/**
+ * Reference to a field of type 'PersonListKind'
+ */
+export type EnumPersonListKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PersonListKind'>
+    
+
+
+/**
+ * Reference to a field of type 'PersonListKind[]'
+ */
+export type ListEnumPersonListKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PersonListKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PersonListSource'
+ */
+export type EnumPersonListSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PersonListSource'>
+    
+
+
+/**
+ * Reference to a field of type 'PersonListSource[]'
+ */
+export type ListEnumPersonListSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PersonListSource[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PersonListStatus'
+ */
+export type EnumPersonListStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PersonListStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'PersonListStatus[]'
+ */
+export type ListEnumPersonListStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PersonListStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -5663,6 +6074,10 @@ export type GlobalOmitConfig = {
   issueTimeEntry?: Prisma.IssueTimeEntryOmit
   issueTimer?: Prisma.IssueTimerOmit
   outboxEvent?: Prisma.OutboxEventOmit
+  personListRule?: Prisma.PersonListRuleOmit
+  personEmployment?: Prisma.PersonEmploymentOmit
+  personList?: Prisma.PersonListOmit
+  personListItem?: Prisma.PersonListItemOmit
 }
 
 /* Types for Logging */

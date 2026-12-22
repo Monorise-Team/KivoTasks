@@ -133,6 +133,33 @@ export const TemplateSubtaskAssignee = {
 export type TemplateSubtaskAssignee = (typeof TemplateSubtaskAssignee)[keyof typeof TemplateSubtaskAssignee]
 
 
+export const PersonListKind = {
+  COMPANY_JOIN: 'COMPANY_JOIN',
+  TEAM_JOIN: 'TEAM_JOIN',
+  COMPANY_LEAVE: 'COMPANY_LEAVE'
+} as const
+
+export type PersonListKind = (typeof PersonListKind)[keyof typeof PersonListKind]
+
+
+export const PersonListSource = {
+  CORE: 'CORE',
+  HIRAHR: 'HIRAHR'
+} as const
+
+export type PersonListSource = (typeof PersonListSource)[keyof typeof PersonListSource]
+
+
+export const PersonListStatus = {
+  PENDING: 'PENDING',
+  CREATED: 'CREATED',
+  CANCELLED: 'CANCELLED',
+  FAILED: 'FAILED'
+} as const
+
+export type PersonListStatus = (typeof PersonListStatus)[keyof typeof PersonListStatus]
+
+
 export const ImportSource = {
   CSV: 'CSV',
   JIRA: 'JIRA'
