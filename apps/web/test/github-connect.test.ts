@@ -65,9 +65,9 @@ describe("podpisany state połączenia z GitHubem (github-connect-state)", () =>
       ),
     ).toBe(true);
 
-    // Zmodyfikowany podpis
+    // Zmodyfikowany podpis: pierwszy znak, bo ostatni znak base64url ma dwa bity bez znaczenia
     const [payloadPart, signaturePart] = created.state.split(".") as [string, string];
-    const tamperedSig = `${signaturePart.slice(0, -1)}${signaturePart.endsWith("A") ? "B" : "A"}`;
+    const tamperedSig = `${signaturePart.startsWith("A") ? "B" : "A"}${signaturePart.slice(1)}`;
     expect(
       verifyGithubConnectState(
         `${payloadPart}.${tamperedSig}`,
