@@ -42,10 +42,13 @@ import {
   CORE_NOTIFICATIONS_SEND_SCOPE,
   CORE_PERMISSIONS_READ_SCOPE,
   CORE_PERMISSIONS_REGISTER_SCOPE,
+  CORE_USAGE_REPORT_SCOPE,
 } from "@/server/core-machine";
 import { getDb } from "@/server/db";
 import { resetFileStorageClient } from "@/server/file-storage";
 import { invalidatePermissionCache } from "@/server/permissions";
+import { resetStorageLimitForTests } from "@/server/storage-limit";
+import { runStorageUsageJobOnce } from "@/server/storage-usage-job";
 import { createFakeCoreWithUnitsFetch } from "./helpers/fake-core-units";
 
 const API = "http://kivo.localhost:3500";
@@ -309,6 +312,7 @@ beforeAll(async () => {
           CORE_EVENTS_READ_SCOPE,
           CORE_NOTIFICATIONS_SEND_SCOPE,
           CORE_EVENTS_PUBLISH_SCOPE,
+          CORE_USAGE_REPORT_SCOPE,
         ],
       },
     ],
@@ -328,7 +332,6 @@ beforeEach(async () => {
     KIVOTASKS_S3_ACCESS_KEY_ID: TEST_S3_ACCESS_KEY,
     KIVOTASKS_S3_SECRET_ACCESS_KEY: TEST_S3_SECRET_KEY,
     KIVOTASKS_ATTACHMENT_MAX_BYTES: "4096",
-    KIVOTASKS_STORAGE_QUOTA_BYTES: "10000",
   };
   delete process.env.KIVOTASKS_CORE_JWKS;
 
@@ -337,6 +340,7 @@ beforeEach(async () => {
   invalidatePermissionCache();
   invalidateDirectoryNamesCache();
   resetMachineCoreTokenCache();
+  resetStorageLimitForTests();
   resetFileStorageClient();
 
   acme = fakeCore.organization({ name: "Acme", domain: "acme.test" });
@@ -659,7 +663,7 @@ describe("walidacja rozmiaru, pustego/brakującego pliku, limit miejsca i wyści
 
   it("pilnuje limitu miejsca (409), serializuje równoległe wysyłki i raportuje stany OK/WARNING/FULL w /storage", async () => {
     process.env.KIVOTASKS_ATTACHMENT_MAX_BYTES = "1024";
-    process.env.KIVOTASKS_STORAGE_QUOTA_BYTES = "1000";
+    fakeCore.setStorageLimit(acme.id, 1000);
     const issueId = await createMagazynIssue();
 
     // GET /api/v1/storage działa dla konta z samym dostępem do produktu (bez roli)
@@ -730,6 +734,61 @@ describe("walidacja rozmiaru, pustego/brakującego pliku, limit miejsca i wyści
     });
     expect(overQuota.status).toBe(409);
     expect(overQuota.body.error.code).toBe("STORAGE_QUOTA_EXCEEDED");
+  });
+
+  it("liczy pliki innych aplikacji firmy, zgłasza Core swoją sumę i zwalnia miejsce po usunięciu", async () => {
+    const GB = 1024 ** 3;
+    fakeCore.setProductUsage(acme.id, "hirahr", 10 * GB - 500);
+    fakeCore.setProductUsage(globex.id, "hirahr", 10 * GB);
+    const issueId = await createMagazynIssue();
+
+    const accepted = await callUpload(issueId, {
+      file: { bytes: makePngBytes(400), name: "miesci-sie.png" },
+      token: annaToken,
+    });
+    expect(accepted.status).toBe(201);
+    const rejected = await callUpload(issueId, {
+      file: { bytes: makePngBytes(200), name: "za-duzy.png" },
+      token: annaToken,
+    });
+    expect(rejected.status).toBe(409);
+    expect(rejected.body.error.message).toBe(
+      "Firma wykorzystała miejsce na pliki (10 GB). Usuń niepotrzebne pliki albo poproś Ownera o więcej miejsca.",
+    );
+
+    // Pasek pokazuje pliki całej firmy, nie tylko KivoTasks
+    const storage = await callJson(storageRoute.GET, "/storage", { token: annaToken });
+    expect(storage.body.data).toMatchObject({ usedBytes: 10 * GB - 100, quotaBytes: 10 * GB, state: "WARNING" });
+
+    // Przeliczenie raz na dobę zgłasza sumę każdej firmy pod jej RLS
+    await runStorageUsageJobOnce({ organizationIds: [acme.id, globex.id] });
+    expect(fakeCore.productUsage(acme.id, "kivotasks")).toBe(400);
+
+    // Usunięcie zadania z załącznikiem zgłasza zwolnione miejsce bez czekania na przeliczenie
+    resetStorageLimitForTests();
+    const deleted = await callJson(
+      issueByIdRoute.DELETE,
+      `/issues/${issueId}`,
+      { method: "DELETE", token: annaToken },
+      { issueId },
+    );
+    expect(deleted.status).toBe(204);
+    await vi.waitFor(() => expect(fakeCore.productUsage(acme.id, "kivotasks")).toBe(0));
+  });
+
+  it("przyjmuje pliki, gdy Core nie odpowiada na raport zużycia", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    fakeCore.setStorageLimit(acme.id, 100);
+    fakeCore.failNext("reportProductUsage", { networkError: true });
+    const issueId = await createMagazynIssue();
+
+    const upload = await callUpload(issueId, {
+      file: { bytes: makePngBytes(400), name: "awaria-core.png" },
+      token: annaToken,
+    });
+    expect(upload.status).toBe(201);
+    const storage = await callJson(storageRoute.GET, "/storage", { token: annaToken });
+    expect(storage.body.data).toMatchObject({ usedBytes: 400, quotaBytes: null, state: "OK" });
   });
 });
 

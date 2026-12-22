@@ -1160,9 +1160,12 @@ export const STORAGE_USAGE_STATES = ["OK", "WARNING", "FULL"] as const;
 export const StorageUsageState = z.enum(STORAGE_USAGE_STATES);
 export type StorageUsageState = z.infer<typeof StorageUsageState>;
 
+/** Miejsce na pliki firmy, wspólne dla wszystkich aplikacji (ADR-0121). */
 export const StorageUsage = z.object({
+  /** Pliki firmy we wszystkich aplikacjach; gdy `quotaBytes` jest puste, tylko pliki KivoTasks. */
   usedBytes: z.number().int().min(0),
-  quotaBytes: z.number().int().min(1),
+  /** Limit firmy z Core; `null`, gdy Core nie odpowiada. Pliki są wtedy przyjmowane. */
+  quotaBytes: z.number().int().min(0).nullable(),
   maxFileBytes: z.number().int().min(1),
   usedRatio: z.number().min(0),
   state: StorageUsageState,

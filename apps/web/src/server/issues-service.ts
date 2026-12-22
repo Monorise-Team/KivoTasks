@@ -17,7 +17,7 @@ import {
 import type { Actor } from "@kivotasks/db";
 import type { PermissionSnapshot } from "@monorise-team/permissions";
 import { ApiFailure } from "./api";
-import { deleteAttachmentObjectsBestEffort } from "./attachments-service";
+import { releaseAttachmentFiles } from "./attachments-service";
 import type { Caller } from "./auth";
 import { listTeamMembersWithAccount } from "./core-directory";
 import {
@@ -463,9 +463,7 @@ export async function deleteIssue(caller: Caller, issueId: string): Promise<void
   if (!deleted) {
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono zadania");
   }
-  if (deleted.deletedAttachmentKeys.length > 0) {
-    await deleteAttachmentObjectsBestEffort(deleted.deletedAttachmentKeys);
-  }
+  await releaseAttachmentFiles(caller.organizationId, deleted.deletedAttachmentKeys);
   if (deleted.timeTotalsChanged) {
     await flushTimeOutbox({ organizationId: caller.organizationId });
   }

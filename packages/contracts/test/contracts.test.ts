@@ -398,7 +398,9 @@ describe("schematy etapu 2a: komentarze, reakcje, historia i skrzynka", () => {
       state: "WARNING",
     });
     expect(usage.state).toBe("WARNING");
-    expect(() => StorageUsage.parse({ ...usage, quotaBytes: 0 })).toThrow();
+    // Core nie odpowiada: limit firmy jest nieznany (ADR-0121)
+    expect(StorageUsage.parse({ ...usage, quotaBytes: null }).quotaBytes).toBeNull();
+    expect(() => StorageUsage.parse({ ...usage, quotaBytes: -1 })).toThrow();
   });
 
   it("waliduje treść komentarza (1-10 000 znaków, bez znaku NUL i nie same spacje) oraz parametry skrzynki", () => {

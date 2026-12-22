@@ -17,6 +17,7 @@ import {
   computeStorageUsage,
   detectAttachmentContentType,
   formatMaxFileLimitMessage,
+  formatStorageLimitMessage,
   isInlineAttachmentContentType,
   matchesIfNoneMatch,
   MULTIPART_CONTENT_LENGTH_OVERHEAD_BYTES,
@@ -38,6 +39,7 @@ import {
   readableIssueScope,
   requireAuthorizedSnapshot,
 } from "./permissions";
+import { getStorageAllowance, reportStorageChange } from "./storage-limit";
 import { canSeeLinkedIssue } from "./triage-access";
 
 const CONTENT_SECURITY_HEADERS: Record<string, string> = {
@@ -142,8 +144,13 @@ export async function deleteObjectBestEffort(storageKey: string, attachmentId: s
   }
 }
 
-/** Usuwa best-effort listę obiektów załączników po zatwierdzeniu transakcji (np. po usunięciu zadania). */
-export async function deleteAttachmentObjectsBestEffort(storageKeys: readonly string[]): Promise<void> {
+/**
+ * Po zatwierdzeniu transakcji, która usunęła załączniki razem z zadaniem: zgłasza Core zwolnione miejsce
+ * i usuwa pliki z magazynu (best-effort).
+ */
+export async function releaseAttachmentFiles(organizationId: string, storageKeys: readonly string[]): Promise<void> {
+  if (storageKeys.length === 0) return;
+  reportStorageChange(organizationId);
   for (const storageKey of storageKeys) {
     const attachmentId = storageKey.split("/").pop() ?? "unknown";
     await deleteObjectBestEffort(storageKey, attachmentId);
@@ -229,7 +236,6 @@ export async function uploadIssueAttachment(
   assertIssueNotArchived(issue);
 
   const maxBytes = config.attachmentMaxBytes;
-  const quotaBytes = config.storageQuotaBytes;
   const maxBodyBytes = maxBytes + MULTIPART_CONTENT_LENGTH_OVERHEAD_BYTES;
 
   // 2. Wstępna kontrola Content-Length przed wczytaniem treści żądania
@@ -296,11 +302,14 @@ export async function uploadIssueAttachment(
   const fileName = sanitizeAttachmentFileName(rawFileName);
   const sha256 = computeSha256Hex(bytes);
 
-  // 5. Szybkie wstępne sprawdzenie limitu miejsca przed zapisem do S3
+  // 5. Szybkie wstępne sprawdzenie wspólnego limitu miejsca firmy przed zapisem do S3 (ADR-0121)
   const store = getIssuesStore();
-  const currentUsedBytes = await store.getOrganizationStorageUsedBytes(caller);
-  if (currentUsedBytes + bytes.byteLength > quotaBytes) {
-    throw new ApiFailure(409, "STORAGE_QUOTA_EXCEEDED", "Brak miejsca na pliki firmy");
+  const allowance = await getStorageAllowance(caller.organizationId);
+  if (allowance !== null) {
+    const currentUsedBytes = await store.getOrganizationStorageUsedBytes(caller);
+    if (currentUsedBytes + bytes.byteLength > allowance.quotaBytes) {
+      throw new ApiFailure(409, "STORAGE_QUOTA_EXCEEDED", formatStorageLimitMessage(allowance.limitBytes));
+    }
   }
 
   // 6. Zapis obiektu do S3 pod wygenerowanym wcześniej UUID v7
@@ -325,12 +334,13 @@ export async function uploadIssueAttachment(
       sizeBytes: bytes.byteLength,
       sha256,
       storageKey,
-      quotaBytes,
+      allowance,
     });
   } catch (error) {
     await deleteObjectBestEffort(storageKey, attachmentId);
     throw error;
   }
+  reportStorageChange(caller.organizationId);
 
   const names = await tryResolveOrganizationMemberNames(caller.organizationId, new Set([created.uploaderAccountId]));
   return toIssueAttachment(created, names, caller, snapshot);
@@ -386,12 +396,14 @@ export async function deleteAttachment(caller: Caller, attachmentId: string): Pr
     throw new ApiFailure(404, "NOT_FOUND", "Nie znaleziono załącznika");
   }
 
+  reportStorageChange(caller.organizationId);
   await deleteObjectBestEffort(deleted.storageKey, attachment.id);
 }
 
 export async function getStorageUsage(caller: Caller): Promise<StorageUsage> {
   const snapshot = await getPermissionSnapshot(caller);
   assertProductAccess(snapshot);
-  const usedBytes = await getIssuesStore().getOrganizationStorageUsedBytes(caller);
-  return computeStorageUsage(usedBytes, config.storageQuotaBytes, config.attachmentMaxBytes);
+  const allowance = await getStorageAllowance(caller.organizationId);
+  const attachmentsBytes = await getIssuesStore().getOrganizationStorageUsedBytes(caller);
+  return computeStorageUsage(attachmentsBytes, allowance, config.attachmentMaxBytes);
 }
