@@ -2,9 +2,6 @@ import type { PersonListKind, TemplateSubtaskAssigneeKind } from "@kivotasks/con
 import type { SlaClock } from "./sla-helpers";
 import { shiftBusinessDays } from "./template-subtasks-helpers";
 
-/** Rodzaje list związane z dołączeniem osoby (cała firma albo dział). */
-export const PERSON_LIST_JOIN_KINDS = ["COMPANY_JOIN", "TEAM_JOIN"] as const satisfies readonly PersonListKind[];
-
 /** Maksymalna długość tytułu zadania w bazie danych. */
 export const PERSON_LIST_TITLE_MAX_LENGTH = 255;
 
@@ -26,8 +23,8 @@ export const PERSON_LIST_LATE_ASSIGN_WINDOW_DAYS = 90;
 /** Najwyżej tyle list jednej firmy przetwarzamy w jednym przebiegu zadania w tle. */
 export const PERSON_LISTS_BATCH_LIMIT = 50;
 
-/** Maksymalna liczba prób zadania w tle przed oznaczeniem listy jako `FAILED`. */
-export const PERSON_LISTS_MAX_ATTEMPTS = 12;
+/** Maksymalna liczba prób (około 4 dni) przed oznaczeniem listy jako `FAILED`: przetrwa weekendową awarię Core. */
+export const PERSON_LISTS_MAX_ATTEMPTS = 100;
 
 /** Bazowe opóźnienie ponowienia (30 s) i maksymalne opóźnienie (1 h). */
 export const PERSON_LISTS_BASE_BACKOFF_MS = 30_000;

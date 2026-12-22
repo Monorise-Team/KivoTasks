@@ -156,7 +156,7 @@ function appendCoreEvent(params: {
     resourceType: params.resourceType,
     resourceId: params.resourceId,
     resourceVersion: params.resourceVersion,
-    occurredAt: params.occurredAt.toISOString(),
+    occurredAt: params.occurredAt,
     data: params.data,
   } as never) as EventEnvelope;
   return trackEvent(envelope);
@@ -175,7 +175,6 @@ async function cleanupOrg(actor: Actor) {
     await tx.$executeRaw`DELETE FROM "public"."issue_subscribers"`;
     await tx.$executeRaw`DELETE FROM "public"."issue_timers"`;
     await tx.$executeRaw`DELETE FROM "public"."issue_time_entries"`;
-    await tx.$executeRaw`DELETE FROM "public"."outbox_events"`;
     await tx.personListItem.deleteMany({});
     await tx.personList.deleteMany({});
     await tx.personEmployment.deleteMany({});
@@ -394,7 +393,6 @@ describe("integracja K-07: automatyczne listy przyjęć i odejść", () => {
       unitIds: [unitItId, unitMagId],
     });
     const employmentId = uuidv7();
-    const now = new Date();
 
     appendEmploymentStarting({
       organizationId: acme.id,
@@ -402,15 +400,10 @@ describe("integracja K-07: automatyczne listy przyjęć i odejść", () => {
       employeeId: jan.employeeId,
       startDate: "2027-01-05",
       resourceVersion: 1,
-      occurredAt: now,
     });
     await poll();
 
-    const summary = await runPersonListsJobOnce({
-      db: getDb(),
-      now,
-      organizationIds: [acme.id],
-    });
+    const summary = await runPersonListsJobOnce({ db: getDb(), now: new Date(), organizationIds: [acme.id] });
     expect(summary).toMatchObject({ created: 1, failed: 0, organizationsProcessed: 1 });
 
     await withUser(getDb(), acmeActor, async (tx) => {
@@ -527,13 +520,16 @@ describe("integracja K-07: automatyczne listy przyjęć i odejść", () => {
       data: { status: "ACTIVE", changed: ["status"] },
     });
     await poll();
-    await runPersonListsJobOnce({ db: getDb(), now: new Date(), organizationIds: [acme.id] });
+    const coreRun = await runPersonListsJobOnce({ db: getDb(), now: new Date(), organizationIds: [acme.id] });
+    expect(coreRun).toMatchObject({ created: 1, rescheduled: 0, failed: 0 });
 
+    // Zawsze inny dzień niż data z Core (dzisiaj), niezależnie od dnia uruchomienia testu.
+    const movedStart = new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString().slice(0, 10);
     appendEmploymentStarting({
       organizationId: acme.id,
       resourceId: uuidv7(),
       employeeId: jan2.employeeId,
-      startDate: "2027-01-18",
+      startDate: movedStart,
       resourceVersion: 1,
       occurredAt: new Date(),
     });
@@ -544,13 +540,36 @@ describe("integracja K-07: automatyczne listy przyjęć i odejść", () => {
       const lists = await tx.personList.findMany({ where: { employeeId: jan2.employeeId } });
       expect(lists).toHaveLength(1);
       expect(lists[0]?.source).toBe("HIRAHR");
-      expect(lists[0]?.appliedReferenceDate?.toISOString().slice(0, 10)).toBe("2027-01-18");
+      expect(lists[0]?.appliedReferenceDate?.toISOString().slice(0, 10)).toBe(movedStart);
 
       const dateEvents = await tx.issueEvent.findMany({
         where: { issueId: lists[0]!.issueId!, type: "TITLE_CHANGED" },
       });
       expect(dateEvents).toHaveLength(1);
       expect(dateEvents[0]?.after).toMatchObject({ reason: "PERSON_LIST_DATE" });
+    });
+  });
+
+  it("nie tworzy listy przyjęcia osobie wycofanej w Core przed końcem karencji", async () => {
+    const template = await createOnboardingTemplate();
+    await setTeamPersonListRule(acmeActor, unitItId, "COMPANY_JOIN", template.id);
+
+    const jan = acme.addEmployee({ firstName: "Jan", lastName: "Pomylka", status: "FORMER", createAccount: false });
+    appendCoreEvent({
+      type: "organization.employee.created",
+      organizationId: acme.id,
+      resourceType: "employee",
+      resourceId: jan.employeeId,
+      resourceVersion: 1,
+      occurredAt: new Date(Date.now() - 60 * 60_000),
+      data: { status: "ACTIVE", changed: ["status"] },
+    });
+    await poll();
+    const summary = await runPersonListsJobOnce({ db: getDb(), now: new Date(), organizationIds: [acme.id] });
+    expect(summary).toMatchObject({ created: 0, cancelled: 1, failed: 0 });
+
+    await withUser(getDb(), acmeActor, async (tx) => {
+      expect(await tx.issue.count({})).toBe(0);
     });
   });
 
@@ -828,7 +847,7 @@ describe("integracja K-07: automatyczne listy przyjęć i odejść", () => {
       expect(list.lastError).toBe("core_503");
       expect(list.lastError).not.toContain("Kolejnosc");
 
-      // Po 12 próbach lista dostaje FAILED.
+      // Po ostatniej próbie lista dostaje FAILED.
       await tx.personList.update({
         where: { id: list.id },
         data: { attempts: PERSON_LISTS_MAX_ATTEMPTS - 1, syncAt: now },

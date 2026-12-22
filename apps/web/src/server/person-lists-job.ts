@@ -1,5 +1,5 @@
 import "server-only";
-import { CoreApiError, type CoreClient } from "@monorise-team/sdk";
+import { CoreApiError, paginate, type CoreClient } from "@monorise-team/sdk";
 import {
   KIVOTASKS_PERMISSIONS,
   type InboxItemKind,
@@ -28,6 +28,7 @@ import {
   buildPersonListTitle,
   computeParentDueDate,
   computePersonListBackoffMs,
+  isPersonListJoinKind,
   PERSON_LISTS_BATCH_LIMIT,
   PERSON_LISTS_MAX_ATTEMPTS,
   planPersonListDateMove,
@@ -43,14 +44,13 @@ import { resolveTimerEnd } from "./time-helpers";
 import { lockTimerOwner, stopTimerInTx } from "./time-store-prisma";
 
 const CORE_DIRECTORY_BATCH_SIZE = 100;
-const CORE_DIRECTORY_MAX_PAGES = 20;
 const PERSON_LISTS_CORE_TIMEOUT_MS = 10_000;
 const RETRYABLE_CORE_STATUSES = new Set([401, 408, 429, 500, 502, 503, 504]);
 const NO_DEFAULT_STATE_MESSAGE = "Zespół nie ma domyślnego statusu dla nowych zadań";
 
 export type PersonListsCoreClient = Pick<
   CoreClient,
-  "listProductDirectoryEmployees" | "listProductDirectoryUnitMembers" | "getProductDirectoryOrganization"
+  "listProductDirectoryEmployees" | "listProductDirectoryUnitMembers"
 >;
 
 class PersonListSyncError extends Error {
@@ -79,6 +79,9 @@ function describePersonListError(error: unknown): { readonly code: string; reado
   }
   if (error instanceof ApiFailure && error.status === 409 && error.message === NO_DEFAULT_STATE_MESSAGE) {
     return { code: "no_default_state", retryable: false };
+  }
+  if (error instanceof ApiFailure && error.status === 503) {
+    return { code: "core_unavailable", retryable: true };
   }
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
     return { code: "timeout", retryable: true };
@@ -197,59 +200,40 @@ async function fetchDirectoryContextFromCore(
   const unitMemberships: DirectoryUnitMembershipLike[] = [];
   const teamKey = teamId.toLowerCase();
   const teamEmployeeIds = new Set<string>();
+  const signal = AbortSignal.timeout(PERSON_LISTS_CORE_TIMEOUT_MS);
 
-  let cursor: string | undefined;
-  for (let pageIndex = 0; pageIndex < CORE_DIRECTORY_MAX_PAGES; pageIndex += 1) {
-    const page = await core.listProductDirectoryUnitMembers({
-      path: { productKey: KIVOTASKS_PERMISSIONS.product },
-      query: {
-        organizationId,
-        ...(includeAllUnitsForManager ? {} : { unitId: [teamId] }),
-        limit: CORE_DIRECTORY_BATCH_SIZE,
-        ...(cursor ? { cursor } : {}),
-      },
-      signal: AbortSignal.timeout(PERSON_LISTS_CORE_TIMEOUT_MS),
+  for await (const member of paginate(core.listProductDirectoryUnitMembers, {
+    path: { productKey: KIVOTASKS_PERMISSIONS.product },
+    query: {
+      organizationId,
+      ...(includeAllUnitsForManager ? {} : { unitId: [teamId] }),
+      limit: CORE_DIRECTORY_BATCH_SIZE,
+    },
+    signal,
+  })) {
+    unitMemberships.push({
+      unitId: member.unitId,
+      employeeId: member.employeeId,
+      accountId: member.accountId,
+      role: member.role,
     });
-    for (const member of page.items) {
-      unitMemberships.push({
-        unitId: member.unitId,
-        employeeId: member.employeeId,
-        accountId: member.accountId,
-        role: member.role,
-      });
-      if (member.unitId.toLowerCase() === teamKey && member.accountId !== null) {
-        teamEmployeeIds.add(member.employeeId);
-      }
+    if (member.unitId.toLowerCase() === teamKey && member.accountId !== null) {
+      teamEmployeeIds.add(member.employeeId);
     }
-    if (!page.nextCursor) break;
-    cursor = page.nextCursor;
   }
 
   const assignableAccountIds = new Set<string>();
   const assignableAccountIdsLower = new Set<string>();
 
-  if (teamEmployeeIds.size > 0) {
-    for (const batch of chunk([...teamEmployeeIds], CORE_DIRECTORY_BATCH_SIZE)) {
-      let employeeCursor: string | undefined;
-      for (let pageIndex = 0; pageIndex < CORE_DIRECTORY_MAX_PAGES; pageIndex += 1) {
-        const page = await core.listProductDirectoryEmployees({
-          path: { productKey: KIVOTASKS_PERMISSIONS.product },
-          query: {
-            organizationId,
-            employeeId: batch,
-            limit: CORE_DIRECTORY_BATCH_SIZE,
-            ...(employeeCursor ? { cursor: employeeCursor } : {}),
-          },
-          signal: AbortSignal.timeout(PERSON_LISTS_CORE_TIMEOUT_MS),
-        });
-        for (const employee of page.items) {
-          if (employee.accountId !== null && employee.status === "ACTIVE") {
-            assignableAccountIds.add(employee.accountId);
-            assignableAccountIdsLower.add(employee.accountId.toLowerCase());
-          }
-        }
-        if (!page.nextCursor) break;
-        employeeCursor = page.nextCursor;
+  for (const batch of chunk([...teamEmployeeIds], CORE_DIRECTORY_BATCH_SIZE)) {
+    for await (const employee of paginate(core.listProductDirectoryEmployees, {
+      path: { productKey: KIVOTASKS_PERMISSIONS.product },
+      query: { organizationId, employeeId: batch, limit: CORE_DIRECTORY_BATCH_SIZE },
+      signal,
+    })) {
+      if (employee.accountId !== null && employee.status === "ACTIVE") {
+        assignableAccountIds.add(employee.accountId);
+        assignableAccountIdsLower.add(employee.accountId.toLowerCase());
       }
     }
   }
@@ -409,7 +393,9 @@ async function processPendingList(params: {
 
   // Wszystkie zapytania HTTP do Core wykonujemy poza transakcją bazy.
   const employee = await fetchEmployeeFromCore(core, organizationId, list.employeeId);
-  if (employee.status === "ANONYMIZED") {
+  // Osoba dodana w Core przez pomyłkę i wycofana przed końcem karencji nie potrzebuje listy przyjęcia.
+  const leftBeforeList = employee.status === "FORMER" && list.source === "CORE" && isPersonListJoinKind(list.kind);
+  if (employee.status === "ANONYMIZED" || leftBeforeList) {
     const cancelled = await cancelPendingListIfUnchanged(db, organizationId, list, now);
     return cancelled ? "cancelled" : "skipped";
   }
@@ -419,7 +405,7 @@ async function processPendingList(params: {
     existingReferenceDate ??
     todayInTimeZone(
       list.occurredAt,
-      await getOrganizationTimeZone({ organizationId, mode: "strict", core, nowMs: now.getTime() }),
+      await getOrganizationTimeZone({ organizationId, mode: "strict", nowMs: now.getTime() }),
     );
 
   const needsManager = rule.subtasks.some((subtask) => subtask.assigneeKind === "PERSON_MANAGER");
@@ -634,12 +620,11 @@ interface CancelIssueRow {
 
 async function processCreatedListCancellation(params: {
   readonly db: PrismaClient;
-  readonly core: PersonListsCoreClient;
   readonly organizationId: string;
   readonly list: DueListRow;
   readonly now: Date;
 }): Promise<"cancelled" | "failed" | "skipped"> {
-  const { db, core, organizationId, list, now } = params;
+  const { db, organizationId, list, now } = params;
 
   const hasTimers = await db.$transaction(async (tx) => {
     await setTransactionOrganization(tx, organizationId);
@@ -662,7 +647,7 @@ async function processCreatedListCancellation(params: {
   });
 
   const timeZone = hasTimers
-    ? await getOrganizationTimeZone({ organizationId, mode: "lenient", core, nowMs: now.getTime() })
+    ? await getOrganizationTimeZone({ organizationId, mode: "lenient", nowMs: now.getTime() })
     : DEFAULT_ORGANIZATION_TIME_ZONE;
 
   const result = await db.$transaction(async (tx) => {
@@ -1276,7 +1261,7 @@ export async function syncOrganizationPersonLists(params: {
         else if (result === "cancelled") cancelled += 1;
         else skipped += 1;
       } else if (list.cancelRequestedAt !== null) {
-        const result = await processCreatedListCancellation({ db, core, organizationId, list, now });
+        const result = await processCreatedListCancellation({ db, organizationId, list, now });
         if (result === "cancelled") cancelled += 1;
         else if (result === "failed") failed += 1;
         else skipped += 1;

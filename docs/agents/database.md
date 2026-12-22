@@ -201,7 +201,7 @@ Kolejność blokad dla automatycznych list przyjęć i odejść (etap 5a-2):
 - Tworzenie listy (`processPendingList`): `person_lists (FOR UPDATE)` → zwykłe `SELECT` na `teams` i `person_list_rules` (bez `FOR SHARE`, żeby uniknąć zakleszczenia z `UPDATE teams` i usuwaniem szablonu) → kolejność `createIssueInTx` (`workflow_states` → `labels` → `issue_hierarchy` → `project_issues` → `projects` → `kivotasks:cycles` → `cycles` → `teams` → `issues`).
 - Aktualizacja daty i późne przypisanie (`processCreatedListSync`): `person_lists (FOR UPDATE)` → `issues (ORDER BY id ASC, FOR UPDATE OF i)`.
 - Anulowanie listy (`processCreatedListCancellation`): `person_lists (FOR UPDATE)` → `kivotasks.timer` (posortowane `accountId`) → `workflow_states (FOR SHARE)` → `issues (ORDER BY id ASC, FOR UPDATE OF i)` → `kivotasks.time_day` (wewnątrz `stopTimerInTx`).
-- Anonimizacja osoby (`anonymizePersonListsInTx`): `person_lists (ORDER BY id ASC, FOR UPDATE)` → `issues (ORDER BY id ASC, FOR UPDATE)`.
+- Anonimizacja osoby (`anonymizeEmployeePersonListsInTx`): `person_lists (ORDER BY id ASC, FOR UPDATE)` → `issues (ORDER BY id ASC, FOR UPDATE)`.
 
 ## Funkcje pomocnicze RLS i `withUser`
 
