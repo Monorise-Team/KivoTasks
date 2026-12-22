@@ -21,7 +21,6 @@ import { getDb } from "./db";
 import { invalidatePermissionCache } from "./permissions";
 import { isUuid } from "./issue-helpers";
 import {
-  anonymizeEmployeePersonListsInTx,
   applyEmployeeCreatedInTx,
   applyEmployeeUpdatedInTx,
   applyEmploymentEndingInTx,
@@ -29,8 +28,8 @@ import {
   applyUnitMemberAddedInTx,
   scheduleLateAssignmentForEmployeeInTx,
 } from "./person-lists-store";
+import { isPersonRemoved, removePersonInTx } from "./person-removals";
 import { applyUnitChangeInTx } from "./teams-sync";
-import { anonymizeEmployeeTimeNotesInTx } from "./time-store-prisma";
 
 const CORE_EVENT_CONSUMER_NAME = "kivotasks";
 const CORE_FEED_CURSOR_ID = "core";
@@ -81,7 +80,7 @@ export interface CreateCoreEventPollerOptions {
  * natychmiast unieważnia pamięć podręczną uprawnień, po `organization.calendar.updated` (ADR-0107)
  * unieważnia pamięć podręczną kalendarza dni wolnych firmy, a po `hirahr.absence.approved` / `cancelled`
  * (integracja K-05, ADR-0105) aktualizuje tabelę `employee_absences` według `resourceVersion`, a po
- * `organization.employee.anonymized` czyści notatki wpisów czasu pracy tej osoby (K-09, ADR-0115).
+ * `organization.employee.anonymized` usuwa dane tej osoby i zapisuje zlecenie do potwierdzenia w Core (K-26, ADR-0120).
  */
 export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
   return createEventConsumer<EventFeedTx, typeof kivoTasksEventCatalog.definitions>({
@@ -216,11 +215,22 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
           employeeId: maybeEmployeeId,
         });
       },
-      // Anonimizacja pracownika w Core: notatki wpisów czasu (K-09) i dane na listach przyjęć/odejść (K-07)
       "organization.employee.anonymized": async (event, { tx }) => {
-        if (!event.organizationId || event.resourceType !== "employee" || !isUuid(event.resourceId)) return;
-        await anonymizeEmployeeTimeNotesInTx(tx, event.organizationId, event.resourceId);
-        await anonymizeEmployeePersonListsInTx(tx, event.organizationId, event.resourceId);
+        if (
+          !event.organizationId ||
+          event.source !== "core" ||
+          event.resourceType !== "employee" ||
+          !isUuid(event.resourceId)
+        ) {
+          return;
+        }
+        await removePersonInTx(tx, {
+          requestId: event.data.requestId,
+          organizationId: event.organizationId,
+          employeeId: event.resourceId,
+          accountId: event.data.accountId,
+        });
+        invalidateDirectoryNamesCache(event.organizationId);
       },
       "hirahr.employment.starting": async (event, { tx }) => {
         if (
@@ -233,6 +243,7 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         }
         const occurredAt = new Date(event.occurredAt);
         if (Number.isNaN(occurredAt.getTime())) return;
+        if (await isPersonRemoved(tx, event.organizationId, event.data.employeeId)) return;
         await applyEmploymentStartingInTx(tx, {
           organizationId: event.organizationId,
           resourceId: event.resourceId,
@@ -254,6 +265,7 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         }
         const occurredAt = new Date(event.occurredAt);
         if (Number.isNaN(occurredAt.getTime())) return;
+        if (await isPersonRemoved(tx, event.organizationId, event.data.employeeId)) return;
         await applyEmploymentEndingInTx(tx, {
           organizationId: event.organizationId,
           resourceId: event.resourceId,
@@ -268,6 +280,7 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         if (!event.organizationId || event.source !== "hirahr" || event.resourceType !== "absence") {
           return;
         }
+        if (await isPersonRemoved(tx, event.organizationId, event.data.employeeId)) return;
         await applyAbsenceApprovedInTx(tx, {
           organizationId: event.organizationId,
           resourceId: event.resourceId,
@@ -281,6 +294,7 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         if (!event.organizationId || event.source !== "hirahr" || event.resourceType !== "absence") {
           return;
         }
+        if (await isPersonRemoved(tx, event.organizationId, event.data.employeeId)) return;
         await applyAbsenceCancelledInTx(tx, {
           organizationId: event.organizationId,
           resourceId: event.resourceId,

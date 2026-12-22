@@ -244,7 +244,7 @@ describe("selectPersonManagerAccountId", () => {
 });
 
 describe("anonimizacja tytułów list", () => {
-  it("wyciąga imię i nazwisko oraz zastępuje je na osoba zanonimizowana (idempotentnie)", () => {
+  it("wyciąga imię i nazwisko oraz zastępuje je na „Usunięta osoba” (idempotentnie)", () => {
     const title = "IT: Wdrożenie: Jan Kowalski (start 5.01.2027)";
     expect(extractPersonNameFromListTitle(title)).toBe("Jan Kowalski");
     const anonymized = anonymizePlannedTitle(title);
@@ -255,7 +255,7 @@ describe("anonimizacja tytułów list", () => {
 
   it("radzi sobie z tytułem przyciętym do 255 znaków oraz starszymi wpisami historii", () => {
     const truncated = `${"X".repeat(240)}: Jan Kowals`;
-    expect(anonymizePlannedTitle(truncated)).toBe(`${"X".repeat(240)}: osoba zanonim`);
+    expect(anonymizePlannedTitle(truncated)).toBe(`${"X".repeat(240)}: Usunięta osob`);
     expect(anonymizePlannedTitle(truncated).length).toBeLessThanOrEqual(255);
 
     expect(anonymizeHistoryTitle("Wdrożenie: Jan Kowalski (start 1.01.2027)", "Jan Kowalski")).toBe(

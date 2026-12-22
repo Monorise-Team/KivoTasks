@@ -350,3 +350,8 @@ export type PersonList = Prisma.PersonListModel
  * (etap 5a-1, K-07, ADR-0123), wypełniana w kolejnym etapie.
  */
 export type PersonListItem = Prisma.PersonListItemModel
+/**
+ * Model PersonRemoval
+ * Zlecenie usunięcia danych osoby z Core (K-26, ADR-0120): tylko identyfikatory i data potwierdzenia, bez RLS.
+ */
+export type PersonRemoval = Prisma.PersonRemovalModel

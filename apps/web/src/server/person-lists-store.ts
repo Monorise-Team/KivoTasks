@@ -698,7 +698,7 @@ interface IssueEventTitleRow {
 
 /**
  * Po anonimizacji pracownika w Core (`organization.employee.anonymized`):
- * - zastępuje imię i nazwisko napisem `"osoba zanonimizowana"` w tytule zadania nadrzędnego (tylko gdy równy
+ * - zastępuje imię i nazwisko napisem `"Usunięta osoba"` w tytule zadania nadrzędnego (tylko gdy równy
  *   `planned_title`), w `planned_title` oraz w `before.title` / `after.title` historii zadania nadrzędnego,
  * - usuwa wiersze `person_employments` tej osoby,
  * - jeszcze nieutworzone listy (`issue_id IS NULL`) oznacza jako `CANCELLED`.

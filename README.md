@@ -57,6 +57,8 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
 
 - **Przełącznik aplikacji (K-23, ADR-0118):** `GET /api/v1/me` przekazuje z Core pole `apps` (`products`, `portal`), a nagłówek paska bocznego pokazuje przełącznik `AppSwitcher` z `@monorise-team/ui`. Linki prowadzą przez `/api/auth/sign-in` docelowej aplikacji z `login_hint` aktywnego konta (ADR-0116). Przełącznik nie pokazuje się, gdy osoba nie ma żadnej innej aplikacji, oraz w środowiskach podglądu, które nie mają jeszcze stałych adresów (ADR-0097).
 
+- **Usunięcie danych osoby (K-26, ADR-0120):** gdy firma usunie w Core dane osoby, KivoTasks od razu usuwa jej skrzynkę, widoki osobiste, sesje i nazwisko ze wzmianek w komentarzach, a potem zgłasza to Core. Zadania i komentarze zostają jako praca firmy. Szczegóły: [`docs/agents/person-removals.md`](docs/agents/person-removals.md).
+
 ## Uruchomienie lokalne
 
 Potrzebne: Node.js 24 (`.nvmrc`), pnpm 11, Docker (lokalna baza PostgreSQL i magazyn plików MinIO) oraz działający lokalnie [MonoriseCore](https://github.com/Monorise-Team/MonoriseCore) (logowanie na `localhost:3100` i Core API na `localhost:3200`).

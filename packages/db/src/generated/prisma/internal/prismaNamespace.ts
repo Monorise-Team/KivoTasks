@@ -450,7 +450,8 @@ export const ModelName = {
   PersonListRule: 'PersonListRule',
   PersonEmployment: 'PersonEmployment',
   PersonList: 'PersonList',
-  PersonListItem: 'PersonListItem'
+  PersonListItem: 'PersonListItem',
+  PersonRemoval: 'PersonRemoval'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -466,7 +467,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "inboxEmailOutbox" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "issueTemplateSubtask" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent" | "personListRule" | "personEmployment" | "personList" | "personListItem"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "inboxEmailOutbox" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "issueTemplateSubtask" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent" | "personListRule" | "personEmployment" | "personList" | "personListItem" | "personRemoval"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4466,6 +4467,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    PersonRemoval: {
+      payload: Prisma.$PersonRemovalPayload<ExtArgs>
+      fields: Prisma.PersonRemovalFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PersonRemovalFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PersonRemovalFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>
+        }
+        findFirst: {
+          args: Prisma.PersonRemovalFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PersonRemovalFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>
+        }
+        findMany: {
+          args: Prisma.PersonRemovalFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>[]
+        }
+        create: {
+          args: Prisma.PersonRemovalCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>
+        }
+        createMany: {
+          args: Prisma.PersonRemovalCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PersonRemovalCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>[]
+        }
+        delete: {
+          args: Prisma.PersonRemovalDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>
+        }
+        update: {
+          args: Prisma.PersonRemovalUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>
+        }
+        deleteMany: {
+          args: Prisma.PersonRemovalDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PersonRemovalUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PersonRemovalUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>[]
+        }
+        upsert: {
+          args: Prisma.PersonRemovalUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PersonRemovalPayload>
+        }
+        aggregate: {
+          args: Prisma.PersonRemovalAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePersonRemoval>
+        }
+        groupBy: {
+          args: Prisma.PersonRemovalGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonRemovalGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PersonRemovalCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PersonRemovalCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -5323,6 +5398,17 @@ export const PersonListItemScalarFieldEnum = {
 export type PersonListItemScalarFieldEnum = (typeof PersonListItemScalarFieldEnum)[keyof typeof PersonListItemScalarFieldEnum]
 
 
+export const PersonRemovalScalarFieldEnum = {
+  requestId: 'requestId',
+  organizationId: 'organizationId',
+  employeeId: 'employeeId',
+  confirmedAt: 'confirmedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PersonRemovalScalarFieldEnum = (typeof PersonRemovalScalarFieldEnum)[keyof typeof PersonRemovalScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -6078,6 +6164,7 @@ export type GlobalOmitConfig = {
   personEmployment?: Prisma.PersonEmploymentOmit
   personList?: Prisma.PersonListOmit
   personListItem?: Prisma.PersonListItemOmit
+  personRemoval?: Prisma.PersonRemovalOmit
 }
 
 /* Types for Logging */

@@ -6,7 +6,7 @@ import { shiftBusinessDays } from "./template-subtasks-helpers";
 export const PERSON_LIST_TITLE_MAX_LENGTH = 255;
 
 /** Zastępczy napis zamiast imienia i nazwiska po anonimizacji osoby (ADR-0123). */
-export const PERSON_LIST_ANONYMIZED_NAME = "osoba zanonimizowana";
+export const PERSON_LIST_ANONYMIZED_NAME = "Usunięta osoba";
 
 /** Zdarzenia Core starsze niż 30 dni nie zakładają nowych list (np. po odtworzeniu kanału). */
 export const CORE_EVENT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -105,7 +105,7 @@ function truncateAnonymizedStructuredTitle(prefix: string, suffix: string): stri
 }
 
 /**
- * Zamienia imię i nazwisko w `planned_title` na `"osoba zanonimizowana"`.
+ * Zamienia imię i nazwisko w `planned_title` na `"Usunięta osoba"`.
  * Obsługuje zarówno pełny format z datą (zachowując sufiks daty przy przycięciu), jak i tytuł przycięty do 255 znaków
  * (po ostatnim `": "`).
  */
