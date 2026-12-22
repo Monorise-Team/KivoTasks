@@ -115,7 +115,7 @@ export function TeamSlaSettingsSection({ team, canManage }: { team: Team; canMan
         {saved.length === 0 ? (
           <p className="text-sm text-text-secondary">Ten zespół nie używa terminów SLA.</p>
         ) : (
-          <ul className="flex max-w-xl flex-col divide-y divide-border-subtle text-sm">
+          <ul className="flex max-w-xl flex-col divide-y divide-border-secondary text-sm">
             {saved.map((rule) => (
               <li key={rule.priority} className="flex items-center justify-between gap-3 py-2">
                 <span className="inline-flex items-center gap-2 text-text-primary">
@@ -139,7 +139,7 @@ export function TeamSlaSettingsSection({ team, canManage }: { team: Team; canMan
       {submitError ? <Banner tone="danger" message={submitError} onDismiss={() => setSubmitError(null)} /> : null}
 
       <form onSubmit={(event) => void handleSubmit(event)} className="flex max-w-2xl flex-col gap-4">
-        <div className="flex flex-col divide-y divide-border-subtle">
+        <div className="flex flex-col divide-y divide-border-secondary">
           {drafts.map((draft) => {
             const error = validateSlaRuleDraft(draft);
             const priorityLabel = formatSlaPriority(draft.priority);

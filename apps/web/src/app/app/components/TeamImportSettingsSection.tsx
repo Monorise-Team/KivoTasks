@@ -539,7 +539,7 @@ export function TeamImportSettingsSection({
                   </p>
                 </div>
 
-                <div className="flex flex-col divide-y divide-border-subtle rounded-row border border-border-primary bg-bg-secondary/45 px-4">
+                <div className="flex flex-col divide-y divide-border-secondary rounded-row border border-border-primary bg-bg-secondary/45 px-4">
                   {SINGLE_IMPORT_FIELDS.map((field) => {
                     const currentValue = mapping[field];
                     return (
@@ -677,7 +677,7 @@ export function TeamImportSettingsSection({
               {preview.statuses.length > 0 ? (
                 <div className="flex flex-col gap-3">
                   <h3 className="text-sm font-medium text-text-primary">Dopasowanie statusów</h3>
-                  <div className="flex flex-col divide-y divide-border-subtle rounded-row border border-border-primary bg-bg-secondary/45 px-4">
+                  <div className="flex flex-col divide-y divide-border-secondary rounded-row border border-border-primary bg-bg-secondary/45 px-4">
                     {preview.statuses.map((item) => {
                       const selectedStateId = Object.hasOwn(statusMap, item.value)
                         ? (statusMap[item.value] ?? "")
@@ -726,7 +726,7 @@ export function TeamImportSettingsSection({
               {preview.assignees.length > 0 ? (
                 <div className="flex flex-col gap-3">
                   <h3 className="text-sm font-medium text-text-primary">Dopasowanie osób</h3>
-                  <div className="flex flex-col divide-y divide-border-subtle rounded-row border border-border-primary bg-bg-secondary/45 px-4">
+                  <div className="flex flex-col divide-y divide-border-secondary rounded-row border border-border-primary bg-bg-secondary/45 px-4">
                     {preview.assignees.map((item) => {
                       const selectedAccountId = Object.hasOwn(assigneeMap, item.value)
                         ? (assigneeMap[item.value] ?? "")
@@ -840,7 +840,7 @@ export function TeamImportSettingsSection({
                           <th className="px-3 py-2 font-medium">Klucz</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-border-subtle">
+                      <tbody className="divide-y divide-border-secondary">
                         {preview.rows.map((row) => {
                           const rowState = stateById.get(row.stateId);
                           const assigneeName = row.assigneeAccountId

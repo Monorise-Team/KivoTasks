@@ -215,7 +215,7 @@ export function TeamPersonListsSettingsSection({
         </p>
       ) : null}
 
-      <div className="flex max-w-2xl flex-col divide-y divide-border-subtle">
+      <div className="@container flex max-w-2xl flex-col divide-y divide-border-secondary">
         {savedRules.map((rule) => {
           const meta = getPersonListRuleMeta(rule.kind);
           const editable = canManage && rule.canManage;
@@ -225,7 +225,7 @@ export function TeamPersonListsSettingsSection({
           const options = buildPersonListTemplateOptions(templates, rule.template);
 
           return (
-            <div key={rule.kind} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-start">
+            <div key={rule.kind} className="grid gap-3 py-4 @xl:grid-cols-[minmax(0,1fr)_16rem] @xl:items-start">
               <div className="flex flex-col gap-1">
                 {editable ? (
                   <label htmlFor={selectId} className="text-sm font-medium text-text-primary">
