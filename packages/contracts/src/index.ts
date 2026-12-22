@@ -598,6 +598,11 @@ export const CreateIssueInput = z
     projectId: z.uuid("Podaj poprawny identyfikator projektu").nullable().optional(),
     projectMilestoneId: z.uuid("Podaj poprawny identyfikator kamienia milowego").nullable().optional(),
     cycleId: z.uuid("Podaj poprawny identyfikator cyklu").nullable().optional(),
+    /**
+     * Szablon tego samego zespołu, którego podzadania powstaną razem z zadaniem w jednej transakcji (etap 4a,
+     * ADR-0123). Z szablonu pochodzą wyłącznie podzadania; wszystkie pola samego zadania pochodzą z żądania.
+     */
+    subtasksTemplateId: z.uuid("Podaj poprawny identyfikator szablonu").nullable().optional(),
   })
   .refine((data) => !data.projectMilestoneId || Boolean(data.projectId), {
     path: ["projectMilestoneId"],
@@ -1863,6 +1868,88 @@ export type UpdateSavedViewInput = z.input<typeof UpdateSavedViewInput>;
 /** Najwięcej szablonów w jednym zespole. */
 export const ISSUE_TEMPLATES_PER_TEAM_LIMIT = 50;
 
+/** Najwięcej podzadań w jednym szablonie zadania. */
+export const ISSUE_TEMPLATE_SUBTASKS_LIMIT = 50;
+
+/** Maksymalne bezwzględne przesunięcie terminu podzadania szablonu w dniach roboczych (-60..60). */
+export const TEMPLATE_SUBTASK_DUE_OFFSET_LIMIT = 60;
+
+/**
+ * Kto dostaje podzadanie utworzone z szablonu (etap 4a, ADR-0123, K-07).
+ * `PERSON` to osoba, której dotyczy lista (nowy albo odchodzący pracownik); `PERSON_MANAGER` to kierownik działu,
+ * do którego trafia osoba. Przy ręcznym użyciu szablonu obie wartości oznaczają brak przypisania.
+ */
+export const TEMPLATE_SUBTASK_ASSIGNEE_KINDS = ["NONE", "ACCOUNT", "PERSON", "PERSON_MANAGER"] as const;
+export const TemplateSubtaskAssigneeKind = z.enum(TEMPLATE_SUBTASK_ASSIGNEE_KINDS);
+export type TemplateSubtaskAssigneeKind = z.infer<typeof TemplateSubtaskAssigneeKind>;
+
+export const IssueTemplateSubtask = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  assigneeKind: TemplateSubtaskAssigneeKind,
+  assigneeAccountId: z.string().nullable(),
+  /** Przesunięcie terminu w dniach roboczych firmy względem daty odniesienia (`0` = ta data, `null` = bez terminu). */
+  dueOffsetDays: z.number().int().nullable(),
+});
+export type IssueTemplateSubtask = z.infer<typeof IssueTemplateSubtask>;
+
+const IssueTemplateSubtaskTitle = z
+  .string()
+  .trim()
+  .min(1, "Tytuł podzadania jest wymagany")
+  .max(255, "Tytuł podzadania może mieć najwyżej 255 znaków")
+  .refine((value) => !value.includes("\u0000"), "Tytuł podzadania nie może zawierać znaku NUL");
+
+const IssueTemplateSubtaskDescription = z
+  .string()
+  .max(10_000, "Opis podzadania może mieć najwyżej 10 000 znaków")
+  .refine((value) => !value.includes("\u0000"), "Opis podzadania nie może zawierać znaku NUL")
+  .nullable();
+
+const IssueTemplateSubtaskDueOffset = z
+  .number()
+  .int("Przesunięcie terminu musi być liczbą całkowitą dni roboczych")
+  .min(
+    -TEMPLATE_SUBTASK_DUE_OFFSET_LIMIT,
+    `Przesunięcie terminu nie może być mniejsze niż -${TEMPLATE_SUBTASK_DUE_OFFSET_LIMIT} dni roboczych`,
+  )
+  .max(
+    TEMPLATE_SUBTASK_DUE_OFFSET_LIMIT,
+    `Przesunięcie terminu nie może być większe niż ${TEMPLATE_SUBTASK_DUE_OFFSET_LIMIT} dni roboczych`,
+  )
+  .nullable();
+
+export const IssueTemplateSubtaskInput = z
+  .object({
+    title: IssueTemplateSubtaskTitle,
+    description: IssueTemplateSubtaskDescription.optional(),
+    assigneeKind: TemplateSubtaskAssigneeKind.default("NONE"),
+    assigneeAccountId: NormalizedUuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
+    dueOffsetDays: IssueTemplateSubtaskDueOffset.optional(),
+  })
+  .refine(
+    (data) =>
+      data.assigneeKind !== "ACCOUNT" || (data.assigneeAccountId !== null && data.assigneeAccountId !== undefined),
+    {
+      path: ["assigneeAccountId"],
+      message: "Wybierz osobę przypisaną dla podzadania przypisanego do konta",
+    },
+  )
+  .refine(
+    (data) =>
+      data.assigneeKind === "ACCOUNT" || data.assigneeAccountId === null || data.assigneeAccountId === undefined,
+    {
+      path: ["assigneeAccountId"],
+      message: "Osobę przypisaną można wskazać tylko przy przypisaniu do konta",
+    },
+  );
+export type IssueTemplateSubtaskInput = z.input<typeof IssueTemplateSubtaskInput>;
+
+const IssueTemplateSubtasksInput = z
+  .array(IssueTemplateSubtaskInput)
+  .max(ISSUE_TEMPLATE_SUBTASKS_LIMIT, `Szablon może mieć najwyżej ${ISSUE_TEMPLATE_SUBTASKS_LIMIT} podzadań`);
+
 const IssueTemplateName = z
   .string()
   .trim()
@@ -1914,6 +2001,8 @@ export const IssueTemplate = z.object({
   assigneeAccountId: z.string().nullable(),
   project: IssueProjectSummary.nullable(),
   labels: z.array(IssueLabelSummary),
+  /** Podzadania szablonu w kolejności pozycji. */
+  subtasks: z.array(IssueTemplateSubtask),
   sortOrder: z.number(),
   createdByAccountId: z.string(),
   createdAt: z.string(),
@@ -1940,11 +2029,13 @@ export const CreateIssueTemplateInput = z.object({
   projectId: NormalizedUuid("Podaj poprawny identyfikator projektu").nullable().optional(),
   /** Etykiety zespołu szablonu (powtórzenia są usuwane). */
   labelIds: IssueTemplateLabelIds.default([]),
+  /** Podzadania szablonu w kolejności tworzenia (maks. 50). */
+  subtasks: IssueTemplateSubtasksInput.default([]),
   sortOrder: z.number().finite().optional(),
 });
 export type CreateIssueTemplateInput = z.input<typeof CreateIssueTemplateInput>;
 
-/** Zmiana szablonu; `labelIds` zastępuje całą listę etykiet, a `null` czyści pole. */
+/** Zmiana szablonu; `labelIds` i `subtasks` zastępują całe listy, a `null` czyści pole. */
 export const UpdateIssueTemplateInput = z
   .object({
     name: IssueTemplateName.optional(),
@@ -1957,6 +2048,8 @@ export const UpdateIssueTemplateInput = z
     assigneeAccountId: NormalizedUuid("Podaj poprawny identyfikator osoby przypisanej").nullable().optional(),
     projectId: NormalizedUuid("Podaj poprawny identyfikator projektu").nullable().optional(),
     labelIds: IssueTemplateLabelIds.optional(),
+    /** Zastępuje całą listę podzadań szablonu (maks. 50). */
+    subtasks: IssueTemplateSubtasksInput.optional(),
     sortOrder: z.number().finite().optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), "Podaj co najmniej jedno pole do zmiany");
