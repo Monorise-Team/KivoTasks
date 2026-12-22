@@ -87,13 +87,6 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
 
 export type SearchParamsRecord = Record<string, string | string[] | undefined>;
 
-export const LEGACY_SETTINGS_REDIRECTS: Readonly<Record<string, SettingsSectionId>> = {
-  "/appearance": "appearance",
-  "/notifications": "notifications",
-  "/slack": "slack",
-  "/integrations": "integrations",
-};
-
 /** Zwraca ścieżkę URL dla sekcji ustawień. */
 export function settingsSectionPath(section: SettingsSectionId): string {
   return (SETTINGS_SECTIONS.find((item) => item.id === section) ?? SETTINGS_SECTIONS[0]!).path;
@@ -106,17 +99,6 @@ export function parseSettingsSection(segment: string | null | undefined): Settin
     return trimmed;
   }
   return null;
-}
-
-/** Wyznacza aktywną sekcję ustawień z uwzględnieniem uprawnienia `manageIntegrations` (nieznana lub niedostępna wraca do `appearance`). */
-export function resolveSettingsSection(
-  segment: string | null | undefined,
-  canManageIntegrations: boolean,
-): SettingsSectionId {
-  const parsed = parseSettingsSection(segment);
-  if (!parsed) return DEFAULT_SETTINGS_SECTION;
-  if (parsed === "integrations" && !canManageIntegrations) return DEFAULT_SETTINGS_SECTION;
-  return parsed;
 }
 
 /**
@@ -147,14 +129,6 @@ export function buildRedirectWithSearchParams(targetPath: string, searchParams?:
   }
   const query = params.toString();
   return query ? `${targetPath}?${query}` : targetPath;
-}
-
-/** Mapuje stary adres ustawień (`/appearance`, `/notifications`, `/slack`, `/integrations`) na nowy wraz z parametrami zapytania. */
-export function legacySettingsPathToTarget(pathname: string, searchParams?: SearchParamsRecord): string | null {
-  const normalized = normalizeAppPathname(pathname).replace(/\/+$/, "") || "/";
-  const section = LEGACY_SETTINGS_REDIRECTS[normalized];
-  if (!section) return null;
-  return buildRedirectWithSearchParams(settingsSectionPath(section), searchParams);
 }
 
 export type AppRouteMatch =

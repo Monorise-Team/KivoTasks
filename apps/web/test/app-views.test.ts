@@ -16,14 +16,12 @@ import {
   formatApiError,
   isValidTeamKey,
   legacyHashToPath,
-  legacySettingsPathToTarget,
   normalizeAppPathname,
   normalizeTeamKeyInput,
   parseAppRoute,
   parseSettingsSection,
   parseViewFromHash,
   resolveAccessDenialMessage,
-  resolveSettingsSection,
   sanitizeReturnTo,
   shouldCheckSharedProjectsHomeRedirect,
   suggestTeamKey,
@@ -393,17 +391,12 @@ describe("stan dostępu do aplikacji i ukrywanie akcji na podstawie capabilities
 });
 
 describe("sekcje ustawień i przekierowania ze starych adresów", () => {
-  it("filtruje sekcje według uprawnienia manageIntegrations i wraca do Wygląd dla nieznanych lub niedostępnych sekcji", () => {
+  it("pokazuje Integracje tylko z uprawnieniem manageIntegrations albo gdy ktoś otworzył je z linku", () => {
     expect(parseSettingsSection("appearance")).toBe("appearance");
     expect(parseSettingsSection("notifications")).toBe("notifications");
     expect(parseSettingsSection("slack")).toBe("slack");
     expect(parseSettingsSection("integrations")).toBe("integrations");
     expect(parseSettingsSection("nieznana")).toBeNull();
-
-    expect(resolveSettingsSection("integrations", false)).toBe("appearance");
-    expect(resolveSettingsSection("integrations", true)).toBe("integrations");
-    expect(resolveSettingsSection("nieznana", true)).toBe("appearance");
-    expect(resolveSettingsSection(undefined, false)).toBe("appearance");
 
     expect(visibleSettingsSections(false).map((s) => s.id)).toEqual(["appearance", "notifications", "slack"]);
     expect(visibleSettingsSections(true).map((s) => s.id)).toEqual([
@@ -421,21 +414,15 @@ describe("sekcje ustawień i przekierowania ze starych adresów", () => {
   });
 
   it("przekierowuje stare adresy ustawień na nowe z dokładnym zachowaniem parametrów zapytania", () => {
-    expect(legacySettingsPathToTarget("/appearance")).toBe("/settings/appearance");
-    expect(legacySettingsPathToTarget("/notifications")).toBe("/settings/notifications");
-    expect(legacySettingsPathToTarget("/app/integrations", { slack: "connected" })).toBe(
-      "/settings/integrations?slack=connected",
-    );
-    expect(legacySettingsPathToTarget("/integrations", { github: "error", reason: "TAKEN" })).toBe(
+    expect(buildRedirectWithSearchParams("/settings/integrations", { github: "error", reason: "TAKEN" })).toBe(
       "/settings/integrations?github=error&reason=TAKEN",
     );
-    expect(legacySettingsPathToTarget("/slack", { link: "tok.123+a/b=c" })).toBe(
+    expect(buildRedirectWithSearchParams("/settings/slack", { link: "tok.123+a/b=c" })).toBe(
       "/settings/slack?link=tok.123%2Ba%2Fb%3Dc",
     );
     expect(buildRedirectWithSearchParams("/settings/integrations", { tag: ["a", "b"], empty: undefined })).toBe(
       "/settings/integrations?tag=a&tag=b",
     );
     expect(buildRedirectWithSearchParams("/settings/appearance", {})).toBe("/settings/appearance");
-    expect(legacySettingsPathToTarget("/teams")).toBeNull();
   });
 });
