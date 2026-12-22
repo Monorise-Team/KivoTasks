@@ -169,6 +169,18 @@ Wiersz kolejki dodaje wyzwalacz `inbox_items_enqueue_email` (funkcja `public.enq
 
 Wpisy `DUE_SOON` i `OVERDUE` mają `inbox_items.due_date` (termin, którego dotyczy przypomnienie; CHECK: termin jest wtedy i tylko wtedy przy tych rodzajach). Unikalny indeks częściowy `inbox_items_due_reminder_key` (firma, zadanie, odbiorca, rodzaj, termin), zapisany tylko w migracji, daje jedno przypomnienie na termin: zmiana terminu daje nowe, a ponowny przebieg zadania w tle nie tworzy duplikatu.
 
+### Podzadania szablonów zadań (etap 4a, K-07, ADR-0123, migracja `20261222180000_issue_template_subtasks`)
+
+Definiuje typ wyliczeniowy `TemplateSubtaskAssignee` (`NONE`, `ACCOUNT`, `PERSON`, `PERSON_MANAGER`) oraz tabelę `issue_template_subtasks` z wymuszonym RLS (`ENABLE` + `FORCE ROW LEVEL SECURITY`) i uprawnieniami dla `kivo_tasks_app`:
+
+| Tabela                    | Schemat  | RLS | Przeznaczenie i najważniejsze ograniczenia                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------- | -------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `issue_template_subtasks` | `public` | Tak | Podzadania szablonu zadania zespołu (`position` `0..49`, unikalne `(template_id, position)`, `title` `1..255`, `description` do `10 000`, `assignee_kind` i `assignee_account_id` z CHECK `(assignee_kind = 'ACCOUNT') = (assignee_account_id IS NOT NULL)`, `due_offset_days` `-60..60` albo `NULL`). Złożony FK `(organization_id, team_id, template_id)` do `issue_templates` z `ON DELETE CASCADE`. |
+
+`PERSON` oznacza osobę, której dotyczy lista (nowy albo odchodzący pracownik), a `PERSON_MANAGER` kierownika działu, do którego trafia osoba; obie wartości działają dopiero przy listach automatycznych (kolejny etap), a przy ręcznym użyciu szablonu oznaczają brak przypisania. `due_offset_days` liczy dni robocze firmy od daty odniesienia (`0` oznacza dokładnie tę datę, nawet w dzień wolny).
+
+Przy tworzeniu zadania z `subtasksTemplateId` (`createIssue`) transakcja bierze blokadę `issue_hierarchy:<teamId>` przed blokadami projektu i cykli, rezerwuje kolejne numery rodzica i podzadań jednym `UPDATE teams.next_issue_number` oraz zapisuje podzadania przez współdzieloną funkcję `insertPlannedSubtasks(tx, ...)` (domyślny status zespołu z ponownym użyciem blokady rodzica, priorytet `0`, ten sam `project_id`, bez etykiet, cyklu, kamienia i SLA, zdarzenia `CREATED`, obserwujący i wpisy `ASSIGNED` w skrzynce).
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:
