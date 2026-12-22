@@ -179,6 +179,15 @@ export type IssueTemplate = Prisma.IssueTemplateModel
  */
 export type IssueTemplateLabel = Prisma.IssueTemplateLabelModel
 /**
+ * Model IssueTemplateSubtask
+ * Podzadanie szablonu zadania (etap 4a, ADR-0123, K-07). Kolejność w szablonie wyznacza `position` (od 0).
+ * `PERSON` to osoba, której dotyczy lista (nowy albo odchodzący pracownik), a `PERSON_MANAGER` to kierownik działu,
+ * do którego osoba trafia; przy ręcznym użyciu szablonu obie wartości oznaczają brak przypisania.
+ * `dueOffsetDays` liczy dni robocze firmy od daty odniesienia: `-3` = 3 dni robocze przed, `0` = dokładnie ta data
+ * (nawet jeśli wypada w dzień wolny), `5` = 5 dni roboczych po, `NULL` = brak terminu.
+ */
+export type IssueTemplateSubtask = Prisma.IssueTemplateSubtaskModel
+/**
  * Model TeamSlaRule
  * Termin reakcji (SLA) zespołu dla jednego priorytetu (etap 4e, plan `Plans/kivotasks-stage-4/plan.md`), np. w zespole MAG
  * „Pilny: 1 dzień roboczy”. Ustawia `teams.manage`; zmiana działa przy nowych startach SLA i zmianach priorytetu.

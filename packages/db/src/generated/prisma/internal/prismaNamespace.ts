@@ -426,6 +426,7 @@ export const ModelName = {
   SavedView: 'SavedView',
   IssueTemplate: 'IssueTemplate',
   IssueTemplateLabel: 'IssueTemplateLabel',
+  IssueTemplateSubtask: 'IssueTemplateSubtask',
   TeamSlaRule: 'TeamSlaRule',
   Initiative: 'Initiative',
   InitiativeProject: 'InitiativeProject',
@@ -461,7 +462,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "inboxEmailOutbox" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent"
+    modelProps: "session" | "eventFeedCursor" | "processedEvent" | "team" | "workflowState" | "label" | "issue" | "issueLabel" | "issueRelation" | "issueComment" | "commentMention" | "commentReaction" | "issueEvent" | "issueAttachment" | "issueSubscriber" | "inboxItem" | "inboxEmailOutbox" | "employeeAbsence" | "project" | "projectTeam" | "projectMember" | "projectMilestone" | "projectUpdate" | "cycle" | "cycleOrganization" | "teamOrganization" | "savedView" | "issueTemplate" | "issueTemplateLabel" | "issueTemplateSubtask" | "teamSlaRule" | "initiative" | "initiativeProject" | "importBatch" | "githubInstallation" | "githubInstallationRoute" | "githubRepository" | "githubPullRequest" | "issuePullRequest" | "teamGithubAutomation" | "githubWebhookDelivery" | "slackInstallation" | "slackInstallationRoute" | "slackUserLink" | "teamSlackChannel" | "slackOutboxMessage" | "slackEventDelivery" | "issueTimeEntry" | "issueTimer" | "outboxEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2611,6 +2612,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    IssueTemplateSubtask: {
+      payload: Prisma.$IssueTemplateSubtaskPayload<ExtArgs>
+      fields: Prisma.IssueTemplateSubtaskFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IssueTemplateSubtaskFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IssueTemplateSubtaskFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>
+        }
+        findFirst: {
+          args: Prisma.IssueTemplateSubtaskFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IssueTemplateSubtaskFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>
+        }
+        findMany: {
+          args: Prisma.IssueTemplateSubtaskFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>[]
+        }
+        create: {
+          args: Prisma.IssueTemplateSubtaskCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>
+        }
+        createMany: {
+          args: Prisma.IssueTemplateSubtaskCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IssueTemplateSubtaskCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>[]
+        }
+        delete: {
+          args: Prisma.IssueTemplateSubtaskDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>
+        }
+        update: {
+          args: Prisma.IssueTemplateSubtaskUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>
+        }
+        deleteMany: {
+          args: Prisma.IssueTemplateSubtaskDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IssueTemplateSubtaskUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IssueTemplateSubtaskUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>[]
+        }
+        upsert: {
+          args: Prisma.IssueTemplateSubtaskUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IssueTemplateSubtaskPayload>
+        }
+        aggregate: {
+          args: Prisma.IssueTemplateSubtaskAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIssueTemplateSubtask>
+        }
+        groupBy: {
+          args: Prisma.IssueTemplateSubtaskGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IssueTemplateSubtaskGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IssueTemplateSubtaskCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IssueTemplateSubtaskCountAggregateOutputType> | number
+        }
+      }
+    }
     TeamSlaRule: {
       payload: Prisma.$TeamSlaRulePayload<ExtArgs>
       fields: Prisma.TeamSlaRuleFieldRefs
@@ -4560,6 +4635,22 @@ export const IssueTemplateLabelScalarFieldEnum = {
 export type IssueTemplateLabelScalarFieldEnum = (typeof IssueTemplateLabelScalarFieldEnum)[keyof typeof IssueTemplateLabelScalarFieldEnum]
 
 
+export const IssueTemplateSubtaskScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  teamId: 'teamId',
+  templateId: 'templateId',
+  position: 'position',
+  title: 'title',
+  description: 'description',
+  assigneeKind: 'assigneeKind',
+  assigneeAccountId: 'assigneeAccountId',
+  dueOffsetDays: 'dueOffsetDays'
+} as const
+
+export type IssueTemplateSubtaskScalarFieldEnum = (typeof IssueTemplateSubtaskScalarFieldEnum)[keyof typeof IssueTemplateSubtaskScalarFieldEnum]
+
+
 export const TeamSlaRuleScalarFieldEnum = {
   organizationId: 'organizationId',
   teamId: 'teamId',
@@ -5107,6 +5198,20 @@ export type ListEnumSavedViewLayoutFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'TemplateSubtaskAssignee'
+ */
+export type EnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TemplateSubtaskAssignee'>
+    
+
+
+/**
+ * Reference to a field of type 'TemplateSubtaskAssignee[]'
+ */
+export type ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TemplateSubtaskAssignee[]'>
+    
+
+
+/**
  * Reference to a field of type 'SlaDurationUnit'
  */
 export type EnumSlaDurationUnitFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SlaDurationUnit'>
@@ -5537,6 +5642,7 @@ export type GlobalOmitConfig = {
   savedView?: Prisma.SavedViewOmit
   issueTemplate?: Prisma.IssueTemplateOmit
   issueTemplateLabel?: Prisma.IssueTemplateLabelOmit
+  issueTemplateSubtask?: Prisma.IssueTemplateSubtaskOmit
   teamSlaRule?: Prisma.TeamSlaRuleOmit
   initiative?: Prisma.InitiativeOmit
   initiativeProject?: Prisma.InitiativeProjectOmit

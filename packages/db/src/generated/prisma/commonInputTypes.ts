@@ -521,6 +521,23 @@ export type EnumSavedViewLayoutWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
 }
 
+export type EnumTemplateSubtaskAssigneeFilter<$PrismaModel = never> = {
+  equals?: $Enums.TemplateSubtaskAssignee | Prisma.EnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  in?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTemplateSubtaskAssigneeFilter<$PrismaModel> | $Enums.TemplateSubtaskAssignee
+}
+
+export type EnumTemplateSubtaskAssigneeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TemplateSubtaskAssignee | Prisma.EnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  in?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTemplateSubtaskAssigneeWithAggregatesFilter<$PrismaModel> | $Enums.TemplateSubtaskAssignee
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTemplateSubtaskAssigneeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTemplateSubtaskAssigneeFilter<$PrismaModel>
+}
+
 export type EnumSlaDurationUnitFilter<$PrismaModel = never> = {
   equals?: $Enums.SlaDurationUnit | Prisma.EnumSlaDurationUnitFieldRefInput<$PrismaModel>
   in?: $Enums.SlaDurationUnit[] | Prisma.ListEnumSlaDurationUnitFieldRefInput<$PrismaModel>
@@ -1313,6 +1330,23 @@ export type NestedEnumSavedViewLayoutWithAggregatesFilter<$PrismaModel = never> 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
   _max?: Prisma.NestedEnumSavedViewLayoutFilter<$PrismaModel>
+}
+
+export type NestedEnumTemplateSubtaskAssigneeFilter<$PrismaModel = never> = {
+  equals?: $Enums.TemplateSubtaskAssignee | Prisma.EnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  in?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTemplateSubtaskAssigneeFilter<$PrismaModel> | $Enums.TemplateSubtaskAssignee
+}
+
+export type NestedEnumTemplateSubtaskAssigneeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.TemplateSubtaskAssignee | Prisma.EnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  in?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.TemplateSubtaskAssignee[] | Prisma.ListEnumTemplateSubtaskAssigneeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumTemplateSubtaskAssigneeWithAggregatesFilter<$PrismaModel> | $Enums.TemplateSubtaskAssignee
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumTemplateSubtaskAssigneeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumTemplateSubtaskAssigneeFilter<$PrismaModel>
 }
 
 export type NestedEnumSlaDurationUnitFilter<$PrismaModel = never> = {
