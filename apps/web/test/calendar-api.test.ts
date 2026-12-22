@@ -60,6 +60,7 @@ function createFakeEventDb(): EventFeedDb {
           },
         },
         $executeRaw: (async () => 0) as unknown as EventFeedTx["$executeRaw"],
+        $queryRaw: (async () => []) as unknown as EventFeedTx["$queryRaw"],
       };
       return fn(tx);
     },
