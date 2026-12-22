@@ -67,7 +67,7 @@ Limit miejsca firmy pilnowany jest atomowo w transakcji `withUser` przez:
 
 1. blokadę wiersza zadania `FOR UPDATE OF i` (gwarantuje, że zadanie nadal istnieje i nie jest usunięte),
 2. transakcyjną blokadę doradczą firmy `pg_advisory_xact_lock(hashtextextended('kivotasks:storage:' || organization_id, 0))`,
-3. sumę `SUM(size_bytes) WHERE deleted_at IS NULL` dla firmy (korzystającą z indeksu częściowego `issue_attachments_active_usage_idx`); przekroczenie limitu przerywa transakcję błędem `409 STORAGE_QUOTA_EXCEEDED`, a serwer usuwa zapisany obiekt z S3 best-effort.
+3. sumę `SUM(size_bytes) WHERE deleted_at IS NULL` dla firmy (korzystającą z indeksu częściowego `issue_attachments_active_usage_idx`); przekroczenie przydziału z Core (limit firmy minus pliki innych aplikacji, ADR-0121; bez odpowiedzi Core nie ma sprawdzenia) przerywa transakcję błędem `409 STORAGE_QUOTA_EXCEEDED`, a serwer usuwa zapisany obiekt z S3 best-effort.
 
 Kolejność blokad dla załączników to wszędzie **`issues` → `issue_attachments`**:
 

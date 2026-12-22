@@ -5,7 +5,12 @@ import type { Me } from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
 import type { Caller } from "./auth";
 import { config } from "./config";
-import { CORE_MACHINE_SCOPES, CORE_RESOURCE_ROLES_WRITE_SCOPE, createMachineTokenProvider } from "./core-machine";
+import {
+  CORE_MACHINE_SCOPES,
+  CORE_RESOURCE_ROLES_WRITE_SCOPE,
+  CORE_USAGE_REPORT_SCOPE,
+  createMachineTokenProvider,
+} from "./core-machine";
 
 const machineTokenProvider = createMachineTokenProvider({
   getConfig: () => ({
@@ -27,6 +32,26 @@ const resourceRolesTokenProvider = createMachineTokenProvider({
   }),
   scope: CORE_RESOURCE_ROLES_WRITE_SCOPE,
 });
+
+/** Osobny token z samym `core:usage.report` do raportów zużycia miejsca (ADR-0121), jak przy rolach gości. */
+const usageTokenProvider = createMachineTokenProvider({
+  getConfig: () => ({
+    coreAuthUrl: config.coreAuthUrl,
+    coreApiUrl: config.coreApiUrl,
+    clientId: config.oauthClientId,
+    clientSecret: config.oauthClientSecret,
+  }),
+  scope: CORE_USAGE_REPORT_SCOPE,
+});
+
+/** Klient Core do raportów zużycia miejsca na pliki (`reportProductUsage`, ADR-0121). */
+export function getUsageCoreClient(): CoreClient {
+  return createCoreClient({
+    baseUrl: config.coreApiUrl,
+    getAccessToken: () => usageTokenProvider.getAccessToken(),
+    retry: coreRetryOption,
+  });
+}
 
 /** Klient Core do zarządzania gośćmi projektów (`list/create/deleteProductResourceRole`, ADR-0109). */
 export function getResourceRolesCoreClient(): CoreClient {
@@ -85,6 +110,7 @@ export function getMachineCoreClient(): CoreClient {
 export function resetMachineCoreTokenCache(): void {
   machineTokenProvider.clear();
   resourceRolesTokenProvider.clear();
+  usageTokenProvider.clear();
 }
 
 /**

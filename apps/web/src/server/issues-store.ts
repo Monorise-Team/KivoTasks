@@ -29,6 +29,7 @@ import type {
   WorkflowStateCategory,
 } from "@kivotasks/contracts";
 import type { Actor } from "@kivotasks/db";
+import type { StorageAllowance } from "@monorise-team/sdk";
 import type { ActivityCursorPayload, TimeIdCursorPayload } from "./collaboration-helpers";
 import type { IssueCursorPayload, IssueListOrder } from "./issue-helpers";
 import { prismaIssuesStore } from "./issues-store-prisma";
@@ -225,7 +226,8 @@ export interface CreateIssueAttachmentStoreInput {
   sizeBytes: number;
   sha256: string;
   storageKey: string;
-  quotaBytes: number;
+  /** Przydział miejsca z Core (ADR-0121); `null`, gdy Core nie odpowiada i plik jest przyjmowany bez limitu. */
+  allowance: Pick<StorageAllowance, "quotaBytes" | "limitBytes"> | null;
 }
 
 export type IssueLookup = { type: "id"; id: string } | { type: "identifier"; key: string; number: number };
