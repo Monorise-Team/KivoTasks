@@ -41,6 +41,30 @@ function readBoolean(obj: Record<string, unknown> | null | undefined, key: strin
   return typeof value === "boolean" ? value : null;
 }
 
+function formatPersonListCreatedText(after: Record<string, unknown> | null | undefined): string | null {
+  const raw = after?.personList;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const kind = readString(record, "kind");
+  const source = readString(record, "source");
+  if (kind === "COMPANY_JOIN" && source === "HIRAHR") {
+    return "Utworzone automatycznie: przyjęcie w HiraHR";
+  }
+  if (kind === "COMPANY_JOIN" && source === "CORE") {
+    return "Utworzone automatycznie: nowa osoba w firmie";
+  }
+  if (kind === "TEAM_JOIN") {
+    return "Utworzone automatycznie: nowa osoba w dziale";
+  }
+  if (kind === "COMPANY_LEAVE" && source === "HIRAHR") {
+    return "Utworzone automatycznie: odejście w HiraHR";
+  }
+  if (kind === "COMPANY_LEAVE" && source === "CORE") {
+    return "Utworzone automatycznie: odejście z firmy";
+  }
+  return null;
+}
+
 function readPullRequestRef(obj: Record<string, unknown> | null | undefined): string | null {
   const raw = obj?.pullRequest;
   if (!raw || typeof raw !== "object") return null;
@@ -97,10 +121,11 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
 
   switch (event.type) {
     case "CREATED":
-      return `${actor} tworzy zadanie`;
+      return formatPersonListCreatedText(after) ?? `${actor} tworzy zadanie`;
     case "TITLE_CHANGED": {
       const nextTitle = readString(after, "title");
-      return nextTitle ? `${actor} zmienia tytuł na „${nextTitle}”` : `${actor} zmienia tytuł zadania`;
+      const base = nextTitle ? `${actor} zmienia tytuł na „${nextTitle}”` : `${actor} zmienia tytuł zadania`;
+      return readString(after, "reason") === "PERSON_LIST_DATE" ? `${base}, bo zmieniła się data w HiraHR` : base;
     }
     case "DESCRIPTION_CHANGED": {
       const had = readBoolean(before, "hasDescription");
@@ -110,6 +135,9 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
       return `${actor} zmienia opis`;
     }
     case "STATE_CHANGED": {
+      if (readString(after, "reason") === "PERSON_LIST_CANCELLED") {
+        return "KivoTasks anuluje zadanie, bo przyjęcie albo odejście zostało wycofane w HiraHR";
+      }
       const stateName = readString(after, "stateName");
       if (readString(after, "reason") === "AUTO_CLOSE") {
         return stateName
@@ -156,7 +184,8 @@ export function formatIssueEventText(event: IssueEvent, memberNames: ReadonlyMap
     }
     case "DUE_DATE_CHANGED": {
       const nextDue = readString(after, "dueDate");
-      return nextDue ? `${actor} ustawia termin na ${formatDueDate(nextDue)}` : `${actor} usuwa termin`;
+      const base = nextDue ? `${actor} ustawia termin na ${formatDueDate(nextDue)}` : `${actor} usuwa termin`;
+      return readString(after, "reason") === "PERSON_LIST_DATE" ? `${base}, bo zmieniła się data w HiraHR` : base;
     }
     case "ESTIMATE_CHANGED": {
       const nextEstimate = readNumber(after, "estimate");

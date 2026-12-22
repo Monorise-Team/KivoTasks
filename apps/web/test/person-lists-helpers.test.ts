@@ -317,6 +317,42 @@ describe("activity-ui dla zdarzeń automatycznych list", () => {
         makeEvent("CREATED", null, { title: "Wdrożenie", personList: { kind: "COMPANY_JOIN", source: "HIRAHR" } }),
         names,
       ),
+    ).toBe("Utworzone automatycznie: przyjęcie w HiraHR");
+    expect(
+      formatIssueEventText(
+        makeEvent("CREATED", null, { title: "Wdrożenie", personList: { kind: "COMPANY_JOIN", source: "CORE" } }),
+        names,
+      ),
+    ).toBe("Utworzone automatycznie: nowa osoba w firmie");
+    expect(
+      formatIssueEventText(
+        makeEvent("CREATED", null, { title: "Wdrożenie", personList: { kind: "TEAM_JOIN", source: "CORE" } }),
+        names,
+      ),
+    ).toBe("Utworzone automatycznie: nowa osoba w dziale");
+    expect(
+      formatIssueEventText(
+        makeEvent("CREATED", null, { title: "Wdrożenie", personList: { kind: "TEAM_JOIN", source: "HIRAHR" } }),
+        names,
+      ),
+    ).toBe("Utworzone automatycznie: nowa osoba w dziale");
+    expect(
+      formatIssueEventText(
+        makeEvent("CREATED", null, { title: "Odejście", personList: { kind: "COMPANY_LEAVE", source: "HIRAHR" } }),
+        names,
+      ),
+    ).toBe("Utworzone automatycznie: odejście w HiraHR");
+    expect(
+      formatIssueEventText(
+        makeEvent("CREATED", null, { title: "Odejście", personList: { kind: "COMPANY_LEAVE", source: "CORE" } }),
+        names,
+      ),
+    ).toBe("Utworzone automatycznie: odejście z firmy");
+    expect(
+      formatIssueEventText(
+        makeEvent("CREATED", null, { title: "Inne", personList: { kind: "UNKNOWN", source: "OTHER" } }),
+        names,
+      ),
     ).toBe("KivoTasks tworzy zadanie");
     expect(
       formatIssueEventText(
@@ -327,13 +363,13 @@ describe("activity-ui dla zdarzeń automatycznych list", () => {
         ),
         names,
       ),
-    ).toBe("KivoTasks zmienia tytuł na „Wdrożenie: Jan Kowalski (start 12.01.2027)”");
+    ).toBe("KivoTasks zmienia tytuł na „Wdrożenie: Jan Kowalski (start 12.01.2027)”, bo zmieniła się data w HiraHR");
     expect(
       formatIssueEventText(
         makeEvent("DUE_DATE_CHANGED", { dueDate: "2027-01-05" }, { dueDate: "2027-01-12", reason: "PERSON_LIST_DATE" }),
         names,
       ),
-    ).toContain("KivoTasks ustawia termin na");
+    ).toMatch(/^KivoTasks ustawia termin na .+, bo zmieniła się data w HiraHR$/);
     expect(
       formatIssueEventText(
         makeEvent(
@@ -343,6 +379,6 @@ describe("activity-ui dla zdarzeń automatycznych list", () => {
         ),
         names,
       ),
-    ).toBe("KivoTasks zmienia status na Anulowane");
+    ).toBe("KivoTasks anuluje zadanie, bo przyjęcie albo odejście zostało wycofane w HiraHR");
   });
 });

@@ -40,6 +40,7 @@ import {
   Timer,
   Trash2,
   Upload,
+  UserPlus,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -53,6 +54,7 @@ import { TeamArchiveSettingsSection } from "./TeamArchiveSettingsSection";
 import { TeamCycleSettingsSection } from "./TeamCycleSettingsSection";
 import { TeamGithubSettingsSection } from "./TeamGithubSettingsSection";
 import { TeamImportSettingsSection } from "./TeamImportSettingsSection";
+import { TeamPersonListsSettingsSection } from "./TeamPersonListsSettingsSection";
 import { TeamSlackSettingsSection } from "./TeamSlackSettingsSection";
 import { TeamSlaSettingsSection } from "./TeamSlaSettingsSection";
 import { TeamTemplatesSettingsSection } from "./TeamTemplatesSettingsSection";
@@ -63,6 +65,7 @@ type SettingsTabId =
   | "states"
   | "labels"
   | "templates"
+  | "people"
   | "cycles"
   | "triage"
   | "sla"
@@ -76,6 +79,7 @@ const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "states",
   "labels",
   "templates",
+  "people",
   "cycles",
   "triage",
   "sla",
@@ -234,6 +238,10 @@ function TeamSettingsBody({
         {activeTab === "templates" ? (
           <Card surface="middle" className="p-6">
             <TeamTemplatesSettingsSection team={team} states={states} labels={labels} canManage={false} />
+          </Card>
+        ) : activeTab === "people" ? (
+          <Card surface="middle" className="p-6">
+            <TeamPersonListsSettingsSection team={team} canManage={false} />
           </Card>
         ) : activeTab === "sla" ? (
           <Card surface="middle" className="p-6">
@@ -509,6 +517,7 @@ function TeamSettingsBody({
     { id: "states", label: "Statusy obiegu", icon: <CircleDot aria-hidden /> },
     { id: "labels", label: "Etykiety", icon: <Tag aria-hidden /> },
     { id: "templates", label: "Szablony", icon: <FileText aria-hidden /> },
+    { id: "people", label: "Przyjęcia i odejścia", icon: <UserPlus aria-hidden /> },
     { id: "cycles", label: "Cykle", icon: <RefreshCcw aria-hidden /> },
     { id: "triage", label: "Triage", icon: <Funnel aria-hidden /> },
     { id: "sla", label: "SLA", icon: <Timer aria-hidden /> },
@@ -889,6 +898,12 @@ function TeamSettingsBody({
           </>
         ) : activeTab === "templates" ? (
           <TeamTemplatesSettingsSection team={team} states={states} labels={labels} canManage={canManage} />
+        ) : activeTab === "people" ? (
+          <TeamPersonListsSettingsSection
+            team={team}
+            canManage={canManage}
+            onOpenTemplates={() => setActiveTab("templates")}
+          />
         ) : activeTab === "cycles" ? (
           <TeamCycleSettingsSection team={team} />
         ) : activeTab === "triage" ? (
