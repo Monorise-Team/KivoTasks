@@ -181,6 +181,21 @@ Definiuje typ wyliczeniowy `TemplateSubtaskAssignee` (`NONE`, `ACCOUNT`, `PERSON
 
 Przy tworzeniu zadania z `subtasksTemplateId` (`createIssue`) transakcja bierze blokadę `issue_hierarchy:<teamId>` przed blokadami projektu i cykli, rezerwuje kolejne numery rodzica i podzadań jednym `UPDATE teams.next_issue_number` oraz zapisuje podzadania przez współdzieloną funkcję `insertPlannedSubtasks(tx, ...)` (domyślny status zespołu z ponownym użyciem blokady rodzica, priorytet `0`, ten sam `project_id`, bez etykiet, cyklu, kamienia i SLA, zdarzenia `CREATED`, obserwujący i wpisy `ASSIGNED` w skrzynce).
 
+### Reguły i listy przyjęć i odejść (etap 5a-1, K-07, ADR-0123, migracja `20261223090000_person_lists`)
+
+Definiuje typy wyliczeniowe `PersonListKind` (`COMPANY_JOIN`, `TEAM_JOIN`, `COMPANY_LEAVE`), `PersonListSource` (`CORE`, `HIRAHR`) i `PersonListStatus` (`PENDING`, `CREATED`, `CANCELLED`, `FAILED`) oraz cztery tabele z wymuszonym RLS (`ENABLE` + `FORCE ROW LEVEL SECURITY`), uprawnieniami dla `kivo_tasks_app` i złożonymi kluczami obcymi:
+
+| Tabela               | Schemat  | RLS | Przeznaczenie i najważniejsze ograniczenia                                                                                                                                                                                                                                                                                               |
+| -------------------- | -------- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `person_list_rules`  | `public` | Tak | Reguła zespołu (`PRIMARY KEY (team_id, kind)`): wskazuje szablon (`(organization_id, team_id, template_id)` do `issue_templates`, `ON DELETE NO ACTION`) oraz `updated_by_account_id`. Brak wiersza oznacza wyłączoną regułę.                                                                                                            |
+| `person_employments` | `public` | Tak | Minimalna kopia zatrudnień ogłaszanych przez HiraHR (`PRIMARY KEY (organization_id, resource_id)`, `employee_id`, `start_date`, `last_day`, `start_version`, `end_version`, CHECK `>= 0`). Tylko identyfikatory i daty.                                                                                                                  |
+| `person_lists`       | `public` | Tak | Lista przyjęć albo odejść (`template_id` bez klucza obcego jako migawka, `creator_account_id`, `source`, `employment_resource_id`, `occurred_at`, `reference_date`, `status`, `cancel_requested_at`, `issue_id` z `ON DELETE CASCADE`, `planned_title`, `applied_reference_date`, pola pracy w tle `sync_at`, `attempts`, `last_error`). |
+| `person_list_items`  | `public` | Tak | Pozycje listy (`PRIMARY KEY (list_id, issue_id)`, `is_parent`, `assignee_kind`, `due_offset_days` `-60..60`, `planned_due_date`, `planned_assignee_account_id`). Złożone FK do `person_lists` i `issues`, oba z `ON DELETE CASCADE`.                                                                                                     |
+
+Częściowe indeksy na `person_lists` (wyłącznie w migracji SQL): unikalny `person_lists_active_employment_key` na `(team_id, kind, employee_id, employment_resource_id)` dla wierszy aktywnych (`status <> 'CANCELLED' AND cancel_requested_at IS NULL AND employment_resource_id IS NOT NULL`) oraz `person_lists_org_sync_at_idx` na `(organization_id, sync_at)` dla `sync_at IS NOT NULL`. Tabele `person_employments`, `person_lists` i `person_list_items` są wypełniane w kolejnym etapie.
+
+W `setTeamPersonListRule` i `deleteIssueTemplate` obowiązuje wspólna kolejność blokad `teams (FOR SHARE)` → `issue_templates` (`FOR SHARE` w zapisie reguły, `FOR UPDATE` przy usuwaniu szablonu), więc równoległe usunięcie szablonu i ustawienie reguły nie mogą się minąć ani zakleszczyć; błąd klucza obcego (`23503` / `P2003`) również mapowany jest na `409 CONFLICT`.
+
 ## Funkcje pomocnicze RLS i `withUser`
 
 Migracja początkowa definiuje dwie stabilne funkcje SQL odczytujące zmienne lokalne transakcji:
