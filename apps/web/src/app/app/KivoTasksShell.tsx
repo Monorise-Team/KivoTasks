@@ -3,6 +3,7 @@
 import type { IssueTemplate, RunningTimer, SavedView, Team } from "@kivotasks/client";
 import {
   AppShell,
+  AppSwitcher,
   Banner,
   Button,
   Card,
@@ -22,6 +23,7 @@ import {
   useSidebar,
   useTheme,
   useToast,
+  type AppSwitcherApps,
   type CommandPaletteGroup,
   type CommandPaletteItem,
 } from "@monorise-team/ui";
@@ -59,6 +61,7 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { appSwitchHref } from "./app-links";
 import {
   APP_PATHS,
   canManageTeam,
@@ -822,7 +825,12 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           />
         }
       >
-        <SidebarHeader organizationName={me.organization.name} personName={me.employee.fullName} />
+        <SidebarHeader
+          organizationName={me.organization.name}
+          personName={me.employee.fullName}
+          email={me.account.email}
+          apps={me.apps}
+        />
         <SidebarQuickActions
           canWrite={canWrite && teams.length > 0}
           onNewIssue={handleNewIssue}
@@ -922,12 +930,33 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
   );
 }
 
-function SidebarHeader({ organizationName, personName }: { organizationName: string; personName: string }) {
+function SidebarHeader({
+  organizationName,
+  personName,
+  email,
+  apps,
+}: {
+  organizationName: string;
+  personName: string;
+  email: string;
+  apps: AppSwitcherApps;
+}) {
   const { collapsed } = useSidebar();
+  const switcher = (
+    <AppSwitcher
+      apps={apps}
+      current="kivotasks"
+      hrefFor={(app) => appSwitchHref(app, email, window.location.origin)}
+      className={collapsed ? undefined : "-my-1.5"}
+    />
+  );
   if (collapsed) {
     return (
-      <div className="flex justify-center pt-3 pb-2" title={`KivoTasks · ${organizationName} · ${personName}`}>
-        <ThemedProductIcon product="kivotasks" size={32} alt="" />
+      <div className="flex flex-col items-center gap-2 pt-3 pb-2">
+        <div title={`KivoTasks · ${organizationName} · ${personName}`}>
+          <ThemedProductIcon product="kivotasks" size={32} alt="" />
+        </div>
+        {switcher}
       </div>
     );
   }
@@ -935,7 +964,10 @@ function SidebarHeader({ organizationName, personName }: { organizationName: str
     <div className="flex items-start gap-2.5 px-3 pt-3 pb-2">
       <ThemedProductIcon product="kivotasks" size={32} alt="" className="mt-0.5" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium tracking-wide text-text-tertiary uppercase">KivoTasks</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium tracking-wide text-text-tertiary uppercase">KivoTasks</p>
+          {switcher}
+        </div>
         <p className="truncate text-sm font-semibold text-text-primary">{organizationName}</p>
         <p className="truncate text-xs text-text-secondary">{personName}</p>
       </div>

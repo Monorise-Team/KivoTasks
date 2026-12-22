@@ -29,10 +29,10 @@ Uprawnienie obejmuje zespół, gdy efektywny zakres (`scopeOf` z `@monorise-team
 
 ### System i sesja
 
-| Metoda i ścieżka     | Uwierzytelnienie            | Opis                                                                                                                                                                                                                                         |
-| -------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/v1/health` | Publiczna                   | Zwraca `{ status: "ok", version }` bez odpytywania bazy i Core.                                                                                                                                                                              |
-| `GET /api/v1/me`     | Sesja BFF (`sessionCookie`) | Pobiera profil osoby i firmy z Core (`GET /core/v1/me`) oraz `capabilities` (`hasProductAccess`, `readIssues`, `writeIssues`, `manageTeams`, `createTeams`, `manageProjects`). Wywołania z tokenem `Bearer` dostają `403 PERMISSION_DENIED`. |
+| Metoda i ścieżka     | Uwierzytelnienie            | Opis                                                                                                                                                                                                                                                                                  |
+| -------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/health` | Publiczna                   | Zwraca `{ status: "ok", version }` bez odpytywania bazy i Core.                                                                                                                                                                                                                       |
+| `GET /api/v1/me`     | Sesja BFF (`sessionCookie`) | Pobiera profil osoby i firmy z Core (`GET /core/v1/me`), `apps` (`products`, `portal`, ADR-0118) oraz `capabilities` (`hasProductAccess`, `readIssues`, `writeIssues`, `manageTeams`, `createTeams`, `manageProjects`). Wywołania z tokenem `Bearer` dostają `403 PERMISSION_DENIED`. |
 
 Trasy logowania BFF (poza `/api/v1`, bez koperty JSON): `GET /api/auth/sign-in`, `GET /api/auth/callback`, `POST /api/auth/sign-out`.
 
