@@ -65,8 +65,8 @@ export const DEFAULT_PERSON_LISTS_INTERVAL_MS = 30_000;
 /** Domyślny maksymalny rozmiar pojedynczego załącznika: 25 MB. */
 export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
 
-/** Domyślny limit miejsca na załączniki firmy: 1 GB (do czasu limitów planów w Core, ADR-0058). */
-export const DEFAULT_STORAGE_QUOTA_BYTES = 1_073_741_824;
+/** Domyślny interwał przeliczania zużycia miejsca na pliki (24 h, K-22, ADR-0121). */
+export const DEFAULT_STORAGE_USAGE_INTERVAL_MS = 86_400_000;
 
 let attachmentMaxBytesClampWarned = false;
 
@@ -203,9 +203,9 @@ export const config = {
     }
     return configured;
   },
-  /** Limit miejsca na załączniki jednej firmy w bajtach (domyślnie 1 GB, ADR-0058). */
-  get storageQuotaBytes() {
-    return parsePositiveSafeInt(process.env.KIVOTASKS_STORAGE_QUOTA_BYTES, DEFAULT_STORAGE_QUOTA_BYTES);
+  /** Interwał przeliczania zużycia miejsca na pliki w ms (domyślnie 86400000 = 24 h; 0 wyłącza). */
+  get storageUsageIntervalMs() {
+    return parseEventFeedIntervalMs(process.env.KIVOTASKS_STORAGE_USAGE_INTERVAL_MS, DEFAULT_STORAGE_USAGE_INTERVAL_MS);
   },
 
   // ── Integracja z GitHubem (etap 4g, ADR-0112) ─────────────────────────────────────────────────────

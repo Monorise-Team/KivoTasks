@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { AttachmentContentType, StorageUsage, StorageUsageState } from "@kivotasks/contracts";
+import type { StorageAllowance } from "@monorise-team/sdk";
 
 /** Zapas na nagłówki i granice `multipart/form-data` przy wstępnej kontroli `Content-Length` (64 KiB). */
 export const MULTIPART_CONTENT_LENGTH_OVERHEAD_BYTES = 64 * 1024;
@@ -182,18 +183,30 @@ export function attachmentContentUrl(attachmentId: string): string {
   return `/api/v1/attachments/${attachmentId}/content`;
 }
 
-/** Wylicza stan zużycia miejsca firmy (`OK`, `WARNING` od 80%, `FULL` od 100%). */
-export function computeStorageUsage(usedBytes: number, quotaBytes: number, maxFileBytes: number): StorageUsage {
-  const safeUsed = Math.max(0, usedBytes);
-  const usedRatio = quotaBytes > 0 ? safeUsed / quotaBytes : 1;
-  const state: StorageUsageState = safeUsed >= quotaBytes ? "FULL" : usedRatio >= 0.8 ? "WARNING" : "OK";
-  return {
-    usedBytes: safeUsed,
-    quotaBytes,
-    maxFileBytes,
-    usedRatio,
-    state,
-  };
+/**
+ * Wylicza stan miejsca firmy (`OK`, `WARNING` od 80%, `FULL` od 100%) z plików KivoTasks i przydziału z Core.
+ * Bez przydziału (Core nie odpowiada) zna tylko pliki KivoTasks, więc limit jest pusty, a stan to `OK`.
+ */
+export function computeStorageUsage(
+  attachmentsBytes: number,
+  allowance: Pick<StorageAllowance, "limitBytes" | "otherProductsBytes"> | null,
+  maxFileBytes: number,
+): StorageUsage {
+  const attachments = Math.max(0, attachmentsBytes);
+  if (allowance === null) {
+    return { usedBytes: attachments, quotaBytes: null, maxFileBytes, usedRatio: 0, state: "OK" };
+  }
+  const usedBytes = attachments + allowance.otherProductsBytes;
+  const quotaBytes = allowance.limitBytes;
+  const usedRatio = quotaBytes > 0 ? usedBytes / quotaBytes : 1;
+  const state: StorageUsageState = usedRatio >= 1 ? "FULL" : usedRatio >= 0.8 ? "WARNING" : "OK";
+  return { usedBytes, quotaBytes, maxFileBytes, usedRatio, state };
+}
+
+/** Formatuje komunikat błędu 409 `STORAGE_QUOTA_EXCEEDED` z limitem firmy w GB. */
+export function formatStorageLimitMessage(limitBytes: number): string {
+  const limit = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 }).format(limitBytes / 1024 ** 3);
+  return `Firma wykorzystała miejsce na pliki (${limit} GB). Usuń niepotrzebne pliki albo poproś Ownera o więcej miejsca.`;
 }
 
 /** Formatuje komunikat błędu 413 `PAYLOAD_TOO_LARGE` z limitem rozmiaru pliku w MB. */

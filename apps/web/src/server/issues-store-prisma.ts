@@ -34,6 +34,7 @@ import {
 } from "@kivotasks/contracts";
 import { Prisma, uuidv7, withUser, type Actor, type Tx } from "@kivotasks/db";
 import { ApiFailure } from "./api";
+import { formatStorageLimitMessage } from "./attachment-helpers";
 import {
   aggregateCommentReactions,
   buildCommentExcerpt,
@@ -4522,8 +4523,8 @@ export const prismaIssuesStore: IssuesStore = {
           AND "deleted_at" IS NULL
       `;
       const usedBytes = Number(usageRows[0]?.usedBytes ?? 0n);
-      if (usedBytes + input.sizeBytes > input.quotaBytes) {
-        throw new ApiFailure(409, "STORAGE_QUOTA_EXCEEDED", "Brak miejsca na pliki firmy");
+      if (input.allowance !== null && usedBytes + input.sizeBytes > input.allowance.quotaBytes) {
+        throw new ApiFailure(409, "STORAGE_QUOTA_EXCEEDED", formatStorageLimitMessage(input.allowance.limitBytes));
       }
 
       const now = new Date();

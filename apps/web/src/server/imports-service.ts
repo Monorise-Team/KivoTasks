@@ -2,7 +2,7 @@ import "server-only";
 import { flushTimeOutbox } from "./time-events";
 import { ImportFileInput, type ImportBatch, type ImportBatchList, type ImportPreview } from "@kivotasks/contracts";
 import { ApiFailure } from "./api";
-import { deleteAttachmentObjectsBestEffort } from "./attachments-service";
+import { releaseAttachmentFiles } from "./attachments-service";
 import type { Caller } from "./auth";
 import { listTeamMembersWithAccount } from "./core-directory";
 import { parseImportCsv } from "./import-csv";
@@ -91,9 +91,7 @@ export async function undoTeamImport(caller: Caller, importId: string): Promise<
     canManageTeam: (teamId) => canManageTeam(snapshot, teamId),
   });
 
-  if (result.deletedAttachmentKeys.length > 0) {
-    await deleteAttachmentObjectsBestEffort(result.deletedAttachmentKeys);
-  }
+  await releaseAttachmentFiles(caller.organizationId, result.deletedAttachmentKeys);
   if (result.timeTotalsChanged) {
     await flushTimeOutbox({ organizationId: caller.organizationId });
   }

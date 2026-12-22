@@ -38,18 +38,18 @@ export interface StorageBannerInfo {
  * Buduje komunikat paska ostrzegawczego limitu miejsca firmy (`WARNING` od 80%, `FULL` od 100%).
  */
 export function formatStorageBanner(usage: StorageUsage): StorageBannerInfo | null {
+  if (usage.quotaBytes === null) return null;
   if (usage.state === "FULL") {
     return {
       tone: "danger",
-      message:
-        "Miejsce na pliki firmy jest pełne. Usuń niepotrzebne pliki albo poproś administratora o więcej miejsca.",
+      message: `Firma wykorzystała miejsce na pliki (${formatFileSize(usage.quotaBytes)}). Usuń niepotrzebne pliki albo poproś Ownera o więcej miejsca.`,
     };
   }
   if (usage.state === "WARNING") {
     const percent = Math.min(100, Math.round(usage.usedRatio * 100));
     return {
       tone: "warning",
-      message: `Wykorzystano ${percent}% miejsca na pliki firmy (${formatFileSize(usage.usedBytes)} z ${formatFileSize(usage.quotaBytes)}).`,
+      message: `Firma wykorzystała ${percent}% miejsca na pliki we wszystkich aplikacjach (${formatFileSize(usage.usedBytes)} z ${formatFileSize(usage.quotaBytes)}).`,
     };
   }
   return null;

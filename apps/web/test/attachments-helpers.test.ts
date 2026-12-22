@@ -31,6 +31,7 @@ import {
   computeStorageUsage,
   detectAttachmentContentType,
   formatMaxFileLimitMessage,
+  formatStorageLimitMessage,
   isInlineAttachmentContentType,
   matchesIfNoneMatch,
   MULTIPART_CONTENT_LENGTH_OVERHEAD_BYTES,
@@ -41,7 +42,6 @@ import { redactIssueEvent } from "@/server/collaboration-helpers";
 import {
   config,
   DEFAULT_ATTACHMENT_MAX_BYTES,
-  DEFAULT_STORAGE_QUOTA_BYTES,
   MAX_ALLOWED_ATTACHMENT_MAX_BYTES,
   PROXY_CLIENT_MAX_BODY_SIZE_BYTES,
   resetConfigWarningsForTests,
@@ -199,18 +199,32 @@ describe("oczyszczanie nazwy pliku i nagłówek Content-Disposition", () => {
     expect(matchesIfNoneMatch(`"inny"`, `"${SAMPLE_UUID}"`)).toBe(false);
     expect(matchesIfNoneMatch(null, `"${SAMPLE_UUID}"`)).toBe(false);
 
-    expect(computeStorageUsage(0, 1000, 100)).toEqual({
-      usedBytes: 0,
+    // 300 B w innych aplikacjach firmy przy limicie 1000 B
+    const allowance = { limitBytes: 1000, otherProductsBytes: 300 };
+    expect(computeStorageUsage(100, allowance, 100)).toEqual({
+      usedBytes: 400,
       quotaBytes: 1000,
+      maxFileBytes: 100,
+      usedRatio: 0.4,
+      state: "OK",
+    });
+    expect(computeStorageUsage(499, allowance, 100).state).toBe("OK");
+    expect(computeStorageUsage(500, allowance, 100).state).toBe("WARNING");
+    expect(computeStorageUsage(699, allowance, 100).state).toBe("WARNING");
+    expect(computeStorageUsage(700, allowance, 100).state).toBe("FULL");
+    expect(computeStorageUsage(1500, allowance, 100).state).toBe("FULL");
+    // Core nie odpowiada: znamy tylko pliki KivoTasks, bez limitu i ostrzeżeń
+    expect(computeStorageUsage(5000, null, 100)).toEqual({
+      usedBytes: 5000,
+      quotaBytes: null,
       maxFileBytes: 100,
       usedRatio: 0,
       state: "OK",
     });
-    expect(computeStorageUsage(799, 1000, 100).state).toBe("OK");
-    expect(computeStorageUsage(800, 1000, 100).state).toBe("WARNING");
-    expect(computeStorageUsage(999, 1000, 100).state).toBe("WARNING");
-    expect(computeStorageUsage(1000, 1000, 100).state).toBe("FULL");
-    expect(computeStorageUsage(1500, 1000, 100).state).toBe("FULL");
+
+    expect(formatStorageLimitMessage(10 * 1024 ** 3)).toBe(
+      "Firma wykorzystała miejsce na pliki (10 GB). Usuń niepotrzebne pliki albo poproś Ownera o więcej miejsca.",
+    );
 
     expect(formatMaxFileLimitMessage(26_214_400)).toBe("Plik jest większy niż 25 MB");
     expect(formatMaxFileLimitMessage(1_572_864)).toBe("Plik jest większy niż 1,5 MB");
@@ -382,7 +396,7 @@ describe("pomocniki UI załączników, aktywność i redakcja zdarzeń", () => {
       }),
     ).toEqual({
       tone: "warning",
-      message: "Wykorzystano 83% miejsca na pliki firmy (850 MB z 1 GB).",
+      message: "Firma wykorzystała 83% miejsca na pliki we wszystkich aplikacjach (850 MB z 1 GB).",
     });
 
     expect(
@@ -396,7 +410,7 @@ describe("pomocniki UI załączników, aktywność i redakcja zdarzeń", () => {
     ).toEqual({
       tone: "danger",
       message:
-        "Miejsce na pliki firmy jest pełne. Usuń niepotrzebne pliki albo poproś administratora o więcej miejsca.",
+        "Firma wykorzystała miejsce na pliki (1 GB). Usuń niepotrzebne pliki albo poproś Ownera o więcej miejsca.",
     });
   });
 
@@ -471,7 +485,6 @@ describe("konfiguracja S3 i limitów załączników w config.ts oraz przepuszcza
     delete process.env.KIVOTASKS_S3_ACCESS_KEY_ID;
     delete process.env.KIVOTASKS_S3_SECRET_ACCESS_KEY;
     delete process.env.KIVOTASKS_ATTACHMENT_MAX_BYTES;
-    delete process.env.KIVOTASKS_STORAGE_QUOTA_BYTES;
     delete process.env.KIVOTASKS_ALLOWED_ORIGINS;
   });
 
@@ -489,7 +502,6 @@ describe("konfiguracja S3 i limitów załączników w config.ts oraz przepuszcza
     expect(config.s3AccessKeyId).toBe("");
     expect(config.s3SecretAccessKey).toBe("");
     expect(config.attachmentMaxBytes).toBe(DEFAULT_ATTACHMENT_MAX_BYTES);
-    expect(config.storageQuotaBytes).toBe(DEFAULT_STORAGE_QUOTA_BYTES);
 
     process.env.KIVOTASKS_S3_ENDPOINT = " http://127.0.0.1:9036 ";
     process.env.KIVOTASKS_S3_REGION = "eu-west-1";
@@ -498,7 +510,6 @@ describe("konfiguracja S3 i limitów załączników w config.ts oraz przepuszcza
     process.env.KIVOTASKS_S3_ACCESS_KEY_ID = "key";
     process.env.KIVOTASKS_S3_SECRET_ACCESS_KEY = "secret";
     process.env.KIVOTASKS_ATTACHMENT_MAX_BYTES = "1024";
-    process.env.KIVOTASKS_STORAGE_QUOTA_BYTES = "4096";
 
     expect(config.s3Endpoint).toBe("http://127.0.0.1:9036");
     expect(config.s3Region).toBe("eu-west-1");
@@ -507,13 +518,10 @@ describe("konfiguracja S3 i limitów załączników w config.ts oraz przepuszcza
     expect(config.s3AccessKeyId).toBe("key");
     expect(config.s3SecretAccessKey).toBe("secret");
     expect(config.attachmentMaxBytes).toBe(1024);
-    expect(config.storageQuotaBytes).toBe(4096);
 
     for (const bad of ["0", "-50", "12.5", "25mb", "abc", "Infinity", "9007199254740993", ""]) {
       process.env.KIVOTASKS_ATTACHMENT_MAX_BYTES = bad;
-      process.env.KIVOTASKS_STORAGE_QUOTA_BYTES = bad;
       expect(config.attachmentMaxBytes, `maxBytes dla "${bad}"`).toBe(DEFAULT_ATTACHMENT_MAX_BYTES);
-      expect(config.storageQuotaBytes, `quotaBytes dla "${bad}"`).toBe(DEFAULT_STORAGE_QUOTA_BYTES);
     }
 
     process.env.KIVOTASKS_S3_FORCE_PATH_STYLE = "yes";

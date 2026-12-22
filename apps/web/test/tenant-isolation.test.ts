@@ -171,7 +171,7 @@ describe("Separacja firm w bazie danych (checkTenantIsolation, ADR-0037)", () =>
           sizeBytes: 512,
           sha256: "a".repeat(64),
           storageKey: `organizations/${tenantId}/issues/${issue1.id}/attachments/${attachmentId}`,
-          quotaBytes: 1_000_000,
+          allowance: null,
         });
         await withUser(db, actor, (tx) =>
           tx.employeeAbsence.create({
