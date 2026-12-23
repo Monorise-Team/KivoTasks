@@ -144,8 +144,7 @@ export async function isCompanyRemoved(
 }
 
 /**
- * Usuwanie wszystkich danych jednej firmy (K-26, ADR-0120). Czyści pozostałe zmienne transakcji, żeby polityki
- * `organization_isolation` i `outbox_worker_*` były wyłączone, i pozwala wyłącznie czytać oraz usuwać wiersze firmy
+ * Usuwanie wszystkich danych jednej firmy (K-26, ADR-0120). RLS pozwala wtedy tylko czytać i usuwać wiersze firmy
  * oznaczonej przez `markCompanyRemoved`.
  */
 export async function withCompanyRemoval<T>(
@@ -156,11 +155,10 @@ export async function withCompanyRemoval<T>(
   const validOrganizationId = assertUuid(organizationId, "organizationId");
   return db.$transaction(
     async (tx) => {
-      await tx.$executeRaw`SELECT set_config('app.organization_id', '', true),
+      await tx.$executeRaw`SELECT set_config('app.organization_id', ${validOrganizationId}, true),
                                   set_config('app.account_id', '', true),
                                   set_config('app.outbox_worker', '', true),
-                                  set_config('app.company_removal', 'on', true),
-                                  set_config('app.company_removal_organization_id', ${validOrganizationId}, true)`;
+                                  set_config('app.company_removal', 'on', true)`;
       return fn(tx);
     },
     { timeout: COMPANY_REMOVAL_TIMEOUT_MS },

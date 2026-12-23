@@ -17,19 +17,20 @@ CREATE TABLE "public"."company_removals" (
 REVOKE ALL ON "public"."company_removals" FROM kivo_tasks_app;
 GRANT SELECT, INSERT ON "public"."company_removals" TO kivo_tasks_app;
 
--- ── Kontekst transakcji (withCompanyRemoval w @kivotasks/db) ──────────────────────────────────────
--- Polityka `organization_isolation` w KivoTasks sprawdza tylko `app.organization_id` i jest FOR ALL, dlatego tryb
--- usuwania czyści `app.organization_id` i przekazuje firmę w osobnej zmiennej `app.company_removal_organization_id`.
 CREATE FUNCTION "public"."is_company_removal"("target_organization_id" uuid) RETURNS boolean
   LANGUAGE sql STABLE
   AS $$ SELECT COALESCE(
       current_setting('app.company_removal', true) = 'on'
-      AND "target_organization_id" = NULLIF(current_setting('app.company_removal_organization_id', true), '')::uuid
+      AND "target_organization_id" = "public"."current_organization_id"()
       AND EXISTS (
         SELECT 1 FROM "public"."company_removals" r WHERE r."organization_id" = "target_organization_id"
       ), false) $$;
 
--- Ustawienie transakcji jest sprawdzane pierwsze, bo jest tanie: w zwykłych zapytaniach funkcja się nie wykonuje.
+-- Każda polityka zaczyna się od warunku firmy, tak jak `organization_isolation`. Dzięki temu baza wyciąga go przed OR
+-- i dalej używa indeksów po "organization_id". Bez tego zwykły odczyt przeglądałby wiersze wszystkich firm.
+-- Ustawienie transakcji jest sprawdzane przed funkcją, bo jest tanie: w zwykłych zapytaniach funkcja się nie wykonuje.
+-- `organization_isolation` działa FOR ALL, więc samo ustawienie firmy pozwalałoby w tym trybie czytać i usuwać bez
+-- znacznika oraz dodawać i zmieniać wiersze. Przed tym chronią polityki restrykcyjne company_removal_guard_*.
 DO $$
 DECLARE
   "name" text;
@@ -49,31 +50,37 @@ BEGIN
   ] LOOP
     EXECUTE format(
       'CREATE POLICY company_removal_select ON "public".%I FOR SELECT
-         USING (current_setting(''app.company_removal'', true) = ''on''
+         USING ("organization_id" = "public"."current_organization_id"()
+           AND current_setting(''app.company_removal'', true) = ''on''
            AND "public"."is_company_removal"("organization_id"))', "name");
     EXECUTE format(
       'CREATE POLICY company_removal_delete ON "public".%I FOR DELETE
-         USING (current_setting(''app.company_removal'', true) = ''on''
+         USING ("organization_id" = "public"."current_organization_id"()
+           AND current_setting(''app.company_removal'', true) = ''on''
            AND "public"."is_company_removal"("organization_id"))', "name");
+    EXECUTE format(
+      'CREATE POLICY company_removal_guard_select ON "public".%I AS RESTRICTIVE FOR SELECT
+         USING (current_setting(''app.company_removal'', true) IS DISTINCT FROM ''on''
+           OR "public"."is_company_removal"("organization_id"))', "name");
+    EXECUTE format(
+      'CREATE POLICY company_removal_guard_delete ON "public".%I AS RESTRICTIVE FOR DELETE
+         USING (current_setting(''app.company_removal'', true) IS DISTINCT FROM ''on''
+           OR "public"."is_company_removal"("organization_id"))', "name");
+    EXECUTE format(
+      'CREATE POLICY company_removal_guard_insert ON "public".%I AS RESTRICTIVE FOR INSERT
+         WITH CHECK (current_setting(''app.company_removal'', true) IS DISTINCT FROM ''on'')', "name");
+    EXECUTE format(
+      'CREATE POLICY company_removal_guard_update ON "public".%I AS RESTRICTIVE FOR UPDATE
+         USING (current_setting(''app.company_removal'', true) IS DISTINCT FROM ''on'')
+         WITH CHECK (current_setting(''app.company_removal'', true) IS DISTINCT FROM ''on'')', "name");
   END LOOP;
 END;
 $$;
 
--- Do tej pory rola aplikacji nie mogła usuwać zdarzeń. Zastępujemy politykę FOR ALL politykami dla SELECT, INSERT
--- i UPDATE, więc zwykły kontekst firmy i proces wysyłający nadal nie mogą usuwać z `outbox_events`: pozwala na to
--- wyłącznie polityka `company_removal_delete`.
-DROP POLICY organization_isolation ON "public"."outbox_events";
-CREATE POLICY organization_isolation_select ON "public"."outbox_events"
-    FOR SELECT
-    USING ("organization_id" = "public"."current_organization_id"());
-CREATE POLICY organization_isolation_insert ON "public"."outbox_events"
-    FOR INSERT
-    WITH CHECK ("organization_id" = "public"."current_organization_id"());
-CREATE POLICY organization_isolation_update ON "public"."outbox_events"
-    FOR UPDATE
-    USING ("organization_id" = "public"."current_organization_id"())
-    WITH CHECK ("organization_id" = "public"."current_organization_id"());
+-- Do tej pory rola aplikacji nie mogła usuwać zdarzeń. Teraz pozwala na to tylko tryb usuwania firmy.
 GRANT DELETE ON "public"."outbox_events" TO kivo_tasks_app;
+CREATE POLICY "company_removal_only_delete" ON "public"."outbox_events" AS RESTRICTIVE FOR DELETE
+  USING ("public"."is_company_removal"("organization_id"));
 
 -- Zlecenia usunięcia danych osób nie mają RLS, więc pilnuje ich wyzwalacz.
 GRANT DELETE ON "public"."person_removals" TO kivo_tasks_app;

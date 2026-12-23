@@ -21,10 +21,10 @@ Znikają wszystkie wiersze i pliki firmy, także zlecenia usunięcia osób i dzi
 
 ## Zasady
 
-- Dane firmy usuwa tylko transakcja `withCompanyRemoval` z `@kivotasks/db`. Czyści `app.organization_id`, `app.account_id` i `app.outbox_worker`, a firmę przekazuje przez `app.company_removal_organization_id`. RLS pozwala wtedy wyłącznie czytać i usuwać wiersze jednej firmy oznaczonej w `company_removals`.
-- `outbox_events` ma osobne polityki dla `SELECT`, `INSERT` i `UPDATE`, więc zwykły kontekst firmy i proces wysyłający nadal nie mogą usuwać zdarzeń.
+- Dane firmy usuwa tylko transakcja `withCompanyRemoval` z `@kivotasks/db`. RLS pozwala wtedy wyłącznie czytać i usuwać wiersze jednej firmy oznaczonej w `company_removals`. Pilnują tego restrykcyjne polityki `company_removal_guard_*`.
+- Zdarzenia z `outbox_events` usuwa tylko ten tryb (`company_removal_only_delete`). Zwykły kontekst firmy i proces wysyłający nadal nie mogą.
 - Zadania (`issues`) mają klucz obcy `parent_id` z `ON DELETE RESTRICT`, a tryb usuwania zabrania `UPDATE`, dlatego pętla usuwa je od liści w górę.
 - Odbiorca zdarzeń pomija firmy z `company_removals` (`skipRemovedCompanies`), więc spóźnione zdarzenie niczego nie odtworzy. Blokada firmy sprawia, że usuwanie czeka na trwający zapis zdarzenia.
-- Nowa tabela z danymi firmy: dopisz ją do `DELETE_BY_MODEL` (najpierw wiersze zależne) i dodaj w migracji polityki `company_removal_select` i `company_removal_delete`. Tabelę bez danych firmy dopisz do `KEPT_MODELS` z powodem.
+- Nowa tabela z danymi firmy: dopisz ją do `DELETE_BY_MODEL` (najpierw wiersze zależne) i dodaj w migracji polityki `company_removal_select`, `company_removal_delete` i `company_removal_guard_*`. Każda polityka zezwalająca zaczyna się od `organization_id = current_organization_id()`, bo inaczej baza przestaje używać indeksów firmy (pilnuje tego `packages/db/test/rls-indexes.test.ts`). Tabelę bez danych firmy dopisz do `KEPT_MODELS` z powodem.
 
 Testy: `apps/web/test/data-deletions.test.ts` (jednostkowe, bez bazy) i `apps/web/test/data-deletions-db.test.ts` (PostgreSQL z RLS, MinIO, atrapa Core, Slacka i GitHuba).
