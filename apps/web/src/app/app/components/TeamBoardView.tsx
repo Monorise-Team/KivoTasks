@@ -426,7 +426,7 @@ function TeamBoardSurface({
     includeArchived: false,
     ...(isControlled ? { teamId: "" } : {}),
   });
-  const canSaveAsView = !isControlled && !cycle;
+  const canSaveAsView = !me.support && !isControlled && !cycle;
   const boardError = error ?? statesError;
 
   if (!canRead) {

@@ -44,6 +44,8 @@ export function createDb(connectionString: string, options?: CreateDbOptions): P
 export interface Actor {
   organizationId: string;
   accountId: string;
+  /** Tryb wsparcia (ADR-0119): baza odrzuca każdy zapis w transakcjach tej osoby. */
+  readOnly?: boolean;
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,7 +70,7 @@ export async function setTransactionOrganization(tx: Pick<Tx, "$executeRaw">, or
 /**
  * Działanie w imieniu osoby z firmy. Ustawia zmienne transakcji `app.organization_id` i `app.account_id`,
  * z których korzystają polityki RLS; po transakcji wartości znikają, więc nie przeciekają między
- * połączeniami z puli.
+ * połączeniami z puli. Osoba z `readOnly` (tryb wsparcia, ADR-0119) dostaje transakcję tylko do odczytu.
  *
  * `options.timeout` wydłuża limit transakcji (domyślnie 5 s w Prismie) dla rzadkich dużych zapisów, np. importu
  * 5000 zadań z CSV (etap 4f).
@@ -83,6 +85,7 @@ export async function withUser<T>(
   const accountId = assertUuid(actor.accountId, "actor.accountId");
   return db.$transaction(
     async (tx) => {
+      if (actor.readOnly) await tx.$executeRaw`SET TRANSACTION READ ONLY`;
       await tx.$executeRaw`SELECT set_config('app.organization_id', ${organizationId}, true),
                                 set_config('app.account_id', ${accountId}, true)`;
       return fn(tx);

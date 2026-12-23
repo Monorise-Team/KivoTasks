@@ -33,7 +33,7 @@ interface EntryDraft {
  * dostępu do czasu zadania (np. gość projektu), sekcja się nie pokazuje.
  */
 export function IssueTimeSection({ issueId, identifier }: IssueTimeSectionProps) {
-  const { client, runningTimer, timeRevision, todayYmd, startTimer, stopTimer, setTimerIssue } = useKivoTasks();
+  const { client, me, runningTimer, timeRevision, todayYmd, startTimer, stopTimer, setTimerIssue } = useKivoTasks();
   const { toast } = useToast();
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -221,7 +221,8 @@ export function IssueTimeSection({ issueId, identifier }: IssueTimeSectionProps)
       {time ? (
         <>
           <p className="text-xs text-text-tertiary">
-            Razem przy zadaniu: {formatMinutes(time.totalMinutes)}. Twój czas: {formatMinutes(time.myMinutes)}.
+            Razem przy zadaniu: {formatMinutes(time.totalMinutes)}.
+            {me.support ? "" : ` Twój czas: ${formatMinutes(time.myMinutes)}.`}
             {runningElsewhere ? ` Licznik działa teraz przy ${runningElsewhere.identifier}.` : ""}
           </p>
 

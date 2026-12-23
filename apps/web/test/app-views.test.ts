@@ -27,6 +27,7 @@ import {
   suggestTeamKey,
   switchAccountHref,
   teamKeyFromRoute,
+  isPersonalRoute,
   visibleSettingsSections,
 } from "@/app/app/app-views";
 
@@ -411,6 +412,15 @@ describe("sekcje ustawień i przekierowania ze starych adresów", () => {
       "slack",
       "integrations",
     ]);
+    // Tryb wsparcia (ADR-0119): operator nie ma swoich powiadomień ani konta Slack
+    expect(visibleSettingsSections(true, undefined, true).map((s) => s.id)).toEqual(["appearance"]);
+  });
+
+  it("w trybie wsparcia zamyka tylko widoki jednej osoby", () => {
+    const closed = ["/", "/inbox", "/my-issues", "/my-issues/requests"];
+    expect(closed.filter((path) => !isPersonalRoute(parseAppRoute(path)))).toEqual([]);
+    const open = ["/teams", "/projects", "/views", "/settings/appearance", "/issues/MAG-1", "/teams/MAG/board"];
+    expect(open.filter((path) => isPersonalRoute(parseAppRoute(path)))).toEqual([]);
   });
 
   it("przekierowuje stare adresy ustawień na nowe z dokładnym zachowaniem parametrów zapytania", () => {

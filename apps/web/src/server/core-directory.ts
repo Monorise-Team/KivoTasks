@@ -97,10 +97,11 @@ export async function listUserCoreUnits(caller: Caller, options?: { status?: "AC
 
 /**
  * Pobiera jedną stronę jednostek z Core (`GET /core/v1/units`) w trybie best-effort na potrzeby odświeżenia
- * buforowanych nazw zespołów. Zwraca `null`, gdy brak sesji BFF lub Core jest chwilowo niedostępny.
+ * buforowanych nazw zespołów. Zwraca `null`, gdy brak sesji BFF lub Core jest chwilowo niedostępny. Dla operatora
+ * w trybie wsparcia (ADR-0119) też: Core API nie przyjmuje jego tokenu, a nazwy i tak aktualizuje kanał zdarzeń (K-12).
  */
 export async function tryFetchCoreUnitNamesOnce(caller: Caller): Promise<Map<string, string> | null> {
-  if (!caller.session) return null;
+  if (!caller.session || caller.support) return null;
   try {
     const core = createUserCoreClient(caller.session);
     const page = await core.listUnits({ query: { limit: CORE_DIRECTORY_BATCH_SIZE } });

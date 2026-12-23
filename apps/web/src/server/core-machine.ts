@@ -14,6 +14,8 @@ export const CORE_EVENTS_READ_SCOPE = "core:events.read";
 export const CORE_NOTIFICATIONS_SEND_SCOPE = "core:notifications.send";
 /** Publikowanie zdarzeń produktu w kanale Core (dzienne sumy czasu na zadaniach, ADR-0105, ADR-0115). */
 export const CORE_EVENTS_PUBLISH_SCOPE = "core:events.publish";
+/** Dziennik firmy: co obejrzał operator w trybie wsparcia (ADR-0105, ADR-0119); poza domyślnym tokenem maszynowym. */
+export const CORE_AUDIT_WRITE_SCOPE = "core:audit.write";
 /** Zakres maszynowy do ról zasobowych (`resource-roles`, ADR-0109); poza domyślnym tokenem maszynowym. */
 export const CORE_RESOURCE_ROLES_WRITE_SCOPE = "core:resource_roles.write";
 /** Raport zużycia miejsca na pliki (ADR-0121); poza domyślnym tokenem maszynowym. */

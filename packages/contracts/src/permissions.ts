@@ -4,9 +4,12 @@ import { definePermissions, type PermissionKeyOf } from "@monorise-team/permissi
  * Uprawnienia KivoTasks deklarowane w kodzie produktu (ADR-0036, ADR-0103, karta produktu KivoTasks).
  * Manifest i gotowe role są rejestrowane w MonoriseCore poleceniem `pnpm permissions:register`.
  * Zespół w KivoTasks odpowiada jednostce organizacyjnej Core (zakres `UNIT` lub `ORGANIZATION`).
+ *
+ * `support: true` dostaje operator Monorise, gdy Owner zgodzi się na dostęp serwisowy (ADR-0119): tylko odczyt,
+ * w zakresie całej firmy, bez pobierania plików.
  */
 export const KIVOTASKS_PERMISSIONS = definePermissions("kivotasks", {
-  "issues.read": "Podgląd zadań w dostępnych zespołach i projektach",
+  "issues.read": { description: "Podgląd zadań w dostępnych zespołach i projektach", support: true },
   "issues.write": "Tworzenie i edycja zadań w dostępnych zespołach",
   "issues.comment": "Komentowanie i reakcje w dostępnych zadaniach",
   "teams.manage": "Ustawienia zespołów: klucze, statusy i etykiety",
@@ -16,7 +19,10 @@ export const KIVOTASKS_PERMISSIONS = definePermissions("kivotasks", {
     mfa: true,
   },
   "time.log": "Zapisywanie własnego czasu pracy przy zadaniach, które osoba może edytować",
-  "time.read": "Podgląd wpisów czasu pracy innych osób w zespołach w zakresie uprawnienia",
+  "time.read": {
+    description: "Podgląd wpisów czasu pracy innych osób w zespołach w zakresie uprawnienia",
+    support: true,
+  },
 });
 
 export const KIVOTASKS_PERMISSION_MANIFEST = KIVOTASKS_PERMISSIONS.manifest;

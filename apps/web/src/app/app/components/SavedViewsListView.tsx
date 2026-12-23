@@ -10,7 +10,7 @@ import { useKivoTasks } from "../KivoTasksContext";
 import { formatSavedViewLayoutLabel, partitionSavedViews } from "../saved-views-ui";
 
 export function SavedViewsListView() {
-  const { savedViews, savedViewsLoading, savedViewsError, reloadSavedViews, teams } = useKivoTasks();
+  const { me, savedViews, savedViewsLoading, savedViewsError, reloadSavedViews, teams } = useKivoTasks();
 
   const teamById = useMemo(() => {
     const map = new Map<string, Team>();
@@ -56,35 +56,37 @@ export function SavedViewsListView() {
         </div>
       ) : (
         <>
-          <section aria-labelledby="personal-views-heading" className="flex flex-col gap-2.5">
-            <div className="flex items-center gap-2 px-1">
-              <h2 id="personal-views-heading" className="text-sm font-semibold text-text-primary">
-                Moje widoki
-              </h2>
-              <Badge tone="neutral">{personal.length}</Badge>
-            </div>
-
-            {personal.length === 0 ? (
-              <Card surface="middle" className="p-6">
-                <EmptyState
-                  icon={<Bookmark aria-hidden />}
-                  title="Brak widoków osobistych"
-                  description="Ustaw filtry na liście zadań zespołu, tablicy albo w „Moich zadaniach” i kliknij „Zapisz jako widok”."
-                  action={
-                    <Button asChild variant="secondary">
-                      <Link href={APP_PATHS.myIssues}>Przejdź do moich zadań</Link>
-                    </Button>
-                  }
-                />
-              </Card>
-            ) : (
-              <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
-                {personal.map((view) => (
-                  <SavedViewRow key={view.id} view={view} teamById={teamById} />
-                ))}
+          {me.support ? null : (
+            <section aria-labelledby="personal-views-heading" className="flex flex-col gap-2.5">
+              <div className="flex items-center gap-2 px-1">
+                <h2 id="personal-views-heading" className="text-sm font-semibold text-text-primary">
+                  Moje widoki
+                </h2>
+                <Badge tone="neutral">{personal.length}</Badge>
               </div>
-            )}
-          </section>
+
+              {personal.length === 0 ? (
+                <Card surface="middle" className="p-6">
+                  <EmptyState
+                    icon={<Bookmark aria-hidden />}
+                    title="Brak widoków osobistych"
+                    description="Ustaw filtry na liście zadań zespołu, tablicy albo w „Moich zadaniach” i kliknij „Zapisz jako widok”."
+                    action={
+                      <Button asChild variant="secondary">
+                        <Link href={APP_PATHS.myIssues}>Przejdź do moich zadań</Link>
+                      </Button>
+                    }
+                  />
+                </Card>
+              ) : (
+                <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-card border border-border-primary bg-bg-secondary/45">
+                  {personal.map((view) => (
+                    <SavedViewRow key={view.id} view={view} teamById={teamById} />
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           <section aria-labelledby="team-views-heading" className="flex flex-col gap-3">
             <div className="flex items-center gap-2 px-1">

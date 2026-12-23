@@ -648,30 +648,32 @@ export function ProjectsTimelineView() {
       {/* Pasek filtrów i sterowania osią czasu */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border-primary bg-bg-secondary/50 p-3.5">
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Zakres projektów"
-            className="inline-flex shrink-0 items-center rounded-control border border-border-primary bg-bg-tertiary/60 p-0.5"
-          >
-            <Button
-              type="button"
-              variant={!filters.sharedWithMe ? "secondary" : "ghost"}
-              size="xs"
-              aria-pressed={!filters.sharedWithMe}
-              onClick={() => updateFilters({ sharedWithMe: false })}
+          {me.support ? null : (
+            <div
+              role="group"
+              aria-label="Zakres projektów"
+              className="inline-flex shrink-0 items-center rounded-control border border-border-primary bg-bg-tertiary/60 p-0.5"
             >
-              Wszystkie
-            </Button>
-            <Button
-              type="button"
-              variant={filters.sharedWithMe ? "secondary" : "ghost"}
-              size="xs"
-              aria-pressed={filters.sharedWithMe}
-              onClick={() => updateFilters({ sharedWithMe: true, teamId: "" })}
-            >
-              Udostępnione mi
-            </Button>
-          </div>
+              <Button
+                type="button"
+                variant={!filters.sharedWithMe ? "secondary" : "ghost"}
+                size="xs"
+                aria-pressed={!filters.sharedWithMe}
+                onClick={() => updateFilters({ sharedWithMe: false })}
+              >
+                Wszystkie
+              </Button>
+              <Button
+                type="button"
+                variant={filters.sharedWithMe ? "secondary" : "ghost"}
+                size="xs"
+                aria-pressed={filters.sharedWithMe}
+                onClick={() => updateFilters({ sharedWithMe: true, teamId: "" })}
+              >
+                Udostępnione mi
+              </Button>
+            </div>
+          )}
 
           <div className="w-44">
             <Select
