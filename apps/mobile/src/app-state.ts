@@ -2,6 +2,7 @@ import type { Capabilities } from "@kivotasks/client";
 import type { Me as CoreMe } from "@monorise-team/sdk";
 import type { MobileAppearance } from "@monorise-team/mobile/ui";
 import { createContext, useContext } from "react";
+import type { PhoneNotifications } from "./use-push";
 
 /** Wspólny stan zalogowanej aplikacji; żyje tylko w pamięci i znika przy wylogowaniu (ADR-0124). */
 export interface AppState {
@@ -11,9 +12,11 @@ export interface AppState {
   /** Nieprzeczytane wpisy skrzynki. */
   readonly unread: number;
   readonly refreshUnread: () => Promise<void>;
+  readonly phone: PhoneNotifications;
   readonly appearance: MobileAppearance;
   readonly changeAppearance: (appearance: MobileAppearance) => void;
-  readonly signOut: () => void;
+  /** Usuwa telefon z Core i kończy sesję; przy słabym zasięgu trwa do kilku sekund. */
+  readonly signOut: () => Promise<void>;
   /** Komunikat dla osoby; przy blokadzie starej wersji pokazuje też ekran aktualizacji. */
   readonly describeError: (error: unknown) => string;
 }

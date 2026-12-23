@@ -11,7 +11,8 @@ import {
   ScreenHeader,
   Separator,
   Skeleton,
-  SwitchItem,
+  SwitchColumnsHeader,
+  SwitchColumnsItem,
   useMobileTheme,
 } from "@monorise-team/mobile/ui";
 import LogOut from "lucide-react-native/icons/log-out";
@@ -19,16 +20,23 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { coreClient, fullName } from "../api";
 import { useAppState } from "../app-state";
+import { PushStatus } from "../parts/PushConsent";
 import { APP_VERSION } from "../session";
 import { useRefreshOnReturn } from "../use-paged-list";
 
 type Preference = Awaited<ReturnType<typeof coreClient.listMyNotificationPreferences>>[number];
 
+const DELIVERIES = [
+  { key: "enabled", label: "E-mail" },
+  { key: "pushEnabled", label: "Telefon" },
+] as const;
+type Delivery = (typeof DELIVERIES)[number]["key"];
+
 const replace = (list: readonly Preference[] | null, next: Preference): readonly Preference[] | null =>
   list?.map((preference) => (preference.category === next.category ? next : preference)) ?? null;
 
-/** Kategorie e-maili KivoTasks z Core; to samo ustawienie co w przeglądarce i w Portalu. */
-function EmailNotifications({ active }: { active: boolean }) {
+/** Kategorie powiadomień KivoTasks z Core; te same ustawienia co w przeglądarce i w Portalu. */
+function Notifications({ active }: { active: boolean }) {
   const { describeError } = useAppState();
   const [preferences, setPreferences] = useState<readonly Preference[] | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<string>>(() => new Set());
@@ -45,13 +53,13 @@ function EmailNotifications({ active }: { active: boolean }) {
   }, [describeError]);
   useRefreshOnReturn(active, load);
 
-  const toggle = (preference: Preference, enabled: boolean) => {
+  const toggle = (preference: Preference, delivery: Delivery, value: boolean) => {
     const { category } = preference;
     setError(null);
     setSaving((current) => new Set(current).add(category));
-    setPreferences((list) => replace(list, { ...preference, enabled }));
+    setPreferences((list) => replace(list, { ...preference, [delivery]: value }));
     coreClient
-      .updateMyNotificationPreference({ path: { category }, body: { enabled } })
+      .updateMyNotificationPreference({ path: { category }, body: { [delivery]: value } })
       .then(
         (updated) => setPreferences((list) => replace(list, updated)),
         (reason: unknown) => {
@@ -71,8 +79,11 @@ function EmailNotifications({ active }: { active: boolean }) {
   return (
     <Card style={styles.list}>
       <View style={styles.cardHeader}>
-        <AppText variant="heading">Powiadomienia e-mail</AppText>
-        <AppText variant="muted">O czym {productNames.kivotasks} ma pisać na Twój adres.</AppText>
+        <AppText variant="heading">Powiadomienia</AppText>
+        <AppText variant="muted">
+          O czym {productNames.kivotasks} informuje Cię e-mailem, a o czym na telefonie.
+        </AppText>
+        <PushStatus />
         {error ? <Banner tone="danger" message={error} /> : null}
       </View>
       {preferences === null ? (
@@ -90,19 +101,24 @@ function EmailNotifications({ active }: { active: boolean }) {
       ) : preferences.length === 0 ? (
         <EmptyState title="Brak kategorii powiadomień" />
       ) : (
-        preferences.map((preference) => (
-          <View key={preference.category}>
-            <Separator />
-            <SwitchItem
-              title={preference.name}
-              description={preference.description}
-              badge={preference.optional ? undefined : "Obowiązkowe"}
-              value={preference.enabled}
-              disabled={!preference.optional || saving.has(preference.category)}
-              onChange={(enabled) => toggle(preference, enabled)}
-            />
-          </View>
-        ))
+        <>
+          <Separator />
+          <SwitchColumnsHeader columns={DELIVERIES} note="Takie same w przeglądarce i w Portalu." />
+          {preferences.map((preference) => (
+            <View key={preference.category}>
+              <Separator />
+              <SwitchColumnsItem
+                title={preference.name}
+                description={preference.description}
+                badge={preference.optional ? undefined : "Obowiązkowe"}
+                columns={DELIVERIES}
+                values={preference}
+                disabled={!preference.optional || saving.has(preference.category)}
+                onChange={(delivery, value) => toggle(preference, delivery, value)}
+              />
+            </View>
+          ))}
+        </>
       )}
     </Card>
   );
@@ -112,6 +128,7 @@ function EmailNotifications({ active }: { active: boolean }) {
 export function Settings({ active }: { active: boolean }) {
   const { me, appearance, changeAppearance, signOut } = useAppState();
   const { gap, radius } = useMobileTheme();
+  const [signingOut, setSigningOut] = useState(false);
   return (
     <>
       <ScreenHeader title="Ustawienia" />
@@ -124,7 +141,7 @@ export function Settings({ active }: { active: boolean }) {
           <AppText variant="heading">Wygląd</AppText>
           <AppearanceControls appearance={appearance} onChange={changeAppearance} />
         </Card>
-        <EmailNotifications active={active} />
+        <Notifications active={active} />
         <Card style={styles.list}>
           <View style={styles.cardHeader}>
             <AppText variant="heading">Konto</AppText>
@@ -137,7 +154,16 @@ export function Settings({ active }: { active: boolean }) {
             />
           ) : null}
           <View style={styles.signOut}>
-            <Button variant="outline" icon={LogOut} label="Wyloguj się" onPress={signOut} />
+            <Button
+              variant="outline"
+              icon={LogOut}
+              label="Wyloguj się"
+              busy={signingOut}
+              onPress={() => {
+                setSigningOut(true);
+                void signOut().finally(() => setSigningOut(false));
+              }}
+            />
             <AppText variant="muted" style={styles.version}>
               Wersja aplikacji: {APP_VERSION}
             </AppText>

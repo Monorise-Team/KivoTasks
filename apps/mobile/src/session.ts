@@ -1,9 +1,17 @@
 import { createAppSession, createExpoSignIn, createSecureTokenStore } from "@monorise-team/mobile";
+import { createPushNotifications } from "@monorise-team/mobile/push";
 import Constants from "expo-constants";
 import pkg from "../package.json";
 
 const extra = Constants.expoConfig?.extra as
-  { apiUrl?: string; apiResource?: string; coreAuthUrl?: string; coreApiUrl?: string } | undefined;
+  | {
+      apiUrl?: string;
+      apiResource?: string;
+      coreAuthUrl?: string;
+      coreApiUrl?: string;
+      eas?: { projectId?: string };
+    }
+  | undefined;
 
 /** Wersja aplikacji wysyłana w każdym żądaniu, żeby serwer mógł zatrzymać wersję z luką (ADR-0124). */
 export const APP_VERSION = pkg.version;
@@ -25,3 +33,16 @@ export const session = createAppSession(
   }),
   createSecureTokenStore("kivotasks.refresh-token"),
 );
+
+/** Powiadomienia na telefon (ADR-0124). Wylogowuj przez `push.signOut()`, bo usuwa też telefon z Core. */
+export const push = createPushNotifications({
+  session,
+  coreApiUrl: CORE_API,
+  projectId: extra?.eas?.projectId,
+  channelName: "Powiadomienia",
+  storageKey: "kivotasks.push-device",
+  // Bez zapisu telefonu aplikacja działa dalej, a następne otwarcie próbuje ponownie
+  onError: (error) => {
+    if (__DEV__) console.warn("Powiadomienia:", error);
+  },
+});

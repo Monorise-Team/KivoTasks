@@ -1,14 +1,23 @@
 import type { Capabilities } from "@kivotasks/client";
 import type { Me as CoreMe } from "@monorise-team/sdk";
 import { LoadingCard, NoticeCard, Screen, useMobileTheme, type MobileAppearance } from "@monorise-team/mobile/ui";
-import { DarkTheme, DefaultTheme, NavigationContainer } from "@react-navigation/native";
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  StackActions,
+  useNavigationContainerRef,
+} from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { client, coreClient, errorMessage, isAccessDenied, isUpdateRequired, personLine } from "./api";
 import { AppStateContext, type AppState } from "./app-state";
 import type { RootStackParams } from "./navigation";
+import { issueFromPath } from "./notification-path";
 import { Issue } from "./screens/Issue";
 import { Tabs } from "./screens/Tabs";
+import { push } from "./session";
+import { usePhoneNotifications } from "./use-push";
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 
@@ -17,7 +26,7 @@ type Access = { granted: Capabilities } | { denied: boolean; message: string };
 export interface SignedInProps {
   appearance: MobileAppearance;
   onAppearanceChange: (appearance: MobileAppearance) => void;
-  onSignOut: () => void;
+  onSignOut: () => Promise<void>;
   onUpdateRequired: () => void;
 }
 
@@ -27,6 +36,9 @@ export function SignedIn({ appearance, onAppearanceChange, onSignOut, onUpdateRe
   const [me, setMe] = useState<CoreMe | null>(null);
   const [access, setAccess] = useState<Access | null>(null);
   const [unread, setUnread] = useState(0);
+  const phone = usePhoneNotifications();
+  const navigation = useNavigationContainerRef<RootStackParams>();
+  const [navigationReady, setNavigationReady] = useState(false);
 
   const describeError = useCallback(
     (error: unknown) => {
@@ -58,6 +70,18 @@ export function SignedIn({ appearance, onAppearanceChange, onSignOut, onUpdateRe
     void coreClient.getMe().then(setMe, () => null);
   }, [check]);
 
+  // Dopiero gotowe ekrany mogą otworzyć zadanie; powiadomienie, które uruchomiło aplikację, czeka do tej chwili
+  useEffect(() => {
+    if (!navigationReady) return undefined;
+    return push.onOpen((path) => {
+      const identifier = issueFromPath(path);
+      if (!identifier) return;
+      const current = navigation.getCurrentRoute();
+      if (current?.name === "Issue" && current.params?.identifier === identifier) return;
+      navigation.dispatch(StackActions.push("Issue", { identifier }));
+    });
+  }, [navigation, navigationReady]);
+
   const capabilities = access && "granted" in access ? access.granted : null;
   const state = useMemo<AppState | null>(
     () =>
@@ -66,12 +90,13 @@ export function SignedIn({ appearance, onAppearanceChange, onSignOut, onUpdateRe
         capabilities,
         unread,
         refreshUnread,
+        phone,
         appearance,
         changeAppearance: onAppearanceChange,
         signOut: onSignOut,
         describeError,
       },
-    [me, capabilities, unread, refreshUnread, appearance, onAppearanceChange, onSignOut, describeError],
+    [me, capabilities, unread, refreshUnread, phone, appearance, onAppearanceChange, onSignOut, describeError],
   );
   // Tło pod ekranami w kolorze motywu, żeby przejście między nimi nie błysnęło bielą
   const navigationTheme = useMemo(() => {
@@ -82,7 +107,7 @@ export function SignedIn({ appearance, onAppearanceChange, onSignOut, onUpdateRe
   if (state) {
     return (
       <AppStateContext value={state}>
-        <NavigationContainer theme={navigationTheme}>
+        <NavigationContainer ref={navigation} theme={navigationTheme} onReady={() => setNavigationReady(true)}>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Tabs" component={Tabs} />
             <Stack.Screen name="Issue" component={Issue} />
@@ -110,7 +135,7 @@ export function SignedIn({ appearance, onAppearanceChange, onSignOut, onUpdateRe
                 void check();
               },
             },
-            { label: "Wyloguj", onPress: onSignOut },
+            { label: "Wyloguj", onPress: () => void onSignOut() },
           ]}
         />
       )}
