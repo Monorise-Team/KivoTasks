@@ -16,6 +16,8 @@ KivoTasks na telefonie odpowiada na jedno pytanie: co jest dziś do zrobienia i 
 
 - Uruchomienie: `pnpm dev` i Core lokalnie, potem `pnpm dev:mobile`. Symulator łączy się z `http://127.0.0.1:3500`, a odbiorcą tokenu jest `http://kivo.localhost:3500`.
 - Aplikacja w symulatorze iPhone'a (Xcode i CocoaPods): w `apps/mobile` `pnpm exec expo prebuild --platform ios`, potem `pnpm exec expo run:ios`. Katalogi `ios/` i `android/` nie trafiają do repozytorium.
+- Aplikacja na emulatorze Androida (Android Studio z SDK, a w terminalu `ANDROID_HOME` i `JAVA_HOME` z Android Studio): `adb reverse tcp:<port> tcp:<port>` dla portów 3100, 3200, 3500 i 8082, po każdym uruchomieniu emulatora od nowa, a potem w `apps/mobile` `pnpm exec expo run:android --port 8082`.
+- Zmianę wyglądu sprawdź na obu systemach. Eksport kodu (`pnpm build`) nie wykrywa błędów budowania na Androida ani różnic w rozmyciu i paskach systemu.
 - `pnpm build` eksportuje pakiet na obie platformy, więc CI wykryje moduł, który nie działa na jednej z nich.
 - Ikony importuj pojedynczo z `lucide-react-native/icons/<nazwa>`; główna paczka dołączyłaby cały zestaw.
 - Aplikacja nie pokazuje cen ani zakładania firmy, a tryb wsparcia na telefonie nie działa.
