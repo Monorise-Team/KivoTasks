@@ -4,11 +4,14 @@
  */
 import {
   API_PREFIX,
+  CLIENT_VERSION_HEADER,
+  MOBILE_CLIENT_ID,
   type AddInitiativeProjectInput,
   type AddProjectGuestInput,
   type AddProjectMemberInput,
   type ApiErrorBody,
   type ApiResponse,
+  type Capabilities,
   type CommentReactionEmoji,
   type EmailNotificationCategory,
   type EmailNotificationPreference,
@@ -37,6 +40,7 @@ import {
   type TimeTotal,
   type UpdateTimeEntryInput,
   type GithubIntegration,
+  type Health,
   type SlackAccountLink,
   type SlackAccountLinkList,
   type SlackChannelOptionList,
@@ -157,6 +161,8 @@ export interface ClientOptions {
   baseUrl?: string;
   /** Opcjonalny token Bearer; przeglądarka go nie używa (korzysta z ciasteczka sesji BFF). */
   getToken?: () => string | null | Promise<string | null>;
+  /** Wersja aplikacji na telefon, np. `1.2.0`; serwer zatrzymuje wersje z luką (`CLIENT_VERSION_UNSUPPORTED`). */
+  mobileVersion?: string;
   fetch?: typeof fetch;
 }
 
@@ -272,7 +278,7 @@ function buildInsightsQuery(query?: IssueInsightsQuery): string {
   return serialized ? `?${serialized}` : "";
 }
 
-export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch }: ClientOptions = {}) {
+export function createClient({ baseUrl = "", getToken, mobileVersion, fetch: fetchImpl = fetch }: ClientOptions = {}) {
   async function send(method: string, path: string, body?: unknown): Promise<Response> {
     const headers: Record<string, string> = { Accept: "application/json" };
     const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
@@ -281,6 +287,7 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
     }
     const token = getToken ? await getToken() : null;
     if (token) headers.Authorization = `Bearer ${token}`;
+    if (mobileVersion) headers[CLIENT_VERSION_HEADER] = `${MOBILE_CLIENT_ID}/${mobileVersion}`;
     try {
       return await fetchImpl(`${baseUrl}${API_PREFIX}${path}`, {
         method,
@@ -331,8 +338,11 @@ export function createClient({ baseUrl = "", getToken, fetch: fetchImpl = fetch 
   }
 
   return {
+    health: () => request<Health>("GET", "/health"),
     session: {
       me: () => request<Me>("GET", "/me"),
+      /** Możliwości osoby dla aplikacji na telefon; `me` działa tylko w sesji przeglądarki. */
+      capabilities: () => request<Capabilities>("GET", "/me/capabilities"),
       /**
        * Wylogowanie w przeglądarce (BFF): serwer kończy sesję i unieważnia token w Core. Odpowiedź to
        * przekierowanie, którego nie śledzimy; potem wystarczy ponownie zapytać o `me`.

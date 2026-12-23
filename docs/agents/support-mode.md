@@ -14,7 +14,7 @@ Zasad logowania, odczytu i dziennika pilnuje opcja `support` w `createWebAuth` (
 
 - Uprawnienia z `support: true` w `packages/contracts/src/permissions.ts`: `issues.read` i `time.read`, w zakresie całej firmy.
 - Trasy z `SUPPORT_ROUTES` w `routes.ts`. Zamknięte są:
-  - widoki jednej osoby: skrzynka, licznik czasu, powiązania ze Slackiem i ustawienia e-maili,
+  - widoki jednej osoby: możliwości dla telefonu, skrzynka, licznik czasu, powiązania ze Slackiem i ustawienia e-maili,
   - listy potrzebne tylko do zmian: wybór jednostki, osoby, zespołu zgłoszenia i kanału, importy oraz integracje firmy,
   - pliki, bo dane firmy nie wychodzą poza aplikację. Lista załączników jest widoczna.
 - Z zapisanych widoków tylko te udostępnione zespołowi.

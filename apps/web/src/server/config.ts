@@ -93,6 +93,10 @@ export const config = {
   get allowedOrigins() {
     return list(process.env.KIVOTASKS_ALLOWED_ORIGINS);
   },
+  /** Najniższa obsługiwana wersja aplikacji na telefon, np. `1.2.0`; puste nic nie blokuje (ADR-0047). */
+  get mobileMinVersion() {
+    return (process.env.KIVOTASKS_MOBILE_MIN_VERSION ?? "").trim();
+  },
 
   // ── Logowanie przez MonoriseCore (ADR-0103) ────────────────────────────────────────────────────────
   /** Serwer logowania Core (wystawca tokenów), np. https://auth.monorise.studio. */

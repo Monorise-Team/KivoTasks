@@ -54,6 +54,19 @@ describe("klient API KivoTasks", () => {
     expect(seen.init?.credentials).toBe("omit");
   });
 
+  it("aplikacja na telefon podaje swoją wersję i pyta o możliwości osoby", async () => {
+    const seen: { url?: string; init?: RequestInit } = {};
+    const client = createClient({
+      baseUrl: "https://kivo.monorise.studio",
+      getToken: () => "tajny-token",
+      mobileVersion: "1.2.0",
+      fetch: fakeFetch(200, { data: SAMPLE_ME.capabilities, meta: {}, error: null }, seen),
+    });
+    expect(await client.session.capabilities()).toEqual(SAMPLE_ME.capabilities);
+    expect(seen.url).toBe("https://kivo.monorise.studio/api/v1/me/capabilities");
+    expect((seen.init?.headers as Record<string, string>)["X-Monorise-Client"]).toBe("kivotasks-mobile/1.2.0");
+  });
+
   it("wylogowanie wysyła POST /api/auth/sign-out z ciasteczkiem i bez śledzenia przekierowań", async () => {
     const seen: { url?: string; init?: RequestInit } = {};
     const client = createClient({

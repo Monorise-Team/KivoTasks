@@ -7,6 +7,12 @@ import { IssueSla, IssueSlaFilter } from "./sla.js";
 
 export const API_PREFIX = "/api/v1";
 
+/** Klient OAuth aplikacji na telefon w MonoriseCore (ADR-0124). */
+export const MOBILE_CLIENT_ID = "kivotasks-mobile";
+
+/** Aplikacja na telefon podaje tu siebie i swoją wersję, np. `kivotasks-mobile/1.2.0` (ADR-0047). */
+export const CLIENT_VERSION_HEADER = "X-Monorise-Client";
+
 // ── Odpowiedzi, błędy i stronicowanie ───────────────────────────────────────
 
 export const ERROR_CODES = [
@@ -20,6 +26,7 @@ export const ERROR_CODES = [
   "PAYLOAD_TOO_LARGE",
   "STORAGE_QUOTA_EXCEEDED",
   "RATE_LIMITED",
+  "CLIENT_VERSION_UNSUPPORTED",
   "INTERNAL_ERROR",
 ] as const;
 export const ErrorCode = z.enum(ERROR_CODES);
