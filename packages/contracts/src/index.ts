@@ -811,44 +811,52 @@ export const INBOX_FILTERS = ["unread", "all"] as const;
 export const InboxFilter = z.enum(INBOX_FILTERS);
 export type InboxFilter = z.infer<typeof InboxFilter>;
 
-// ── Powiadomienia e-mail (K-14) ─────────────────────────────────────────────
+// ── Powiadomienia e-mail i na telefon (K-14, ADR-0124) ──────────────────────
 
 /**
- * Kategorie powiadomień e-mail KivoTasks w katalogu MonoriseCore (ADR-0048), w kolejności ekranu ustawień. Każdą
- * osoba wyłącza osobno; domyślnie wszystkie są włączone. Te same ustawienia są w Portalu.
+ * Kategorie powiadomień KivoTasks w katalogu MonoriseCore (ADR-0048), w kolejności ekranu ustawień. Każdą osoba
+ * wyłącza osobno, i to osobno dla e-maila i telefonu; domyślnie wszystko jest włączone. Te same ustawienia są
+ * w Portalu.
  */
-export const KIVOTASKS_EMAIL_NOTIFICATION_CATEGORIES = [
+export const KIVOTASKS_NOTIFICATION_CATEGORIES = [
   "kivotasks.assignments",
   "kivotasks.mentions",
   "kivotasks.comments",
   "kivotasks.deadlines",
   "kivotasks.sla",
 ] as const;
-export const EmailNotificationCategory = z.enum(KIVOTASKS_EMAIL_NOTIFICATION_CATEGORIES);
-export type EmailNotificationCategory = z.infer<typeof EmailNotificationCategory>;
+export const NotificationCategory = z.enum(KIVOTASKS_NOTIFICATION_CATEGORIES);
+export type NotificationCategory = z.infer<typeof NotificationCategory>;
 
-export const EmailNotificationPreference = z.object({
-  category: EmailNotificationCategory,
+export const NotificationPreference = z.object({
+  category: NotificationCategory,
   /** Nazwa kategorii z katalogu Core, np. „Wzmianki w KivoTasks”. */
   name: z.string(),
   description: z.string(),
+  /** E-mail. */
   enabled: z.boolean(),
+  /** Telefon; `null`, gdy kategoria nie ma powiadomień push. */
+  pushEnabled: z.boolean().nullable(),
   /** `false` oznacza powiadomienie obowiązkowe, którego nie da się wyłączyć. */
   optional: z.boolean(),
 });
-export type EmailNotificationPreference = z.infer<typeof EmailNotificationPreference>;
+export type NotificationPreference = z.infer<typeof NotificationPreference>;
 
-export const EmailNotificationPreferenceList = z.object({
-  preferences: z.array(EmailNotificationPreference),
+export const NotificationPreferenceList = z.object({
+  preferences: z.array(NotificationPreference),
 });
-export type EmailNotificationPreferenceList = z.infer<typeof EmailNotificationPreferenceList>;
+export type NotificationPreferenceList = z.infer<typeof NotificationPreferenceList>;
 
-export const UpdateEmailNotificationPreferenceInput = z
+export const UpdateNotificationPreferenceInput = z
   .object({
-    enabled: z.boolean(),
+    enabled: z.boolean().optional(),
+    pushEnabled: z.boolean().optional(),
   })
-  .strict();
-export type UpdateEmailNotificationPreferenceInput = z.input<typeof UpdateEmailNotificationPreferenceInput>;
+  .strict()
+  .refine(({ enabled, pushEnabled }) => enabled !== undefined || pushEnabled !== undefined, {
+    message: "Podaj ustawienie e-maila albo telefonu",
+  });
+export type UpdateNotificationPreferenceInput = z.input<typeof UpdateNotificationPreferenceInput>;
 
 export const CommentReactionSummary = z.object({
   emoji: CommentReactionEmoji,

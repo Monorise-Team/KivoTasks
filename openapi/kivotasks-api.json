@@ -71,7 +71,7 @@
     },
     {
       "name": "Inbox",
-      "description": "Skrzynka powiadomień zalogowanej osoby w KivoTasks i jej ustawienia powiadomień e-mail (K-14)."
+      "description": "Skrzynka powiadomień zalogowanej osoby w KivoTasks i jej ustawienia powiadomień (K-14, ADR-0124)."
     },
     {
       "name": "Search",
@@ -6462,9 +6462,9 @@
         "tags": [
           "Inbox"
         ],
-        "operationId": "listMyEmailNotificationPreferences",
-        "summary": "Ustawienia powiadomień e-mail KivoTasks",
-        "description": "Zwraca kategorie e-maili KivoTasks z katalogu MonoriseCore (przypisania, wzmianki, komentarze w obserwowanych zadaniach, terminy zadań i SLA) ze stanem zalogowanej osoby; domyślnie wszystkie są włączone. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks; te same ustawienia są w Portalu.",
+        "operationId": "listMyNotificationPreferences",
+        "summary": "Ustawienia powiadomień KivoTasks",
+        "description": "Zwraca kategorie powiadomień KivoTasks z katalogu MonoriseCore (przypisania, wzmianki, komentarze w obserwowanych zadaniach, terminy zadań i SLA) ze stanem zalogowanej osoby: `enabled` to e-mail, a `pushEnabled` telefon (`null` bez powiadomień push). Domyślnie wszystko jest włączone. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks; te same ustawienia są w Portalu.",
         "security": [
           {
             "bearerAuth": []
@@ -6475,11 +6475,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Kategorie powiadomień e-mail KivoTasks ze stanem osoby.",
+            "description": "Kategorie powiadomień KivoTasks ze stanem osoby.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EmailNotificationPreferenceListResponse"
+                  "$ref": "#/components/schemas/NotificationPreferenceListResponse"
                 }
               }
             }
@@ -6532,9 +6532,9 @@
         "tags": [
           "Inbox"
         ],
-        "operationId": "updateMyEmailNotificationPreference",
-        "summary": "Włączenie albo wyłączenie powiadomień e-mail jednej kategorii",
-        "description": "Zmienia ustawienie jednej kategorii e-maili KivoTasks zalogowanej osoby w MonoriseCore. Wpisy w skrzynce zostają bez zmian. Kategoria innego produktu to `404`. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks.",
+        "operationId": "updateMyNotificationPreference",
+        "summary": "Włączenie albo wyłączenie e-maila albo telefonu w jednej kategorii",
+        "description": "Zmienia e-mail (`enabled`), telefon (`pushEnabled`) albo oba w jednej kategorii powiadomień KivoTasks zalogowanej osoby w MonoriseCore. Pominięte pole zostaje bez zmian. Wpisy w skrzynce zostają bez zmian. Kategoria innego produktu to `404`. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks.",
         "security": [
           {
             "bearerAuth": []
@@ -6548,7 +6548,7 @@
             "name": "category",
             "in": "path",
             "required": true,
-            "description": "Kategoria powiadomień e-mail KivoTasks z katalogu MonoriseCore, np. `kivotasks.mentions`.",
+            "description": "Kategoria powiadomień KivoTasks z katalogu MonoriseCore, np. `kivotasks.mentions`.",
             "schema": {
               "type": "string",
               "enum": [
@@ -6566,7 +6566,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateEmailNotificationPreferenceInput"
+                "$ref": "#/components/schemas/UpdateNotificationPreferenceInput"
               }
             }
           }
@@ -6577,7 +6577,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EmailNotificationPreferenceResponse"
+                  "$ref": "#/components/schemas/NotificationPreferenceResponse"
                 }
               }
             }
@@ -15749,92 +15749,6 @@
         },
         "additionalProperties": false
       },
-      "EmailNotificationPreference": {
-        "type": "object",
-        "properties": {
-          "category": {
-            "type": "string",
-            "enum": [
-              "kivotasks.assignments",
-              "kivotasks.mentions",
-              "kivotasks.comments",
-              "kivotasks.deadlines",
-              "kivotasks.sla"
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "enabled": {
-            "type": "boolean"
-          },
-          "optional": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "category",
-          "name",
-          "description",
-          "enabled",
-          "optional"
-        ]
-      },
-      "EmailNotificationPreferenceList": {
-        "type": "object",
-        "properties": {
-          "preferences": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/EmailNotificationPreference"
-            }
-          }
-        },
-        "required": [
-          "preferences"
-        ]
-      },
-      "EmailNotificationPreferenceListResponse": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/EmailNotificationPreferenceList"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/ApiMeta"
-          },
-          "error": {
-            "type": "null"
-          }
-        },
-        "required": [
-          "data",
-          "meta",
-          "error"
-        ]
-      },
-      "EmailNotificationPreferenceResponse": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/EmailNotificationPreference"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/ApiMeta"
-          },
-          "error": {
-            "type": "null"
-          }
-        },
-        "required": [
-          "data",
-          "meta",
-          "error"
-        ]
-      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -19781,6 +19695,99 @@
           "error"
         ]
       },
+      "NotificationPreference": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "kivotasks.assignments",
+              "kivotasks.mentions",
+              "kivotasks.comments",
+              "kivotasks.deadlines",
+              "kivotasks.sla"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "pushEnabled": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "description",
+          "enabled",
+          "pushEnabled",
+          "optional"
+        ]
+      },
+      "NotificationPreferenceList": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationPreference"
+            }
+          }
+        },
+        "required": [
+          "preferences"
+        ]
+      },
+      "NotificationPreferenceListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NotificationPreferenceList"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
+      "NotificationPreferenceResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NotificationPreference"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
       "PeopleSearchResult": {
         "type": "object",
         "properties": {
@@ -22174,18 +22181,6 @@
           "name"
         ]
       },
-      "UpdateEmailNotificationPreferenceInput": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "enabled"
-        ],
-        "additionalProperties": false
-      },
       "UpdateInboxItemInput": {
         "type": "object",
         "properties": {
@@ -22510,6 +22505,18 @@
             "$ref": "#/components/schemas/ColorToken"
           }
         }
+      },
+      "UpdateNotificationPreferenceInput": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "pushEnabled": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       },
       "UpdatePersonListRuleInput": {
         "type": "object",

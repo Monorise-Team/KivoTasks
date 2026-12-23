@@ -31,6 +31,7 @@ import {
 import {
   Archive,
   ArrowLeftRight,
+  Bell,
   Bookmark,
   ChartGantt,
   ChartLine,
@@ -43,7 +44,6 @@ import {
   Keyboard,
   ListTodo,
   LogOut,
-  Mail,
   MessageSquare,
   Moon,
   Palette,
@@ -693,8 +693,8 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             keywords: ["wyglad", "motyw", "tapeta", "ustawienia"],
           },
           notifications: {
-            icon: <Mail size={16} aria-hidden />,
-            keywords: ["powiadomienia", "email", "e-mail", "mail", "ustawienia", "notifications", "terminy"],
+            icon: <Bell size={16} aria-hidden />,
+            keywords: ["powiadomienia", "email", "e-mail", "mail", "telefon", "ustawienia", "notifications", "terminy"],
           },
           slack: {
             icon: <MessageSquare size={16} aria-hidden />,

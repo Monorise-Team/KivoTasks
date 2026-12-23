@@ -11,6 +11,7 @@ export interface CapturedNotificationRequest {
     title: string;
     body: string;
     actionUrl?: string | null;
+    push?: { body: string; path: string };
   };
 }
 

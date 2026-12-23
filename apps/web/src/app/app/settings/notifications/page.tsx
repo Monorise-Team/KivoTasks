@@ -1,7 +1,7 @@
-import { EmailNotificationsView } from "../../EmailNotificationsView";
+import { NotificationsView } from "../../NotificationsView";
 
 export const dynamic = "force-dynamic";
 
 export default function SettingsNotificationsPage() {
-  return <EmailNotificationsView />;
+  return <NotificationsView />;
 }

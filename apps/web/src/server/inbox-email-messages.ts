@@ -65,6 +65,31 @@ export function buildInboxEmailIdempotencyKey(inboxItemId: string): string {
   return `kivotasks:inbox-email:${inboxItemId}`;
 }
 
+/**
+ * Krótka treść powiadomienia na telefon (ADR-0124), np. „Nowe zadanie dla Ciebie: MAG-12”. Widać ją na zablokowanym
+ * ekranie i przechodzi przez Expo oraz Apple albo Google, więc ma tylko rodzaj sprawy i numer zadania, bez nazwisk,
+ * tytułów i komentarzy.
+ */
+export function buildInboxPushBody(kind: EmailInboxKind, identifier: string): string {
+  const issue = identifier.trim();
+  switch (kind) {
+    case "ASSIGNED":
+      return `Nowe zadanie dla Ciebie: ${issue}`;
+    case "MENTIONED":
+      return `Wzmianka o Tobie w ${issue}`;
+    case "COMMENTED":
+      return `Nowy komentarz w ${issue}`;
+    case "SLA_WARNING":
+      return `SLA: kończy się czas na ${issue}`;
+    case "SLA_BREACHED":
+      return `SLA przekroczone: ${issue}`;
+    case "DUE_SOON":
+      return `Zbliża się termin ${issue}`;
+    case "OVERDUE":
+      return `Minął termin ${issue}`;
+  }
+}
+
 function issuePhrase(input: InboxEmailMessageInput): string {
   const title = input.issueTitle.trim();
   const team = input.teamName?.trim() ?? "";
@@ -83,6 +108,8 @@ function withExcerpt(lead: string, excerpt: string | null): string {
  */
 export function buildInboxEmailMessage(input: InboxEmailMessageInput): InboxEmailMessage {
   const identifier = input.identifier.trim();
+  // Bez nazwiska tytuł e-maila to te same słowa co na telefonie
+  const shortTitle = buildInboxPushBody(input.kind, identifier);
   const actor = input.actorName?.trim() || null;
   const issue = issuePhrase(input);
   const due = input.dueDate ? formatPolishDueDate(input.dueDate) : null;
@@ -90,17 +117,17 @@ export function buildInboxEmailMessage(input: InboxEmailMessageInput): InboxEmai
   switch (input.kind) {
     case "ASSIGNED":
       return {
-        title: `Nowe zadanie dla Ciebie: ${identifier}`,
+        title: shortTitle,
         body: actor ? `Zadanie ${issue}. Przypisanie: ${actor}.` : `Zadanie ${issue}.`,
       };
     case "MENTIONED":
       return {
-        title: actor ? `${actor} wspomina o Tobie w ${identifier}` : `Wzmianka o Tobie w ${identifier}`,
+        title: actor ? `${actor} wspomina o Tobie w ${identifier}` : shortTitle,
         body: withExcerpt(`Komentarz w zadaniu ${issue}`, input.commentExcerpt),
       };
     case "COMMENTED":
       return {
-        title: `Nowy komentarz w ${identifier}`,
+        title: shortTitle,
         body: withExcerpt(
           actor
             ? `${actor} dodaje komentarz w obserwowanym zadaniu ${issue}`
@@ -110,22 +137,22 @@ export function buildInboxEmailMessage(input: InboxEmailMessageInput): InboxEmai
       };
     case "SLA_WARNING":
       return {
-        title: `SLA: kończy się czas na ${identifier}`,
+        title: shortTitle,
         body: `Zadanie ${issue} zbliża się do terminu reakcji SLA.`,
       };
     case "SLA_BREACHED":
       return {
-        title: `SLA przekroczone: ${identifier}`,
+        title: shortTitle,
         body: `Minął termin reakcji SLA zadania ${issue}.`,
       };
     case "DUE_SOON":
       return {
-        title: `Zbliża się termin ${identifier}`,
+        title: shortTitle,
         body: due ? `Termin zadania ${issue}: ${due}.` : `Zbliża się termin zadania ${issue}.`,
       };
     case "OVERDUE":
       return {
-        title: `Minął termin ${identifier}`,
+        title: shortTitle,
         body: due
           ? `Termin zadania ${issue} minął (${due}), a zadanie jest nadal otwarte.`
           : `Minął termin zadania ${issue}, a zadanie jest nadal otwarte.`,

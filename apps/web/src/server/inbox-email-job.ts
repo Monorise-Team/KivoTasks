@@ -9,6 +9,7 @@ import { getDb } from "./db";
 import {
   buildInboxEmailIdempotencyKey,
   buildInboxEmailMessage,
+  buildInboxPushBody,
   INBOX_EMAIL_CATEGORY_BY_KIND,
 } from "./inbox-email-messages";
 import {
@@ -18,10 +19,10 @@ import {
   type ClaimedInboxEmail,
   type InboxEmailOutcome,
 } from "./inbox-email-store-prisma";
-import { buildIssueActionUrl } from "./notifications";
+import { buildIssueActionUrl, buildIssuePath } from "./notifications";
 
 /**
- * Wysyłka e-maili o wpisach w skrzynce przez powiadomienia Core (K-14, ADR-0048):
+ * Wysyłka e-maili i powiadomień na telefon o wpisach w skrzynce przez Core (K-14, ADR-0048, ADR-0124):
  * - wiersze kolejki `inbox_email_outbox` dodaje wyzwalacz w tej samej transakcji co wpis w skrzynce;
  * - serwis po zapisie od razu prosi o wysyłkę dla firmy (`requestInboxEmailDelivery`), a pętla w tle co kilka sekund
  *   ponawia resztę; obie drogi rezerwują wiersze `FOR UPDATE SKIP LOCKED` z dzierżawą;
@@ -146,6 +147,8 @@ export async function deliverOrganizationInboxEmails(
           title: message.title,
           body: message.body,
           ...(actionUrl ? { actionUrl } : {}),
+          // O tym, czy idzie e-mail, telefon, czy oba, decydują ustawienia osoby w Core
+          push: { body: buildInboxPushBody(row.kind, row.identifier), path: buildIssuePath(row.identifier) },
         },
         headers: { "Idempotency-Key": buildInboxEmailIdempotencyKey(row.inboxItemId) },
         signal: AbortSignal.timeout(INBOX_EMAIL_TIMEOUT_MS),

@@ -40,8 +40,8 @@ import { getDb } from "@/server/db";
 import { runDueRemindersJobOnce } from "@/server/due-reminders-job";
 import { runInboxEmailJobOnce } from "@/server/inbox-email-job";
 import {
-  listMyEmailNotificationPreferences,
-  updateMyEmailNotificationPreference,
+  listMyNotificationPreferences,
+  updateMyNotificationPreference,
   type PreferencesCoreClient,
 } from "@/server/notification-preferences-service";
 import { invalidatePermissionCache } from "@/server/permissions";
@@ -330,6 +330,7 @@ describe("E-maile o wpisach w skrzynce i przypomnienia o terminach (K-14, KivoTa
         title: "Anna Magazynowa wspomina o Tobie w MAG-1",
         body: "Komentarz w zadaniu „Sprawdzić skaner” w zespole Magazyn:\n\n„@Lider Magazynu sprawdzisz baterię w skanerze?”",
         actionUrl: "http://kivotasks.localhost:3500/issue/MAG-1",
+        push: { body: "Wzmianka o Tobie w MAG-1", path: "/issue/MAG-1" },
       },
     });
 
@@ -440,17 +441,18 @@ describe("E-maile o wpisach w skrzynce i przypomnienia o terminach (K-14, KivoTa
     ).toMatchObject({ remindersCreated: 1 });
   });
 
-  it("ustawienia powiadomień e-mail: tylko kategorie KivoTasks w stałej kolejności, zmiana jednej kategorii", async () => {
-    const corePreference = (category: string, enabled = true) => ({
+  it("ustawienia powiadomień: tylko kategorie KivoTasks w stałej kolejności, e-mail i telefon zmieniane osobno", async () => {
+    const corePreference = (category: string, enabled = true, pushEnabled: boolean | null = true) => ({
       category,
       channel: "notifications" as const,
       name: `Nazwa ${category}`,
       description: `Opis ${category}`,
       enabled,
+      pushEnabled,
       optional: true,
       product: category.startsWith("kivotasks.") ? ("kivotasks" as const) : ("timotime" as const),
     });
-    const updates: { category: string; enabled: boolean }[] = [];
+    const updates: unknown[] = [];
     const fakePreferencesCore = {
       listMyNotificationPreferences: async () => [
         corePreference("kivotasks.sla"),
@@ -458,11 +460,14 @@ describe("E-maile o wpisach w skrzynce i przypomnienia o terminach (K-14, KivoTa
         corePreference("kivotasks.mentions", false),
         corePreference("kivotasks.assignments"),
         corePreference("kivotasks.deadlines"),
-        corePreference("kivotasks.comments"),
+        corePreference("kivotasks.comments", true, null),
       ],
-      updateMyNotificationPreference: async (args: { path: { category: string }; body: { enabled: boolean } }) => {
-        updates.push({ category: args.path.category, enabled: args.body.enabled });
-        return corePreference(args.path.category, args.body.enabled);
+      updateMyNotificationPreference: async (args: {
+        path: { category: string };
+        body: { enabled?: boolean; pushEnabled?: boolean };
+      }) => {
+        updates.push({ category: args.path.category, ...args.body });
+        return corePreference(args.path.category, args.body.enabled, args.body.pushEnabled);
       },
     } as unknown as PreferencesCoreClient;
 
@@ -471,35 +476,45 @@ describe("E-maile o wpisach w skrzynce i przypomnienia o terminach (K-14, KivoTa
         headers: { host: "kivo.localhost:3500", authorization: `Bearer ${annaToken}` },
       }),
     );
-    const list = await listMyEmailNotificationPreferences(caller, { core: fakePreferencesCore });
-    expect(list.preferences.map((item) => [item.category, item.enabled])).toEqual([
-      ["kivotasks.assignments", true],
-      ["kivotasks.mentions", false],
-      ["kivotasks.comments", true],
-      ["kivotasks.deadlines", true],
-      ["kivotasks.sla", true],
+    const list = await listMyNotificationPreferences(caller, { core: fakePreferencesCore });
+    expect(list.preferences.map((item) => [item.category, item.enabled, item.pushEnabled])).toEqual([
+      ["kivotasks.assignments", true, true],
+      ["kivotasks.mentions", false, true],
+      ["kivotasks.comments", true, null],
+      ["kivotasks.deadlines", true, true],
+      ["kivotasks.sla", true, true],
     ]);
 
-    const updated = await updateMyEmailNotificationPreference(
+    const updated = await updateMyNotificationPreference(
       caller,
       "kivotasks.comments",
       { enabled: false },
       { core: fakePreferencesCore },
     );
     expect(updated).toMatchObject({ category: "kivotasks.comments", enabled: false });
-    expect(updates).toEqual([{ category: "kivotasks.comments", enabled: false }]);
-    await expect(
-      updateMyEmailNotificationPreference(
+    expect(
+      await updateMyNotificationPreference(
         caller,
-        "timotime.reminders",
-        { enabled: false },
+        "kivotasks.sla",
+        { pushEnabled: false },
         { core: fakePreferencesCore },
       ),
+    ).toMatchObject({ enabled: true, pushEnabled: false });
+    // Pominięte pole nie trafia do Core, więc zmiana telefonu nie rusza e-maila
+    expect(updates).toEqual([
+      { category: "kivotasks.comments", enabled: false },
+      { category: "kivotasks.sla", pushEnabled: false },
+    ]);
+    await expect(
+      updateMyNotificationPreference(caller, "timotime.reminders", { enabled: false }, { core: fakePreferencesCore }),
     ).rejects.toMatchObject({ status: 404 });
     await expect(
-      updateMyEmailNotificationPreference(caller, "kivotasks.sla", { enabled: "nie" }, { core: fakePreferencesCore }),
+      updateMyNotificationPreference(caller, "kivotasks.sla", { enabled: "nie" }, { core: fakePreferencesCore }),
     ).rejects.toThrow();
-    expect(updates).toHaveLength(1);
+    await expect(
+      updateMyNotificationPreference(caller, "kivotasks.sla", {}, { core: fakePreferencesCore }),
+    ).rejects.toThrow();
+    expect(updates).toHaveLength(2);
 
     // Token Bearer nie ma sesji przeglądarki z tokenem do Core
     const bearerList = await call(preferencesRoute.GET, "/me/notification-preferences", { token: annaToken });

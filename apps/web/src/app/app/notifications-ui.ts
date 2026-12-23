@@ -1,21 +1,26 @@
-import type { EmailNotificationCategory, EmailNotificationPreference } from "@kivotasks/client";
+import type { NotificationCategory, NotificationPreference } from "@kivotasks/client";
+
+/** Pole ustawienia: `enabled` to e-mail, a `pushEnabled` to telefon. */
+export type NotificationDelivery = "enabled" | "pushEnabled";
 
 /**
- * Zwraca listę ustawień powiadomień e-mail z zaktualizowaną wartością `enabled` dla wskazanej kategorii,
- * zachowując kolejność z API (do optymistycznego zapisu i cofnięcia po błędzie).
+ * Zwraca listę ustawień ze zmienionym e-mailem albo telefonem we wskazanej kategorii, zachowując kolejność z API (do optymistycznego zapisu i cofnięcia po błędzie).
  */
-export function applyEmailPreferenceToggle(
-  preferences: readonly EmailNotificationPreference[],
-  category: EmailNotificationCategory,
-  enabled: boolean,
-): EmailNotificationPreference[] {
-  return preferences.map((preference) => (preference.category === category ? { ...preference, enabled } : preference));
+export function applyPreferenceToggle(
+  preferences: readonly NotificationPreference[],
+  category: NotificationCategory,
+  delivery: NotificationDelivery,
+  value: boolean,
+): NotificationPreference[] {
+  return preferences.map((preference) =>
+    preference.category === category ? { ...preference, [delivery]: value } : preference,
+  );
 }
 
 /** Zastępuje pojedynczą kategorię odpowiedzią z serwera, zachowując kolejność listy z API. */
-export function replaceEmailPreference(
-  preferences: readonly EmailNotificationPreference[],
-  updated: EmailNotificationPreference,
-): EmailNotificationPreference[] {
+export function replacePreference(
+  preferences: readonly NotificationPreference[],
+  updated: NotificationPreference,
+): NotificationPreference[] {
   return preferences.map((preference) => (preference.category === updated.category ? updated : preference));
 }
