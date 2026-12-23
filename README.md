@@ -7,7 +7,7 @@ Zadania i projekty Monorise w przeglądarce i na telefonie (iPhone i Android), w
 | Część                                      | Co                                                                                            | Adres                                                                                                    |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [`apps/web`](apps/web)                     | Next.js: strona produktu i API `/api/v1` oraz pod drugim adresem aplikacja w przeglądarce     | `kivo.monorise.studio` (`kivo.localhost:3500`), `kivotasks.monorise.studio` (`kivotasks.localhost:3500`) |
-| [`apps/mobile`](apps/mobile)               | Expo (iOS, Android) z `@monorise-team/mobile`; na razie logowanie i sprawdzenie dostępu       | iOS, Android                                                                                             |
+| [`apps/mobile`](apps/mobile)               | Expo (iOS, Android) z `@monorise-team/mobile`: moje zadania, zadanie, skrzynka i ustawienia   | iOS, Android                                                                                             |
 | [`packages/contracts`](packages/contracts) | typy i schematy API, manifest uprawnień (`definePermissions`) i gotowe role produktu          |                                                                                                          |
 | [`packages/client`](packages/client)       | typowany klient API dla przeglądarki i telefonu                                               |                                                                                                          |
 | [`packages/db`](packages/db)               | baza `kivo_tasks` (PostgreSQL, port 5436): schemat Prisma, migracje, funkcje RLS i `withUser` |                                                                                                          |
@@ -64,7 +64,7 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
 
 - **Tryb wsparcia (K-24, ADR-0119):** gdy Owner zgodzi się na dostęp serwisowy, operator Monorise ogląda w KivoTasks zadania, projekty, cykle i czas pracy firmy. Niczego nie zmienia i nie otwiera plików, a każdy obejrzany widok trafia do dziennika firmy. Szczegóły: [`docs/agents/support-mode.md`](docs/agents/support-mode.md).
 
-- **KivoTasks na telefonie (K-21, ADR-0124), w budowie:** serwer jest gotowy na aplikację. `GET /api/v1/me/capabilities` podaje możliwości osoby z tokenem telefonu, a `KIVOTASKS_MOBILE_MIN_VERSION` zatrzymuje wersje z luką (`426 CLIENT_VERSION_UNSUPPORTED`). Szczegóły: [`docs/agents/mobile.md`](docs/agents/mobile.md).
+- **KivoTasks na telefonie (K-21, ADR-0124), w budowie:** aplikacja na iPhone'a i Androida pokazuje moje zadania według terminu, zadanie z podzadaniami i komentarzami, skrzynkę i ustawienia. Powiadomienia push powstają w kolejnym etapie. `GET /api/v1/me/capabilities` podaje możliwości osoby z tokenem telefonu, a `KIVOTASKS_MOBILE_MIN_VERSION` zatrzymuje wersje z luką (`426 CLIENT_VERSION_UNSUPPORTED`). Szczegóły: [`docs/agents/mobile.md`](docs/agents/mobile.md).
 
 ## Uruchomienie lokalne
 
