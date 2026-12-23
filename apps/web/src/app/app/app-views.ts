@@ -104,14 +104,23 @@ export function parseSettingsSection(segment: string | null | undefined): Settin
 /**
  * Zwraca widoczne sekcje ustawień. Sekcja `integrations` jest ukryta bez uprawnienia,
  * chyba że jest akurat otwarta (`activeSection`), aby nie podświetlać błędnie sekcji „Wygląd”.
+ * W trybie wsparcia (ADR-0119) zostaje sam „Wygląd”, bo operator nie ma swoich powiadomień ani konta Slack.
  */
 export function visibleSettingsSections(
   canManageIntegrations: boolean,
   activeSection?: SettingsSectionId,
+  isSupport = false,
 ): readonly SettingsSectionMeta[] {
-  return SETTINGS_SECTIONS.filter(
-    (section) => !section.requiresManageIntegrations || canManageIntegrations || section.id === activeSection,
-  );
+  return SETTINGS_SECTIONS.filter((section) => {
+    if (section.id === activeSection) return true;
+    if (isSupport) return section.id === "appearance";
+    return !section.requiresManageIntegrations || canManageIntegrations;
+  });
+}
+
+/** Widoki jednej osoby. Operator w trybie wsparcia nie jest osobą z firmy, więc ich nie ma (ADR-0119). */
+export function isPersonalRoute(route: AppRouteMatch): boolean {
+  return route.kind === "inbox" || route.kind === "my-issues" || route.kind === "my-requests";
 }
 
 /** Buduje ścieżkę przekierowania z dokładnym zachowaniem parametrów zapytania (w tym powtórzonych kluczy i kodowania). */

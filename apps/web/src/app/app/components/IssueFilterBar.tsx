@@ -157,6 +157,7 @@ export function IssueFilterBar({
   todayYmd = "",
   actions,
 }: IssueFilterBarProps) {
+  const { me } = useKivoTasks();
   const isTeamVariant = variant === "team";
   const isRequests = variant === "my-requests";
   const showAssigneeSelect = isTeamVariant || variant === "cross-team";
@@ -269,7 +270,7 @@ export function IssueFilterBar({
               onChange={(event) => onUpdateFilters({ assignee: event.target.value })}
             >
               <option value="">Wszyscy przypisani</option>
-              <option value="me">Przypisane do mnie</option>
+              {me.support ? null : <option value="me">Przypisane do mnie</option>}
               <option value="none">Nieprzypisane</option>
               {isTeamVariant
                 ? members.map((member) => (

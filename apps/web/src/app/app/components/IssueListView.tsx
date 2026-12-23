@@ -500,7 +500,7 @@ function IssueListSurface({
           ...(!allowTeamChange && team ? { teamId: "" } : {}),
         })
       : hasActiveIssueFilters(filters);
-  const canSaveAsView = (mode === "team" && !cycle) || mode === "my-issues";
+  const canSaveAsView = !me.support && ((mode === "team" && !cycle) || mode === "my-issues");
   const isRequests = mode === "my-requests";
   const createDefaults =
     mode === "team"

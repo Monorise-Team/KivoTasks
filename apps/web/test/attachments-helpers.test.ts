@@ -23,6 +23,7 @@ import {
   insertTextAtCursor,
 } from "@/app/app/attachments-ui";
 import { MarkdownContent } from "@/app/app/components/MarkdownContent";
+import { KivoTasksContext, type KivoTasksContextValue } from "@/app/app/KivoTasksContext";
 import { isAttachmentContentUrl, parseMarkdownBlocks, sanitizeMarkdownUrl } from "@/app/app/markdown";
 import { ApiFailure, route } from "@/server/api";
 import {
@@ -320,6 +321,21 @@ describe("Markdown: obrazy i linki względne wyłącznie dla /api/v1/attachments
     expect(html).not.toContain('src="https://evil.test/tracker.png"');
     expect(html).not.toContain('href="https://evil.test/tracker.png"');
     expect(html).toContain("![zewnętrzny](https://evil.test/tracker.png)");
+
+    // Operator w trybie wsparcia nie otwiera plików (ADR-0119): zostaje sama nazwa
+    const operator = { me: { support: { expiresAt: "2026-12-24T10:00:00.000Z" } } } as KivoTasksContextValue;
+    const supportHtml = renderToStaticMarkup(
+      createElement(
+        KivoTasksContext.Provider,
+        { value: operator },
+        createElement(MarkdownContent, { body: `${markdown}\n\n[strona](https://acme.test/opis)` }),
+      ),
+    );
+    expect(supportHtml).not.toContain(`"${validPath}"`);
+    expect(supportHtml).not.toContain("<img");
+    expect(supportHtml).toContain("[obraz: zrzut [1].png]");
+    expect(supportHtml).toContain("raport [2026].pdf");
+    expect(supportHtml).toContain('href="https://acme.test/opis"');
   });
 
   it("parsuje w czasie liniowym złośliwe wejścia 50 000 znaków (ochrona przed ReDoS / O(N^2))", () => {

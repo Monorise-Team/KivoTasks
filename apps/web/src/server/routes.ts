@@ -531,7 +531,8 @@ export const ROUTES = {
       "Zwraca profil osoby i firmy pobrany z MonoriseCore (`GET /core/v1/me`), pole `apps` (`products`, `portal`) " +
       "dla przełącznika aplikacji (ADR-0118) oraz pole `capabilities` wyliczone z migawki uprawnień produktu " +
       "`kivotasks`. Dostępne wyłącznie przez sesję BFF przeglądarki (ciasteczko); wywołania z tokenem Bearer " +
-      "otrzymują `403 PERMISSION_DENIED`, bo profil osoby i firmy pobierają bezpośrednio z Core API.",
+      "otrzymują `403 PERMISSION_DENIED`, bo profil osoby i firmy pobierają bezpośrednio z Core API. W trybie " +
+      "wsparcia (ADR-0119) pole `support` ma termin końca dostępu, a `account.email` jest puste.",
     auth: "session",
     successStatus: 200,
     envelope: true,
@@ -4438,3 +4439,27 @@ export const ROUTES = {
 } as const satisfies Record<string, RouteDefinition>;
 
 export const ROUTE_LIST: readonly RouteDefinition[] = Object.values(ROUTES);
+
+/**
+ * Odczyty niedostępne w trybie wsparcia (ADR-0119): widoki jednej osoby, bo operator nie jest osobą z firmy,
+ * oraz listy potrzebne tylko do zmian (wybór jednostki, osoby, kanału i pliku), do których nie ma uprawnień.
+ */
+const CLOSED_FOR_SUPPORT: readonly RouteDefinition[] = [
+  ROUTES.listInboxItems,
+  ROUTES.getInboxUnreadCount,
+  ROUTES.getMyTimer,
+  ROUTES.listMySlackLinks,
+  ROUTES.listMyEmailNotificationPreferences,
+  ROUTES.listTeamCandidates,
+  ROUTES.searchPeople,
+  ROUTES.listIntakeTeams,
+  ROUTES.listTeamImports,
+  ROUTES.getGithubIntegration,
+  ROUTES.getSlackIntegration,
+  ROUTES.listTeamSlackChannels,
+];
+
+/** Trasy dla operatora w trybie wsparcia. Pliki też są zamknięte, bo wyszłyby poza aplikację. */
+export const SUPPORT_ROUTES: readonly RouteDefinition[] = ROUTE_LIST.filter(
+  (route) => !route.binaryResponse && !CLOSED_FOR_SUPPORT.includes(route),
+);

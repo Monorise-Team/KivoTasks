@@ -381,7 +381,7 @@ function SavedViewDetailSurface({ initialView }: { initialView: SavedView }) {
             </Button>
           ) : null}
 
-          {isDirty ? (
+          {isDirty && !me.support ? (
             <Button
               variant="secondary"
               size="sm"

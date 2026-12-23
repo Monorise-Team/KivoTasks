@@ -61,6 +61,8 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
 
 - **Dane całej firmy (K-26, ADR-0120):** na zlecenie Core KivoTasks pakuje dane i załączniki firmy do [eksportu](docs/agents/data-exports.md), a 30 dni po końcu umowy [usuwa wszystkie jej dane i pliki](docs/agents/data-deletions.md) oraz potwierdza to w Core.
 
+- **Tryb wsparcia (K-24, ADR-0119):** gdy Owner zgodzi się na dostęp serwisowy, operator Monorise ogląda w KivoTasks zadania, projekty, cykle i czas pracy firmy. Niczego nie zmienia i nie otwiera plików, a każdy obejrzany widok trafia do dziennika firmy. Szczegóły: [`docs/agents/support-mode.md`](docs/agents/support-mode.md).
+
 ## Uruchomienie lokalne
 
 Potrzebne: Node.js 24 (`.nvmrc`), pnpm 11, Docker (lokalna baza PostgreSQL i magazyn plików MinIO) oraz działający lokalnie [MonoriseCore](https://github.com/Monorise-Team/MonoriseCore) (logowanie na `localhost:3100` i Core API na `localhost:3200`).

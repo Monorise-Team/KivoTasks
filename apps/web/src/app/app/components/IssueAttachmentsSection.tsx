@@ -40,7 +40,9 @@ export function IssueAttachmentsSection({
   storageUsage,
   onAttachmentsChanged,
 }: IssueAttachmentsSectionProps) {
-  const { client, markTeamWriteDenied } = useKivoTasks();
+  const { client, me, markTeamWriteDenied } = useKivoTasks();
+  // Operator w trybie wsparcia widzi listę plików, ale ich nie otwiera (ADR-0119)
+  const canOpenFiles = me.support === null;
   const { toast } = useToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -302,6 +304,10 @@ export function IssueAttachmentsSection({
         </ul>
       ) : null}
 
+      {!canOpenFiles && items.length > 0 ? (
+        <p className="text-sm text-text-secondary">W trybie wsparcia nie można otwierać plików.</p>
+      ) : null}
+
       {loading ? (
         <div className="flex flex-col gap-2" aria-busy="true" aria-label="Wczytywanie załączników">
           <Skeleton className="h-14 w-full" />
@@ -322,7 +328,7 @@ export function IssueAttachmentsSection({
               key={attachment.id}
               className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-row-hover"
             >
-              {attachment.inline ? (
+              {attachment.inline && canOpenFiles ? (
                 <button
                   type="button"
                   onClick={() => setPreviewAttachment(attachment)}
@@ -359,15 +365,17 @@ export function IssueAttachmentsSection({
               </div>
 
               <div className="flex shrink-0 items-center gap-1">
-                <Button asChild variant="ghost" size="xs" icon={<Download aria-hidden />}>
-                  <a
-                    href={attachment.contentUrl}
-                    download={attachment.fileName}
-                    aria-label={`Pobierz ${attachment.fileName}`}
-                  >
-                    Pobierz
-                  </a>
-                </Button>
+                {canOpenFiles ? (
+                  <Button asChild variant="ghost" size="xs" icon={<Download aria-hidden />}>
+                    <a
+                      href={attachment.contentUrl}
+                      download={attachment.fileName}
+                      aria-label={`Pobierz ${attachment.fileName}`}
+                    >
+                      Pobierz
+                    </a>
+                  </Button>
+                ) : null}
                 {!readOnly && attachment.canDelete ? (
                   <Button
                     type="button"

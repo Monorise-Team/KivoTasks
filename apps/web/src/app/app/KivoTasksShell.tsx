@@ -17,6 +17,7 @@ import {
   SidebarLink,
   SidebarNav,
   SidebarShell,
+  SupportBanner,
   cn,
   useCommandPalette,
   useHotkeys,
@@ -71,6 +72,7 @@ import {
   parseAppRoute,
   switchAccountHref,
   teamKeyFromRoute,
+  isPersonalRoute,
   visibleSettingsSections,
   type AppRouteMatch,
   type SettingsSectionId,
@@ -91,6 +93,15 @@ export interface KivoTasksShellProps {
   onFocusSearch: () => boolean;
   children: ReactNode;
 }
+
+/** Polecenia dla osoby z firmy, ukryte w trybie wsparcia (ADR-0119). */
+const PERSONAL_PALETTE_ITEMS: ReadonlySet<string> = new Set([
+  "action-switch-account",
+  "go-inbox",
+  "go-my-issues",
+  "go-my-requests",
+  "go-shared-projects",
+]);
 
 /**
  * Szkielet zalogowanej aplikacji KivoTasks: pasek boczny z zespołami, paleta poleceń `⌘K` z wyszukiwaniem
@@ -135,6 +146,14 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     readonly groups: readonly { readonly team: Team; readonly templates: readonly IssueTemplate[] }[];
     readonly error: string | null;
   }>({ status: "idle", groups: [], error: null });
+
+  // Tryb wsparcia (ADR-0119): operator ogląda dane firmy, ale nie ma skrzynki, swoich zadań ani innych kont
+  const support = me.support;
+  const isSupport = support !== null;
+  const closedForSupport = isSupport && isPersonalRoute(route);
+  useEffect(() => {
+    if (closedForSupport) router.replace(APP_PATHS.teams);
+  }, [closedForSupport, router]);
 
   const canRead = canReadIssues(me.capabilities);
   const canWrite = canWriteIssues(me.capabilities);
@@ -298,10 +317,12 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       },
       {
         shortcut: "g n",
+        enabled: !isSupport,
         handler: () => navigate(APP_PATHS.inbox),
       },
       {
         shortcut: "g i",
+        enabled: !isSupport,
         handler: () => navigate(APP_PATHS.myIssues),
       },
       {
@@ -343,7 +364,17 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         handler: () => navigate(APP_PATHS.settingsAppearance),
       },
     ],
-    [canWrite, teams.length, handleNewIssue, handleSlashShortcut, navigate, boardTeamKey, cyclesTeam, goToCurrentCycle],
+    [
+      canWrite,
+      isSupport,
+      teams.length,
+      handleNewIssue,
+      handleSlashShortcut,
+      navigate,
+      boardTeamKey,
+      cyclesTeam,
+      goToCurrentCycle,
+    ],
   );
 
   useHotkeys(hotkeys, { ignoreWhenModalOpen: true });
@@ -651,7 +682,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         keywords: ["ustawienia", "opcje", "settings"],
         onSelect: () => navigate(APP_PATHS.settings),
       },
-      ...visibleSettingsSections(canManageIntegrations).map((section): CommandPaletteItem => {
+      ...visibleSettingsSections(canManageIntegrations, undefined, isSupport).map((section): CommandPaletteItem => {
         const meta: Record<
           SettingsSectionId,
           { readonly icon: ReactNode; readonly shortcut?: string; readonly keywords: string[] }
@@ -766,9 +797,10 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
       return items;
     });
 
+    const isAvailable = (item: CommandPaletteItem) => !isSupport || !PERSONAL_PALETTE_ITEMS.has(item.id);
     const groups: CommandPaletteGroup[] = [
-      { id: "actions", label: "Działania", items: actionItems },
-      { id: "go", label: "Przejdź do", items: goItems },
+      { id: "actions", label: "Działania", items: actionItems.filter(isAvailable) },
+      { id: "go", label: "Przejdź do", items: goItems.filter(isAvailable) },
     ];
     if (teamItems.length > 0) {
       groups.push({ id: "teams", label: "Zespoły", items: teamItems });
@@ -778,6 +810,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     canWrite,
     canManageProjects,
     canManageIntegrations,
+    isSupport,
     teams,
     writableTeams.length,
     handleNewIssue,
@@ -807,8 +840,9 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         canWriteIssues: canWrite && teams.length > 0,
         hasBoardTarget: Boolean(boardTeamKey),
         hasCycleTarget: Boolean(cyclesTeam),
+        hasPersonalViews: !isSupport,
       }),
-    [canWrite, teams.length, boardTeamKey, cyclesTeam],
+    [canWrite, teams.length, boardTeamKey, cyclesTeam, isSupport],
   );
 
   const currentSavedView =
@@ -821,7 +855,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
     currentSavedView?.layout === "BOARD";
 
   return (
-    <AppShell>
+    <AppShell titleBar={support ? <SupportBanner expiresAt={support.expiresAt} /> : undefined}>
       <SidebarShell
         aria-label="Nawigacja KivoTasks"
         footer={
@@ -831,7 +865,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
             activeSettings={route.kind === "settings"}
             busy={busy}
             onLinkClick={handleLinkClick}
-            onSwitchAccount={handleSwitchAccount}
+            onSwitchAccount={isSupport ? undefined : handleSwitchAccount}
             onSignOut={() => void signOut()}
           />
         }
@@ -848,21 +882,25 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           onOpenPalette={() => palette.setOpen(true)}
         />
         <SidebarNav>
-          <SidebarLink
-            href={APP_PATHS.inbox}
-            icon={<Inbox aria-hidden />}
-            label="Skrzynka"
-            count={inboxUnreadCount > 0 ? inboxUnreadCount : undefined}
-            active={route.kind === "inbox"}
-            onClick={handleLinkClick(APP_PATHS.inbox)}
-          />
-          <SidebarLink
-            href={APP_PATHS.myIssues}
-            icon={<ListTodo aria-hidden />}
-            label="Moje zadania"
-            active={route.kind === "my-issues" || route.kind === "my-requests"}
-            onClick={handleLinkClick(APP_PATHS.myIssues)}
-          />
+          {isSupport ? null : (
+            <>
+              <SidebarLink
+                href={APP_PATHS.inbox}
+                icon={<Inbox aria-hidden />}
+                label="Skrzynka"
+                count={inboxUnreadCount > 0 ? inboxUnreadCount : undefined}
+                active={route.kind === "inbox"}
+                onClick={handleLinkClick(APP_PATHS.inbox)}
+              />
+              <SidebarLink
+                href={APP_PATHS.myIssues}
+                icon={<ListTodo aria-hidden />}
+                label="Moje zadania"
+                active={route.kind === "my-issues" || route.kind === "my-requests"}
+                onClick={handleLinkClick(APP_PATHS.myIssues)}
+              />
+            </>
+          )}
           <SidebarLink
             href={APP_PATHS.projects}
             icon={<FolderKanban aria-hidden />}
@@ -893,6 +931,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
 
           {teams.length > 0 ? (
             <SidebarTeamsList
+              title={isSupport ? "Zespoły firmy" : "Twoje zespoły"}
               teams={teams}
               route={route}
               canManageTeamFor={(teamId) => canManageTeam(me.capabilities, teamId, capabilityOverrides)}
@@ -909,7 +948,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
           className={cn("mx-auto flex min-h-full w-full flex-col gap-5 p-6", isBoardRoute ? "max-w-none" : "max-w-6xl")}
         >
           {actionError ? <Banner tone="danger" message={actionError} onDismiss={onDismissActionError} /> : null}
-          {children}
+          {closedForSupport ? null : children}
         </main>
       </Card>
 
@@ -949,18 +988,20 @@ function SidebarHeader({
 }: {
   organizationName: string;
   personName: string;
-  email: string;
+  /** `null` w trybie wsparcia: operator nie przechodzi do innych aplikacji firmy. */
+  email: string | null;
   apps: AppSwitcherApps;
 }) {
   const { collapsed } = useSidebar();
-  const switcher = (
-    <AppSwitcher
-      apps={apps}
-      current="kivotasks"
-      hrefFor={(app) => appSwitchHref(app, email, window.location.origin)}
-      className={collapsed ? undefined : "-my-1.5"}
-    />
-  );
+  const switcher =
+    email === null ? null : (
+      <AppSwitcher
+        apps={apps}
+        current="kivotasks"
+        hrefFor={(app) => appSwitchHref(app, email, window.location.origin)}
+        className={collapsed ? undefined : "-my-1.5"}
+      />
+    );
   if (collapsed) {
     return (
       <div className="flex flex-col items-center gap-2 pt-3 pb-2">
@@ -1090,6 +1131,7 @@ function SidebarViewsSection({
 }
 
 function SidebarTeamsList({
+  title,
   teams,
   route,
   canManageTeamFor,
@@ -1097,6 +1139,7 @@ function SidebarTeamsList({
   triagePendingCount,
   onLinkClick,
 }: {
+  title: string;
   teams: readonly Team[];
   route: AppRouteMatch;
   canManageTeamFor: (teamId: string) => boolean;
@@ -1108,7 +1151,7 @@ function SidebarTeamsList({
   const activeTeamKey = teamKeyFromRoute(route)?.toUpperCase() ?? null;
 
   return (
-    <SidebarAccordion title="Twoje zespoły" visibleCount={6}>
+    <SidebarAccordion title={title} visibleCount={6}>
       {teams.map((team) => {
         const isCurrentTeam = activeTeamKey === team.key.toUpperCase();
         const issuesHref = APP_PATHS.teamIssues(team.key);
@@ -1209,7 +1252,7 @@ function SidebarFooter({
   activeSettings: boolean;
   busy: boolean;
   onLinkClick: (href: string) => (event: MouseEvent<HTMLAnchorElement>) => void;
-  onSwitchAccount: () => void;
+  onSwitchAccount?: () => void;
   onSignOut: () => void;
 }) {
   const { collapsed } = useSidebar();
@@ -1230,12 +1273,14 @@ function SidebarFooter({
         active={activeSettings}
         onClick={onLinkClick(APP_PATHS.settings)}
       />
-      <SidebarItem
-        icon={<ArrowLeftRight aria-hidden />}
-        label="Przełącz konto"
-        onClick={onSwitchAccount}
-        disabled={busy}
-      />
+      {onSwitchAccount ? (
+        <SidebarItem
+          icon={<ArrowLeftRight aria-hidden />}
+          label="Przełącz konto"
+          onClick={onSwitchAccount}
+          disabled={busy}
+        />
+      ) : null}
       <SidebarItem icon={<LogOut aria-hidden />} label="Wyloguj" onClick={onSignOut} disabled={busy} />
       <SidebarCollapseButton />
     </div>

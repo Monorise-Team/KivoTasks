@@ -95,3 +95,4 @@ Zadania i projekty Monorise wyłącznie w przeglądarce, wzorowane na Linear (AD
 - [Usunięcie danych osoby (K-26, ADR-0120)](docs/agents/person-removals.md): każda nowa tabela z danymi osoby musi się w nim znaleźć
 - [Eksport danych firmy (K-26, ADR-0120)](docs/agents/data-exports.md): każdą nową tabelę dopisz do `EXPORTED_MODELS` albo `NOT_EXPORTED_MODELS`
 - [Usunięcie danych firmy (K-26, ADR-0120)](docs/agents/data-deletions.md): nową tabelę dopisz do `DELETE_BY_MODEL` i jej polityk RLS albo do `KEPT_MODELS`
+- [Tryb wsparcia (K-24, ADR-0119)](docs/agents/support-mode.md): operator ma tylko uprawnienia z `support: true`, a nowa trasa `GET` jest dla niego zapisem w dzienniku i samym odczytem

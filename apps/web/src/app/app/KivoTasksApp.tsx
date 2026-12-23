@@ -41,7 +41,7 @@ import {
   type TimerIssueTarget,
 } from "./KivoTasksContext";
 import { KivoTasksShell } from "./KivoTasksShell";
-import { LoadErrorView, LoadingView, NoAccessView, SignedOutView } from "./SignedOutView";
+import { LoadErrorView, LoadingView, NoAccessView, SignedOutView, SupportEndedView } from "./SignedOutView";
 
 /** Pamięć sesyjna załadowanych lat kalendarza dni wolnych firmy w przeglądarce (bez błędów i ponowień przy 503). */
 function createSessionCalendarStore(client: KivoTasksClient) {
@@ -104,6 +104,8 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
 
   const [me, setMe] = useState<Me | null>(null);
   const [authState, setAuthState] = useState<"loading" | "signed-out" | "signed-in" | "error">("loading");
+  // Po końcu sesji operator widzi ekran bez logowania: wraca przez MonoriseAdmin, a nie przez zwykłe logowanie (ADR-0119)
+  const [supportSession, setSupportSession] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -147,6 +149,17 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   const [searchFocusHolder, setSearchFocusHolder] = useState<{ fn: (() => void) | null }>({ fn: null });
 
   const routeTeamKey = teamKeyFromRoute(route);
+
+  const applyProfile = useCallback((profile: Me) => {
+    setSupportSession(profile.support !== null);
+    setTodayYmd(todayDateOnlyString());
+    setMe(profile);
+  }, []);
+
+  const endSession = useCallback(() => {
+    setMe(null);
+    setAuthState("signed-out");
+  }, []);
 
   const resetCompanyDaysOffCache = useCallback(() => {
     calendarStore.reset();
@@ -236,8 +249,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setTeams(result.teams);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setMe(null);
-        setAuthState("signed-out");
+        endSession();
         return;
       }
       if (error instanceof ApiError && error.status === 403) {
@@ -249,7 +261,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setTeamsLoading(false);
       setTeamsLoaded(true);
     }
-  }, [client]);
+  }, [client, endSession]);
 
   const loadSavedViews = useCallback(async () => {
     setSavedViewsLoading(true);
@@ -259,8 +271,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       setSavedViews(result.views);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setMe(null);
-        setAuthState("signed-out");
+        endSession();
         return;
       }
       if (error instanceof ApiError && error.status === 403) {
@@ -271,7 +282,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     } finally {
       setSavedViewsLoading(false);
     }
-  }, [client]);
+  }, [client, endSession]);
 
   const reload = useCallback(async () => {
     setAuthState("loading");
@@ -280,52 +291,72 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     resetCompanyDaysOffCache();
     try {
       const profile = await client.session.me();
-      setTodayYmd(todayDateOnlyString());
-      setMe(profile);
+      applyProfile(profile);
       setDeniedWriteTeamIds(new Set());
       setDeniedManageTeamIds(new Set());
       setAuthState("signed-in");
       if (!resolveAccessDenialMessage(profile.capabilities)) {
         void loadTeams();
         void loadSavedViews();
-        void refreshInboxUnreadCount();
-        void refreshTimer();
+        if (!profile.support) {
+          void refreshInboxUnreadCount();
+          void refreshTimer();
+        }
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setMe(null);
-        setAuthState("signed-out");
+        endSession();
         return;
       }
       setAuthError(formatApiError(error, "Nie udało się połączyć z serwerem KivoTasks."));
       setAuthState("error");
     }
-  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, refreshTimer, resetCompanyDaysOffCache]);
+  }, [
+    client,
+    applyProfile,
+    endSession,
+    loadTeams,
+    loadSavedViews,
+    refreshInboxUnreadCount,
+    refreshTimer,
+    resetCompanyDaysOffCache,
+  ]);
 
   const refreshSession = useCallback(async () => {
     setActionError(null);
     resetCompanyDaysOffCache();
     try {
       const profile = await client.session.me();
-      setTodayYmd(todayDateOnlyString());
-      setMe(profile);
+      applyProfile(profile);
       setDeniedWriteTeamIds(new Set());
       setDeniedManageTeamIds(new Set());
       if (!resolveAccessDenialMessage(profile.capabilities)) {
-        await Promise.all([loadTeams(), loadSavedViews(), refreshInboxUnreadCount(), refreshTimer()]);
+        await Promise.all([
+          loadTeams(),
+          loadSavedViews(),
+          ...(profile.support ? [] : [refreshInboxUnreadCount(), refreshTimer()]),
+        ]);
       }
       setIssuesRevision((prev) => prev + 1);
       setProjectsRevision((prev) => prev + 1);
       setInitiativesRevision((prev) => prev + 1);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        setMe(null);
-        setAuthState("signed-out");
+        endSession();
         return;
       }
       setActionError(formatApiError(error, "Nie udało się odświeżyć danych."));
     }
-  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, refreshTimer, resetCompanyDaysOffCache]);
+  }, [
+    client,
+    applyProfile,
+    endSession,
+    loadTeams,
+    loadSavedViews,
+    refreshInboxUnreadCount,
+    refreshTimer,
+    resetCompanyDaysOffCache,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -333,14 +364,15 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     client.session.me().then(
       (profile) => {
         if (cancelled) return;
-        setTodayYmd(todayDateOnlyString());
-        setMe(profile);
+        applyProfile(profile);
         setAuthState("signed-in");
         if (!resolveAccessDenialMessage(profile.capabilities)) {
           void loadTeams();
           void loadSavedViews();
-          void refreshInboxUnreadCount();
-          void refreshTimer();
+          if (!profile.support) {
+            void refreshInboxUnreadCount();
+            void refreshTimer();
+          }
         }
       },
       (error: unknown) => {
@@ -360,26 +392,36 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [client, loadTeams, loadSavedViews, refreshInboxUnreadCount, refreshTimer]);
+  }, [client, applyProfile, loadTeams, loadSavedViews, refreshInboxUnreadCount, refreshTimer]);
 
   const hasAppAccess = Boolean(me && !resolveAccessDenialMessage(me.capabilities));
+  const isSupport = Boolean(me?.support);
 
-  // Odpytywanie liczby nieprzeczytanych w skrzynce i licznika czasu co 60 s oraz przy powrocie fokusu okna
+  // Operator nie ma skrzynki ani licznika. Zamiast nich sprawdzamy, czy zgoda nadal trwa, żeby po jej odwołaniu
+  // dane firmy zniknęły z ekranu także bez kliknięcia.
+  const checkSupportSession = useCallback(async () => {
+    try {
+      await client.session.me();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) endSession();
+    }
+  }, [client, endSession]);
+
+  // Odświeżanie w tle co 60 s oraz przy powrocie do okna: skrzynka i licznik czasu albo sesja operatora
   useEffect(() => {
     if (authState !== "signed-in" || !hasAppAccess) return;
-    const timer = window.setInterval(() => {
-      void refreshInboxUnreadCount();
-      void refreshTimer();
-    }, 60_000);
-    const handleFocus = () => {
+    const refreshInBackground = () => {
+      if (isSupport) {
+        void checkSupportSession();
+        return;
+      }
       void refreshInboxUnreadCount();
       void refreshTimer();
     };
+    const timer = window.setInterval(refreshInBackground, 60_000);
+    const handleFocus = refreshInBackground;
     const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        void refreshInboxUnreadCount();
-        void refreshTimer();
-      }
+      if (document.visibilityState === "visible") refreshInBackground();
     };
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleVisibility);
@@ -388,14 +430,13 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [authState, hasAppAccess, refreshInboxUnreadCount, refreshTimer]);
+  }, [authState, hasAppAccess, isSupport, checkSupportSession, refreshInboxUnreadCount, refreshTimer]);
 
   const signOut = useCallback(async () => {
     setBusy(true);
     try {
       await client.session.signOut();
       resetCompanyDaysOffCache();
-      setMe(null);
       setTeams([]);
       setTeamsLoaded(false);
       setSavedViews([]);
@@ -403,11 +444,11 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
       applyTimer(null);
       setTimerIssue(null);
       setActionError(null);
-      setAuthState("signed-out");
+      endSession();
     } finally {
       setBusy(false);
     }
-  }, [client, applyTimer, resetCompanyDaysOffCache]);
+  }, [client, applyTimer, endSession, resetCompanyDaysOffCache]);
 
   const upsertTeam = useCallback((updated: Team) => {
     setTeams((prev) => {
@@ -602,7 +643,7 @@ function KivoTasksContent({ children }: { children?: ReactNode }) {
   }
 
   if (authState === "signed-out") {
-    return <SignedOutView authError={authError} />;
+    return supportSession ? <SupportEndedView /> : <SignedOutView authError={authError} />;
   }
 
   if (authState === "error" || !me || !contextValue) {

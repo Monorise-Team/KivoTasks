@@ -111,6 +111,8 @@ export function buildShortcutHelpCategories(options: {
   readonly canWriteIssues: boolean;
   readonly hasBoardTarget: boolean;
   readonly hasCycleTarget?: boolean;
+  /** `false` w trybie wsparcia: operator nie ma skrzynki ani swoich zadań (ADR-0119). */
+  readonly hasPersonalViews?: boolean;
 }): ShortcutHelpCategory[] {
   const generalItems = [
     { label: "Paleta poleceń i wyszukiwanie", shortcut: "mod+k" },
@@ -120,8 +122,12 @@ export function buildShortcutHelpCategories(options: {
   ];
 
   const navigationItems = [
-    { label: "Skrzynka", shortcut: "g n" },
-    { label: "Moje zadania", shortcut: "g i" },
+    ...((options.hasPersonalViews ?? true)
+      ? [
+          { label: "Skrzynka", shortcut: "g n" },
+          { label: "Moje zadania", shortcut: "g i" },
+        ]
+      : []),
     { label: "Projekty", shortcut: "g p" },
     { label: "Inicjatywy", shortcut: "g r" },
     { label: "Widoki", shortcut: "g v" },

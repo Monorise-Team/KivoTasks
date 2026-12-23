@@ -81,7 +81,7 @@ function ChartCard({ title, hint, children }: { title: string; hint?: string; ch
 }
 
 function TeamInsightsSurface({ team }: { team: Team }) {
-  const { client, canWriteTeam, canManageTeamById, openCreateIssue, issuesRevision } = useKivoTasks();
+  const { client, me, canWriteTeam, canManageTeamById, openCreateIssue, issuesRevision } = useKivoTasks();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -213,7 +213,7 @@ function TeamInsightsSurface({ team }: { team: Team }) {
             onChange={(event) => updateParam("assignee", event.target.value)}
           >
             <option value="">Wszyscy przypisani</option>
-            <option value="me">Przypisane do mnie</option>
+            {me.support ? null : <option value="me">Przypisane do mnie</option>}
             <option value="none">Nieprzypisane</option>
             {meta.members.map((member) => (
               <option key={member.accountId} value={member.accountId}>

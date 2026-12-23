@@ -177,6 +177,7 @@ describe("schematy kopert API i profilu Me", () => {
       employee: { id: "emp-1", firstName: "Anna", lastName: "Nowak", fullName: "Anna Nowak", jobTitle: null },
       organization: { id: "org-1", name: "Acme" },
       apps: { products: ["kivotasks"], portal: false },
+      support: null,
       capabilities: {
         hasProductAccess: true,
         readIssues: true,

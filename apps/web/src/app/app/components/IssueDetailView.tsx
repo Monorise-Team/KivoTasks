@@ -524,9 +524,11 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
           }
           action={
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="primary">
-                <Link href={APP_PATHS.myIssues}>Moje zadania</Link>
-              </Button>
+              {me.support ? null : (
+                <Button asChild variant="primary">
+                  <Link href={APP_PATHS.myIssues}>Moje zadania</Link>
+                </Button>
+              )}
               <Button asChild variant="secondary">
                 <Link href={APP_PATHS.teams}>Zespoły</Link>
               </Button>
@@ -915,16 +917,18 @@ export function IssueDetailView({ identifier }: { identifier: string }) {
         </nav>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant={issue.isSubscribed ? "secondary" : "ghost"}
-            size="sm"
-            icon={issue.isSubscribed ? <BellOff aria-hidden /> : <Bell aria-hidden />}
-            disabled={subscriptionBusy}
-            aria-pressed={issue.isSubscribed}
-            onClick={() => void handleToggleSubscription()}
-          >
-            {issue.isSubscribed ? "Przestań obserwować" : "Obserwuj"}
-          </Button>
+          {me.support ? null : (
+            <Button
+              variant={issue.isSubscribed ? "secondary" : "ghost"}
+              size="sm"
+              icon={issue.isSubscribed ? <BellOff aria-hidden /> : <Bell aria-hidden />}
+              disabled={subscriptionBusy}
+              aria-pressed={issue.isSubscribed}
+              onClick={() => void handleToggleSubscription()}
+            >
+              {issue.isSubscribed ? "Przestań obserwować" : "Obserwuj"}
+            </Button>
+          )}
 
           {hasWriteAccess && !isArchived ? (
             <Button

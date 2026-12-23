@@ -400,6 +400,13 @@ describe("obsługa skrótów klawiszowych (czysta mapa skrótów)", () => {
     expect(allShortcuts).toContain("g t");
     expect(allShortcuts).toContain("g o");
     expect(allShortcuts).toContain("g w");
+
+    const supportHelp = buildShortcutHelpCategories({
+      canWriteIssues: false,
+      hasBoardTarget: false,
+      hasPersonalViews: false,
+    }).flatMap((cat) => cat.items.map((item) => item.shortcut));
+    expect(allShortcuts.filter((shortcut) => !supportHelp.includes(shortcut))).toEqual(["g n", "g i"]);
   });
 });
 

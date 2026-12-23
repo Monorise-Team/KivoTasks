@@ -29,16 +29,14 @@ function sectionIcon(id: SettingsSectionId): ReactNode {
 export default function SettingsRouteLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { canManageIntegrations } = useKivoTasks();
+  const { canManageIntegrations, me } = useKivoTasks();
+  const isSupport = me.support !== null;
 
   const route = useMemo(() => parseAppRoute(pathname), [pathname]);
   const activeSection: SettingsSectionId = route.kind === "settings" ? route.section : DEFAULT_SETTINGS_SECTION;
 
   const items = useMemo<SettingsNavItem[]>(() => {
-    const sections = visibleSettingsSections(
-      canManageIntegrations,
-      activeSection === "integrations" ? "integrations" : undefined,
-    );
+    const sections = visibleSettingsSections(canManageIntegrations, activeSection, isSupport);
     return sections.map((section) => ({
       id: section.id,
       label: section.label,
@@ -46,7 +44,7 @@ export default function SettingsRouteLayout({ children }: { children: ReactNode 
       description: section.description,
       href: section.path,
     }));
-  }, [canManageIntegrations, activeSection]);
+  }, [canManageIntegrations, activeSection, isSupport]);
 
   return (
     <SettingsLayout
