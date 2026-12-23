@@ -7,9 +7,10 @@ import {
   CoreApiProtocolError,
   CoreApiUnavailableError,
 } from "@monorise-team/sdk";
-import type { ApiErrorBody, ErrorCode } from "@kivotasks/contracts";
+import { CLIENT_VERSION_HEADER, type ApiErrorBody, type ErrorCode } from "@kivotasks/contracts";
 import { NextResponse, type NextRequest } from "next/server";
 import { z, ZodError } from "zod";
+import { isUnsupportedMobileClient } from "./client-version";
 import { config } from "./config";
 import { CoreMachineTokenError } from "./core-machine";
 
@@ -155,7 +156,7 @@ export interface Context<P> {
 
 /**
  * Obsługa trasy API: identyfikator żądania, odpowiedź `{ data, meta, error }` (albo `204`), zamiana błędów
- * na kody, ochrona przed CSRF dla ciasteczka sesji i nagłówki CORS.
+ * na kody, ochrona przed CSRF dla ciasteczka sesji, blokada za starej aplikacji na telefon i nagłówki CORS.
  */
 export function route<P = Record<string, never>>(
   fn: (context: Context<P>) => Promise<unknown>,
@@ -170,6 +171,7 @@ export function route<P = Record<string, never>>(
     };
     try {
       assertSameOrigin(request);
+      assertClientVersion(request);
       const result = await fn({ request, params: await context.params, requestId: id, cookies });
       if (result instanceof Response) {
         let passthrough: NextResponse;
@@ -236,6 +238,13 @@ function assertSameOrigin(request: NextRequest) {
   }
   if (!originHost || originHost !== host) {
     throw new ApiFailure(403, "PERMISSION_DENIED", "Żądanie spoza strony KivoTasks");
+  }
+}
+
+/** Aplikacja na telefon w wersji z luką nie dostaje danych, dopóki się jej nie zaktualizuje. */
+function assertClientVersion(request: NextRequest) {
+  if (isUnsupportedMobileClient(request.headers.get(CLIENT_VERSION_HEADER), config.mobileMinVersion)) {
+    throw new ApiFailure(426, "CLIENT_VERSION_UNSUPPORTED", "Zaktualizuj aplikację KivoTasks, aby dalej korzystać");
   }
 }
 

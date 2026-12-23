@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import * as signInRoute from "@/app/api/auth/sign-in/route";
 import * as health from "@/app/api/v1/health/route";
 import * as me from "@/app/api/v1/me/route";
+import * as meCapabilities from "@/app/api/v1/me/capabilities/route";
 import { route } from "@/server/api";
 import { getAuth, requireUser } from "@/server/auth";
 import { resetMachineCoreTokenCache } from "@/server/core";
@@ -332,6 +333,43 @@ describe("API: sesja, Core SDK, uprawnienia i ochrona CSRF", () => {
     expect(body.data).toBeNull();
     expect(body.error.code).toBe("PERMISSION_DENIED");
     expect(body.error.message).toMatch(/Core API/);
+  });
+
+  it("GET /api/v1/me/capabilities daje aplikacji na telefon te same możliwości co przeglądarce", async () => {
+    const token = await acme.signUserToken(anna.accountId, { audience: API });
+    const phone = await call(meCapabilities.GET, "/me/capabilities", { token });
+    expect(phone.status).toBe(200);
+
+    mockBrowserSession(anna, acme.id, await acme.signUserToken(anna.accountId, { audience: fakeCore.coreApiUrl }));
+    const browser = await call(me.GET, "/me");
+    expect(phone.body.data).toEqual(browser.body.data.capabilities);
+    vi.mocked(getAuth().authenticate).mockRestore();
+
+    const newPerson = acme.addEmployee({ firstName: "Nowa", lastName: "Osoba", products: [] });
+    const newToken = await acme.signUserToken(newPerson.accountId, { audience: API });
+    const noAccess = await call(meCapabilities.GET, "/me/capabilities", { token: newToken });
+    expect(noAccess.body.data).toMatchObject({ hasProductAccess: false, readIssues: false });
+  });
+
+  it("za stara aplikacja na telefon dostaje 426 na każdej trasie, a przeglądarka działa dalej", async () => {
+    vi.stubEnv("KIVOTASKS_MOBILE_MIN_VERSION", "1.2.0");
+    try {
+      const token = await acme.signUserToken(anna.accountId, { audience: API });
+      const old = { "x-monorise-client": "kivotasks-mobile/1.1.0" };
+      for (const response of [
+        await call(health.GET, "/health", { headers: old }),
+        await call(meCapabilities.GET, "/me/capabilities", { token, headers: old }),
+      ]) {
+        expect(response.status).toBe(426);
+        expect(response.body.data).toBeNull();
+        expect(response.body.error.code).toBe("CLIENT_VERSION_UNSUPPORTED");
+      }
+      const current = { "x-monorise-client": "kivotasks-mobile/1.2.0" };
+      expect((await call(meCapabilities.GET, "/me/capabilities", { token, headers: current })).status).toBe(200);
+      expect((await call(health.GET, "/health")).status).toBe(200);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("mapuje błędy Core API na 401 i 503 dla sesji BFF i niedostępności migawki", async () => {

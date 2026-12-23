@@ -4,7 +4,7 @@
     "title": "KivoTasks API",
     "version": "0.0.0",
     "summary": "API produktu KivoTasks (zadania i projekty Monorise): zespoły, obiegi statusów, etykiety, zadania i wyszukiwanie.",
-    "description": "Opis API KivoTasks (`/api/v1/*`) wygenerowany automatycznie z kodu (katalog ścieżek i schematy Zod). Wszystkie odpowiedzi ustawiają nagłówek `Cache-Control: no-store` i używają koperty `{ data, meta, error }` (ADR-0044). Tożsamość osoby i firmy zawsze wynika z tokenu albo sesji MonoriseCore (ADR-0037).",
+    "description": "Opis API KivoTasks (`/api/v1/*`) wygenerowany automatycznie z kodu (katalog ścieżek i schematy Zod). Wszystkie odpowiedzi ustawiają nagłówek `Cache-Control: no-store` i używają koperty `{ data, meta, error }` (ADR-0044). Tożsamość osoby i firmy zawsze wynika z tokenu albo sesji MonoriseCore (ADR-0037). Aplikacja na telefon podaje w każdym żądaniu swoją wersję (`X-Monorise-Client: kivotasks-mobile/1.2.0`), a każda trasa odpowiada za starej wersji `426 CLIENT_VERSION_UNSUPPORTED` (ADR-0047).",
     "license": {
       "name": "Proprietary, all rights reserved",
       "identifier": "LicenseRef-Proprietary"
@@ -6346,6 +6346,86 @@
           },
           "403": {
             "description": "Brak dostępu do produktu albo brak uprawnienia (PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Wewnętrzny błąd serwera (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Usługa zależna chwilowo niedostępna (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/capabilities": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "operationId": "getMyCapabilities",
+        "summary": "Możliwości zalogowanej osoby w KivoTasks",
+        "description": "Zwraca `capabilities` wyliczone z migawki uprawnień produktu `kivotasks`, takie same jak w `GET /api/v1/me`. Dla aplikacji na telefon (ADR-0124), która profil osoby i firmy pobiera bezpośrednio z Core API. Osoba bez włączonego KivoTasks dostaje `hasProductAccess: false`.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Możliwości osoby w interfejsie.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Brak albo nieważny token dostępu albo wygasła sesja (UNAUTHENTICATED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Brak dostępu do produktu albo brak uprawnienia (PERMISSION_DENIED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Wersja aplikacji na telefon wymaga aktualizacji (CLIENT_VERSION_UNSUPPORTED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -14719,6 +14799,25 @@
           "manageIntegrations"
         ]
       },
+      "CapabilitiesResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Capabilities"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ApiMeta"
+          },
+          "error": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "error"
+        ]
+      },
       "ColorToken": {
         "type": "string",
         "enum": [
@@ -15749,6 +15848,7 @@
           "PAYLOAD_TOO_LARGE",
           "STORAGE_QUOTA_EXCEEDED",
           "RATE_LIMITED",
+          "CLIENT_VERSION_UNSUPPORTED",
           "INTERNAL_ERROR"
         ]
       },

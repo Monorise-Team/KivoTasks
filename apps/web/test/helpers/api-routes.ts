@@ -42,6 +42,7 @@ import * as issueTriageDecline from "@/app/api/v1/issues/[issueId]/triage/declin
 import * as issueUnarchive from "@/app/api/v1/issues/[issueId]/unarchive/route";
 import * as issues from "@/app/api/v1/issues/route";
 import * as me from "@/app/api/v1/me/route";
+import * as meCapabilities from "@/app/api/v1/me/capabilities/route";
 import * as people from "@/app/api/v1/people/route";
 import * as projectById from "@/app/api/v1/projects/[projectId]/route";
 import * as projectGuests from "@/app/api/v1/projects/[projectId]/guests/route";
@@ -125,6 +126,7 @@ function adapt<P>(
 export const ROUTE_HANDLERS: Readonly<Record<string, AnyNextRouteHandler>> = {
   "GET /api/v1/health": adapt(health.GET),
   "GET /api/v1/me": adapt(me.GET),
+  "GET /api/v1/me/capabilities": adapt(meCapabilities.GET),
   "GET /api/v1/teams": adapt(teams.GET),
   "POST /api/v1/teams": adapt(teams.POST),
   "GET /api/v1/teams/candidates": adapt(teamCandidates.GET),
@@ -300,6 +302,7 @@ export async function dispatchNextRoute(request: Request): Promise<Response> {
 export const CONTRACT_ROUTES: ProductContractBaseConfig["routes"] = [
   // Trasa BFF `/me` zwraca profil i capabilities nawet przed włączeniem KivoTasks i nie wymaga osobnego uprawnienia
   { method: "GET", path: "/api/v1/me", skipPermissionCheck: true, skipProductAccessCheck: true },
+  { method: "GET", path: "/api/v1/me/capabilities", skipPermissionCheck: true, skipProductAccessCheck: true },
   { method: "GET", path: "/api/v1/teams" },
   { method: "POST", path: "/api/v1/teams", body: { unitId: DUMMY_UUID_1, key: "MAG" } },
   { method: "GET", path: "/api/v1/teams/candidates" },
