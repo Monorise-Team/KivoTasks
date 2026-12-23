@@ -192,7 +192,7 @@ export async function exportPlanningTables(writer: ExportWriter, ctx: ExportCont
       { key: "project", label: "Projekt", value: (row) => refs.projects.get(row.projectId) ?? null },
       ...accountColumns(people, "author", "Autor", (row: ProjectUpdateModel) => row.authorAccountId),
       { key: "health", label: "Kondycja", value: (row) => PROJECT_HEALTH_LABELS[row.health] },
-      { key: "body", label: "Treść", value: (row) => row.body },
+      { key: "body", label: "Treść", value: (row) => (row.deletedAt ? null : row.body) },
       { key: "createdAt", label: "Data utworzenia", value: (row) => row.createdAt },
       { key: "updatedAt", label: "Ostatnia zmiana", value: (row) => row.updatedAt },
       { key: "editedAt", label: "Data edycji", value: (row) => row.editedAt },

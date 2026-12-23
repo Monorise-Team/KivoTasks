@@ -51,6 +51,7 @@ Każda tabela jest zapisywana w CSV i JSON. Imiona i nazwiska pochodzą z katalo
 
 ## Czego nie eksportujemy
 
+- **Treść usuniętych komentarzy i aktualizacji projektów**: zostaje wiersz z datą usunięcia, bez treści, tak jak w aplikacji.
 - **Widoki prywatne** (`saved_views` bez `team_id`): należą do jednej osoby, nie do firmy.
 - **Sesje i tokeny**: `Session`, `SlackInstallation` (zaszyfrowane tokeny; nazwa przestrzeni trafia do `slack-kanaly`).
 - **Klucze magazynu plików**: kolumna `storageKey` z `IssueAttachment`.

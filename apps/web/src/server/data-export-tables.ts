@@ -309,7 +309,8 @@ export async function exportIssueTables(writer: ExportWriter, ctx: ExportContext
         value: (row) => formatIssueKey(refs, row.issue.teamId, row.issue.number),
       },
       ...accountColumns(people, "author", "Autor", (row: IssueCommentExportRow) => row.authorAccountId),
-      { key: "body", label: "Treść", value: (row) => row.body },
+      // Aplikacja nie pokazuje treści usuniętego komentarza, więc eksport też jej nie oddaje.
+      { key: "body", label: "Treść", value: (row) => (row.deletedAt ? null : row.body) },
       { key: "createdAt", label: "Data utworzenia", value: (row) => row.createdAt },
       { key: "updatedAt", label: "Ostatnia zmiana", value: (row) => row.updatedAt },
       { key: "editedAt", label: "Data edycji", value: (row) => row.editedAt },

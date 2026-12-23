@@ -216,6 +216,19 @@ describe("eksport danych firmy", () => {
       await tx.issueLabel.create({
         data: { issueId: issue.id, labelId, organizationId: acme.id, teamId: acmeTeamId },
       });
+      await tx.issueComment.createMany({
+        data: [
+          { body: "Skaner zamówiony", deletedAt: null },
+          { body: "Usunięta treść", deletedAt: at("2026-12-20T10:00:00") },
+        ].map((comment) => ({
+          id: uuidv7(),
+          organizationId: acme.id,
+          teamId: acmeTeamId,
+          issueId: issue.id,
+          authorAccountId: jan.accountId,
+          ...comment,
+        })),
+      });
       await tx.issueAttachment.create({
         data: {
           id: attachmentPresentId,
@@ -310,6 +323,12 @@ describe("eksport danych firmy", () => {
         labels: "Pilne",
       },
     ]);
+    expect(tables.get("komentarze")).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ issueKey: "MAG-1", author: "Jan Kowalski", body: "Skaner zamówiony" }),
+        expect.objectContaining({ issueKey: "MAG-1", body: null, deletedAt: at("2026-12-20T10:00:00") }),
+      ]),
+    );
     expect(tables.get("widoki")).toMatchObject([{ name: "Wspólny widok", team: "Magazyn" }]);
     expect(tables.get("slack-kanaly")).toMatchObject([
       { team: "Magazyn", workspaceName: "Acme Slack", channelName: "magazyn", events: "Nowe zadanie" },
