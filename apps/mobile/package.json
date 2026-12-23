@@ -15,9 +15,9 @@
   },
   "dependencies": {
     "@kivotasks/client": "workspace:*",
-    "@monorise-team/mobile": "0.0.1-dev.71",
-    "@monorise-team/sdk": "0.0.1-dev.71",
-    "@monorise-team/tokens": "0.0.1-dev.71",
+    "@monorise-team/mobile": "0.0.1-dev.72",
+    "@monorise-team/sdk": "0.0.1-dev.72",
+    "@monorise-team/tokens": "0.0.1-dev.72",
     "@react-navigation/native": "^7.5.4",
     "@react-navigation/native-stack": "^7.21.3",
     "expo": "~58.0.26",
@@ -26,6 +26,7 @@
     "expo-crypto": "~58.0.8",
     "expo-linking": "~58.0.17",
     "expo-navigation-bar": "~58.0.4",
+    "expo-notifications": "~58.1.12",
     "expo-secure-store": "~58.0.3",
     "expo-web-browser": "~58.1.0",
     "lucide-react-native": "^1.76.0",
@@ -37,8 +38,8 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
-    "@monorise-team/config": "0.0.1-dev.71",
-    "@monorise-team/ui": "0.0.1-dev.71",
+    "@monorise-team/config": "0.0.1-dev.72",
+    "@monorise-team/ui": "0.0.1-dev.72",
     "@types/react": "^19.3.0",
     "eslint": "^10.15.0",
     "typescript": "^6.0.3",

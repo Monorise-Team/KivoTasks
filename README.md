@@ -64,7 +64,7 @@ Pierwsza wersja KivoTasks powstaje w pięciu etapach opisanych w karcie produktu
 
 - **Tryb wsparcia (K-24, ADR-0119):** gdy Owner zgodzi się na dostęp serwisowy, operator Monorise ogląda w KivoTasks zadania, projekty, cykle i czas pracy firmy. Niczego nie zmienia i nie otwiera plików, a każdy obejrzany widok trafia do dziennika firmy. Szczegóły: [`docs/agents/support-mode.md`](docs/agents/support-mode.md).
 
-- **KivoTasks na telefonie (K-21, ADR-0124), w budowie:** aplikacja na iPhone'a i Androida pokazuje moje zadania według terminu, zadanie z podzadaniami i komentarzami, skrzynkę i ustawienia. Powiadomienia push powstają w kolejnym etapie. `GET /api/v1/me/capabilities` podaje możliwości osoby z tokenem telefonu, a `KIVOTASKS_MOBILE_MIN_VERSION` zatrzymuje wersje z luką (`426 CLIENT_VERSION_UNSUPPORTED`). Szczegóły: [`docs/agents/mobile.md`](docs/agents/mobile.md).
+- **KivoTasks na telefonie (K-21, ADR-0124), w budowie:** aplikacja na iPhone'a i Androida pokazuje moje zadania według terminu, zadanie z podzadaniami i komentarzami, skrzynkę i ustawienia. Powiadomienie push otwiera zadanie jednym dotknięciem, a osoba włącza je osobno od e-maili; wysyłka na prawdziwe telefony ruszy po podłączeniu konta Expo. `GET /api/v1/me/capabilities` podaje możliwości osoby z tokenem telefonu, a `KIVOTASKS_MOBILE_MIN_VERSION` zatrzymuje wersje z luką (`426 CLIENT_VERSION_UNSUPPORTED`). Szczegóły: [`docs/agents/mobile.md`](docs/agents/mobile.md).
 
 ## Uruchomienie lokalne
 

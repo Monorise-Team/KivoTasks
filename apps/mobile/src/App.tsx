@@ -10,7 +10,7 @@ import {
 import { productThemes } from "@monorise-team/tokens";
 import { useCallback, useEffect, useState } from "react";
 import { client, isUpdateRequired } from "./api";
-import { session } from "./session";
+import { push, session } from "./session";
 import { SignedIn } from "./SignedIn";
 
 const appearanceStore = createAppearanceStore("kivotasks.appearance", {
@@ -18,7 +18,7 @@ const appearanceStore = createAppearanceStore("kivotasks.appearance", {
   mode: "system",
 });
 
-const signOut = () => void session.signOut();
+const signOut = () => push.signOut();
 
 /** KivoTasks na telefonie (ADR-0124): logowanie kontem Monorise i cztery ekrany w wyglądzie wersji webowej. */
 export function App() {

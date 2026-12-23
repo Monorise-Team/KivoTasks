@@ -20,6 +20,12 @@ if (!appIcon) throw new Error("Brak ikony aplikacji KivoTasks w @monorise-team/u
 const nodeRequire = require as unknown as { resolve: (id: string) => string };
 const brandFile = (path: string): string => nodeRequire.resolve(`@monorise-team/ui/icons/${path}`);
 
+/**
+ * Projekt aplikacji w Expo (konto właściciela). Bez niego aplikacja działa normalnie, tylko nie odbiera
+ * powiadomień (ADR-0124).
+ */
+const expoProjectId = process.env.EXPO_PUBLIC_EXPO_PROJECT_ID;
+
 const config: ExpoConfig = {
   name: "KivoTasks",
   slug: "kivotasks",
@@ -33,8 +39,15 @@ const config: ExpoConfig = {
     buildNumber: String(build),
     supportsTablet: true,
   },
-  // Przezroczysty pasek systemu na dole Androida, z przyciskami w kolorze pasującym do trybu
-  plugins: [["expo-navigation-bar", { enforceContrast: false }]],
+  plugins: [
+    // Przezroczysty pasek systemu na dole Androida, z przyciskami w kolorze pasującym do trybu
+    ["expo-navigation-bar", { enforceContrast: false }],
+    // Android rysuje na pasku tylko sylwetkę ikony i barwi ją podanym kolorem
+    [
+      "expo-notifications",
+      { defaultChannel: "default", icon: brandFile(appIcon.png.notification), color: appIcon.backgroundColor },
+    ],
+  ],
   android: {
     package: "studio.monorise.kivotasks",
     versionCode: build,
@@ -52,6 +65,7 @@ const config: ExpoConfig = {
     coreAuthUrl: process.env.EXPO_PUBLIC_CORE_AUTH_URL ?? "http://localhost:3100",
     /** Core API (dane osoby i firmy); na produkcji https://api.monorise.studio. */
     coreApiUrl: process.env.EXPO_PUBLIC_CORE_API_URL ?? "http://localhost:3200",
+    ...(expoProjectId ? { eas: { projectId: expoProjectId } } : {}),
   },
 };
 

@@ -11,6 +11,7 @@ import { groupByDueDate, type DueSection } from "../due-groups";
 import type { RootNavigation } from "../navigation";
 import { IssueItem } from "../parts/issue";
 import { ListBanner, ListSkeleton, LoadingMore } from "../parts/ListStatus";
+import { PushInvite } from "../parts/PushConsent";
 import { usePagedList, useRefreshOnReturn } from "../use-paged-list";
 
 /** Największa strona, jaką oddaje serwer: grupy terminów mają być pełne od razu. */
@@ -44,6 +45,7 @@ export function MyIssues({ active }: { active: boolean }) {
         subtitle={me ? personLine(me) : undefined}
         leading={<ProductIcon product="kivotasks" size={28} alt="" />}
       />
+      <PushInvite />
       <Card fill>
         {error ? <ListBanner tone="danger" message={error} /> : null}
         {items === null && !error ? (
