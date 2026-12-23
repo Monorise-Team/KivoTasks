@@ -1,14 +1,15 @@
 # KivoTasks
 
-Zadania i projekty Monorise w przeglądarce, wzorowane zakresem funkcji na Linear (ADR-0103). KivoTasks działa wyłącznie w przeglądarce, bez aplikacji mobilnej i desktopowej. Logowanie, firmy, zespoły (jednostki organizacyjne w Core) oraz uprawnienia pochodzą z MonoriseCore (`@monorise-team/auth`, `@monorise-team/sdk`), a baza danych działa na PostgreSQL z Prismą i RLS (ADR-0096).
+Zadania i projekty Monorise w przeglądarce i na telefonie (iPhone i Android), wzorowane zakresem funkcji na Linear (ADR-0103). Aplikacja na telefon powstaje według ADR-0124, a aplikacji desktopowej nie ma. Logowanie, firmy, zespoły (jednostki organizacyjne w Core) oraz uprawnienia pochodzą z MonoriseCore (`@monorise-team/auth`, `@monorise-team/sdk`), a baza danych działa na PostgreSQL z Prismą i RLS (ADR-0096).
 
 ## Adresy i części
 
 | Część                                      | Co                                                                                            | Adres                                                                                                    |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [`apps/web`](apps/web)                     | Next.js: strona produktu i API `/api/v1` oraz pod drugim adresem aplikacja w przeglądarce     | `kivo.monorise.studio` (`kivo.localhost:3500`), `kivotasks.monorise.studio` (`kivotasks.localhost:3500`) |
+| [`apps/mobile`](apps/mobile)               | Expo (iOS, Android) z `@monorise-team/mobile`; na razie logowanie i sprawdzenie dostępu       | iOS, Android                                                                                             |
 | [`packages/contracts`](packages/contracts) | typy i schematy API, manifest uprawnień (`definePermissions`) i gotowe role produktu          |                                                                                                          |
-| [`packages/client`](packages/client)       | typowany klient API dla przeglądarki                                                          |                                                                                                          |
+| [`packages/client`](packages/client)       | typowany klient API dla przeglądarki i telefonu                                               |                                                                                                          |
 | [`packages/db`](packages/db)               | baza `kivo_tasks` (PostgreSQL, port 5436): schemat Prisma, migracje, funkcje RLS i `withUser` |                                                                                                          |
 
 ## Stan etapów
@@ -151,6 +152,7 @@ Następnie w Core API (`http://localhost:3200/core/v1`, z tokenem Ownera firmy) 
 pnpm install && pnpm setup:env && pnpm db:up && pnpm db:migrate && pnpm storage:up
 pnpm permissions:register # rejestracja manifestu uprawnień i gotowych ról w MonoriseCore
 pnpm dev                  # lokalny serwer na kivo.localhost:3500 i kivotasks.localhost:3500
+pnpm dev:mobile           # aplikacja na telefon (Expo), łączy się z http://127.0.0.1:3500
 pnpm openapi              # generuje openapi/kivotasks-api.json z kodu
 pnpm openapi:check        # sprawdza aktualność openapi/kivotasks-api.json
 pnpm check                # formatowanie, zgodność wersji, OpenAPI, lint, typy, testy i build (wymaga pnpm db:up i pnpm storage:up)
@@ -161,4 +163,4 @@ pnpm test                 # testy wszystkich paczek i aplikacji
 
 Jedna wersja wszystkich części (ADR-0087): Release Please wylicza ją z commitów i aktualizuje `package.json` wszystkich części, a `pnpm check:versions` odrzuca rozbieżności. Paczki `@monorise-team/*` mają zawsze jedną, dokładną wersję (aktualizacja: Renovate albo `pnpm shared:update`).
 
-Szczegóły techniczne dla agentów i programistów: [`docs/agents/architecture.md`](docs/agents/architecture.md), [`docs/agents/database.md`](docs/agents/database.md), [`docs/agents/api.md`](docs/agents/api.md). Zasady współpracy: [CONTRIBUTING.md organizacji](https://github.com/Monorise-Team/.github/blob/main/CONTRIBUTING.md).
+Szczegóły techniczne dla agentów i programistów: [`docs/agents/architecture.md`](docs/agents/architecture.md), [`docs/agents/database.md`](docs/agents/database.md), [`docs/agents/api.md`](docs/agents/api.md), aplikacja na telefon: [`docs/agents/mobile.md`](docs/agents/mobile.md). Zasady współpracy: [CONTRIBUTING.md organizacji](https://github.com/Monorise-Team/.github/blob/main/CONTRIBUTING.md).

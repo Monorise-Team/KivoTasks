@@ -2,6 +2,7 @@ node_modules/
 dist/
 .next/
 .turbo/
+.expo/
 coverage/
 pnpm-lock.yaml
 CHANGELOG.md

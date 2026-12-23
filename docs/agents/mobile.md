@@ -2,6 +2,24 @@
 
 KivoTasks na telefonie odpowiada na jedno pytanie: co jest dziś do zrobienia i co się zmieniło. Przykład: Jan z Acme dostaje MAG-12, czyta opis na telefonie, zmienia status i odpisuje w komentarzu.
 
+## Układ aplikacji
+
+`apps/mobile` to Expo (React Native): jeden kod na iPhone'a i Androida. Logowanie, sejf, motyw i elementy ekranów pochodzą z `@monorise-team/mobile`, więc ekrany wyglądają jak KivoTasks w przeglądarce (motyw Ruby, tapeta, szklane karty, ikony lucide).
+
+| Plik             | Co                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------- |
+| `app.config.ts`  | nazwa, ikona, `studio.monorise.kivotasks`, schemat `kivotasks://` i adresy serwerów (`EXPO_PUBLIC_*`) |
+| `src/session.ts` | sesja telefonu: klient `kivotasks-mobile`, osobne tokeny dla API KivoTasks i Core API                 |
+| `src/api.ts`     | klient KivoTasks z wersją aplikacji, klient Core i rozpoznawanie błędów                               |
+| `src/App.tsx`    | wybór ekranu: aktualizacja, wczytywanie, logowanie albo aplikacja                                     |
+| `src/Home.tsx`   | osoba i firma po zalogowaniu, brak dostępu; cztery ekrany z ADR-0124 powstaną w etapie 3              |
+
+- Uruchomienie: `pnpm dev` i Core lokalnie, potem `pnpm dev:mobile`. Symulator łączy się z `http://127.0.0.1:3500`, a odbiorcą tokenu jest `http://kivo.localhost:3500`.
+- Aplikacja w symulatorze iPhone'a (Xcode i CocoaPods): w `apps/mobile` `pnpm exec expo prebuild --platform ios`, potem `pnpm exec expo run:ios`. Katalogi `ios/` i `android/` nie trafiają do repozytorium.
+- `pnpm build` eksportuje pakiet na obie platformy, więc CI wykryje moduł, który nie działa na jednej z nich.
+- Ikony importuj pojedynczo z `lucide-react-native/icons/<nazwa>`; główna paczka dołączyłaby cały zestaw.
+- Aplikacja nie pokazuje cen ani zakładania firmy, a tryb wsparcia na telefonie nie działa.
+
 ## Token zamiast sesji
 
 - Telefon loguje się klientem `kivotasks-mobile` (`MOBILE_CLIENT_ID` w `@kivotasks/contracts`) i wysyła token w nagłówku `Authorization`. Trasy z `auth: "user"` przyjmują go tak samo jak sesję przeglądarki.

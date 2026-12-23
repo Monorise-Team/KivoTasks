@@ -4,6 +4,10 @@ dist/
 out/
 .turbo/
 coverage/
+.expo/
+# Projekty natywne tworzy `expo prebuild` z app.config.ts
+apps/mobile/ios/
+apps/mobile/android/
 .data/
 .env
 .env.*

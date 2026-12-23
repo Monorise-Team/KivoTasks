@@ -73,7 +73,7 @@ Zasady specyficzne dla repozytorium KivoTasks.
 
 ## Czym jest KivoTasks
 
-Zadania i projekty Monorise wyłącznie w przeglądarce, wzorowane na Linear (ADR-0103; karta produktu w MonoriseDocumentation). Logowanie, firmy, zespoły (jednostki organizacyjne Core) i uprawnienia pochodzą z MonoriseCore. Układ repozytorium powtarza TimoTime (ADR-0096): `apps/web`, `packages/contracts`, `packages/client` i `packages/db`.
+Zadania i projekty Monorise w przeglądarce i na telefonie (ADR-0124, w budowie), wzorowane na Linear (ADR-0103; karta produktu w MonoriseDocumentation). Logowanie, firmy, zespoły (jednostki organizacyjne Core) i uprawnienia pochodzą z MonoriseCore. Układ repozytorium powtarza TimoTime (ADR-0096): `apps/web`, `apps/mobile`, `packages/contracts`, `packages/client` i `packages/db`.
 
 ## Zasady kodu
 
@@ -82,7 +82,7 @@ Zadania i projekty Monorise wyłącznie w przeglądarce, wzorowane na Linear (AD
 3. **API** w formacie `{ data, meta, error }` ze stałymi kodami błędów (`@kivotasks/contracts`, w tym `PRODUCT_ACCESS_REQUIRED` i `PERMISSION_DENIED`); każda trasa przez `route()` (`apps/web/src/server/api.ts`) i opisana w `apps/web/src/server/routes.ts` (`pnpm openapi`, sprawdzane w `pnpm openapi:check`).
 4. **Komunikacja z MonoriseCore tylko przez `@monorise-team/sdk`** (`apps/web/src/server/core.ts`), bez ręcznego `fetch` do Core API (wyjątek: rejestracja w `apps/web/src/server/core-registration.ts`). W testach używaj `createFakeCore`, `defineProductContractTests` i `checkTenantIsolation` z `@monorise-team/testing`.
 5. **Uprawnienia i gotowe role deklarowane w kodzie** w `packages/contracts/src/permissions.ts` (`definePermissions("kivotasks", ...)` i `KIVOTASKS_ROLE_TEMPLATES`), rejestrowane przez `pnpm permissions:register`. Sprawdzanie wyłącznie w `apps/web/src/server/permissions.ts` na migawce z Core.
-6. **Wygląd** tylko z `@monorise-team/ui` i tokenów `@monorise-team/tokens` (ADR-0091), bez kolorów wpisywanych na sztywno.
+6. **Wygląd** tylko z `@monorise-team/ui` i tokenów `@monorise-team/tokens` (ADR-0091), a na telefonie z `@monorise-team/mobile/ui`, bez kolorów wpisywanych na sztywno.
 7. **Jedna wersja**: po zmianie zależności `@monorise-team/*` używaj `pnpm shared:update`; `pnpm check:versions` musi przechodzić.
 8. **Teksty interfejsu** po polsku, bez półpauz i myślników jako separatorów zdań.
 9. **Zakres etapów i zgody**: nie wychodź poza bieżący etap bez zgłoszenia; `pnpm check` wymaga lokalnego PostgreSQL (`pnpm db:up && pnpm db:migrate`) i MinIO (`pnpm storage:up`); zmiany w logowaniu, uprawnieniach i strukturze bazy scalamy dopiero po zgodzie właściciela projektu.
@@ -92,7 +92,7 @@ Zadania i projekty Monorise wyłącznie w przeglądarce, wzorowane na Linear (AD
 - [Architektura, logowanie, uprawnienia i polecenia](docs/agents/architecture.md)
 - [Baza danych, migracje i RLS](docs/agents/database.md)
 - [API, OpenAPI i zestawy testów](docs/agents/api.md)
-- [Aplikacja na telefon (K-21, ADR-0124)](docs/agents/mobile.md): token zamiast sesji i blokada wersji z luką
+- [Aplikacja na telefon (K-21, ADR-0124)](docs/agents/mobile.md): układ aplikacji, token zamiast sesji i blokada wersji z luką
 - [Usunięcie danych osoby (K-26, ADR-0120)](docs/agents/person-removals.md): każda nowa tabela z danymi osoby musi się w nim znaleźć
 - [Eksport danych firmy (K-26, ADR-0120)](docs/agents/data-exports.md): każdą nową tabelę dopisz do `EXPORTED_MODELS` albo `NOT_EXPORTED_MODELS`
 - [Usunięcie danych firmy (K-26, ADR-0120)](docs/agents/data-deletions.md): nową tabelę dopisz do `DELETE_BY_MODEL` i jej polityk RLS albo do `KEPT_MODELS`
