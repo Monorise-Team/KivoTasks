@@ -1,7 +1,7 @@
 "use client";
 
 import { SettingsLayout, type SettingsNavItem } from "@monorise-team/ui";
-import { Mail, MessageSquare, Palette, Plug } from "lucide-react";
+import { Bell, MessageSquare, Palette, Plug } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, type ReactNode } from "react";
 import {
@@ -18,7 +18,7 @@ function sectionIcon(id: SettingsSectionId): ReactNode {
     case "appearance":
       return <Palette aria-hidden />;
     case "notifications":
-      return <Mail aria-hidden />;
+      return <Bell aria-hidden />;
     case "slack":
       return <MessageSquare aria-hidden />;
     case "integrations":

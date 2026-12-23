@@ -1,7 +1,7 @@
-import type { EmailNotificationPreference } from "@kivotasks/client";
+import type { NotificationPreference } from "@kivotasks/client";
 import { describe, expect, it } from "vitest";
 import { formatInboxDueDate, formatInboxItemSummary, getInboxKindPresentation } from "@/app/app/activity-ui";
-import { applyEmailPreferenceToggle, replaceEmailPreference } from "@/app/app/notifications-ui";
+import { applyPreferenceToggle, replacePreference } from "@/app/app/notifications-ui";
 
 describe("formatowanie i wyróżnienie wpisów skrzynki (K-14)", () => {
   it("formatuje termin przypomnienia po polsku i zostawia niepoprawne daty bez zmian", () => {
@@ -39,13 +39,14 @@ describe("formatowanie i wyróżnienie wpisów skrzynki (K-14)", () => {
   });
 });
 
-describe("pomocniki listy ustawień powiadomień e-mail", () => {
-  const samplePreferences: EmailNotificationPreference[] = [
+describe("pomocniki listy ustawień powiadomień", () => {
+  const samplePreferences: NotificationPreference[] = [
     {
       category: "kivotasks.assignments",
       name: "Przypisania",
       description: "Gdy ktoś przypisze Ci zadanie.",
       enabled: true,
+      pushEnabled: true,
       optional: true,
     },
     {
@@ -53,26 +54,27 @@ describe("pomocniki listy ustawień powiadomień e-mail", () => {
       name: "Terminy zadań",
       description: "Przypomnienia dzień przed i po terminie.",
       enabled: true,
+      pushEnabled: true,
       optional: false,
     },
   ];
 
   it("zmienia wyłącznie wskazaną kategorię bez mutacji pozostałych i z zachowaniem kolejności", () => {
-    const toggled = applyEmailPreferenceToggle(samplePreferences, "kivotasks.assignments", false);
+    const toggled = applyPreferenceToggle(samplePreferences, "kivotasks.assignments", "pushEnabled", false);
 
     expect(toggled).toHaveLength(2);
-    expect(toggled[0]?.enabled).toBe(false);
+    expect(toggled[0]).toMatchObject({ enabled: true, pushEnabled: false });
     expect(toggled[1]).toBe(samplePreferences[1]);
     expect(samplePreferences[0]?.enabled).toBe(true);
   });
 
   it("podmienia pozycję odpowiedzią serwera z zachowaniem kolejności", () => {
-    const updatedFromServer: EmailNotificationPreference = {
+    const updatedFromServer: NotificationPreference = {
       ...samplePreferences[0]!,
       enabled: false,
     };
 
-    const next = replaceEmailPreference(samplePreferences, updatedFromServer);
+    const next = replacePreference(samplePreferences, updatedFromServer);
     expect(next.map((item) => item.category)).toEqual(["kivotasks.assignments", "kivotasks.deadlines"]);
     expect(next[0]).toEqual(updatedFromServer);
     expect(next[1]).toBe(samplePreferences[1]);

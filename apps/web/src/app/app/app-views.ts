@@ -67,7 +67,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionMeta[] = [
     id: "notifications",
     label: "Powiadomienia",
     description:
-      "Tylko dla Ciebie. Wybierz, o czym KivoTasks ma informować e-mailem. Wpisy w skrzynce pojawiają się zawsze. Te same ustawienia są w Portalu Monorise.",
+      "Tylko dla Ciebie. Wybierz, o czym KivoTasks informuje Cię e-mailem, a o czym na telefonie. Wpisy w skrzynce pojawiają się zawsze. Te same ustawienia są w Portalu Monorise.",
     path: APP_PATHS.settingsNotifications,
   },
   {

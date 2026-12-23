@@ -145,10 +145,10 @@ import {
   TimeTotal,
   UpdateTimeEntryInput,
   type ErrorCode,
-  EmailNotificationCategory,
-  EmailNotificationPreference,
-  EmailNotificationPreferenceList,
-  UpdateEmailNotificationPreferenceInput,
+  NotificationCategory,
+  NotificationPreference,
+  NotificationPreferenceList,
+  UpdateNotificationPreferenceInput,
 } from "@kivotasks/contracts";
 import { z } from "zod";
 
@@ -211,7 +211,7 @@ export const TAGS: readonly TagDefinition[] = [
   { name: "Attachments", description: "Załączniki plików w zadaniach oraz limit miejsca na pliki firmy." },
   {
     name: "Inbox",
-    description: "Skrzynka powiadomień zalogowanej osoby w KivoTasks i jej ustawienia powiadomień e-mail (K-14).",
+    description: "Skrzynka powiadomień zalogowanej osoby w KivoTasks i jej ustawienia powiadomień (K-14, ADR-0124).",
   },
   { name: "Search", description: "Szybkie wyszukiwanie zadań po identyfikatorze i treści." },
   { name: "Calendar", description: "Kalendarz dni wolnych firmy z MonoriseCore (święta ustawowe i dni wolne firmy)." },
@@ -331,8 +331,8 @@ const NOTIFICATION_CATEGORY_PARAM: ParameterDefinition = {
   name: "category",
   in: "path",
   required: true,
-  description: "Kategoria powiadomień e-mail KivoTasks z katalogu MonoriseCore, np. `kivotasks.mentions`.",
-  schema: EmailNotificationCategory,
+  description: "Kategoria powiadomień KivoTasks z katalogu MonoriseCore, np. `kivotasks.mentions`.",
+  schema: NotificationCategory,
 };
 
 const RELATION_ID_PARAM: ParameterDefinition = {
@@ -4410,23 +4410,24 @@ export const ROUTES = {
       503: ["INTERNAL_ERROR"],
     },
   },
-  listMyEmailNotificationPreferences: {
+  listMyNotificationPreferences: {
     method: "GET",
     path: `${API_PREFIX}/me/notification-preferences`,
-    operationId: "listMyEmailNotificationPreferences",
+    operationId: "listMyNotificationPreferences",
     tag: "Inbox",
-    summary: "Ustawienia powiadomień e-mail KivoTasks",
+    summary: "Ustawienia powiadomień KivoTasks",
     description:
-      "Zwraca kategorie e-maili KivoTasks z katalogu MonoriseCore (przypisania, wzmianki, komentarze w obserwowanych " +
-      "zadaniach, terminy zadań i SLA) ze stanem zalogowanej osoby; domyślnie wszystkie są włączone. Wymaga sesji " +
+      "Zwraca kategorie powiadomień KivoTasks z katalogu MonoriseCore (przypisania, wzmianki, komentarze w obserwowanych " +
+      "zadaniach, terminy zadań i SLA) ze stanem zalogowanej osoby: `enabled` to e-mail, a `pushEnabled` telefon " +
+      "(`null` bez powiadomień push). Domyślnie wszystko jest włączone. Wymaga sesji " +
       "przeglądarki (BFF) i dostępu do KivoTasks; te same ustawienia są w Portalu.",
     auth: "user",
     successStatus: 200,
     envelope: true,
-    dataSchemaName: "EmailNotificationPreferenceList",
-    dataSchema: EmailNotificationPreferenceList,
-    responseSchemaName: "EmailNotificationPreferenceListResponse",
-    responseDescription: "Kategorie powiadomień e-mail KivoTasks ze stanem osoby.",
+    dataSchemaName: "NotificationPreferenceList",
+    dataSchema: NotificationPreferenceList,
+    responseSchemaName: "NotificationPreferenceListResponse",
+    responseDescription: "Kategorie powiadomień KivoTasks ze stanem osoby.",
     errors: {
       401: ["UNAUTHENTICATED"],
       403: ["PRODUCT_ACCESS_REQUIRED", "PERMISSION_DENIED"],
@@ -4434,24 +4435,25 @@ export const ROUTES = {
       503: ["INTERNAL_ERROR"],
     },
   },
-  updateMyEmailNotificationPreference: {
+  updateMyNotificationPreference: {
     method: "PUT",
     path: `${API_PREFIX}/me/notification-preferences/{category}`,
-    operationId: "updateMyEmailNotificationPreference",
+    operationId: "updateMyNotificationPreference",
     tag: "Inbox",
-    summary: "Włączenie albo wyłączenie powiadomień e-mail jednej kategorii",
+    summary: "Włączenie albo wyłączenie e-maila albo telefonu w jednej kategorii",
     description:
-      "Zmienia ustawienie jednej kategorii e-maili KivoTasks zalogowanej osoby w MonoriseCore. Wpisy w skrzynce " +
+      "Zmienia e-mail (`enabled`), telefon (`pushEnabled`) albo oba w jednej kategorii powiadomień KivoTasks " +
+      "zalogowanej osoby w MonoriseCore. Pominięte pole zostaje bez zmian. Wpisy w skrzynce " +
       "zostają bez zmian. Kategoria innego produktu to `404`. Wymaga sesji przeglądarki (BFF) i dostępu do KivoTasks.",
     auth: "user",
     successStatus: 200,
     envelope: true,
     parameters: [NOTIFICATION_CATEGORY_PARAM],
-    requestBodySchemaName: "UpdateEmailNotificationPreferenceInput",
-    requestBodySchema: UpdateEmailNotificationPreferenceInput,
-    dataSchemaName: "EmailNotificationPreference",
-    dataSchema: EmailNotificationPreference,
-    responseSchemaName: "EmailNotificationPreferenceResponse",
+    requestBodySchemaName: "UpdateNotificationPreferenceInput",
+    requestBodySchema: UpdateNotificationPreferenceInput,
+    dataSchemaName: "NotificationPreference",
+    dataSchema: NotificationPreference,
+    responseSchemaName: "NotificationPreferenceResponse",
     responseDescription: "Zaktualizowane ustawienie kategorii.",
     errors: {
       401: ["UNAUTHENTICATED"],
@@ -4476,7 +4478,7 @@ const CLOSED_FOR_SUPPORT: readonly RouteDefinition[] = [
   ROUTES.getInboxUnreadCount,
   ROUTES.getMyTimer,
   ROUTES.listMySlackLinks,
-  ROUTES.listMyEmailNotificationPreferences,
+  ROUTES.listMyNotificationPreferences,
   ROUTES.listTeamCandidates,
   ROUTES.searchPeople,
   ROUTES.listIntakeTeams,

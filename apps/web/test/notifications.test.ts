@@ -17,6 +17,7 @@ import { computeInboxEmailBackoffMs, describeInboxEmailError } from "@/server/in
 import {
   buildInboxEmailIdempotencyKey,
   buildInboxEmailMessage,
+  buildInboxPushBody,
   formatPolishDueDate,
   INBOX_EMAIL_CATEGORY_BY_KIND,
   isEmailInboxKind,
@@ -114,6 +115,19 @@ describe("treści e-maili o wpisach w skrzynce (inbox-email-messages)", () => {
     expect(buildInboxEmailMessage({ ...base, kind: "OVERDUE", actorName: null, dueDate: "2026-12-21" })).toEqual({
       title: "Minął termin MAG-12",
       body: "Termin zadania „Sprawdzić skaner” w zespole Magazyn minął (poniedziałek, 21 grudnia 2026), a zadanie jest nadal otwarte.",
+    });
+  });
+
+  it("na telefon wysyła tylko rodzaj sprawy i numer zadania", () => {
+    const kinds = Object.keys(INBOX_EMAIL_CATEGORY_BY_KIND) as (keyof typeof INBOX_EMAIL_CATEGORY_BY_KIND)[];
+    expect(Object.fromEntries(kinds.map((kind) => [kind, buildInboxPushBody(kind, " MAG-12 ")]))).toEqual({
+      ASSIGNED: "Nowe zadanie dla Ciebie: MAG-12",
+      MENTIONED: "Wzmianka o Tobie w MAG-12",
+      COMMENTED: "Nowy komentarz w MAG-12",
+      SLA_WARNING: "SLA: kończy się czas na MAG-12",
+      SLA_BREACHED: "SLA przekroczone: MAG-12",
+      DUE_SOON: "Zbliża się termin MAG-12",
+      OVERDUE: "Minął termin MAG-12",
     });
   });
 

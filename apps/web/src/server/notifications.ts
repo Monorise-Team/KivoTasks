@@ -3,6 +3,11 @@
  * terminy) wysyła kolejka `inbox-email-job.ts` (K-14); treści są w `inbox-email-messages.ts`.
  */
 
+/** Ścieżka zadania, wspólna dla przeglądarki i aplikacji na telefon, np. `/issue/MAG-3`. */
+export function buildIssuePath(identifier: string): string {
+  return `/issue/${encodeURIComponent(identifier.trim())}`;
+}
+
 /**
  * Buduje adres zadania na originie aplikacji KivoTasks (`KIVOTASKS_APP_URL`), np.
  * `http://kivotasks.localhost:3500/issue/MAG-3`. Zwraca `null`, gdy adres bazowy jest niepoprawny.
@@ -13,11 +18,10 @@ export function buildIssueActionUrl(appUrl: string, identifier: string): string 
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return null;
     }
-    const normalizedIdentifier = identifier.trim();
-    if (!normalizedIdentifier) {
+    if (!identifier.trim()) {
       return null;
     }
-    return `${parsed.origin}/issue/${encodeURIComponent(normalizedIdentifier)}`;
+    return `${parsed.origin}${buildIssuePath(identifier)}`;
   } catch {
     return null;
   }

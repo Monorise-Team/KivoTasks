@@ -215,9 +215,9 @@ describe("klient API KivoTasks", () => {
     const preferencesClient = createClient({
       fetch: fakeFetch(200, { data: { preferences: [] }, meta: {}, error: null }, seen),
     });
-    expect(await preferencesClient.emailNotifications.list()).toEqual({ preferences: [] });
+    expect(await preferencesClient.notificationPreferences.list()).toEqual({ preferences: [] });
     expect(seen.url).toBe("/api/v1/me/notification-preferences");
-    await preferencesClient.emailNotifications.update("kivotasks.mentions", { enabled: false });
+    await preferencesClient.notificationPreferences.update("kivotasks.mentions", { enabled: false });
     expect(seen.url).toBe("/api/v1/me/notification-preferences/kivotasks.mentions");
     expect(seen.init?.method).toBe("PUT");
     expect(seen.init?.body).toBe(JSON.stringify({ enabled: false }));
