@@ -1,5 +1,5 @@
 import { ApiError, createClient } from "@kivotasks/client";
-import { createCoreClient, type Me as CoreMe } from "@monorise-team/sdk";
+import { CoreApiError, createCoreClient, type Me as CoreMe } from "@monorise-team/sdk";
 import { API_URL, APP_VERSION, CORE_API, session } from "./session";
 
 export const client = createClient({
@@ -20,12 +20,13 @@ export const isUpdateRequired = (error: unknown): boolean =>
 export const isAccessDenied = (error: unknown): boolean => error instanceof ApiError && error.status === 403;
 
 export const errorMessage = (error: unknown): string =>
-  error instanceof ApiError
+  error instanceof ApiError || error instanceof CoreApiError
     ? error.message
     : "Brak połączenia z serwerem KivoTasks. Sprawdź internet i spróbuj ponownie.";
 
+/** Imię i nazwisko z kartoteki, a bez nich adres konta. */
+export const fullName = ({ employee, account }: CoreMe): string =>
+  `${employee.firstName} ${employee.lastName}`.trim() || account.email;
+
 /** Osoba i firma w jednym wierszu, np. „Jan Kowalski · Acme”. */
-export function personLine({ employee, account, organization }: CoreMe): string {
-  const name = `${employee.firstName} ${employee.lastName}`.trim() || account.email;
-  return `${name} · ${organization.name}`;
-}
+export const personLine = (me: CoreMe): string => `${fullName(me)} · ${me.organization.name}`;

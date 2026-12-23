@@ -1,15 +1,35 @@
-import { LoadingCard, MobileThemeProvider, NoticeCard, Screen, SignInCard } from "@monorise-team/mobile/ui";
+import { createAppearanceStore } from "@monorise-team/mobile";
+import {
+  LoadingCard,
+  MobileThemeProvider,
+  NoticeCard,
+  Screen,
+  SignInCard,
+  type MobileAppearance,
+} from "@monorise-team/mobile/ui";
 import { productThemes } from "@monorise-team/tokens";
 import { useCallback, useEffect, useState } from "react";
 import { client, isUpdateRequired } from "./api";
-import { Home } from "./Home";
 import { session } from "./session";
+import { SignedIn } from "./SignedIn";
 
-/** KivoTasks na telefonie (ADR-0124): logowanie kontem Monorise w wyglądzie wersji webowej. */
+const appearanceStore = createAppearanceStore("kivotasks.appearance", {
+  theme: productThemes.kivotasks,
+  mode: "system",
+});
+
+const signOut = () => void session.signOut();
+
+/** KivoTasks na telefonie (ADR-0124): logowanie kontem Monorise i cztery ekrany w wyglądzie wersji webowej. */
 export function App() {
+  const [appearance, setAppearance] = useState(() => appearanceStore.read());
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
   const [updateRequired, setUpdateRequired] = useState(false);
   const requireUpdate = useCallback(() => setUpdateRequired(true), []);
+  const changeAppearance = useCallback((next: MobileAppearance) => {
+    setAppearance(next);
+    appearanceStore.write(next);
+  }, []);
 
   useEffect(() => {
     void session.isSignedIn().then(setSignedIn);
@@ -21,27 +41,34 @@ export function App() {
   }, [requireUpdate]);
 
   return (
-    <MobileThemeProvider theme={productThemes.kivotasks}>
-      <Screen>
-        {updateRequired ? (
-          <NoticeCard
-            product="kivotasks"
-            heading="Zaktualizuj, aby dalej korzystać"
-            tone="warning"
-            message="Ta wersja aplikacji nie jest już bezpieczna. Pobierz nową z App Store albo Google Play."
-          />
-        ) : signedIn === undefined ? (
-          <LoadingCard product="kivotasks" />
-        ) : signedIn ? (
-          <Home onSignOut={() => void session.signOut()} onUpdateRequired={requireUpdate} />
-        ) : (
-          <SignInCard
-            product="kivotasks"
-            description="Zadania i projekty Twojej firmy, tym samym kontem Monorise co w przeglądarce."
-            onSignIn={() => session.signIn()}
-          />
-        )}
-      </Screen>
+    <MobileThemeProvider theme={appearance.theme} mode={appearance.mode}>
+      {signedIn && !updateRequired ? (
+        <SignedIn
+          appearance={appearance}
+          onAppearanceChange={changeAppearance}
+          onSignOut={signOut}
+          onUpdateRequired={requireUpdate}
+        />
+      ) : (
+        <Screen>
+          {updateRequired ? (
+            <NoticeCard
+              product="kivotasks"
+              heading="Zaktualizuj, aby dalej korzystać"
+              tone="warning"
+              message="Ta wersja aplikacji nie jest już bezpieczna. Pobierz nową z App Store albo Google Play."
+            />
+          ) : signedIn === undefined ? (
+            <LoadingCard product="kivotasks" />
+          ) : (
+            <SignInCard
+              product="kivotasks"
+              description="Zadania i projekty Twojej firmy, tym samym kontem Monorise co w przeglądarce."
+              onSignIn={() => session.signIn()}
+            />
+          )}
+        </Screen>
+      )}
     </MobileThemeProvider>
   );
 }
