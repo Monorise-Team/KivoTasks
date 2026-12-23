@@ -4,7 +4,7 @@
  * zadanie w tle kolejki wiadomości Slacka (etap 4h), zadanie w tle liczników czasu pracy oraz wysyłkę outboxu dziennych
  * sum czasu pracy do Core (K-09, ADR-0115), wysyłkę e-maili o wpisach w skrzynce przez Core, przypomnienia o terminach
  * zadań (K-14), zadanie w tle automatycznych list przyjęć i odejść (K-07, ADR-0123), przeliczanie zużycia miejsca
- * na pliki raz na dobę (K-22, ADR-0121) oraz potwierdzanie usunięcia danych osób (K-26, ADR-0120).
+ * na pliki raz na dobę (K-22, ADR-0121), potwierdzanie usunięcia danych osób oraz eksport danych firmy (K-26, ADR-0120).
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -21,6 +21,7 @@ export async function register() {
       { startPersonListsJob },
       { startStorageUsageJob },
       { startPersonRemovals },
+      { startDataExports },
     ] = await Promise.all([
       import("./server/event-feed"),
       import("./server/cycles-job"),
@@ -34,6 +35,7 @@ export async function register() {
       import("./server/person-lists-job"),
       import("./server/storage-usage-job"),
       import("./server/person-removals"),
+      import("./server/data-exports"),
     ]);
     startCoreEventPolling();
     startCyclesJob();
@@ -47,5 +49,6 @@ export async function register() {
     startPersonListsJob();
     startStorageUsageJob();
     startPersonRemovals();
+    startDataExports();
   }
 }

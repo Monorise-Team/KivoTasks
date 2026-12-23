@@ -92,6 +92,24 @@ export async function withUser<T>(
 }
 
 /**
+ * Eksport danych firmy (K-26, ADR-0120): odczyt wszystkich danych jednej firmy bez osoby. Transakcja jest tylko
+ * do odczytu, a firmę wskazuje Core w odebranym zleceniu.
+ */
+export async function withCompanyExport<T>(
+  db: PrismaClient,
+  organizationId: string,
+  fn: (tx: Tx) => Promise<T>,
+): Promise<T> {
+  const validOrganizationId = assertUuid(organizationId, "organizationId");
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+    await tx.$executeRaw`SELECT set_config('app.organization_id', ${validOrganizationId}, true),
+                                set_config('app.account_id', '', true)`;
+    return fn(tx);
+  });
+}
+
+/**
  * Proces wysyłający outbox zdarzeń do Core (ADR-0115, wzór HiraHR). Czyści firmę i osobę w transakcji i ustawia
  * `app.outbox_worker`, więc polityki RLS pozwalają wyłącznie odczytać oczekujące zdarzenia wszystkich firm i zapisać
  * wynik wysyłki (bez prawa do INSERT i bez możliwości zmiany treści koperty). Inne tabele domenowe są wtedy niewidoczne.
