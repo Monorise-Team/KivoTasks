@@ -42,6 +42,7 @@ body:
       options:
         - web
         - server
+        - mobile
         - issues
         - projects
         - collaboration
