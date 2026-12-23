@@ -101,7 +101,8 @@ describe("eksport danych firmy (jednostkowe)", () => {
 
     await consumer.handle(event);
     expect(wake).toHaveBeenCalledTimes(1);
-    expect(tx.$executeRaw).not.toHaveBeenCalled();
+    // Strażnik `skipRemovedCompanies` bierze tylko blokadę współdzieloną `isCompanyRemoved`, bez zapisów.
+    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
 
     wakeDataExports();
     expect(wake).toHaveBeenCalledTimes(2);

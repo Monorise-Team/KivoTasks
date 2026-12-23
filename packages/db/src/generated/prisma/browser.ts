@@ -331,3 +331,9 @@ export type PersonListItem = Prisma.PersonListItemModel
  * Zlecenie usunięcia danych osoby z Core (K-26, ADR-0120): tylko identyfikatory i data potwierdzenia, bez RLS.
  */
 export type PersonRemoval = Prisma.PersonRemovalModel
+/**
+ * Model CompanyRemoval
+ * Znacznik firmy, której dane usunięto po końcu umowy (K-26, ADR-0120). Pozwala bazie usunąć wiersze firmy i zostaje,
+ * żeby spóźnione zdarzenia niczego nie odtworzyły.
+ */
+export type CompanyRemoval = Prisma.CompanyRemovalModel

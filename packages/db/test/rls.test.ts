@@ -1641,11 +1641,29 @@ describe("RLS i ograniczenia czasu pracy na zadaniach oraz outboxu zdarzeń (K-0
     return issueId;
   }
 
-  it("rola aplikacji nie może usuwać wierszy outboxu zdarzeń", async () => {
-    const privileges = await db.$queryRaw<{ canDelete: boolean }[]>`
-      SELECT has_table_privilege(current_user, 'public.outbox_events', 'DELETE') AS "canDelete"
-    `;
-    expect(privileges).toEqual([{ canDelete: false }]);
+  it("zwykły kontekst firmy i proces wysyłający nie mogą usuwać wierszy outboxu zdarzeń", async () => {
+    const id = uuidv7();
+    const publishedAt = new Date("2026-12-16T08:00:05.000Z");
+    await withUser(db, ania, (tx) =>
+      tx.outboxEvent.create({
+        data: {
+          id,
+          organizationId: firmA,
+          type: "kivotasks.time_log.daily_total_changed",
+          version: 1,
+          resourceType: "employee_day",
+          resourceId: `${aniaEmployee}:2098-12-15`,
+          resourceVersion: 1,
+          payload: { employeeId: aniaEmployee, date: "2098-12-15", minutes: 90 },
+          occurredAt: now,
+          nextAttemptAt: now,
+          publishedAt,
+        },
+      }),
+    );
+
+    expect(await withUser(db, ania, (tx) => tx.outboxEvent.deleteMany({ where: { id } }))).toEqual({ count: 0 });
+    expect(await withOutboxWorker(db, (tx) => tx.outboxEvent.deleteMany({ where: { id } }))).toEqual({ count: 0 });
   });
 
   it("izoluje wpisy czasu i liczniki między firmami i pilnuje zakresu minut, notatki i odcinka licznika", async () => {

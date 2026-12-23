@@ -85,6 +85,7 @@ export const NOT_EXPORTED_MODELS: Readonly<Record<string, string>> = {
   OutboxEvent: "kolejka techniczna zdarzeń dla Core",
   PersonEmployment: "kopia z HiraHR, który eksportuje oryginał",
   PersonRemoval: "stan zleceń, które eksportuje Core",
+  CompanyRemoval: "znacznik firmy, której dane już usunięto",
 };
 
 /** Odczyt bajtów załącznika z magazynu; `null` oznacza brak obiektu w magazynie. */

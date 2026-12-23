@@ -169,13 +169,18 @@ export function computeSha256Hex(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+/** Prefiks wszystkich obiektów firmy w magazynie S3 (z końcowym ukośnikiem). */
+export function buildOrganizationStoragePrefix(organizationId: string): string {
+  return `organizations/${organizationId}/`;
+}
+
 /** Buduje klucz obiektu w magazynie S3 bez nazwy pliku od użytkownika. */
 export function buildAttachmentStorageKey(params: {
   organizationId: string;
   issueId: string;
   attachmentId: string;
 }): string {
-  return `organizations/${params.organizationId}/issues/${params.issueId}/attachments/${params.attachmentId}`;
+  return `${buildOrganizationStoragePrefix(params.organizationId)}issues/${params.issueId}/attachments/${params.attachmentId}`;
 }
 
 /** Zwraca ścieżkę API do pobierania zawartości załącznika. */

@@ -9,6 +9,7 @@
  * - parsowanie ustawień S3 i limitów w `config.ts` oraz przepuszczanie `Response` w `route()`.
  */
 import type { IssueEvent } from "@kivotasks/client";
+import { DeleteObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import { NextRequest } from "next/server";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -27,6 +28,7 @@ import { ApiFailure, route } from "@/server/api";
 import {
   buildAttachmentStorageKey,
   buildContentDisposition,
+  buildOrganizationStoragePrefix,
   computeSha256Hex,
   computeStorageUsage,
   detectAttachmentContentType,
@@ -47,6 +49,8 @@ import {
   resetConfigWarningsForTests,
 } from "@/server/config";
 import {
+  deleteObjectsByPrefix,
+  resetFileStorageClient,
   resolveS3RuntimeConfig,
   S3_CONNECTION_TIMEOUT_MS,
   S3_MAX_ATTEMPTS,
@@ -185,12 +189,14 @@ describe("oczyszczanie nazwy pliku i nagłówek Content-Disposition", () => {
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
     );
 
+    const prefix = buildOrganizationStoragePrefix("org-1");
+    expect(prefix).toBe("organizations/org-1/");
     const key = buildAttachmentStorageKey({
       organizationId: "org-1",
       issueId: "issue-1",
       attachmentId: SAMPLE_UUID,
     });
-    expect(key).toBe(`organizations/org-1/issues/issue-1/attachments/${SAMPLE_UUID}`);
+    expect(key).toBe(`${prefix}issues/issue-1/attachments/${SAMPLE_UUID}`);
 
     expect(matchesIfNoneMatch(`"${SAMPLE_UUID}"`, `"${SAMPLE_UUID}"`)).toBe(true);
     expect(matchesIfNoneMatch(`W/"${SAMPLE_UUID}"`, `"${SAMPLE_UUID}"`)).toBe(true);
@@ -683,5 +689,80 @@ describe("konfiguracja S3 i limitów załączników w config.ts oraz przepuszcza
       duplex: "half",
     } as ConstructorParameters<typeof NextRequest>[1] & { duplex: "half" });
     expect(await readBoundedMultipartBody(smallReq, 10, 10)).toEqual(new Uint8Array([1, 2, 3, 4]));
+  });
+});
+
+describe("usuwanie obiektów magazynu S3 po prefiksie (deleteObjectsByPrefix)", () => {
+  afterEach(() => {
+    resetFileStorageClient();
+    vi.restoreAllMocks();
+  });
+
+  it("przechodzi dwie strony, usuwa najwyżej 10 obiektów naraz", async () => {
+    const page1Keys = Array.from({ length: 12 }, (_, index) => `organizations/org-1/item-${index}`);
+    const page2Keys = ["organizations/org-1/item-12", "organizations/org-1/item-13"];
+    const listedTokens: Array<string | undefined> = [];
+    const deletedKeys: string[] = [];
+    let activeDeletes = 0;
+    let maxActiveDeletes = 0;
+
+    vi.spyOn(S3Client.prototype, "send").mockImplementation(async (command: unknown) => {
+      if (command instanceof ListObjectsV2Command) {
+        listedTokens.push(command.input.ContinuationToken);
+        if (!command.input.ContinuationToken) {
+          return {
+            Contents: page1Keys.map((Key) => ({ Key })),
+            IsTruncated: true,
+            NextContinuationToken: "strona-2",
+          };
+        }
+        return {
+          Contents: page2Keys.map((Key) => ({ Key })),
+          IsTruncated: false,
+        };
+      }
+      if (command instanceof DeleteObjectCommand) {
+        activeDeletes += 1;
+        maxActiveDeletes = Math.max(maxActiveDeletes, activeDeletes);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        activeDeletes -= 1;
+        const key = command.input.Key!;
+        deletedKeys.push(key);
+        return {};
+      }
+      throw new Error("Nieoczekiwana komenda S3");
+    });
+
+    await deleteObjectsByPrefix("organizations/org-1/");
+
+    expect(listedTokens).toEqual([undefined, "strona-2"]);
+    expect(deletedKeys).toEqual([...page1Keys, ...page2Keys]);
+    expect(maxActiveDeletes).toBeLessThanOrEqual(10);
+  });
+
+  it("rzuca błąd magazynu przy nieudanym usunięciu i odrzuca pusty lub niepełny prefiks", async () => {
+    const sendSpy = vi.spyOn(S3Client.prototype, "send").mockImplementation(async (command: unknown) => {
+      if (command instanceof ListObjectsV2Command) {
+        return { Contents: [{ Key: "organizations/org-1/file" }], IsTruncated: false };
+      }
+      if (command instanceof DeleteObjectCommand) {
+        throw Object.assign(new Error("NoSuchBucket"), { name: "NoSuchBucket", $metadata: { httpStatusCode: 404 } });
+      }
+      throw new Error("Nieoczekiwana komenda S3");
+    });
+
+    for (const invalid of ["", "   ", "/", "organizations/org-1"]) {
+      await expect(deleteObjectsByPrefix(invalid)).rejects.toThrow(/Prefiks magazynu/);
+    }
+    expect(sendSpy).not.toHaveBeenCalled();
+
+    await expect(deleteObjectsByPrefix("organizations/org-1/")).rejects.toMatchObject({
+      status: 503,
+      code: "INTERNAL_ERROR",
+    });
+
+    const controller = new AbortController();
+    controller.abort();
+    await expect(deleteObjectsByPrefix("organizations/org-1/", controller.signal)).rejects.toThrow();
   });
 });
