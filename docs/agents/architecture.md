@@ -4,14 +4,14 @@ KivoTasks jest produktem Monorise do zarządzania zadaniami i projektami w przeg
 
 ## Układ przestrzeni roboczej
 
-| Katalog                      | Rola                                                                                                                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`                   | Jedna aplikacja Next.js (lokalnie port `3500`): strona produktu i API `/api/v1` na `kivo.*`, aplikacja w przeglądarce na `kivotasks.*`.                                     |
-| `apps/mobile`                | Aplikacja na telefon: Expo (iPhone i Android), opis w [mobile.md](mobile.md).                                                                                               |
-| `packages/contracts`         | Schematy Zod, typy odpowiedzi API (`{ data, meta, error }`, `Capabilities`, `Me`), manifest uprawnień (`KIVOTASKS_PERMISSIONS`) i gotowe role (`KIVOTASKS_ROLE_TEMPLATES`). |
-| `packages/client`            | Typowany klient HTTP API KivoTasks dla przeglądarki i telefonu (`createClient`, `ApiError`).                                                                                |
-| `packages/db`                | Schemat Prisma 7, migracje PostgreSQL, klient bazy (`createDb`), `uuidv7` i pomocnik RLS `withUser`.                                                                        |
-| `openapi/kivotasks-api.json` | Opis OpenAPI 3.1 generowany deterministycznie z katalogu ścieżek i schematów Zod.                                                                                           |
+| Katalog                      | Rola                                                                                                                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`                   | Jedna aplikacja Next.js (lokalnie port `3500`): strona produktu i API `/api/v1` na `kivo.*`, aplikacja w przeglądarce na `kivotasks.*`.                                                                                             |
+| `apps/mobile`                | Aplikacja na telefon: Expo (iPhone i Android), opis w [mobile.md](mobile.md).                                                                                                                                                       |
+| `packages/contracts`         | Schematy Zod, typy odpowiedzi API (`{ data, meta, error }`, `Capabilities`, `Me`), manifest uprawnień (`KIVOTASKS_PERMISSIONS`) i gotowe role (`KIVOTASKS_ROLE_TEMPLATES`).                                                         |
+| `packages/client`            | Typowany klient HTTP API KivoTasks dla przeglądarki i telefonu (`createClient`, `ApiError`), a pod `@kivotasks/client/display` wspólne teksty i formatowanie: Markdown, daty, SLA, wpisy skrzynki i wzmianki (bez Reacta i stylów). |
+| `packages/db`                | Schemat Prisma 7, migracje PostgreSQL, klient bazy (`createDb`), `uuidv7` i pomocnik RLS `withUser`.                                                                                                                                |
+| `openapi/kivotasks-api.json` | Opis OpenAPI 3.1 generowany deterministycznie z katalogu ścieżek i schematów Zod.                                                                                                                                                   |
 
 ## Routing według hosta (`apps/web/src/proxy.ts` i `src/lib/hosts.ts`)
 

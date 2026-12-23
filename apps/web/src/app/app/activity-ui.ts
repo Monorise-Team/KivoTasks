@@ -1,21 +1,16 @@
 import type { CommentReactionEmoji, InboxItemKind, IssueActivityItem, IssueEvent } from "@kivotasks/client";
+import { describeInboxKind, UNKNOWN_PERSON_LABEL, type InboxKindIcon } from "@kivotasks/client/display";
 import { ISSUE_RELATION_LABELS, formatDueDate, formatPriorityLabel } from "./issue-ui";
 
-export const COMMENT_DELETED_LABEL = "Komentarz usunięty";
-export const UNKNOWN_PERSON_LABEL = "Nieznana osoba";
-
-/** Nadawca wpisów systemowych w skrzynce (SLA, przypomnienia o terminach, licznik czasu). */
-export const SYSTEM_ACTOR_LABEL = "KivoTasks";
-
-const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-const inboxDueDateFormatter = new Intl.DateTimeFormat("pl-PL", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
+export {
+  COMMENT_DELETED_LABEL,
+  formatInboxDueDate,
+  formatInboxItemSummary,
+  formatInboxKindText,
+  SYSTEM_ACTOR_LABEL,
+  UNKNOWN_PERSON_LABEL,
+  type InboxKindIcon,
+} from "@kivotasks/client/display";
 
 export const REACTION_EMOJI_LABELS: Record<CommentReactionEmoji, string> = {
   "👍": "Kciuk w górę",
@@ -323,84 +318,13 @@ export function mergeActivityItems(
   });
 }
 
-/**
- * Formatuje opis zdarzenia w skrzynce powiadomień (neutralnie płciowo po polsku).
- */
-export function formatInboxKindText(kind: InboxItemKind, actorName: string | null): string {
-  const actor = actorName && actorName.trim() ? actorName.trim() : UNKNOWN_PERSON_LABEL;
-  switch (kind) {
-    case "ASSIGNED":
-      return `${actor} przypisuje Ci zadanie`;
-    case "MENTIONED":
-      return `${actor} wspomina o Tobie w komentarzu`;
-    case "COMMENTED":
-      return `${actor} dodaje komentarz w obserwowanym zadaniu`;
-    case "TRIAGE_ACCEPTED":
-      return `${actor} przyjmuje Twoje zgłoszenie`;
-    case "TRIAGE_DECLINED":
-      return `${actor} odrzuca Twoje zgłoszenie`;
-    case "SLA_WARNING":
-      return "SLA: kończy się czas na zamknięcie zadania";
-    case "SLA_BREACHED":
-      return "SLA przekroczone: minął termin zamknięcia zadania";
-    case "TIMER_AUTO_STOPPED":
-      return "Licznik czasu zatrzymany po 12 godzinach. Sprawdź zapisany czas";
-    case "DUE_SOON":
-      return "Zbliża się termin zadania";
-    case "OVERDUE":
-      return "Minął termin zadania, a zadanie jest otwarte";
-  }
-}
+const INBOX_TONE_CLASSES = { neutral: "text-text-secondary", warning: "text-warning", danger: "text-danger" } as const;
 
-/**
- * Formatuje datę terminu zadania (`RRRR-MM-DD`) w skrzynce powiadomień po polsku (np. „pon., 21 gru 2026”).
- */
-export function formatInboxDueDate(dueDate: string): string {
-  if (!DATE_ONLY_PATTERN.test(dueDate)) return dueDate;
-  const parsed = new Date(`${dueDate}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(dueDate)) {
-    return dueDate;
-  }
-  return inboxDueDateFormatter.format(parsed);
-}
-
-/**
- * Formatuje pełny wiersz opisu wpisu w skrzynce, dopisując sformatowany termin dla `DUE_SOON` i `OVERDUE`.
- */
-export function formatInboxItemSummary(item: {
-  readonly kind: InboxItemKind;
-  readonly actorName: string | null;
-  readonly dueDate?: string | null;
-}): string {
-  const base = formatInboxKindText(item.kind, item.actorName);
-  if ((item.kind === "DUE_SOON" || item.kind === "OVERDUE") && item.dueDate) {
-    return `${base} · termin: ${formatInboxDueDate(item.dueDate)}`;
-  }
-  return base;
-}
-
-export type InboxKindIcon = "timer" | "timer-off" | "calendar-clock" | "calendar-x";
-
-/**
- * Zwraca ikonę i klasę koloru dla wyróżnionych wpisów systemowych w skrzynce (`SLA_*`, `DUE_SOON`, `OVERDUE`,
- * `TIMER_AUTO_STOPPED`).
- */
+/** Ikona i klasa koloru dla wyróżnionych wpisów systemowych w skrzynce (`SLA_*`, `DUE_SOON`, `OVERDUE`, licznik). */
 export function getInboxKindPresentation(kind: InboxItemKind): {
   readonly icon: InboxKindIcon | null;
   readonly toneClass: string;
 } {
-  switch (kind) {
-    case "SLA_WARNING":
-      return { icon: "timer", toneClass: "text-warning" };
-    case "SLA_BREACHED":
-      return { icon: "timer-off", toneClass: "text-danger" };
-    case "DUE_SOON":
-      return { icon: "calendar-clock", toneClass: "text-warning" };
-    case "OVERDUE":
-      return { icon: "calendar-x", toneClass: "text-danger" };
-    case "TIMER_AUTO_STOPPED":
-      return { icon: "timer-off", toneClass: "text-text-secondary" };
-    default:
-      return { icon: null, toneClass: "text-text-secondary" };
-  }
+  const { icon, tone } = describeInboxKind(kind);
+  return { icon, toneClass: INBOX_TONE_CLASSES[tone] };
 }

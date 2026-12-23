@@ -2,7 +2,6 @@ import {
   COLOR_TOKENS,
   ISSUE_GROUP_BY_OPTIONS,
   ISSUE_PRIORITIES,
-  ISSUE_PRIORITY_LABELS,
   ISSUE_SLA_FILTERS,
   ISSUE_SORT_OPTIONS,
   WORKFLOW_STATE_CATEGORIES,
@@ -24,6 +23,22 @@ import {
   type WorkflowState,
   type WorkflowStateCategory,
 } from "@kivotasks/client";
+import {
+  formatMemberName,
+  formatPriorityLabel,
+  todayDateOnlyString,
+  WORKFLOW_CATEGORY_LABELS,
+} from "@kivotasks/client/display";
+
+export {
+  formatDateTime,
+  formatDueDate,
+  formatMemberName,
+  formatPriorityLabel,
+  isIssueOverdue,
+  todayDateOnlyString,
+  WORKFLOW_CATEGORY_LABELS,
+} from "@kivotasks/client/display";
 
 export const WORKFLOW_CATEGORY_ORDER: Record<WorkflowStateCategory, number> = {
   TRIAGE: 0,
@@ -32,15 +47,6 @@ export const WORKFLOW_CATEGORY_ORDER: Record<WorkflowStateCategory, number> = {
   STARTED: 3,
   COMPLETED: 4,
   CANCELED: 5,
-};
-
-export const WORKFLOW_CATEGORY_LABELS: Record<WorkflowStateCategory, string> = {
-  TRIAGE: "Triage",
-  BACKLOG: "Backlog",
-  UNSTARTED: "Do zrobienia",
-  STARTED: "W toku",
-  COMPLETED: "Zrobione",
-  CANCELED: "Anulowane",
 };
 
 export const ISSUE_SORT_LABELS: Record<IssueSort, string> = {
@@ -79,10 +85,6 @@ export const CORE_UNIT_TYPE_LABELS: Record<CoreUnitType, string> = {
 export const LINEAR_PRIORITY_OPTIONS: readonly IssuePriorityValue[] = ISSUE_PRIORITIES;
 
 export const PRIORITY_FILTER_OPTIONS: readonly IssuePriorityValue[] = [1, 2, 3, 4, 0];
-
-export function formatPriorityLabel(priority: number): string {
-  return ISSUE_PRIORITY_LABELS[priority as IssuePriorityValue] ?? ISSUE_PRIORITY_LABELS[0];
-}
 
 export const COLOR_TOKEN_LABELS: Record<ColorToken, string> = {
   gray: "Szary",
@@ -170,10 +172,6 @@ export function isColorToken(value: string): value is ColorToken {
 
 // ── Formatowanie dat i osób ──────────────────────────────────────────────────
 
-export function formatMemberName(member: Pick<TeamMember, "firstName" | "lastName">): string {
-  return `${member.firstName} ${member.lastName}`.trim();
-}
-
 export function formatAbsenceShortDate(dateYmd: string, todayYmd = todayDateOnlyString()): string {
   const parts = dateYmd.split("-");
   if (parts.length !== 3) return dateYmd;
@@ -217,62 +215,11 @@ export function formatMemberOptionLabel(
   return absenceLabel ? `${name} (${absenceLabel})` : name;
 }
 
-export function todayDateOnlyString(now = new Date()): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export function isIssueOverdue(
-  issue: Pick<IssueListItem, "dueDate" | "state">,
-  todayYmd = todayDateOnlyString(),
-): boolean {
-  if (!issue.dueDate || !todayYmd) return false;
-  if (issue.state.category === "COMPLETED" || issue.state.category === "CANCELED") return false;
-  return issue.dueDate < todayYmd;
-}
-
-const shortDateFormatter = new Intl.DateTimeFormat("pl-PL", {
-  day: "numeric",
-  month: "short",
-  timeZone: "UTC",
-});
-
-const fullDateFormatter = new Intl.DateTimeFormat("pl-PL", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
 const longDayMonthFormatter = new Intl.DateTimeFormat("pl-PL", {
   day: "numeric",
   month: "long",
   timeZone: "UTC",
 });
-
-const dateTimeFormatter = new Intl.DateTimeFormat("pl-PL", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-export function formatDueDate(dueDate: string, reference?: Date | string): string {
-  const parsed = new Date(`${dueDate}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime())) return dueDate;
-  let referenceYear: number | null;
-  if (typeof reference === "string") {
-    referenceYear = reference.length >= 4 ? Number(reference.slice(0, 4)) : null;
-  } else {
-    referenceYear = (reference ?? new Date()).getUTCFullYear();
-  }
-  return referenceYear !== null && parsed.getUTCFullYear() === referenceYear
-    ? shortDateFormatter.format(parsed)
-    : fullDateFormatter.format(parsed);
-}
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -320,12 +267,6 @@ export function formatCompanyDayOffHint(dayOff: Pick<CompanyDayOff, "date" | "na
   const parsed = new Date(`${dayOff.date}T00:00:00.000Z`);
   const formattedDate = Number.isNaN(parsed.getTime()) ? dayOff.date : longDayMonthFormatter.format(parsed);
   return `${formattedDate} to dzień wolny w firmie: ${dayOff.name}.`;
-}
-
-export function formatDateTime(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return dateTimeFormatter.format(parsed);
 }
 
 // ── Filtry listy zadań w zapytaniu URL ───────────────────────────────────────
