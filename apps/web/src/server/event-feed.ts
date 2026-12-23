@@ -6,7 +6,10 @@ import {
   defineEventCatalog,
   hirahrEvents,
   type EventConsumer,
+  type EventEnvelope,
   type EventFeedPoller,
+  type EventHandler,
+  type EventHandlers,
   type FeedPage,
 } from "@monorise-team/events";
 import type { CoreClient } from "@monorise-team/sdk";
@@ -17,6 +20,7 @@ import { invalidateCompanyCalendarCache } from "./company-calendar";
 import { config } from "./config";
 import { invalidateDirectoryNamesCache } from "./core-directory";
 import { getMachineCoreClient } from "./core";
+import { shouldSkipCompany, wakeDataDeletions } from "./data-deletions";
 import { wakeDataExports } from "./data-exports";
 import { getDb } from "./db";
 import { invalidatePermissionCache } from "./permissions";
@@ -38,6 +42,21 @@ const DEFAULT_FEED_LIMIT = 100;
 
 /** Połączony katalog zdarzeń obsługiwanych przez KivoTasks (Core oraz nieobecności HiraHR, ADR-0105). */
 export const kivoTasksEventCatalog = defineEventCatalog([...coreEvents.definitions, ...hirahrEvents.definitions]);
+
+type KivoTasksEventHandlers = EventHandlers<typeof kivoTasksEventCatalog.definitions, EventFeedTx>;
+
+/** Spóźnione zdarzenie nie może odtworzyć danych firmy, które usunięto po końcu umowy (K-26, ADR-0120). */
+function skipRemovedCompanies(handlers: KivoTasksEventHandlers): KivoTasksEventHandlers {
+  const guarded = Object.entries(handlers).map(([type, handler]) => {
+    const run = handler as EventHandler<EventEnvelope, EventFeedTx>;
+    const guardedRun: typeof run = async (event, context) => {
+      if (await shouldSkipCompany(context.tx, event.organizationId)) return;
+      await run(event, context);
+    };
+    return [type, guardedRun];
+  });
+  return Object.fromEntries(guarded) as KivoTasksEventHandlers;
+}
 
 /** Minimalny podzbiór klienta transakcji potrzebny odbiorcy zdarzeń (ułatwia wstrzyknięcie atrapy w testach). */
 export interface EventFeedTx {
@@ -82,7 +101,10 @@ export interface CreateCoreEventPollerOptions {
  * unieważnia pamięć podręczną kalendarza dni wolnych firmy, a po `hirahr.absence.approved` / `cancelled`
  * (integracja K-05, ADR-0105) aktualizuje tabelę `employee_absences` według `resourceVersion`, po
  * `organization.employee.anonymized` usuwa dane tej osoby i zapisuje zlecenie do potwierdzenia w Core (K-26, ADR-0120),
- * a po `organization.data_export.requested` tylko budzi pętlę eksportu danych firmy (K-26, ADR-0120).
+ * a po `organization.data_export.requested` i `organization.data_deletion.requested` tylko budzi pętlę, która odbiera
+ * zlecenie z Core (K-26, ADR-0120).
+ *
+ * Zdarzenia firmy, której dane usunięto po końcu umowy, są pomijane (`skipRemovedCompanies`).
  */
 export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
   return createEventConsumer<EventFeedTx, typeof kivoTasksEventCatalog.definitions>({
@@ -102,7 +124,7 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         });
       },
     },
-    handlers: {
+    handlers: skipRemovedCompanies({
       "organization.permissions.changed": async (event) => {
         invalidatePermissionCache({
           organizationId: event.organizationId ?? undefined,
@@ -235,6 +257,7 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         invalidateDirectoryNamesCache(event.organizationId);
       },
       "organization.data_export.requested": async () => wakeDataExports(),
+      "organization.data_deletion.requested": async () => wakeDataDeletions(),
       "hirahr.employment.starting": async (event, { tx }) => {
         if (
           !event.organizationId ||
@@ -307,7 +330,7 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
           resourceVersion: event.resourceVersion,
         });
       },
-    },
+    }),
   });
 }
 

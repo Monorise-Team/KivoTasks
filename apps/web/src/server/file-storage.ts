@@ -2,6 +2,7 @@ import "server-only";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   NoSuchKey,
   PutObjectCommand,
   S3Client,
@@ -23,6 +24,9 @@ export const S3_MAX_ATTEMPTS = 2;
 
 /** Limit czasu best-effort usuwania obiektu S3/MinIO w ms. */
 export const S3_DELETE_TIMEOUT_MS = 5_000;
+
+/** Najwyższa liczba równoczesnych żądań usuwania przy czyszczeniu prefiksu firmy. */
+const DELETE_PREFIX_CONCURRENCY = 10;
 
 export interface RawS3ConfigInput {
   readonly endpoint: string;
@@ -240,7 +244,10 @@ export async function getObject(
 }
 
 /** Usuwa obiekt z magazynu S3 pod wskazanym kluczem (z krótkim limitem czasu dla operacji best-effort). */
-export async function deleteObject(key: string): Promise<void> {
+export async function deleteObject(key: string, options?: { readonly abortSignal?: AbortSignal }): Promise<void> {
+  const abortSignal = options?.abortSignal
+    ? AbortSignal.any([options.abortSignal, AbortSignal.timeout(S3_DELETE_TIMEOUT_MS)])
+    : AbortSignal.timeout(S3_DELETE_TIMEOUT_MS);
   try {
     const { client, bucket } = getS3ClientAndBucket();
     await client.send(
@@ -248,9 +255,58 @@ export async function deleteObject(key: string): Promise<void> {
         Bucket: bucket,
         Key: key,
       }),
-      { abortSignal: AbortSignal.timeout(S3_DELETE_TIMEOUT_MS) },
+      { abortSignal },
     );
   } catch (error) {
+    if (options?.abortSignal?.aborted && isAbortError(error)) {
+      options.abortSignal.throwIfAborted();
+    }
     throw mapStorageError("deleteObject", error);
   }
+}
+
+/**
+ * Usuwa wszystkie obiekty spod zadanego prefiksu (np. wszystkie pliki jednej firmy, także osierocone).
+ * Odrzuca pusty prefiks oraz prefiks bez końcowego ukośnika. `404` to błąd: S3 zgłasza sukces także dla
+ * nieistniejącego pliku, więc `404` oznacza brak kubełka.
+ */
+export async function deleteObjectsByPrefix(prefix: string, signal?: AbortSignal): Promise<void> {
+  if (!prefix || !prefix.trim() || prefix === "/" || !prefix.endsWith("/")) {
+    throw new Error("Prefiks magazynu musi być niepusty i kończyć się ukośnikiem");
+  }
+
+  let continuationToken: string | undefined;
+  do {
+    signal?.throwIfAborted();
+    let response;
+    try {
+      const { client, bucket } = getS3ClientAndBucket();
+      response = await client.send(
+        new ListObjectsV2Command({
+          Bucket: bucket,
+          Prefix: prefix,
+          ...(continuationToken ? { ContinuationToken: continuationToken } : {}),
+        }),
+        signal ? { abortSignal: signal } : undefined,
+      );
+    } catch (error) {
+      if (signal?.aborted && isAbortError(error)) {
+        signal.throwIfAborted();
+      }
+      throw mapStorageError("listObjects", error);
+    }
+
+    const keys = (response.Contents ?? []).map((item) => item.Key).filter((key): key is string => Boolean(key));
+    for (let offset = 0; offset < keys.length; offset += DELETE_PREFIX_CONCURRENCY) {
+      signal?.throwIfAborted();
+      const batch = keys.slice(offset, offset + DELETE_PREFIX_CONCURRENCY);
+      await Promise.all(batch.map((key) => deleteObject(key, signal ? { abortSignal: signal } : undefined)));
+    }
+
+    continuationToken = response.IsTruncated ? response.NextContinuationToken : undefined;
+    // Ucięta lista bez znacznika następnej strony: lepiej ponowić, niż potwierdzić usunięcie części plików
+    if (response.IsTruncated && !continuationToken) {
+      throw mapStorageError("listObjects", new Error("Brak znacznika następnej strony"));
+    }
+  } while (continuationToken);
 }
