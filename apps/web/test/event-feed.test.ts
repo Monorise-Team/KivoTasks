@@ -481,7 +481,7 @@ describe("odbiór zdarzeń z kanału Core (event-feed)", () => {
     const fetchPage = vi.fn(async () => ({ items: [], nextCursor: null }));
     const db = createFakeEventDb();
 
-    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NODE_ENV", "test");
     delete process.env.KIVOTASKS_EVENT_FEED_INTERVAL_MS;
     const noopStop = startCoreEventPolling({ db, fetchPage });
     expect(fetchPage).not.toHaveBeenCalled();
@@ -497,14 +497,14 @@ describe("odbiór zdarzeń z kanału Core (event-feed)", () => {
 });
 
 describe("konfiguracja KIVOTASKS_EVENT_FEED_INTERVAL_MS", () => {
-  it("domyślnie wynosi 5000 w trybie development i 0 w pozostałych środowiskach", () => {
+  it("domyślnie wynosi 5000, a w testach 0", () => {
     delete process.env.KIVOTASKS_EVENT_FEED_INTERVAL_MS;
 
     vi.stubEnv("NODE_ENV", "development");
     expect(config.eventFeedIntervalMs).toBe(5000);
 
     vi.stubEnv("NODE_ENV", "production");
-    expect(config.eventFeedIntervalMs).toBe(0);
+    expect(config.eventFeedIntervalMs).toBe(5000);
 
     vi.stubEnv("NODE_ENV", "test");
     expect(config.eventFeedIntervalMs).toBe(0);

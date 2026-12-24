@@ -143,7 +143,7 @@ Następnie w Core API (`http://localhost:3200/core/v1`, z tokenem Ownera firmy) 
 
 ### Kanał zdarzeń Core i baza danych
 
-- **Kanał zdarzeń Core (ADR-0100, ADR-0105, ADR-0107):** `apps/web/src/instrumentation.ts` uruchamia odpytywanie `GET /core/v1/products/kivotasks/events` (`KIVOTASKS_EVENT_FEED_INTERVAL_MS`, domyślnie `5000` ms w `development`, `0` poza nim). Zdarzenie `organization.permissions.changed` natychmiast unieważnia pamięć podręczną uprawnień dla wskazanej firmy i konta, `organization.calendar.updated` unieważnia pamięć podręczną kalendarza dni wolnych dla danej firmy i roku, a zdarzenia `hirahr.absence.approved` i `hirahr.absence.cancelled` (K-05) synchronizują bieżące i nadchodzące nieobecności pracowników w `employee_absences`. Zdarzenia `organization.unit.created|updated|archived` (K-12) od razu zmieniają nazwę i archiwizację zespołu o identyfikatorze jednostki (tylko przy wyższej wersji jednostki, kolumna `teams.core_version`), a `organization.unit.member.added|removed` czyszczą pamięć nazw katalogu; przypisywanie zadań sprawdza członków w Core na żywo.
+- **Kanał zdarzeń Core (ADR-0100, ADR-0105, ADR-0107):** `apps/web/src/instrumentation.ts` uruchamia odpytywanie `GET /core/v1/products/kivotasks/events` (`KIVOTASKS_EVENT_FEED_INTERVAL_MS`, domyślnie `5000` ms, `0` wyłącza). Zdarzenie `organization.permissions.changed` natychmiast unieważnia pamięć podręczną uprawnień dla wskazanej firmy i konta, `organization.calendar.updated` unieważnia pamięć podręczną kalendarza dni wolnych dla danej firmy i roku, a zdarzenia `hirahr.absence.approved` i `hirahr.absence.cancelled` (K-05) synchronizują bieżące i nadchodzące nieobecności pracowników w `employee_absences`. Zdarzenia `organization.unit.created|updated|archived` (K-12) od razu zmieniają nazwę i archiwizację zespołu o identyfikatorze jednostki (tylko przy wyższej wersji jednostki, kolumna `teams.core_version`), a `organization.unit.member.added|removed` czyszczą pamięć nazw katalogu; przypisywanie zadań sprawdza członków w Core na żywo.
 - **Baza danych i magazyn plików:** PostgreSQL na porcie `5436` (kontener `kivo-tasks-database`) oraz MinIO zgodny z S3 na portach `9036` (API) i `9037` (konsola, kontener `kivo-tasks-file-storage`, `pnpm storage:up`). Baza zawiera tabele techniczne (`auth.sessions`, `public.event_feed_cursors`, `public.processed_events`), funkcje pomocnicze RLS (`public.current_organization_id()`, `public.current_account_id()`), tabele domenowe etapu 1a (`teams`, `workflow_states`, `labels`, `issues`, `issue_labels`, `issue_relations`), tabele współpracy etapu 2a (`issue_comments`, `comment_mentions`, `comment_reactions`, `issue_events`, `issue_subscribers`, `inbox_items`), tabelę załączników etapu 2b (`issue_attachments`), tabelę nieobecności integracji K-05 (`employee_absences`) oraz tabele projektów etapu 3a (`projects`, `project_teams`, `project_members`, `project_milestones`, `project_updates`) z wymuszonym RLS (`ENABLE` + `FORCE`), złożonymi kluczami obcymi i testami separacji firm.
 
 ## Polecenia i kontrole
@@ -158,6 +158,14 @@ pnpm openapi:check        # sprawdza aktualność openapi/kivotasks-api.json
 pnpm check                # formatowanie, zgodność wersji, OpenAPI, lint, typy, testy i build (wymaga pnpm db:up i pnpm storage:up)
 pnpm test                 # testy wszystkich paczek i aplikacji
 ```
+
+## Kontener dla serwerów
+
+Aplikacja działa na serwerach jako obraz kontenera (ADR-0125). Workflow `Containers` buduje go wspólnym przepisem z [Monorise-Team/.github](https://github.com/Monorise-Team/.github/tree/main/containers) i uruchamia z pustą bazą oraz atrapą Core. Ustawienia próby są w `apps/web/container.json`.
+
+- Obraz nie zawiera adresów ani sekretów: serwer bierze je ze zmiennych środowiskowych. Nazwę, pod którą działa aplikacja, poznaje z `KIVOTASKS_APP_URL`.
+- Wymagane ustawienia wymienia `apps/web/src/server/required-settings.ts`. Gdy na serwerze któregoś brakuje, `/api/v1/health` zwraca błąd, a jego nazwa jest w logach. Nowe wymagane ustawienie dopisz tam i do `container.json`.
+- Obraz `tools` służy do migracji (`pnpm --filter "./packages/db" run migrate:deploy`) i rejestracji uprawnień (`pnpm --filter "./apps/web" run permissions:register`).
 
 ## Wersje
 
