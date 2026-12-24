@@ -8,6 +8,8 @@ coverage/
 # Projekty natywne tworzy `expo prebuild` z app.config.ts
 apps/mobile/ios/
 apps/mobile/android/
+# Projekt Firebase z kluczem API Google
+google-services.json
 .data/
 .env
 .env.*

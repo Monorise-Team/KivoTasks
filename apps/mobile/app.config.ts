@@ -26,6 +26,12 @@ const brandFile = (path: string): string => nodeRequire.resolve(`@monorise-team/
  */
 const expoProjectId = process.env.EXPO_PUBLIC_EXPO_PROJECT_ID;
 
+/**
+ * Plik projektu Firebase, przez który Android dostaje powiadomienia. Ma klucz API Google, a repozytorium jest
+ * publiczne, więc plik leży poza gitem.
+ */
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
+
 const config: ExpoConfig = {
   name: "KivoTasks",
   slug: "kivotasks",
@@ -55,6 +61,7 @@ const config: ExpoConfig = {
       foregroundImage: brandFile(appIcon.png.foreground),
       backgroundColor: appIcon.backgroundColor,
     },
+    ...(googleServicesFile ? { googleServicesFile } : {}),
   },
   extra: {
     /** Adres serwera KivoTasks, z którym łączy się telefon (symulator iOS: 127.0.0.1). */
