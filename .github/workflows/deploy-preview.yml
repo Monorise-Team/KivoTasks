@@ -24,7 +24,6 @@ permissions:
 jobs:
   preview:
     name: Preview
-    uses: Monorise-Team/.github/.github/workflows/deploy-preview.yml@flow/feature/185-deploy-preview
+    uses: Monorise-Team/.github/.github/workflows/deploy-preview.yml@main
     with:
       app: kivotasks
-      recipe-ref: flow/feature/185-deploy-preview

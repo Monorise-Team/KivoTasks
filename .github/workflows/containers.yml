@@ -1,7 +1,7 @@
 name: Containers
 
 # Obraz aplikacji w przeglądarce dla AWS (ADR-0125): wspólny przepis i próba z Monorise-Team/.github, opis tej
-# aplikacji w apps/web/container.json. Nic nie wysyła.
+# aplikacji w apps/web/container.json. Nic nie wysyła; wdraża deploy-preview.yml.
 
 on:
   pull_request:
@@ -21,6 +21,4 @@ concurrency:
 jobs:
   web:
     name: Web
-    uses: Monorise-Team/.github/.github/workflows/containers.yml@flow/feature/185-deploy-preview
-    with:
-      recipe-ref: flow/feature/185-deploy-preview
+    uses: Monorise-Team/.github/.github/workflows/containers.yml@main
