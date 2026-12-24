@@ -3,6 +3,9 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "../globals.css";
 
+/** Adresy pochodzą z ustawień serwera, więc strona nie może powstać raz, w czasie budowania obrazu (ADR-0125). */
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.KIVOTASKS_API_URL ?? "https://kivo.monorise.studio"),
   title: "KivoTasks: zadania i projekty dla zespołów w przeglądarce",

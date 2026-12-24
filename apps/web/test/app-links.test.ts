@@ -1,24 +1,6 @@
 import { MONORISE_APP_URLS } from "@monorise-team/config/apps";
 import { describe, expect, it } from "vitest";
-import { appEnvironment, appSwitchHref } from "@/app/app/app-links";
-
-describe("rozpoznawanie środowiska aplikacji", () => {
-  it("rozpoznaje lokalne pochodzenia aplikacji", () => {
-    expect(appEnvironment("http://kivotasks.localhost:3500")).toBe("local");
-    expect(appEnvironment("http://localhost:3500")).toBe("local");
-    expect(appEnvironment("http://127.0.0.1:3500")).toBe("local");
-  });
-
-  it("rozpoznaje produkcyjne pochodzenie KivoTasks", () => {
-    expect(appEnvironment(MONORISE_APP_URLS.production.kivotasks)).toBe("production");
-  });
-
-  it("zwraca null dla podglądu i nieprawidłowego adresu", () => {
-    expect(appEnvironment("https://kivotasks-pr-123.vercel.app")).toBeNull();
-    expect(appEnvironment("")).toBeNull();
-    expect(appEnvironment("not-a-url")).toBeNull();
-  });
-});
+import { appSwitchHref } from "@/app/app/app-links";
 
 describe("budowanie adresów przełącznika aplikacji", () => {
   it("zwraca adres logowania docelowej aplikacji z returnTo i login_hint", () => {
@@ -37,6 +19,11 @@ describe("budowanie adresów przełącznika aplikacji", () => {
     expect(prodUrl.pathname).toBe("/api/auth/sign-in");
     expect(prodUrl.searchParams.get("returnTo")).toBe("/");
     expect(prodUrl.searchParams.get("login_hint")).toBe("anna@acme.test");
+  });
+
+  it("na serwerze testowym prowadzi do aplikacji testowych", () => {
+    const href = appSwitchHref("portal", "anna@acme.test", MONORISE_APP_URLS.staging.kivotasks);
+    expect(new URL(href!).origin).toBe(MONORISE_APP_URLS.staging.portal);
   });
 
   it("zwraca undefined na podglądzie i dla nieprawidłowego adresu", () => {

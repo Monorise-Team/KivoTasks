@@ -1,0 +1,17 @@
+{
+  "env": {
+    "KIVOTASKS_APP_URL": "https://app.smoke.test",
+    "KIVOTASKS_API_URL": "https://api.smoke.test",
+    "KIVOTASKS_OAUTH_CLIENT_SECRET": "{clientSecret}",
+    "KIVOTASKS_SESSION_SECRET": "{random}",
+    "KIVOTASKS_S3_BUCKET": "smoke"
+  },
+  "page": "/",
+  "health": "/api/v1/health",
+  "product": {
+    "key": "kivotasks",
+    "clientId": "kivotasks-web",
+    "database": "kivo_tasks",
+    "read": "/api/v1/teams"
+  }
+}

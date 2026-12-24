@@ -130,9 +130,9 @@ export const config = {
   get coreJwks() {
     return process.env.KIVOTASKS_CORE_JWKS ?? "";
   },
-  /** Interwał odpytywania kanału zdarzeń Core w ms (0 wyłącza; domyślnie 5000 w development, 0 poza nim). */
+  /** Interwał odpytywania kanału zdarzeń Core w ms (0 wyłącza; domyślnie 5000, a w testach 0). */
   get eventFeedIntervalMs() {
-    const fallback = process.env.NODE_ENV === "development" ? 5000 : 0;
+    const fallback = process.env.NODE_ENV === "test" ? 0 : 5000;
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_EVENT_FEED_INTERVAL_MS, fallback);
   },
   /** Interwał zadania w tle cykli w ms (domyślnie 600000 = 10 min; 0 wyłącza). */
@@ -188,9 +188,9 @@ export const config = {
       DEFAULT_DATA_DELETIONS_INTERVAL_MS,
     );
   },
-  /** Interwał ponawiania wysyłki outboxu zdarzeń do Core w ms (0 wyłącza; domyślnie 5000 w development, 0 poza nim). */
+  /** Interwał ponawiania wysyłki outboxu zdarzeń do Core w ms (0 wyłącza; domyślnie 5000, a w testach 0). */
   get outboxIntervalMs() {
-    const fallback = process.env.NODE_ENV === "development" ? 5000 : 0;
+    const fallback = process.env.NODE_ENV === "test" ? 0 : 5000;
     return parseEventFeedIntervalMs(process.env.KIVOTASKS_OUTBOX_INTERVAL_MS, fallback);
   },
 
