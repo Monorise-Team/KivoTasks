@@ -2,6 +2,7 @@
   "env": {
     "KIVOTASKS_APP_URL": "https://app.smoke.test",
     "KIVOTASKS_API_URL": "https://api.smoke.test",
+    "KIVOTASKS_OAUTH_CLIENT_ID": "kivotasks-web",
     "KIVOTASKS_OAUTH_CLIENT_SECRET": "{clientSecret}",
     "KIVOTASKS_SESSION_SECRET": "{random}",
     "KIVOTASKS_S3_BUCKET": "smoke"
