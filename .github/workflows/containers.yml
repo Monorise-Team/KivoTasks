@@ -21,6 +21,4 @@ concurrency:
 jobs:
   web:
     name: Web
-    uses: Monorise-Team/.github/.github/workflows/containers.yml@flow/feature/176-app-containers
-    with:
-      recipe-ref: flow/feature/176-app-containers
+    uses: Monorise-Team/.github/.github/workflows/containers.yml@main
