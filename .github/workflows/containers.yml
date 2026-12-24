@@ -21,6 +21,6 @@ concurrency:
 jobs:
   web:
     name: Web
-    uses: Monorise-Team/.github/.github/workflows/containers.yml@flow/feature/184-database-tls
+    uses: Monorise-Team/.github/.github/workflows/containers.yml@flow/feature/185-deploy-preview
     with:
-      recipe-ref: flow/feature/184-database-tls
+      recipe-ref: flow/feature/185-deploy-preview
