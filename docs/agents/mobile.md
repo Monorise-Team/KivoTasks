@@ -44,6 +44,7 @@ KivoTasks zleca w Core jedno powiadomienie z krótką treścią (`architecture.m
 - **Otwieranie:** `SignedIn` nasłuchuje dopiero, gdy ekrany są gotowe. Ścieżka `/issue/MAG-12` otwiera zadanie nad bieżącym ekranem, a nieznane ścieżki aplikacja pomija, bo może je wysłać nowszy serwer.
 - **Wylogowanie:** zawsze `push.signOut()`, nigdy `session.signOut()`, bo inaczej telefon dalej dostawałby powiadomienia tej osoby.
 - **Projekt Expo:** `EXPO_PUBLIC_EXPO_PROJECT_ID` przy budowaniu. Bez niego i w Expo Go stan to `unavailable`, a reszta działa.
+- **Firebase (Android):** `GOOGLE_SERVICES_JSON` to ścieżka pliku `google-services.json` pobranego z projektu Firebase. Plik i identyfikator projektu Expo trzymaj lokalnie w `apps/mobile` (`google-services.json` i `.env.local`, oba poza gitem), a po ich zmianie zbuduj aplikację od nowa (`expo prebuild`). Bez pliku aplikacja działa, tylko telefon z Androidem nie zapisze się w Core.
 - **Próba bez konta Expo (iPhone):** zbuduj aplikację z wymyślonym `EXPO_PUBLIC_EXPO_PROJECT_ID` w postaci UUID, włącz powiadomienia i wyślij `xcrun simctl push <udid> studio.monorise.kivotasks plik.json` z treścią `{ "aps": { "alert": "Nowe zadanie dla Ciebie: MAG-12" }, "body": { "path": "/issue/MAG-12" } }`. Zgoda i otwieranie zadania działają jak naprawdę, tylko telefon nie zapisze się w Core. Android wymaga projektu Firebase.
 
 ## Logowanie kodem QR
