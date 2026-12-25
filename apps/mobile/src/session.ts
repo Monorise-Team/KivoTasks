@@ -1,5 +1,6 @@
 import { createAppSession, createExpoSignIn, createSecureTokenStore } from "@monorise-team/mobile";
 import { createPushNotifications } from "@monorise-team/mobile/push";
+import { createQrScanner } from "@monorise-team/mobile/scanner";
 import Constants from "expo-constants";
 import pkg from "../package.json";
 
@@ -33,6 +34,9 @@ export const session = createAppSession(
   }),
   createSecureTokenStore("kivotasks.refresh-token"),
 );
+
+/** Skaner kodu QR z komputera (ADR-0126); `undefined` w telefonie bez skanera systemowego. */
+export const scanQrCode = createQrScanner();
 
 /** Powiadomienia na telefon (ADR-0124). Wylogowuj przez `push.signOut()`, bo usuwa też telefon z Core. */
 export const push = createPushNotifications({

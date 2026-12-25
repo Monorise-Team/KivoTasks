@@ -10,7 +10,7 @@ import {
 import { productThemes } from "@monorise-team/tokens";
 import { useCallback, useEffect, useState } from "react";
 import { client, isUpdateRequired } from "./api";
-import { push, session } from "./session";
+import { push, scanQrCode, session } from "./session";
 import { SignedIn } from "./SignedIn";
 
 const appearanceStore = createAppearanceStore("kivotasks.appearance", {
@@ -64,7 +64,8 @@ export function App() {
             <SignInCard
               product="kivotasks"
               description="Zadania i projekty Twojej firmy, tym samym kontem Monorise co w przeglądarce."
-              onSignIn={() => session.signIn()}
+              onSignIn={(options) => session.signIn(options)}
+              onScanQrCode={scanQrCode}
             />
           )}
         </Screen>
