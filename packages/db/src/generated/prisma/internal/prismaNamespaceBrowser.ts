@@ -499,7 +499,9 @@ export type CycleOrganizationScalarFieldEnum = (typeof CycleOrganizationScalarFi
 
 export const TeamOrganizationScalarFieldEnum = {
   organizationId: 'organizationId',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  hirahrResendBefore: 'hirahrResendBefore',
+  fynrafinanceResendBefore: 'fynrafinanceResendBefore'
 } as const
 
 export type TeamOrganizationScalarFieldEnum = (typeof TeamOrganizationScalarFieldEnum)[keyof typeof TeamOrganizationScalarFieldEnum]

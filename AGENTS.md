@@ -93,6 +93,7 @@ Zadania i projekty Monorise w przeglądarce i na telefonie (ADR-0124, w budowie)
 - [Baza danych, migracje i RLS](docs/agents/database.md)
 - [API, OpenAPI i zestawy testów](docs/agents/api.md)
 - [Aplikacja na telefon (K-21, ADR-0124)](docs/agents/mobile.md): układ aplikacji, token zamiast sesji i blokada wersji z luką
+- [Projekty i czas na projektach dla kosztów pracy (K-19, ADR-0128)](docs/agents/project-events.md)
 - [Usunięcie danych osoby (K-26, ADR-0120)](docs/agents/person-removals.md): każda nowa tabela z danymi osoby musi się w nim znaleźć
 - [Eksport danych firmy (K-26, ADR-0120)](docs/agents/data-exports.md): każdą nową tabelę dopisz do `EXPORTED_MODELS` albo `NOT_EXPORTED_MODELS`
 - [Usunięcie danych firmy (K-26, ADR-0120)](docs/agents/data-deletions.md): nową tabelę dopisz do `DELETE_BY_MODEL` i jej polityk RLS albo do `KEPT_MODELS`

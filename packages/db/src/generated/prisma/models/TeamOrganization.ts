@@ -28,16 +28,22 @@ export type AggregateTeamOrganization = {
 export type TeamOrganizationMinAggregateOutputType = {
   organizationId: string | null
   createdAt: Date | null
+  hirahrResendBefore: Date | null
+  fynrafinanceResendBefore: Date | null
 }
 
 export type TeamOrganizationMaxAggregateOutputType = {
   organizationId: string | null
   createdAt: Date | null
+  hirahrResendBefore: Date | null
+  fynrafinanceResendBefore: Date | null
 }
 
 export type TeamOrganizationCountAggregateOutputType = {
   organizationId: number
   createdAt: number
+  hirahrResendBefore: number
+  fynrafinanceResendBefore: number
   _all: number
 }
 
@@ -45,16 +51,22 @@ export type TeamOrganizationCountAggregateOutputType = {
 export type TeamOrganizationMinAggregateInputType = {
   organizationId?: true
   createdAt?: true
+  hirahrResendBefore?: true
+  fynrafinanceResendBefore?: true
 }
 
 export type TeamOrganizationMaxAggregateInputType = {
   organizationId?: true
   createdAt?: true
+  hirahrResendBefore?: true
+  fynrafinanceResendBefore?: true
 }
 
 export type TeamOrganizationCountAggregateInputType = {
   organizationId?: true
   createdAt?: true
+  hirahrResendBefore?: true
+  fynrafinanceResendBefore?: true
   _all?: true
 }
 
@@ -133,6 +145,8 @@ export type TeamOrganizationGroupByArgs<ExtArgs extends runtime.Types.Extensions
 export type TeamOrganizationGroupByOutputType = {
   organizationId: string
   createdAt: Date
+  hirahrResendBefore: Date | null
+  fynrafinanceResendBefore: Date | null
   _count: TeamOrganizationCountAggregateOutputType | null
   _min: TeamOrganizationMinAggregateOutputType | null
   _max: TeamOrganizationMaxAggregateOutputType | null
@@ -159,11 +173,15 @@ export type TeamOrganizationWhereInput = {
   NOT?: Prisma.TeamOrganizationWhereInput | Prisma.TeamOrganizationWhereInput[]
   organizationId?: Prisma.UuidFilter<"TeamOrganization"> | string
   createdAt?: Prisma.DateTimeFilter<"TeamOrganization"> | Date | string
+  hirahrResendBefore?: Prisma.DateTimeNullableFilter<"TeamOrganization"> | Date | string | null
+  fynrafinanceResendBefore?: Prisma.DateTimeNullableFilter<"TeamOrganization"> | Date | string | null
 }
 
 export type TeamOrganizationOrderByWithRelationInput = {
   organizationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  hirahrResendBefore?: Prisma.SortOrderInput | Prisma.SortOrder
+  fynrafinanceResendBefore?: Prisma.SortOrderInput | Prisma.SortOrder
 }
 
 export type TeamOrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -172,11 +190,15 @@ export type TeamOrganizationWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.TeamOrganizationWhereInput[]
   NOT?: Prisma.TeamOrganizationWhereInput | Prisma.TeamOrganizationWhereInput[]
   createdAt?: Prisma.DateTimeFilter<"TeamOrganization"> | Date | string
+  hirahrResendBefore?: Prisma.DateTimeNullableFilter<"TeamOrganization"> | Date | string | null
+  fynrafinanceResendBefore?: Prisma.DateTimeNullableFilter<"TeamOrganization"> | Date | string | null
 }, "organizationId">
 
 export type TeamOrganizationOrderByWithAggregationInput = {
   organizationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  hirahrResendBefore?: Prisma.SortOrderInput | Prisma.SortOrder
+  fynrafinanceResendBefore?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.TeamOrganizationCountOrderByAggregateInput
   _max?: Prisma.TeamOrganizationMaxOrderByAggregateInput
   _min?: Prisma.TeamOrganizationMinOrderByAggregateInput
@@ -188,56 +210,78 @@ export type TeamOrganizationScalarWhereWithAggregatesInput = {
   NOT?: Prisma.TeamOrganizationScalarWhereWithAggregatesInput | Prisma.TeamOrganizationScalarWhereWithAggregatesInput[]
   organizationId?: Prisma.UuidWithAggregatesFilter<"TeamOrganization"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"TeamOrganization"> | Date | string
+  hirahrResendBefore?: Prisma.DateTimeNullableWithAggregatesFilter<"TeamOrganization"> | Date | string | null
+  fynrafinanceResendBefore?: Prisma.DateTimeNullableWithAggregatesFilter<"TeamOrganization"> | Date | string | null
 }
 
 export type TeamOrganizationCreateInput = {
   organizationId: string
   createdAt?: Date | string
+  hirahrResendBefore?: Date | string | null
+  fynrafinanceResendBefore?: Date | string | null
 }
 
 export type TeamOrganizationUncheckedCreateInput = {
   organizationId: string
   createdAt?: Date | string
+  hirahrResendBefore?: Date | string | null
+  fynrafinanceResendBefore?: Date | string | null
 }
 
 export type TeamOrganizationUpdateInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hirahrResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fynrafinanceResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TeamOrganizationUncheckedUpdateInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hirahrResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fynrafinanceResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TeamOrganizationCreateManyInput = {
   organizationId: string
   createdAt?: Date | string
+  hirahrResendBefore?: Date | string | null
+  fynrafinanceResendBefore?: Date | string | null
 }
 
 export type TeamOrganizationUpdateManyMutationInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hirahrResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fynrafinanceResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TeamOrganizationUncheckedUpdateManyInput = {
   organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  hirahrResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  fynrafinanceResendBefore?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type TeamOrganizationCountOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  hirahrResendBefore?: Prisma.SortOrder
+  fynrafinanceResendBefore?: Prisma.SortOrder
 }
 
 export type TeamOrganizationMaxOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  hirahrResendBefore?: Prisma.SortOrder
+  fynrafinanceResendBefore?: Prisma.SortOrder
 }
 
 export type TeamOrganizationMinOrderByAggregateInput = {
   organizationId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  hirahrResendBefore?: Prisma.SortOrder
+  fynrafinanceResendBefore?: Prisma.SortOrder
 }
 
 
@@ -245,24 +289,32 @@ export type TeamOrganizationMinOrderByAggregateInput = {
 export type TeamOrganizationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   organizationId?: boolean
   createdAt?: boolean
+  hirahrResendBefore?: boolean
+  fynrafinanceResendBefore?: boolean
 }, ExtArgs["result"]["teamOrganization"]>
 
 export type TeamOrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   organizationId?: boolean
   createdAt?: boolean
+  hirahrResendBefore?: boolean
+  fynrafinanceResendBefore?: boolean
 }, ExtArgs["result"]["teamOrganization"]>
 
 export type TeamOrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   organizationId?: boolean
   createdAt?: boolean
+  hirahrResendBefore?: boolean
+  fynrafinanceResendBefore?: boolean
 }, ExtArgs["result"]["teamOrganization"]>
 
 export type TeamOrganizationSelectScalar = {
   organizationId?: boolean
   createdAt?: boolean
+  hirahrResendBefore?: boolean
+  fynrafinanceResendBefore?: boolean
 }
 
-export type TeamOrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"organizationId" | "createdAt", ExtArgs["result"]["teamOrganization"]>
+export type TeamOrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"organizationId" | "createdAt" | "hirahrResendBefore" | "fynrafinanceResendBefore", ExtArgs["result"]["teamOrganization"]>
 
 export type $TeamOrganizationPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "TeamOrganization"
@@ -270,6 +322,14 @@ export type $TeamOrganizationPayload<ExtArgs extends runtime.Types.Extensions.In
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     organizationId: string
     createdAt: Date
+    /**
+     * Projekty i czas na projektach wysłane przed tą chwilą idą jeszcze raz, bo firma włączyła HiraHR (K-19, ADR-0128).
+     */
+    hirahrResendBefore: Date | null
+    /**
+     * To samo dla projektów i FynraFinance.
+     */
+    fynrafinanceResendBefore: Date | null
   }, ExtArgs["result"]["teamOrganization"]>
   composites: {}
 }
@@ -695,6 +755,8 @@ export interface Prisma__TeamOrganizationClient<T, Null = never, ExtArgs extends
 export interface TeamOrganizationFieldRefs {
   readonly organizationId: Prisma.FieldRef<"TeamOrganization", 'String'>
   readonly createdAt: Prisma.FieldRef<"TeamOrganization", 'DateTime'>
+  readonly hirahrResendBefore: Prisma.FieldRef<"TeamOrganization", 'DateTime'>
+  readonly fynrafinanceResendBefore: Prisma.FieldRef<"TeamOrganization", 'DateTime'>
 }
     
 
