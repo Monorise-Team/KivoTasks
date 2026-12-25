@@ -76,6 +76,9 @@ export const DEFAULT_ATTACHMENT_MAX_BYTES = 26_214_400;
 /** Domyślny interwał przeliczania zużycia miejsca na pliki (24 h, K-22, ADR-0121). */
 export const DEFAULT_STORAGE_USAGE_INTERVAL_MS = 86_400_000;
 
+/** Domyślny odstęp wysyłki zmian projektów i czasu na projektach do HiraHR i FynraFinance (5 min, K-19, ADR-0128). */
+export const DEFAULT_PROJECT_EVENTS_INTERVAL_MS = 5 * 60_000;
+
 let attachmentMaxBytesClampWarned = false;
 
 /** Resetuje jednorazowe ostrzeżenie o obcięciu `KIVOTASKS_ATTACHMENT_MAX_BYTES` (do testów). */
@@ -186,6 +189,13 @@ export const config = {
     return parseEventFeedIntervalMs(
       process.env.KIVOTASKS_DATA_DELETIONS_INTERVAL_MS,
       DEFAULT_DATA_DELETIONS_INTERVAL_MS,
+    );
+  },
+  /** Co ile wysyłać zmiany projektów i czasu na projektach w ms (K-19, ADR-0128; domyślnie 300000 = 5 min; 0 wyłącza). */
+  get projectEventsIntervalMs() {
+    return parseEventFeedIntervalMs(
+      process.env.KIVOTASKS_PROJECT_EVENTS_INTERVAL_MS,
+      DEFAULT_PROJECT_EVENTS_INTERVAL_MS,
     );
   },
   /** Interwał ponawiania wysyłki outboxu zdarzeń do Core w ms (0 wyłącza; domyślnie 5000, a w testach 0). */

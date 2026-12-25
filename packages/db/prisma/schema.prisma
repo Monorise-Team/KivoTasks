@@ -929,8 +929,12 @@ model CycleOrganization {
 /// Firmy, które mają zespoły w KivoTasks (etap 4b-1): tylko identyfikatory, bez danych firmowych i bez RLS.
 /// Zadanie w tle archiwum bierze z niej listę firm, a pracę dla firmy wykonuje pod jej RLS.
 model TeamOrganization {
-  organizationId String   @id @map("organization_id") @db.Uuid
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  organizationId           String    @id @map("organization_id") @db.Uuid
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Projekty i czas na projektach wysłane przed tą chwilą idą jeszcze raz, bo firma włączyła HiraHR (K-19, ADR-0128).
+  hirahrResendBefore       DateTime? @map("hirahr_resend_before") @db.Timestamptz(3)
+  /// To samo dla projektów i FynraFinance.
+  fynrafinanceResendBefore DateTime? @map("fynrafinance_resend_before") @db.Timestamptz(3)
 
   @@map("team_organizations")
   @@schema("public")

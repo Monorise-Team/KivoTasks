@@ -34,6 +34,7 @@ import {
   scheduleLateAssignmentForEmployeeInTx,
 } from "./person-lists-store";
 import { isPersonRemoved, removePersonInTx } from "./person-removals";
+import { isProjectEventsReceiver, requestProjectEventsResendInTx } from "./project-events";
 import { applyUnitChangeInTx } from "./teams-sync";
 
 const CORE_EVENT_CONSUMER_NAME = "kivotasks";
@@ -102,7 +103,8 @@ export interface CreateCoreEventPollerOptions {
  * (integracja K-05, ADR-0105) aktualizuje tabelę `employee_absences` według `resourceVersion`, po
  * `organization.employee.anonymized` usuwa dane tej osoby i zapisuje zlecenie do potwierdzenia w Core (K-26, ADR-0120),
  * a po `organization.data_export.requested` i `organization.data_deletion.requested` tylko budzi pętlę, która odbiera
- * zlecenie z Core (K-26, ADR-0120).
+ * zlecenie z Core (K-26, ADR-0120). Nadanie dostępu do HiraHR albo FynraFinance zleca ponowną wysyłkę projektów i czasu
+ * na projektach (K-19, ADR-0128, `project-events.ts`).
  *
  * Zdarzenia firmy, której dane usunięto po końcu umowy, są pomijane (`skipRemovedCompanies`).
  */
@@ -221,14 +223,14 @@ export function createCoreEventConsumer(db: EventFeedDb): EventConsumer {
         });
       },
       "organization.app_access.granted": async (event, { tx }) => {
-        if (
-          !event.organizationId ||
-          event.source !== "core" ||
-          event.resourceType !== "account" ||
-          event.data.productKey !== KIVOTASKS_PERMISSIONS.product
-        ) {
+        if (!event.organizationId || event.source !== "core" || event.resourceType !== "account") {
           return;
         }
+        if (isProjectEventsReceiver(event.data.productKey)) {
+          await requestProjectEventsResendInTx(tx, event.organizationId, event.data.productKey);
+          return;
+        }
+        if (event.data.productKey !== KIVOTASKS_PERMISSIONS.product) return;
         const maybeEmployeeId =
           "employeeId" in event.data && typeof (event.data as { employeeId?: unknown }).employeeId === "string"
             ? (event.data as { employeeId: string }).employeeId

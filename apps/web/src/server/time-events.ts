@@ -5,6 +5,7 @@ import {
   kivotasksEmployeeDayResourceId,
   kivotasksTimeLogDailyTotalChanged,
   toOutboxRecord,
+  toPublishableProductEvent,
   type EventEnvelope,
   type OutboxRecord,
   type OutboxRelayFailure,
@@ -23,7 +24,7 @@ import { getDb } from "./db";
  * jako `kivotasks.time_log.daily_total_changed`, skąd odbiera ją TimoTime.
  *
  * Zasada minimum danych: koperta przenosi wyłącznie `employeeId`, `date` (`YYYY-MM-DD` w strefie firmy) i `minutes`,
- * nigdy zadania, zespołu, projektu ani notatki. Wiersz `outbox_events` powstaje w tej samej transakcji `withUser` co
+ * nigdy zadania, zespołu, projektu ani notatki (czas na projektach wysyła `project-events.ts` tylko do HiraHR). Wiersz `outbox_events` powstaje w tej samej transakcji `withUser` co
  * zmiana wpisów czasu (pod blokadą doradczą dnia osoby), po zatwierdzeniu transakcji jest wysyłany best-effort,
  * a niewysłane wiersze są ponawiane cyklicznie z wykładniczym backoffem.
  */
@@ -123,6 +124,23 @@ export async function lockEmployeeDays(
   }
 }
 
+/** Wiersz `outbox_events` gotowy do wysyłki od razu. */
+export function toOutboxRow(envelope: EventEnvelope, organizationId: string): Prisma.OutboxEventCreateManyInput {
+  const record = toOutboxRecord(envelope);
+  return {
+    id: record.id,
+    organizationId,
+    type: record.type,
+    version: record.version,
+    resourceType: record.resourceType,
+    resourceId: record.resourceId,
+    resourceVersion: record.resourceVersion,
+    payload: record.payload as Prisma.InputJsonObject,
+    occurredAt: record.occurredAt,
+    nextAttemptAt: record.occurredAt,
+  };
+}
+
 /** Suma minut osoby w danym dniu we wszystkich zadaniach firmy (w bieżącej transakcji). */
 export async function sumEmployeeDayMinutes(
   tx: Pick<Tx, "issueTimeEntry">,
@@ -170,21 +188,7 @@ export async function enqueueDailyTotals(
       occurredAt,
       data: { employeeId: key.employeeId, date: key.workDate, minutes },
     });
-    const record = toOutboxRecord(envelope);
-    await tx.outboxEvent.create({
-      data: {
-        id: record.id,
-        organizationId,
-        type: record.type,
-        version: record.version,
-        resourceType: record.resourceType,
-        resourceId: record.resourceId,
-        resourceVersion: record.resourceVersion,
-        payload: record.payload as Prisma.InputJsonObject,
-        occurredAt: record.occurredAt,
-        nextAttemptAt: record.occurredAt,
-      },
-    });
+    await tx.outboxEvent.create({ data: toOutboxRow(envelope, organizationId) });
     envelopes.push(envelope);
   }
   return envelopes;
@@ -225,23 +229,6 @@ function isPermanentCoreRejection(error: unknown): error is CoreApiError {
 
 function canIsolatePerEvent(error: unknown): boolean {
   return error instanceof CoreApiError && (error.status === 403 || error.status === 409 || error.status === 422);
-}
-
-function toPublishItem(envelope: EventEnvelope) {
-  if (!envelope.organizationId) {
-    throw new Error(`Brak organizationId w kopercie zdarzenia outbox (${envelope.id})`);
-  }
-  return {
-    id: envelope.id,
-    organizationId: envelope.organizationId,
-    type: envelope.type,
-    version: envelope.version,
-    resourceType: envelope.resourceType,
-    resourceId: envelope.resourceId,
-    resourceVersion: envelope.resourceVersion,
-    occurredAt: envelope.occurredAt,
-    data: envelope.data,
-  };
 }
 
 function resourceKey(envelope: Pick<EventEnvelope, "organizationId" | "resourceType" | "resourceId">): string {
@@ -330,7 +317,7 @@ export function createTimeOutboxRunner(options: TimeOutboxRunnerOptions = {}): T
     const core = options.core ?? getMachineCoreClient();
     await core.publishProductEvents({
       path: { productKey: TIME_EVENT_SOURCE },
-      body: { events: envelopes.map(toPublishItem) },
+      body: { events: envelopes.map(toPublishableProductEvent) },
       signal: AbortSignal.timeout(timeoutMs),
     });
   }
