@@ -42,6 +42,15 @@ const config: ExpoConfig = {
   plugins: [
     // Przezroczysty pasek systemu na dole Androida, z przyciskami w kolorze pasującym do trybu
     ["expo-navigation-bar", { enforceContrast: false }],
+    // Aparat tylko do skanera przy logowaniu kodem QR (ADR-0126); mikrofonu aplikacja nie używa
+    [
+      "expo-camera",
+      {
+        cameraPermission: "KivoTasks używa aparatu tylko do zeskanowania kodu QR przy logowaniu.",
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     // Android rysuje na pasku tylko sylwetkę ikony i barwi ją podanym kolorem
     [
       "expo-notifications",
@@ -50,6 +59,8 @@ const config: ExpoConfig = {
   ],
   android: {
     package: "studio.monorise.kivotasks",
+    // Kod QR skanuje aplikacja Google, więc nasza nie prosi o aparat
+    blockedPermissions: ["android.permission.CAMERA"],
     versionCode: build,
     adaptiveIcon: {
       foregroundImage: brandFile(appIcon.png.foreground),

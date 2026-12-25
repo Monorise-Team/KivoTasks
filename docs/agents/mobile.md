@@ -6,20 +6,20 @@ KivoTasks na telefonie odpowiada na jedno pytanie: co jest dziś do zrobienia i 
 
 `apps/mobile` to Expo (React Native): jeden kod na iPhone'a i Androida. Logowanie, sejf, motyw i elementy ekranów pochodzą z `@monorise-team/mobile`, więc ekrany wyglądają jak KivoTasks w przeglądarce (motyw Ruby, tapeta, szklane karty, ikony lucide).
 
-| Plik                       | Co                                                                                                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `app.config.ts`            | nazwa, ikona, `studio.monorise.kivotasks`, schemat `kivotasks://` i adresy serwerów (`EXPO_PUBLIC_*`)                                   |
-| `src/session.ts`           | sesja telefonu: klient `kivotasks-mobile`, osobne tokeny dla API KivoTasks i Core API, adresy strony (`webUrl`), powiadomienia (`push`) |
-| `src/use-push.ts`          | zgoda na powiadomienia i jednorazowe zaproszenie nad zadaniami                                                                          |
-| `src/notification-path.ts` | numer zadania ze ścieżki powiadomienia                                                                                                  |
-| `src/api.ts`               | klient KivoTasks z wersją aplikacji, klient Core i rozpoznawanie błędów                                                                 |
-| `src/App.tsx`              | wybór ekranu: aktualizacja, wczytywanie, logowanie albo aplikacja; motyw i tryb zapamiętane w telefonie                                 |
-| `src/SignedIn.tsx`         | sprawdzenie dostępu, wspólny stan (`useAppState()`) i stos ekranów (React Navigation)                                                   |
-| `src/screens/`             | zakładki `MyIssues`, `Inbox` i `Settings` (`Tabs`) oraz `Issue`, który otwiera się nad nimi                                             |
-| `src/parts/`               | wiersz i oznaczenia zadania, Markdown, komentarz, pole komentarza ze wzmiankami                                                         |
-| `src/due-groups.ts`        | podział zadań na: po terminie, dziś, ten tydzień, później i bez terminu                                                                 |
-| `src/mentions.ts`          | podpowiedzi po `@` i zamiana nazwisk na znaczniki `@[Anna Nowak](id)` przy wysyłaniu                                                    |
-| `src/use-paged-list.ts`    | lista z kursorem i odświeżanie po powrocie na ekran                                                                                     |
+| Plik                       | Co                                                                                                                                                                     |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app.config.ts`            | nazwa, ikona, `studio.monorise.kivotasks`, schemat `kivotasks://` i adresy serwerów (`EXPO_PUBLIC_*`)                                                                  |
+| `src/session.ts`           | sesja telefonu: klient `kivotasks-mobile`, osobne tokeny dla API KivoTasks i Core API, adresy strony (`webUrl`), powiadomienia (`push`), skaner kodu QR (`scanQrCode`) |
+| `src/use-push.ts`          | zgoda na powiadomienia i jednorazowe zaproszenie nad zadaniami                                                                                                         |
+| `src/notification-path.ts` | numer zadania ze ścieżki powiadomienia                                                                                                                                 |
+| `src/api.ts`               | klient KivoTasks z wersją aplikacji, klient Core i rozpoznawanie błędów                                                                                                |
+| `src/App.tsx`              | wybór ekranu: aktualizacja, wczytywanie, logowanie albo aplikacja; motyw i tryb zapamiętane w telefonie                                                                |
+| `src/SignedIn.tsx`         | sprawdzenie dostępu, wspólny stan (`useAppState()`) i stos ekranów (React Navigation)                                                                                  |
+| `src/screens/`             | zakładki `MyIssues`, `Inbox` i `Settings` (`Tabs`) oraz `Issue`, który otwiera się nad nimi                                                                            |
+| `src/parts/`               | wiersz i oznaczenia zadania, Markdown, komentarz, pole komentarza ze wzmiankami                                                                                        |
+| `src/due-groups.ts`        | podział zadań na: po terminie, dziś, ten tydzień, później i bez terminu                                                                                                |
+| `src/mentions.ts`          | podpowiedzi po `@` i zamiana nazwisk na znaczniki `@[Anna Nowak](id)` przy wysyłaniu                                                                                   |
+| `src/use-paged-list.ts`    | lista z kursorem i odświeżanie po powrocie na ekran                                                                                                                    |
 
 ## Ekrany
 
@@ -45,6 +45,13 @@ KivoTasks zleca w Core jedno powiadomienie z krótką treścią (`architecture.m
 - **Wylogowanie:** zawsze `push.signOut()`, nigdy `session.signOut()`, bo inaczej telefon dalej dostawałby powiadomienia tej osoby.
 - **Projekt Expo:** `EXPO_PUBLIC_EXPO_PROJECT_ID` przy budowaniu. Bez niego i w Expo Go stan to `unavailable`, a reszta działa.
 - **Próba bez konta Expo (iPhone):** zbuduj aplikację z wymyślonym `EXPO_PUBLIC_EXPO_PROJECT_ID` w postaci UUID, włącz powiadomienia i wyślij `xcrun simctl push <udid> studio.monorise.kivotasks plik.json` z treścią `{ "aps": { "alert": "Nowe zadanie dla Ciebie: MAG-12" }, "body": { "path": "/issue/MAG-12" } }`. Zgoda i otwieranie zadania działają jak naprawdę, tylko telefon nie zapisze się w Core. Android wymaga projektu Firebase.
+
+## Logowanie kodem QR
+
+Na nowym telefonie Jan wybiera „Zaloguj kodem QR” i skanuje kod z komputera, na którym ma już otwarte konto Monorise (ADR-0126). Hasła nie wpisuje: na komputerze podaje numer z telefonu, a na telefonie wybiera „Kontynuuj”. Skaner i sprawdzenie kodu są w `@monorise-team/mobile/scanner` i `@monorise-team/auth/app`.
+
+- iPhone pyta o aparat dopiero po stuknięciu przycisku. Android nie pyta, bo skanuje aplikacja Google (`blockedPermissions` w `app.config.ts`).
+- W symulatorze iPhone'a przycisk jest, ale skaner się nie otworzy. Na emulatorze Androida bez usług Google przycisku nie ma. Skanowanie sprawdzaj na prawdziwym telefonie.
 
 ## Praca nad aplikacją
 
