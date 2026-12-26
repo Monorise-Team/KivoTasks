@@ -15,6 +15,7 @@ import {
   formatMemberName,
   formatPriorityLabel,
   formatStorageBanner,
+  isIssueOverdue,
   todayDateOnlyString,
 } from "@kivotasks/client/display";
 import {
@@ -43,7 +44,16 @@ import SearchX from "lucide-react-native/icons/search-x";
 import Trash2 from "lucide-react-native/icons/trash-2";
 import UserX from "lucide-react-native/icons/user-x";
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Alert, KeyboardAvoidingView, Linking, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Linking,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { client } from "../api";
 import { useAppState } from "../app-state";
 import type { RootNavigation, RootStackParams } from "../navigation";
@@ -174,6 +184,7 @@ function IssueView({
   const hasBadges = Boolean(issue.sla || issue.project || issue.labels.length > 0);
   const storageBanner = canEdit && storageUsage ? formatStorageBanner(storageUsage) : null;
   const storageFull = storageUsage?.state === "FULL";
+  const overdue = isIssueOverdue(issue, today);
 
   return (
     <>
@@ -220,8 +231,8 @@ function IssueView({
       <Separator />
       <ListItem
         title={issue.dueDate ? formatDueDate(issue.dueDate, today) : "Bez terminu"}
-        subtitle="Termin"
-        leading={<Calendar size={20} color={colors.textSecondary} />}
+        subtitle={overdue ? "Termin minął" : "Termin"}
+        leading={<Calendar size={20} color={overdue ? colors.dangerText : colors.textSecondary} />}
         onPress={canEdit ? () => onOpenSheet("dueDate") : undefined}
       />
       {issue.parent ? (
@@ -509,7 +520,11 @@ export function Issue({ route, navigation }: NativeStackScreenProps<RootStackPar
                   uploadingPhotos={uploadingPhotos}
                   attachmentError={attachmentError}
                   deletingId={deletingId}
-                  onOpenSheet={setActiveSheet}
+                  onOpenSheet={(sheet) => {
+                    // Inaczej klawiatura z komentarza wróciłaby po zamknięciu arkusza
+                    Keyboard.dismiss();
+                    setActiveSheet(sheet);
+                  }}
                   onOpenAttachment={handleOpenAttachment}
                   onDeleteAttachment={handleDeleteAttachment}
                 />

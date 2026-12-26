@@ -135,6 +135,7 @@ export function Search({ navigation }: NativeStackScreenProps<RootStackParams, "
               data={results ?? []}
               keyExtractor={(issue) => issue.id}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               renderItem={({ item }) => (
                 <IssueItem
                   issue={item}

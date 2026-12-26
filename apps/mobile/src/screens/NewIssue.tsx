@@ -42,7 +42,7 @@ import Users from "lucide-react-native/icons/users";
 import UserX from "lucide-react-native/icons/user-x";
 import X from "lucide-react-native/icons/x";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Image, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { client } from "../api";
 import { useAppState } from "../app-state";
 import type { RootStackParams } from "../navigation";
@@ -325,6 +325,12 @@ export function NewIssue({ navigation }: NativeStackScreenProps<RootStackParams,
     }
   };
 
+  /** Bez schowania klawiatura wracałaby po zamknięciu arkusza i zasłaniała formularz. */
+  const openSheet = (sheet: ActiveSheet) => {
+    Keyboard.dismiss();
+    setActiveSheet(sheet);
+  };
+
   const remainingSlots = Math.max(0, MAX_PHOTOS_PER_PICK - photos.length);
   const teamLabel = ownTeam
     ? `${ownTeam.key} · ${ownTeam.name}`
@@ -365,14 +371,18 @@ export function NewIssue({ navigation }: NativeStackScreenProps<RootStackParams,
                 description="Nie masz jeszcze dostępu do żadnego zespołu. Zespół tworzy się w przeglądarce z jednostki organizacyjnej firmy."
               />
             ) : (
-              <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scrollContent}>
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                contentContainerStyle={styles.scrollContent}
+              >
                 {submitError ? <ListBanner tone="danger" message={submitError} /> : null}
                 {!isIntake && currentMeta?.error ? <ListBanner tone="warning" message={currentMeta.error} /> : null}
                 <ListItem
                   title={teamLabel || "Wybierz zespół"}
                   subtitle="Zespół"
                   leading={<Users size={20} color={colors.textSecondary} />}
-                  onPress={!submitting && totalTeams > 1 ? () => setActiveSheet("team") : undefined}
+                  onPress={!submitting && totalTeams > 1 ? () => openSheet("team") : undefined}
                 />
                 {intakeTeam ? (
                   <ListBanner
@@ -414,7 +424,7 @@ export function NewIssue({ navigation }: NativeStackScreenProps<RootStackParams,
                     title={formatPriorityLabel(priority)}
                     subtitle="Priorytet"
                     leading={<PriorityIcon priority={priority} decorative />}
-                    onPress={!submitting ? () => setActiveSheet("priority") : undefined}
+                    onPress={!submitting ? () => openSheet("priority") : undefined}
                   />
                 ) : (
                   <>
@@ -422,14 +432,14 @@ export function NewIssue({ navigation }: NativeStackScreenProps<RootStackParams,
                       title={selectedState ? selectedState.name : metaLoading ? "Wczytywanie…" : "Domyślny status"}
                       subtitle="Status"
                       leading={selectedState ? <StateIcon state={selectedState} decorative /> : undefined}
-                      onPress={!submitting && states.length > 0 ? () => setActiveSheet("state") : undefined}
+                      onPress={!submitting && states.length > 0 ? () => openSheet("state") : undefined}
                     />
                     <Separator />
                     <ListItem
                       title={formatPriorityLabel(priority)}
                       subtitle="Priorytet"
                       leading={<PriorityIcon priority={priority} decorative />}
-                      onPress={!submitting ? () => setActiveSheet("priority") : undefined}
+                      onPress={!submitting ? () => openSheet("priority") : undefined}
                     />
                     <Separator />
                     <ListItem
@@ -442,14 +452,14 @@ export function NewIssue({ navigation }: NativeStackScreenProps<RootStackParams,
                           <UserX size={20} color={colors.textMuted} />
                         )
                       }
-                      onPress={!submitting && !metaLoading ? () => setActiveSheet("assignee") : undefined}
+                      onPress={!submitting && !metaLoading ? () => openSheet("assignee") : undefined}
                     />
                     <Separator />
                     <ListItem
                       title={dueDate ? formatDueDate(dueDate, today) : "Bez terminu"}
                       subtitle="Termin"
                       leading={<Calendar size={20} color={colors.textSecondary} />}
-                      onPress={!submitting ? () => setActiveSheet("dueDate") : undefined}
+                      onPress={!submitting ? () => openSheet("dueDate") : undefined}
                     />
                     <Separator />
                     <ListItem
@@ -465,14 +475,14 @@ export function NewIssue({ navigation }: NativeStackScreenProps<RootStackParams,
                           <Folder size={20} color={colors.textMuted} />
                         )
                       }
-                      onPress={!submitting ? () => setActiveSheet("project") : undefined}
+                      onPress={!submitting ? () => openSheet("project") : undefined}
                     />
                     <Separator />
                     <ListItem
                       title={labelsSummary}
                       subtitle="Etykiety"
                       leading={<Tag size={20} color={colors.textSecondary} />}
-                      onPress={!submitting && !metaLoading ? () => setActiveSheet("labels") : undefined}
+                      onPress={!submitting && !metaLoading ? () => openSheet("labels") : undefined}
                     />
                     <Separator />
                     <SectionHeader title="Zdjęcia" count={photos.length > 0 ? photos.length : undefined} />
@@ -513,7 +523,7 @@ export function NewIssue({ navigation }: NativeStackScreenProps<RootStackParams,
                           icon={Camera}
                           label="Dodaj zdjęcie"
                           disabled={submitting || storageFull || remainingSlots === 0}
-                          onPress={() => setActiveSheet("photo")}
+                          onPress={() => openSheet("photo")}
                         />
                       </View>
                     </View>
