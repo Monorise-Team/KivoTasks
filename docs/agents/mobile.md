@@ -6,31 +6,40 @@ KivoTasks na telefonie odpowiada na jedno pytanie: co jest dziś do zrobienia i 
 
 `apps/mobile` to Expo (React Native): jeden kod na iPhone'a i Androida. Logowanie, sejf, motyw i elementy ekranów pochodzą z `@monorise-team/mobile`, więc ekrany wyglądają jak KivoTasks w przeglądarce (motyw Ruby, tapeta, szklane karty, ikony lucide).
 
-| Plik                       | Co                                                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app.config.ts`            | nazwa, ikona, `studio.monorise.kivotasks`, schemat `kivotasks://` i adresy serwerów (`EXPO_PUBLIC_*`)                                                                  |
-| `src/session.ts`           | sesja telefonu: klient `kivotasks-mobile`, osobne tokeny dla API KivoTasks i Core API, adresy strony (`webUrl`), powiadomienia (`push`), skaner kodu QR (`scanQrCode`) |
-| `src/use-push.ts`          | zgoda na powiadomienia i jednorazowe zaproszenie nad zadaniami                                                                                                         |
-| `src/notification-path.ts` | numer zadania ze ścieżki powiadomienia                                                                                                                                 |
-| `src/api.ts`               | klient KivoTasks z wersją aplikacji, klient Core i rozpoznawanie błędów                                                                                                |
-| `src/App.tsx`              | wybór ekranu: aktualizacja, wczytywanie, logowanie albo aplikacja; motyw i tryb zapamiętane w telefonie                                                                |
-| `src/SignedIn.tsx`         | sprawdzenie dostępu, wspólny stan (`useAppState()`) i stos ekranów (React Navigation)                                                                                  |
-| `src/screens/`             | zakładki `MyIssues`, `Inbox` i `Settings` (`Tabs`) oraz `Issue`, który otwiera się nad nimi                                                                            |
-| `src/parts/`               | wiersz i oznaczenia zadania, Markdown, komentarz, pole komentarza ze wzmiankami                                                                                        |
-| `src/due-groups.ts`        | podział zadań na: po terminie, dziś, ten tydzień, później i bez terminu                                                                                                |
-| `src/mentions.ts`          | podpowiedzi po `@` i zamiana nazwisk na znaczniki `@[Anna Nowak](id)` przy wysyłaniu                                                                                   |
-| `src/use-paged-list.ts`    | lista z kursorem i odświeżanie po powrocie na ekran                                                                                                                    |
+| Plik                       | Co                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app.config.ts`            | nazwa, ikona, `studio.monorise.kivotasks`, schemat `kivotasks://` i adresy serwerów (`EXPO_PUBLIC_*`)                                                                                 |
+| `src/session.ts`           | sesja telefonu: klient `kivotasks-mobile`, osobne tokeny dla API KivoTasks i Core API, adresy strony (`webUrl`), powiadomienia (`push`), skaner kodu QR (`scanQrCode`)                |
+| `src/use-push.ts`          | zgoda na powiadomienia i jednorazowe zaproszenie nad zadaniami                                                                                                                        |
+| `src/notification-path.ts` | numer zadania ze ścieżki powiadomienia                                                                                                                                                |
+| `src/api.ts`               | klient KivoTasks z wersją aplikacji, klient Core i rozpoznawanie błędów                                                                                                               |
+| `src/App.tsx`              | wybór ekranu: aktualizacja, wczytywanie, logowanie albo aplikacja; motyw i tryb zapamiętane w telefonie                                                                               |
+| `src/SignedIn.tsx`         | sprawdzenie dostępu, wspólny stan (`useAppState()`) i stos ekranów (React Navigation)                                                                                                 |
+| `src/navigation.ts`        | trasy stosu ekranów (`Tabs`, `NewIssue`, `Search`, `Issue`)                                                                                                                           |
+| `src/screens/`             | zakładki `MyIssues`, `Inbox` i `Settings` (`Tabs`) oraz `NewIssue`, `Search` i `Issue`, które otwierają się nad nimi                                                                  |
+| `src/parts/`               | wiersz i oznaczenia zadania, Markdown, komentarz, pole komentarza ze wzmiankami, arkusze wyboru (`Pickers`, `DueDateSheet`, `PhotoSourceSheet`), podgląd obrazu (`ImagePreviewModal`) |
+| `src/calendar.ts`          | czyste obliczenia siatki kalendarza miesiąca na datach `RRRR-MM-DD` (poniedziałek pierwszy, bez zależności od strefy czasowej)                                                        |
+| `src/new-issue.ts`         | budowanie treści nowego zadania i zgłoszenia spoza zespołu, wykrywanie zmian i komunikaty błędów zdjęć                                                                                |
+| `src/photo-helpers.ts`     | czyste pomocniki zdjęć: wyliczanie rozmiaru po zmniejszeniu, nazwy plików ASCII, straż katalogu podręcznego i kodowanie Base64                                                        |
+| `src/photos.ts`            | aparat i galeria (`expo-image-picker`), zmniejszanie do JPEG 2048 px (`expo-image-manipulator`), zapis w `Paths.cache/photos` i usuwanie plików tymczasowych                          |
+| `src/due-groups.ts`        | podział zadań na: po terminie, dziś, ten tydzień, później i bez terminu                                                                                                               |
+| `src/mentions.ts`          | podpowiedzi po `@` i zamiana nazwisk na znaczniki `@[Anna Nowak](id)` przy wysyłaniu                                                                                                  |
+| `src/use-paged-list.ts`    | lista z kursorem i odświeżanie po powrocie na ekran                                                                                                                                   |
 
 ## Ekrany
 
-- **Moje zadania**: otwarte zadania osoby w grupach według terminu, najpilniejsze na górze.
-- **Zadanie**: opis, podzadania i komentarze. Osoba z prawem edycji zmienia status, a komentarz może wspomnieć kogoś z zespołu. Resztę (przypisanie, termin, załączniki) otwiera „Otwórz w przeglądarce”.
+- **Moje zadania**: otwarte zadania osoby w grupach według terminu, najpilniejsze na górze. W nagłówku przyciski szukania (`readIssues`) i nowego zadania (`writeIssues`).
+- **Nowe zadanie**: wybór zespołu (własnego albo przyjmującego zgłoszenia w kolejce triage), tytuł, opis Markdown jako zwykły tekst, status, priorytet, osoba przypisana, termin z kalendarzem, projekt, etykiety i zdjęcia. Dla zespołu tylko z kolejki triage formularz pokazuje wyłącznie tytuł, opis i priorytet.
+- **Szukanie**: wyszukiwanie zadań z opóźnieniem 250 ms i kolejnością z `orderPaletteSearchResults`. Zadania z archiwum mają oznaczenie „W archiwum”. Wyniki i historia szukania nie zapisują się w telefonie.
+- **Zadanie**: opis, edycja statusu, osoby przypisanej, priorytetu i terminu (dla zespołu z prawem edycji), podzadania, załączniki z dodawaniem zdjęć, podglądem obrazów do 10 MB w pamięci i usuwaniem oraz komentarze ze wzmiankami. Większe obrazy i pozostałe pliki otwiera „Otwórz w przeglądarce”.
 - **Skrzynka**: te same wpisy co w przeglądarce. Otwarcie wpisu oznacza go jako przeczytany.
 - **Ustawienia**: motyw i tryb, powiadomienia z Core (osobno „E-mail” i „Telefon”), konto z wersją aplikacji i wylogowanie.
 
 Zasady:
 
-- Zadania i komentarze trzymamy tylko w pamięci aplikacji, nigdy w pamięci telefonu (ADR-0124). Zapisujemy wyłącznie tokeny, identyfikator urządzenia z Core i odpowiedź na zaproszenie do powiadomień (w sejfie systemu) oraz wybrany wygląd.
+- Zadania, komentarze, wyniki szukania i podglądy obrazów trzymamy tylko w pamięci aplikacji, nigdy w pamięci telefonu (ADR-0124). Zapisujemy wyłącznie tokeny, identyfikator urządzenia z Core i odpowiedź na zaproszenie do powiadomień (w sejfie systemu) oraz wybrany wygląd.
+- Zdjęcia z aparatu (zgoda dopiero po stuknięciu) i galerii (bez zgody, do 10 naraz) zmniejszamy do 2048 px na dłuższym boku w JPEG (`compress` 0.8), co usuwa metadane EXIF i miejsce wykonania oraz zamienia HEIC na JPEG. Zapisujemy je pod nazwą ASCII w `Paths.cache/photos`, a pliki tymczasowe usuwamy po wysłaniu, usunięciu z formularza i porzuceniu formularza; cały katalog czyścimy przy starcie zalogowanej aplikacji i przy wylogowaniu.
+- Podgląd obrazu (`inline`, do 10 MB) pobiera bajty przez `client.attachments.content` i zamienia je na adres `data:` tylko w pamięci na czas otwartego podglądu. Nie przekazujemy adresów HTTPS do `<Image>`, żeby system nie zapisywał zdjęć w pamięci podręcznej.
 - Po utracie sieci lista zostaje na ekranie z komunikatem, a dane odświeżają się po powrocie na ekran i do aplikacji (`useRefreshOnReturn`).
 - To, co wolno osobie, sprawdza serwer. Telefon tylko chowa akcje według `capabilities` i pól zadania.
 - Odwiedzone zakładki zostają zamontowane, więc po powrocie z zadania lista jest w tym samym miejscu.
@@ -60,7 +69,7 @@ Na nowym telefonie Jan wybiera „Zaloguj kodem QR” i skanuje kod z komputera,
 - Aplikacja na emulatorze Androida (Android Studio z SDK, a w terminalu `ANDROID_HOME` i `JAVA_HOME` z Android Studio): `adb reverse tcp:<port> tcp:<port>` dla portów 3100, 3200, 3500 i 8082, po każdym uruchomieniu emulatora od nowa, a potem w `apps/mobile` `pnpm exec expo run:android --port 8082`.
 - Po dodaniu paczki z kodem natywnym zbuduj aplikację od nowa na obu systemach; samo odświeżenie nie wystarczy.
 - Zmianę wyglądu sprawdź na obu systemach. Eksport kodu (`pnpm build`) nie wykrywa błędów budowania na Androida ani różnic w rozmyciu i paskach systemu.
-- `pnpm test` w `apps/mobile` sprawdza logikę bez ekranu (grupy terminów, wzmianki, ścieżka z powiadomienia). Ekrany sprawdzaj w symulatorze i na emulatorze.
+- `pnpm test` w `apps/mobile` sprawdza logikę bez ekranu (grupy terminów, wzmianki, ścieżka z powiadomienia, kalendarz, pomocniki zdjęć i budowanie nowego zadania). Ekrany sprawdzaj w symulatorze i na emulatorze.
 - `pnpm build` eksportuje pakiet na obie platformy, więc CI wykryje moduł, który nie działa na jednej z nich.
 - Teksty, daty, SLA, wpisy skrzynki, wzmianki i parser Markdown bierz z `@kivotasks/client/display`, tak jak przeglądarka. Nową wspólną logikę dodawaj tam, a nie w jednej z aplikacji.
 - Ikony importuj pojedynczo z `lucide-react-native/icons/<nazwa>`; główna paczka dołączyłaby cały zestaw.
