@@ -1,9 +1,11 @@
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
-/** Ekrany na stosie: zakładki, a nad nimi otwarte zadania (podzadanie otwiera się nad zadaniem). */
+/** Ekrany na stosie: zakładki, a nad nimi szukanie, nowe zadanie i otwarte zadania. */
 export type RootStackParams = {
   Tabs: undefined;
-  Issue: { identifier: string };
+  NewIssue: undefined;
+  Search: undefined;
+  Issue: { identifier: string; uploadWarning?: string };
 };
 
 export type RootNavigation = NativeStackNavigationProp<RootStackParams>;

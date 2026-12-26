@@ -14,7 +14,10 @@ import { client, coreClient, errorMessage, isAccessDenied, isUpdateRequired, per
 import { AppStateContext, type AppState } from "./app-state";
 import type { RootStackParams } from "./navigation";
 import { issueFromPath } from "./notification-path";
+import { clearPhotosCache } from "./photos";
 import { Issue } from "./screens/Issue";
+import { NewIssue } from "./screens/NewIssue";
+import { Search } from "./screens/Search";
 import { Tabs } from "./screens/Tabs";
 import { push } from "./session";
 import { usePhoneNotifications } from "./use-push";
@@ -66,6 +69,7 @@ export function SignedIn({ appearance, onAppearanceChange, onSignOut, onUpdateRe
   );
 
   useEffect(() => {
+    clearPhotosCache();
     void check();
     void coreClient.getMe().then(setMe, () => null);
   }, [check]);
@@ -110,6 +114,8 @@ export function SignedIn({ appearance, onAppearanceChange, onSignOut, onUpdateRe
         <NavigationContainer ref={navigation} theme={navigationTheme} onReady={() => setNavigationReady(true)}>
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Tabs" component={Tabs} />
+            <Stack.Screen name="NewIssue" component={NewIssue} />
+            <Stack.Screen name="Search" component={Search} />
             <Stack.Screen name="Issue" component={Issue} />
           </Stack.Navigator>
         </NavigationContainer>
