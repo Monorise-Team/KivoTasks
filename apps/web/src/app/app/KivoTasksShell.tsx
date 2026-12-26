@@ -943,7 +943,7 @@ export function KivoTasksShell({ actionError, onDismissActionError, onFocusSearc
         </SidebarNav>
       </SidebarShell>
 
-      <Card surface="reading" className="min-w-0 flex-1 overflow-y-auto">
+      <Card surface="reading" className="relative min-w-0 flex-1 overflow-y-auto">
         <main
           className={cn("mx-auto flex min-h-full w-full flex-col gap-5 p-6", isBoardRoute ? "max-w-none" : "max-w-6xl")}
         >

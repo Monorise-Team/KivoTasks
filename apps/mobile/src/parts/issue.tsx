@@ -8,6 +8,7 @@ import {
 } from "@kivotasks/client/display";
 import {
   AppText,
+  Badge,
   IconLabel,
   ListItem,
   useMobileTheme,
@@ -85,6 +86,24 @@ const PRIORITY: Record<number, { icon: IconComponent; tone: "neutral" | "warning
   4: { icon: SignalLow, tone: "neutral" },
 };
 
+export function PriorityIcon({ priority, decorative = false }: { priority: number; decorative?: boolean }) {
+  const { colors } = useMobileTheme();
+  const entry = PRIORITY[priority];
+  const Icon = entry?.icon ?? Minus;
+  const color =
+    entry?.tone === "danger" ? colors.dangerText : entry?.tone === "warning" ? colors.warning : colors.textMuted;
+  return (
+    <View
+      aria-hidden={decorative}
+      importantForAccessibility={decorative ? "no-hide-descendants" : "auto"}
+      accessible={!decorative}
+      aria-label={decorative ? undefined : `Priorytet: ${formatPriorityLabel(priority)}`}
+    >
+      <Icon size={20} color={color} />
+    </View>
+  );
+}
+
 export function PriorityLabel({ priority }: { priority: number }) {
   const label = formatPriorityLabel(priority);
   const { icon, tone } = PRIORITY[priority] ?? { icon: Minus, tone: "neutral" as const };
@@ -131,9 +150,10 @@ export function DotLabel({ item, description }: { item: Omit<IssueLabelSummary, 
   );
 }
 
-/** Wiersz zadania w „Moich zadaniach”, z tymi samymi informacjami co w przeglądarce. */
+/** Wiersz zadania na liście „Moje zadania” i w wynikach szukania. */
 export function IssueItem({ issue, today, onPress }: { issue: IssueListItem; today: string; onPress: () => void }) {
   const details = [
+    issue.archivedAt ? <Badge key="archived" label="W archiwum" tone="neutral" /> : null,
     issue.priority > 0 ? <PriorityLabel key="priority" priority={issue.priority} /> : null,
     issue.dueDate ? <DueLabel key="due" issue={issue} today={today} /> : null,
     issue.sla ? <SlaLabel key="sla" issue={issue} /> : null,

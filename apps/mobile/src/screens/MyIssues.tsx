@@ -1,8 +1,18 @@
 import type { IssueListItem } from "@kivotasks/client";
 import { todayDateOnlyString } from "@kivotasks/client/display";
-import { Card, EmptyState, ProductIcon, ScreenHeader, SectionHeader, useMobileTheme } from "@monorise-team/mobile/ui";
+import {
+  Card,
+  EmptyState,
+  IconButton,
+  ProductIcon,
+  ScreenHeader,
+  SectionHeader,
+  useMobileTheme,
+} from "@monorise-team/mobile/ui";
 import { useNavigation } from "@react-navigation/native";
 import ListTodo from "lucide-react-native/icons/list-todo";
+import Plus from "lucide-react-native/icons/plus";
+import Search from "lucide-react-native/icons/search";
 import { useCallback, useMemo } from "react";
 import { RefreshControl, SectionList } from "react-native";
 import { client, personLine } from "../api";
@@ -22,7 +32,7 @@ const fetchPage = (cursor?: string) =>
 
 /** Zadania przypisane do osoby, w grupach według terminu. */
 export function MyIssues({ active }: { active: boolean }) {
-  const { me, describeError } = useAppState();
+  const { me, capabilities, describeError } = useAppState();
   const { colors } = useMobileTheme();
   const navigation = useNavigation<RootNavigation>();
   const { items, error, refreshing, loadingMore, reload, refresh, loadMore } = usePagedList<IssueListItem>(
@@ -44,7 +54,14 @@ export function MyIssues({ active }: { active: boolean }) {
         title="Moje zadania"
         subtitle={me ? personLine(me) : undefined}
         leading={<ProductIcon product="kivotasks" size={28} alt="" />}
-      />
+      >
+        {capabilities.readIssues ? (
+          <IconButton icon={Search} label="Szukaj zadań" onPress={() => navigation.navigate("Search")} />
+        ) : null}
+        {capabilities.writeIssues ? (
+          <IconButton icon={Plus} label="Nowe zadanie" onPress={() => navigation.navigate("NewIssue")} />
+        ) : null}
+      </ScreenHeader>
       <PushInvite />
       <Card fill>
         {error ? <ListBanner tone="danger" message={error} /> : null}

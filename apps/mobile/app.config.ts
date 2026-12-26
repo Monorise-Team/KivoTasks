@@ -26,6 +26,9 @@ const brandFile = (path: string): string => nodeRequire.resolve(`@monorise-team/
  */
 const expoProjectId = process.env.EXPO_PUBLIC_EXPO_PROJECT_ID;
 
+/** Ten sam tekst dla obu paczek, bo iPhone ma jedno wyjaśnienie dostępu do aparatu. */
+const cameraPermission = "KivoTasks używa aparatu do zdjęć w zadaniach i do zeskanowania kodu QR przy logowaniu.";
+
 const config: ExpoConfig = {
   name: "KivoTasks",
   slug: "kivotasks",
@@ -42,13 +45,15 @@ const config: ExpoConfig = {
   plugins: [
     // Przezroczysty pasek systemu na dole Androida, z przyciskami w kolorze pasującym do trybu
     ["expo-navigation-bar", { enforceContrast: false }],
-    // Aparat tylko do skanera przy logowaniu kodem QR (ADR-0126); mikrofonu aplikacja nie używa
+    // Aparat do zdjęć w zadaniach i skanera przy logowaniu kodem QR (ADR-0126); mikrofonu aplikacja nie używa
+    ["expo-camera", { cameraPermission, microphonePermission: false, recordAudioAndroid: false }],
+    // Galerię pokazuje system, więc aplikacja widzi tylko wybrane zdjęcia
     [
-      "expo-camera",
+      "expo-image-picker",
       {
-        cameraPermission: "KivoTasks używa aparatu tylko do zeskanowania kodu QR przy logowaniu.",
+        cameraPermission,
         microphonePermission: false,
-        recordAudioAndroid: false,
+        photosPermission: "KivoTasks widzi tylko zdjęcia, które wybierzesz do dodania do zadania.",
       },
     ],
     // Android rysuje na pasku tylko sylwetkę ikony i barwi ją podanym kolorem
@@ -59,8 +64,6 @@ const config: ExpoConfig = {
   ],
   android: {
     package: "studio.monorise.kivotasks",
-    // Kod QR skanuje aplikacja Google, więc nasza nie prosi o aparat
-    blockedPermissions: ["android.permission.CAMERA"],
     versionCode: build,
     adaptiveIcon: {
       foregroundImage: brandFile(appIcon.png.foreground),

@@ -301,6 +301,50 @@ describe("klient API KivoTasks", () => {
     expect(attachmentContentUrl("att-1")).toBe("/api/v1/attachments/att-1/content");
   });
 
+  it("pobiera bajty załącznika z tokenem i wersją aplikacji oraz zamienia błędy na ApiError", async () => {
+    const seen: { url?: string; init?: RequestInit } = {};
+    const expected = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const okClient = createClient({
+      baseUrl: "https://kivo.monorise.studio",
+      getToken: () => "tajny-token",
+      mobileVersion: "1.2.0",
+      fetch: (async (url: string, init?: RequestInit) => {
+        seen.url = url;
+        seen.init = init;
+        return new Response(expected, { status: 200, headers: { "Content-Type": "image/jpeg" } });
+      }) as unknown as typeof fetch,
+    });
+    const buffer = await okClient.attachments.content("att/1");
+    expect(new Uint8Array(buffer)).toEqual(expected);
+    expect(seen.url).toBe("https://kivo.monorise.studio/api/v1/attachments/att%2F1/content");
+    expect(seen.init?.method).toBe("GET");
+    expect(seen.init?.credentials).toBe("omit");
+    expect((seen.init?.headers as Record<string, string>).Authorization).toBe("Bearer tajny-token");
+    expect((seen.init?.headers as Record<string, string>)["X-Monorise-Client"]).toBe("kivotasks-mobile/1.2.0");
+    expect((seen.init?.headers as Record<string, string>).Accept).toBe("*/*");
+
+    const jsonErrorClient = createClient({
+      fetch: fakeFetch(404, {
+        data: null,
+        meta: {},
+        error: { code: "NOT_FOUND", message: "Nie znaleziono załącznika", details: [] },
+      }),
+    });
+    await expect(jsonErrorClient.attachments.content("att-missing")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 404,
+      code: "NOT_FOUND",
+      message: "Nie znaleziono załącznika",
+    });
+
+    const textErrorClient = createClient({
+      fetch: (async () => new Response("Bad Gateway", { status: 502 })) as unknown as typeof fetch,
+    });
+    const textError = await textErrorClient.attachments.content("att-1").catch((e: unknown) => e);
+    expect(textError).toBeInstanceOf(ApiError);
+    expect(textError).toMatchObject({ status: 502, code: "INTERNAL_ERROR" });
+  });
+
   it("obsługuje integrację ze Slackiem: przestrzenie, kanał zespołu i połączenia kont", async () => {
     const seen: { url?: string; init?: RequestInit } = {};
     const client = createClient({ fetch: fakeFetch(204, null, seen) });
