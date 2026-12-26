@@ -50,7 +50,7 @@ KivoTasks zleca w Core jedno powiadomienie z krótką treścią (`architecture.m
 
 Na nowym telefonie Jan wybiera „Zaloguj kodem QR” i skanuje kod z komputera, na którym ma już otwarte konto Monorise (ADR-0126). Hasła nie wpisuje: na komputerze podaje numer z telefonu, a na telefonie wybiera „Kontynuuj”. Skaner i sprawdzenie kodu są w `@monorise-team/mobile/scanner` i `@monorise-team/auth/app`.
 
-- iPhone pyta o aparat dopiero po stuknięciu przycisku. Android nie pyta, bo skanuje aplikacja Google (`blockedPermissions` w `app.config.ts`).
+- iPhone pyta o aparat dopiero po stuknięciu przycisku. Android przy skanowaniu nie pyta, bo skanuje aplikacja Google; o aparat pyta dopiero przy zdjęciu do zadania.
 - W symulatorze iPhone'a przycisk jest, ale skaner się nie otworzy. Na emulatorze Androida bez usług Google przycisku nie ma. Skanowanie sprawdzaj na prawdziwym telefonie.
 
 ## Praca nad aplikacją
