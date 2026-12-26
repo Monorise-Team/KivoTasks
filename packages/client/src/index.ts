@@ -279,8 +279,8 @@ function buildInsightsQuery(query?: IssueInsightsQuery): string {
 }
 
 export function createClient({ baseUrl = "", getToken, mobileVersion, fetch: fetchImpl = fetch }: ClientOptions = {}) {
-  async function send(method: string, path: string, body?: unknown): Promise<Response> {
-    const headers: Record<string, string> = { Accept: "application/json" };
+  async function send(method: string, path: string, body?: unknown, accept = "application/json"): Promise<Response> {
+    const headers: Record<string, string> = { Accept: accept };
     const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
     if (body !== undefined && !isFormData) {
       headers["Content-Type"] = "application/json";
@@ -335,6 +335,18 @@ export function createClient({ baseUrl = "", getToken, mobileVersion, fetch: fet
         payload?.error ?? { code: "INTERNAL_ERROR", message: `Błąd serwera (${response.status})`, details: [] },
       );
     }
+  }
+
+  async function requestBinary(method: string, path: string): Promise<ArrayBuffer> {
+    const response = await send(method, path, undefined, "*/*");
+    if (!response.ok) {
+      const payload = (await response.json().catch(() => null)) as ApiResponse<unknown> | null;
+      throw new ApiError(
+        response.status,
+        payload?.error ?? { code: "INTERNAL_ERROR", message: `Błąd serwera (${response.status})`, details: [] },
+      );
+    }
+    return response.arrayBuffer();
   }
 
   return {
@@ -483,6 +495,7 @@ export function createClient({ baseUrl = "", getToken, mobileVersion, fetch: fet
       },
       get: (attachmentId: string) => request<IssueAttachment>("GET", `/attachments/${encodeSegment(attachmentId)}`),
       delete: (attachmentId: string) => requestVoid("DELETE", `/attachments/${encodeSegment(attachmentId)}`),
+      content: (attachmentId: string) => requestBinary("GET", `/attachments/${encodeSegment(attachmentId)}/content`),
       contentUrl: (attachmentId: string) => attachmentContentUrl(attachmentId, baseUrl),
     },
     storage: {
